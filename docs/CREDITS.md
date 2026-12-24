@@ -55,3 +55,7 @@ Every external asset is listed here with its source and licence. Only CC0 source
 
 ## Sound and music
 - Every sound and piece of music is synthesised by the scripts in `tools/audio/`. No recordings or samples are used.
+
+## Derived from the above
+- `assets/city/colour.jpg` and `surface.jpg` are resized copies of the Poly Haven textures, made by `tools/pack_city_textures.gd`.
+- `assets/city/leaves.png` uses leaf scans from `island_tree_01`, arranged by `tools/paint_leaves.gd`; needles and fronds are drawn by the script.

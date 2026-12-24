@@ -3,7 +3,58 @@
 Read this first when resuming. Tidebreak is an original open-world action game: its own city (Port Maren),
 lead (Ines Varga), story, look and music.
 
-## Next work list
+## Current work list: parts 2 to 5, then a plan for a bigger island
+Agreed with the user on 24 Dec 2026. Status: part 2 in progress on branch `mission-variety`.
+
+### How each part is finished
+- Each part gets its own branch and joins `main` only when every test passes, frame times hold (about 7 to 8 ms now) and I have looked at pictures of it.
+- After each part I update `progress.md`, rebuild the app and tell you what to try. I then go on to the next part unless you stop me.
+- Your save keeps working. A job saved halfway through a mission that changes restarts from that mission's beginning.
+
+### While you are out
+- I work through parts 2, 3, 4 and 5 in order, without waiting for you between them.
+- Anything that needs you is set aside and listed at the top of `progress.md`, and I carry on with the rest.
+- **Needed from you:** open the [Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), check that the page says CC0, and download the files to your Downloads folder. The site refuses my page reader, so I leave it to you.
+- **Also yours:** choosing between old and new sounds by ear.
+
+### Part 2: Mission variety
+- **Chase, in "High Line":** a Trust man photographs the meeting with Lind and drives off. Catch him and stop his car to get the film. He takes real roads through traffic, and you lose him if he gets too far ahead.
+- **Stealth, in "Shift Change":** a terminal office you can walk into, and guards on rounds who notice you gradually, with a sign on screen. Crouching, cover and noise matter. Being seen starts today's fight instead of failing the job; staying unseen pays a bonus.
+- **Boat escape, in "Lee Shore":** leave the lighthouse by sea with police launches behind you, round the coast and home to the boatyard. Deep water starts about 120 m from the lighthouse, so it needs a jetty.
+- This needs the first boat you can drive: floating, wake, spray, camera, getting on and off. Part 5 builds on it.
+- Each new section gets a checkpoint, and an automatic player runs it many times to check it is fair.
+
+### Part 3: Weapons up close
+- New models for the wrench and all four guns, built in Blender by a script like the cars, with moving slides, pumps and magazines. All original designs.
+- Long guns held with both hands. Today every gun uses the pistol pose.
+- Impact: better flash and smoke, ejected cases, camera kick, a hit mark, controller rumble, and enemies who react to where they are hit.
+- Different marks and sounds for stone, metal, wood, earth and water. Sounds for reloads, empty guns, falling cases and ricochets already exist, but the game never plays them.
+- Damage and fire rate stay as they are, so the fights stay balanced.
+
+### Part 4: Better sound
+- Guns first, then engines, crashes and doors, using CC0 recordings listed in `docs/CREDITS.md`. Your chosen footsteps stay untouched.
+- Found so far: [68 sports car recordings](https://muted.io/performance-cars) and [single gunshots](https://bigsoundbank.com/sound-0438-shot-in-357-magnum-9-mm.html), both marked CC0. The Free Firearm Sound Library waits for your download; until then I prepare everything else, so the guns can be swapped in quickly.
+- Risk: few free engine recordings hold steady revs. If they do not loop cleanly, I will layer them over the current engines.
+- Music: keep our own tunes and replay them with recorded CC0 instruments, if I find a good set.
+- As with the footsteps, you hear old and new side by side, and nothing is replaced until you choose. I carry on with part 5 in the meantime.
+
+### Part 5: More to discover
+- **Boats:** three kinds, moored around the harbour, to take, buy and keep at the boatyard. Police launches come at higher heat.
+- **Buildings:** four more to enter: hospital lobby, ferry hall, lighthouse keeper's room and a late-night harbour bar.
+- **Collectibles:** 24 lost letters from the old waterfront, each a few lines of story, with rewards at 8, 16 and 24.
+- **Races:** five street races and one boat race against rivals, with entry fees, prizes and saved best times.
+
+### Part 6: A much bigger second island (plan only)
+- If parts 2 to 5 are done and there is still time, I write a separate plan for you to approve. I build none of it before that.
+- **Idea:** a new island several times the size of this one, joined to Port Maren by a huge bridge you can drive over and sail under.
+- **The plan will settle:** where the bridge lands, the new island's districts and character, what there is to do there, and how the story opens the bridge.
+- **The hard part:** ground, sea, maps and swimming limits are all built for one 2 km square. The plan will say how to extend them while keeping frame times and your save, and will split the work into stages you can play.
+
+### Left out
+- Item 1, driving and shooting feel, waits for your notes from playing. Part 3 changes how shooting looks and sounds, not its numbers.
+- The 20 GB of old files stays until you say otherwise.
+
+## Waiting for the user's opinion in play
 Steps 1 to 4 from the user's first play (24 Dec 2026) are done. Ask the user how these feel in play before going further:
 - Footsteps: the user picked new road, pavement and quay sounds by ear, dry and wet; sand, grass, wood, metal and water keep theirs, with no wet
   versions. Do not change them without asking. Steps now play when a foot lands (`CharacterModel.LANDINGS`): 1.6 a second at a jog, where it was 3.9.

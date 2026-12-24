@@ -6,6 +6,7 @@ extends Node3D
 var _options := {"show": "roles", "clip": "", "time": "0.4", "turn": "0", "cam": "", "look": "", "fov": "32", "seed": "1", "count": "8", "set": "", "range": "mixed"}
 var _models: Array[CharacterModel] = []
 var _camera := Camera3D.new()
+var _on_frame := Callable()
 
 
 func _ready() -> void:
@@ -49,6 +50,11 @@ func _ready() -> void:
 			for i in 6:
 				_place(_look([&"civilian", &"dockworker", &"civilian", &"office", &"shopkeeper", &"gang"][i]), Vector3(i * 1.1 - 2.3, 0, 0))
 			_frame(Vector3(-0.6, 1.4, 11.5), Vector3(-0.6, 0.9, 0))
+
+
+func _process(_delta: float) -> void:
+	if _on_frame.is_valid():
+		_on_frame.call()
 
 
 func _use_set(set_name: String) -> void:
@@ -175,6 +181,13 @@ func _crowd(count: int) -> void:
 	_frame(Vector3(0, 2.2, 8.5), Vector3(0, 0.9, -6))
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	await get_tree().create_timer(3.0).timeout
+	# From the first callback of a frame until drawing starts: scripts, animation, layers and skeletons.
+	var clock := {"start": 0, "spans": PackedFloat32Array()}
+	process_priority = -1000
+	_on_frame = func() -> void: clock.start = Time.get_ticks_usec()
+	RenderingServer.frame_pre_draw.connect(func() -> void: clock.spans.append((Time.get_ticks_usec() - clock.start) / 1000.0))
+	await get_tree().process_frame
+	clock.spans.clear()
 	var cpu := 0.0
 	var gpu := 0.0
 	for i in 200:
@@ -182,8 +195,10 @@ func _crowd(count: int) -> void:
 		cpu += RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()) / 200.0
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()) / 200.0
 	var full := _models.filter(func(model: CharacterModel) -> bool: return model._full[0].visible).size()
-	print("%d people, %d in full detail: render cpu %.2f ms, gpu %.2f ms, script and animation %.2f ms, draw calls %d, triangles %d" % [count, full, cpu, gpu,
-		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+	var spans: PackedFloat32Array = clock.spans
+	spans.sort()
+	print("%d people, %d in full detail: render cpu %.2f ms, gpu %.2f ms, animation median %.2f ms, draw calls %d, triangles %d" % [count, full, cpu, gpu,
+		spans[spans.size() / 2], Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 
 

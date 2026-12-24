@@ -111,6 +111,40 @@ func test_city_streams_and_frees() -> void:
 	check(map.get_ref() == null, "the map outlives its city")
 
 
+func test_cable_cabins_clear_everything() -> void:
+	var city := City.new()
+	add_child(city)
+	var marks := city.landmarks
+	for point in marks._line[0]:
+		city.load_around(point, 30.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var skip: Array[RID] = []
+	for cabin in marks._cabins:
+		skip.append(cabin.get_rid())
+	var least := INF
+	for cable in marks._line:
+		for i in cable.size() - 1:
+			for s in 4:
+				var p := cable[i].lerp(cable[i + 1], s / 4.0)
+				var query := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 8.0, p + Vector3.DOWN * 90.0, 0xFFFFFFFF, skip)
+				# Skip the stations' own decks and roofs.
+				if minf(p.distance_to(cable[0]), p.distance_to(cable[-1])) < 16.0:
+					continue
+				var hit := city.get_world_3d().direct_space_state.intersect_ray(query)
+				if hit and hit.position.y < p.y:
+					least = minf(least, p.y - hit.position.y)
+				elif hit:
+					# Only a pylon may stand as high as the cable.
+					var support := false
+					for k in range(0, cable.size(), 12):
+						support = support or _flat(p, cable[k]) < 4.0
+					check(support, "something stands above the cable at %s" % p)
+	check(least > 5.0, "cabins hang 4.4 m, but the cable is only %.2f m up" % least)
+	print("     cable clears everything by %.2f m" % least)
+	city.free()
+
+
 static func city_point(radius: float, bearing: float) -> Vector3:
 	var p := WorldMap.polar(radius, bearing)
 	return Vector3(p.x, 0.0, p.y)

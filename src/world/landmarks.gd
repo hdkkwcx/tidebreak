@@ -486,6 +486,7 @@ func _cable_car() -> void:
 		var p := a + flat * best
 		stops.append(Vector3(p.x, maxf(_map.height(p.x, p.z) + 22.0, lerpf(a.y, b.y, best) + 8.0), p.z))
 	stops.append(b)
+	_clear_line(stops, right)
 	var solid := MeshBatch.new()
 	var glass := MeshBatch.new()
 	var glow := MeshBatch.new()
@@ -494,7 +495,7 @@ func _cable_car() -> void:
 	for i in stops.size() - 1:
 		for s in 12:
 			var t := s / 12.0
-			var p := stops[i].lerp(stops[i + 1], t) - Vector3.UP * sin(PI * t) * stops[i].distance_to(stops[i + 1]) * 0.028
+			var p := _hang(stops[i], stops[i + 1], t)
 			_line[0].append(p + right * 2.6)
 			_line[1].append(p - right * 2.6)
 	_line[0].append(b + right * 2.6)
@@ -568,6 +569,60 @@ func _station(solid: MeshBatch, glass: MeshBatch, glow: MeshBatch, boxes: Array[
 	solid.column(wheel, 0.5, 0.5, -0.5, 1.6, 10, _dark, true, 4.0)
 	for x: float in [-5.0, 0.0, 5.0]:
 		_glow_box(glow, front, Vector3(x - 1.2, 8.35, 6.0), Vector3(x + 1.2, 8.45, 6.3), Color(1, 0.8, 0.55), 0.5, 4.5)
+
+
+## A point on the sagging cable between two supports.
+static func _hang(from: Vector3, to: Vector3, t: float) -> Vector3:
+	return from.lerp(to, t) - Vector3.UP * sin(PI * t) * from.distance_to(to) * 0.028
+
+
+## Raises the line, or adds a pylon where the ground is free, until cabins clear every hill and roof below it.
+func _clear_line(stops: Array[Vector3], right: Vector3) -> void:
+	const ROOM := 6.2  # cabins hang 4.4 m below the cable
+	var roofs: Array[WorldMap.Lot] = []
+	for lot in _map.lots:
+		for i in stops.size() - 1:
+			var nearest := Geometry3D.get_closest_point_to_segment(lot.transform.origin, stops[i], stops[i + 1])
+			if Vector2(nearest.x - lot.transform.origin.x, nearest.z - lot.transform.origin.z).length() < 40.0:
+				roofs.append(lot)
+				break
+	for attempt in 12:
+		var worst := 0.0
+		var span := -1
+		var at := Vector3.ZERO
+		for i in stops.size() - 1:
+			for s in range(1, 24):
+				var p := _hang(stops[i], stops[i + 1], s / 24.0)
+				# Station platforms are meant to be close below the cable.
+				if (i == 0 or i == stops.size() - 2) and minf(p.distance_to(stops[0]), p.distance_to(stops[-1])) < 16.0:
+					continue
+				for side: float in [-3.7, 0.0, 3.7]:
+					var q := p + right * side
+					var short := _top_of(q, roofs) + ROOM - p.y
+					if short > worst:
+						worst = short
+						span = i
+						at = p
+		if span < 0:
+			return
+		if worst > 2.0 and stops.size() < 11 and _map.road_clearance(at.x, at.z) > 3.5 and not _map.is_built(at.x, at.z, 2.0) \
+				and minf(at.distance_to(stops[span]), at.distance_to(stops[span + 1])) > 14.0:
+			stops.insert(span + 1, at + Vector3.UP * (worst + 1.5))
+			continue
+		for i in [span, span + 1]:
+			if i > 0 and i < stops.size() - 1:
+				stops[i] += Vector3.UP * (worst + 0.3)
+	push_warning("The cable car line still passes too close to something below it")
+
+
+## Highest ground or roof at a point.
+func _top_of(p: Vector3, roofs: Array[WorldMap.Lot]) -> float:
+	var top := _map.height(p.x, p.z)
+	for lot in roofs:
+		var local := lot.transform.affine_inverse() * p
+		if absf(local.x) < lot.width * 0.5 + 0.8 and local.z > -0.8 and local.z < lot.depth + 0.8:
+			top = maxf(top, lot.transform.origin.y + lot.floors * 3.4 + 4.5)
+	return top
 
 
 func _cabin_mesh() -> ArrayMesh:

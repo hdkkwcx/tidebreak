@@ -27,6 +27,7 @@ var hour := 8.0
 ## The course drawn on the chart. Set by the interface, which steers it to the waypoint or the objective.
 var course: Course
 var waypoint := Vector3.INF
+var patrols: Array[Car] = []  # patrol cars out now, shown on the minimap while she is wanted
 ## Buttons worth pressing now: [action, what it does]. The interface refills this every frame.
 var prompts: Array[Array] = []
 ## Shown above the objective, such as the mission's title.
@@ -241,6 +242,13 @@ func _draw_chart() -> void:
 			ChartMarks.draw(on, Places.mark(id), centre + spot, 7.5)
 	if heat and heat.level > 0:
 		_dots(on, centre, &"police", UiStyle.RUST)
+		for car in patrols:
+			if is_instance_valid(car):
+				var spot := _chart.to_view(car.global_position) - centre
+				if spot.length() < radius - 10.0:
+					var ahead := Vector2(-car.global_basis.z.x, -car.global_basis.z.z).angle() + _chart.turn
+					on.draw_line(centre + spot - Vector2.from_angle(ahead) * 8.0, centre + spot + Vector2.from_angle(ahead) * 8.0, UiStyle.DEEP, 10.0)
+					on.draw_line(centre + spot - Vector2.from_angle(ahead) * 6.5, centre + spot + Vector2.from_angle(ahead) * 6.5, UiStyle.RUST, 7.0)
 	_dots(on, centre, &"guards", UiStyle.RUST)
 	if waypoint.is_finite():
 		var spot := (_chart.to_view(waypoint) - centre).limit_length(radius - 8.0)

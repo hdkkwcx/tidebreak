@@ -128,12 +128,26 @@ func test_phone_reads_messages_and_starts_jobs() -> void:
 	check(phone.visible and _focus() is ShopRow, "Back left the phone")
 	phone.show_jobs()
 	await get_tree().process_frame
-	await _press(&"ui_down")
+	for row: Node in phone.column.get_children():
+		if row is ShopRow and row.entry.title == "Trial run":
+			row.grab_focus()
 	await _press(&"ui_accept")
 	check(_focus() is Button and (_focus() as Button).text == "Take the job", "the job has no start button")
 	await _press(&"ui_accept")
 	await physics_frames(8)
 	check(started[0] == 1 and not phone.visible and not get_tree().paused, "started %d times" % started[0])
+	game.director.start(&"slack_water")
+	phone.open()
+	phone.show_give_up()
+	await get_tree().process_frame
+	await _press(&"ui_accept")
+	check(game.director.mission != null, "the first answer gave the job up")
+	phone.show_give_up()
+	await get_tree().process_frame
+	await _press(&"ui_down")
+	await _press(&"ui_accept")
+	await physics_frames(6)
+	check(game.director.mission == null and not phone.visible, "could not give the job up")
 	game.director.start(&"slack_water")
 	for page: String in ["home", "messages", "contacts", "notes", "jobs"]:
 		phone.open()
@@ -146,6 +160,45 @@ func test_phone_reads_messages_and_starts_jobs() -> void:
 	check(not phone.visible, "the phone did not close")
 	game.director.abandon()
 	_world.queue_free()
+	_clean()
+
+
+## Takes the car recovery from the phone in the real city, and checks the garage leaves that car alone.
+func test_phone_starts_a_side_job() -> void:
+	_clean()
+	var world: PortMaren = load("res://scenes/port_maren.tscn").instantiate()
+	world.game.director.save_path = SAVE
+	add_child(world)
+	var game := world.game
+	game.population.max_cars = 0
+	game.population.max_people = 0
+	await physics_frames(20)
+	var phone := game.interface.phone
+	check(game.jobs.offers.size() == SideJobs.KINDS.size(), "%d offers" % game.jobs.offers.size())
+	phone.open()
+	phone.show_jobs()
+	await get_tree().process_frame
+	var titles: Array = phone.column.get_children().filter(func(row: Node) -> bool: return row is ShopRow).map(func(row: ShopRow) -> String: return row.entry.title)
+	for offer in game.jobs.offers:
+		check(titles.has(offer.title), "%s is not on the phone" % offer.title)
+	phone.show_job(game.jobs.offers.filter(func(offer: Dictionary) -> bool: return offer.id == &"recovery")[0])
+	await get_tree().process_frame
+	await _press(&"ui_accept")
+	await physics_frames(8)
+	check(game.director.mission != null and game.director.mission.id == &"job_recovery", "the job did not start")
+	check(game.jobs.offers.size() == SideJobs.KINDS.size() - 1, "it is still on offer")
+	check(game.interface.course.is_set(), "no course to the job")
+	var car: Car = game.jobs._target
+	game.player.enter_car(car)
+	car.global_position = game.places[&"garage"] * Story.STAND + Vector3.UP * 0.5
+	car.reset_physics_interpolation()
+	game.player.global_position = car.global_position
+	check(game.interface.shop_here() == &"", "the garage would take the car she is bringing back")
+	game.director.abandon()
+	await physics_frames(3)
+	check(game.director.mission == null, "still running")
+	world.queue_free()
+	await physics_frames(3)
 	_clean()
 
 

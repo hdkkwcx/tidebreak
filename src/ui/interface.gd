@@ -49,6 +49,7 @@ func _ready() -> void:
 	phone.wants_camera.connect(func() -> void:
 		phone.close()
 		photo.open())
+	game.hud.patrols = game.dispatch.cars
 	game.menu.can_quit_to_title = get_tree().current_scene is PortMaren
 	game.menu.quit_to_title.connect(func() -> void:
 		save_game()
@@ -145,7 +146,7 @@ func save_game() -> bool:
 ## The shop Ines could be served in now, or an empty name.
 func shop_here() -> StringName:
 	var player := game.player
-	if player.health.dead or game.heat.level > 0:
+	if player.health.dead or game.heat.level > 0 or _is_job_car(player.car):
 		return &""
 	for place in SHOPS:
 		if not game.places.has(place):
@@ -159,6 +160,11 @@ func shop_here() -> StringName:
 		if away < reach and not _wanted_by_story():
 			return place
 	return &""
+
+
+## A car she is bringing back for a side job is not hers to store or respray.
+func _is_job_car(car: Car) -> bool:
+	return car != null and is_instance_valid(game.jobs._target) and car == game.jobs._target
 
 
 ## Interact belongs to the story wherever a job is offered, or asks for something to be done on the spot.
@@ -184,7 +190,7 @@ func make_shop(place: StringName) -> Shop:
 			for node in get_tree().get_nodes_in_group("cars"):
 				var at := (node as Node3D).global_position
 				var away: float = minf(at.distance_to(counter_at.call(place)), at.distance_to(game.places[place] * Story.STAND))
-				if garage.car == null and away < nearest and (node as Car).driver == null and not (node as Car).engine_on:
+				if garage.car == null and away < nearest and not _is_job_car(node as Car) and (node as Car).driver == null and not (node as Car).engine_on:
 					nearest = away
 					garage.car = node
 			shop = garage
@@ -324,7 +330,9 @@ func _prompt(hud: Hud) -> void:
 	var shop := shop_here()
 	if shop != &"":
 		hud.prompts.append([&"interact", "Shop at %s" % Places.title(shop) if shop != &"garage" else Places.title(shop)])
-	if is_instance_valid(_car_near) and game.player.car == null:
+	if game.player.cover and not game.player.aiming:
+		hud.prompts.append([&"cover", "Leave cover"])
+	elif is_instance_valid(_car_near) and game.player.car == null:
 		hud.prompts.append([&"enter_vehicle", "Get in"])
 	elif game.player.car and _radio_hint > 0.0:
 		hud.prompts.append([&"radio_next", "Radio"])

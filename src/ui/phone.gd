@@ -2,7 +2,7 @@ class_name Phone
 extends SheetScreen
 ## Ines's handset: messages, contacts, notes on the job in hand, work on offer, and the camera.
 ##
-## Work is offered by putting dictionaries in `jobs`:
+## Side jobs are read from `game.jobs.offers` each time. Other work can be offered by putting dictionaries in `jobs`:
 ##   id: StringName, title: String, summary: String, pay: int, start: Callable
 ##   at: Vector3 (optional) lets her set a course there; ready: Callable -> bool (optional) greys a job out while it returns false.
 
@@ -189,10 +189,24 @@ func show_notes() -> void:
 		gap(8)
 		words("Pays %s marks" % UiStyle.grouped(mission.reward), 23, UiStyle.BUFF)
 	gap(8)
-	button("Back", go_back, 25).grab_focus()
+	var back := button("Back", go_back, 25)
+	if mission:
+		button("Give up this job", show_give_up, 25)
+	back.grab_focus()
 
 
-## Story work first, then whatever is in `jobs`.
+func show_give_up() -> void:
+	page("Give it up?", game.director.mission.title, show_notes)
+	words("The job ends here and pays nothing. You can take it again from the start." if Story.MISSIONS.has(game.director.mission.id) else "The job ends here and pays nothing.", 23)
+	gap(8)
+	var keep := button("Keep at it", show_notes, 25)
+	button("Give up", func() -> void:
+		game.director.abandon()
+		leave(), 25)
+	keep.grab_focus()
+
+
+## Story work first, then side jobs as they are offered now.
 func _offers() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var story := game.director.offered()
@@ -201,6 +215,7 @@ func _offers() -> Array[Dictionary]:
 		out.append({"id": story, "title": source.title, "pay": source.reward, "story": true,
 			"summary": "%s. Starts at %s." % [source.steps[0].goal, Places.title(source.start)],
 			"at": game.places[source.start].origin if game.places.has(source.start) else Vector3.INF})
+	out.append_array(game.jobs.offers)
 	out.append_array(jobs)
 	return out
 

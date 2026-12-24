@@ -45,7 +45,7 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 
 ## Interface
 - `game.interface` (`src/ui/interface.gd`) owns the map, phone, shops, photo mode and course, and fills in the HUD.
-- Side work: append to `game.interface.phone.jobs` a dictionary with `id`, `title`, `summary`, `pay` and `start: Callable`; optional `at: Vector3`
+- Side work: the phone lists `game.jobs.offers` by itself. For anything else, append to `game.interface.phone.jobs` a dictionary with `id`, `title`, `summary`, `pay` and `start: Callable`; optional `at: Vector3`
   (lets her set a course there) and `ready: Callable -> bool`. `start` is called once the phone is away and the game runs again.
 - Waypoint: `set_waypoint(at)`, `clear_waypoint()`, `waypoint` (INF when unset). The course follows the waypoint, or else `hud.goal_at` while `hud.goal` has words.
   `Course.route_points(graph, from, to)` gives a route along the roads for anything else that needs one.

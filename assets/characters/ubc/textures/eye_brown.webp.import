@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://pfvpthg6wyw2"
 path.s3tc="res://.godot/imported/eye_brown.webp-e67cd8519b1d7b432e6ff9101d3f2669.s3tc.ctex"
+path.etc2="res://.godot/imported/eye_brown.webp-e67cd8519b1d7b432e6ff9101d3f2669.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/ubc/textures/eye_brown.webp"
-dest_files=["res://.godot/imported/eye_brown.webp-e67cd8519b1d7b432e6ff9101d3f2669.s3tc.ctex"]
+dest_files=["res://.godot/imported/eye_brown.webp-e67cd8519b1d7b432e6ff9101d3f2669.s3tc.ctex", "res://.godot/imported/eye_brown.webp-e67cd8519b1d7b432e6ff9101d3f2669.etc2.ctex"]
 
 [params]
 

@@ -87,4 +87,8 @@ void fragment() {
 	NORMAL_MAP = relief;
 	ROUGHNESS = mix(rough, 0.28, wet);
 	SPECULAR = 0.35;
+	// Sunlight does not glint off sand that lies under water.
+	float sunk = smoothstep(0.05, -0.4, world.y);
+	ROUGHNESS = mix(ROUGHNESS, 1.0, sunk);
+	SPECULAR *= 1.0 - sunk;
 }

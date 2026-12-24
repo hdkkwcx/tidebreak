@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8wsa0gwgpp4w"
 path.s3tc="res://.godot/imported/eye_brownlight.webp-58cb9f21c0a9ff615f80c531eb467c7e.s3tc.ctex"
+path.etc2="res://.godot/imported/eye_brownlight.webp-58cb9f21c0a9ff615f80c531eb467c7e.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/ubc/textures/eye_brownlight.webp"
-dest_files=["res://.godot/imported/eye_brownlight.webp-58cb9f21c0a9ff615f80c531eb467c7e.s3tc.ctex"]
+dest_files=["res://.godot/imported/eye_brownlight.webp-58cb9f21c0a9ff615f80c531eb467c7e.s3tc.ctex", "res://.godot/imported/eye_brownlight.webp-58cb9f21c0a9ff615f80c531eb467c7e.etc2.ctex"]
 
 [params]
 

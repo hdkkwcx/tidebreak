@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dro1cngil67n4"
 path.s3tc="res://.godot/imported/skin_m_n.webp-3b9bfe669e0cd899e7efce52a0bf62ab.s3tc.ctex"
+path.etc2="res://.godot/imported/skin_m_n.webp-3b9bfe669e0cd899e7efce52a0bf62ab.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/ubc/textures/skin_m_n.webp"
-dest_files=["res://.godot/imported/skin_m_n.webp-3b9bfe669e0cd899e7efce52a0bf62ab.s3tc.ctex"]
+dest_files=["res://.godot/imported/skin_m_n.webp-3b9bfe669e0cd899e7efce52a0bf62ab.s3tc.ctex", "res://.godot/imported/skin_m_n.webp-3b9bfe669e0cd899e7efce52a0bf62ab.etc2.ctex"]
 
 [params]
 

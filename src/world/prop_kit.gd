@@ -326,7 +326,7 @@ func _card(at: Vector3, middle: Vector3, wide: float, high: float, cell: int, ti
 func _fig() -> void:
 	for far in 2:
 		_start()
-		var bark := MeshBatch.tint(Color(0.9, 0.8, 0.68) * 2.6, 16)
+		var bark := MeshBatch.tint(Color(0.72, 0.56, 0.43) * 1.9, 16)
 		_solid.rod(Vector3(0, -0.4, 0), Vector3(0.12, 2.3, 0.05), 0.24, bark, 7)
 		var middle := Vector3(0, 4.7, 0)
 		for i in 5:

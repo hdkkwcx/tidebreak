@@ -351,6 +351,10 @@ func _process(delta: float) -> void:
 		hub.position = _mounts[i] - Vector3(0, drop, 0)
 		hub.rotation.y = -steer_angle if i <= FRONT_RIGHT else 0.0
 		model.spinners[i].rotate_x(-_spin[i] * delta)
+	if model.steering:
+		# The same turn as DriverPose gives the hands on the rim.
+		var column := Basis(Vector3.RIGHT, deg_to_rad(spec.column))
+		model.steering.basis = column * Basis(Vector3.BACK, clampf(-steer_angle * 1.1, -0.6, 0.6)) * column.inverse()
 
 
 ## Where to put a character playing the driving clip so the hips land in the seat and the back rests on it.

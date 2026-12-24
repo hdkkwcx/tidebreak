@@ -16,6 +16,7 @@ var armour := 0.0
 var read: Array[StringName] = []  # messages already opened on the phone
 var position := Vector3.ZERO
 var hour := 8.0
+var weather := &"clear"
 var seconds_played := 0.0
 
 ## Called before saving, so the game can write down what Ines carries at that moment.
@@ -45,7 +46,7 @@ func save(path: String) -> Error:
 	collect.call()
 	var data := {
 		"version": VERSION, "money": money, "weapons": weapons, "cars": [], "finished": finished, "outfit": outfit,
-		"position": position, "hour": hour, "seconds_played": seconds_played,
+		"position": position, "hour": hour, "weather": weather, "seconds_played": seconds_played,
 		"garage": garage, "wardrobe": wardrobe, "armour": armour, "read": read,
 	}
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
@@ -83,6 +84,7 @@ static func restore(path: String) -> Profile:
 		profile.read.assign(data.get("read", []))
 		profile.position = data.position
 		profile.hour = data.hour
+		profile.weather = data.get("weather", &"clear")
 		profile.seconds_played = data.seconds_played
 		return profile
 	return null

@@ -32,6 +32,8 @@ func _ready() -> void:
 	if saved:
 		game.profile = saved
 	day.hour = saved.hour if saved else START_HOUR
+	if saved:
+		_restore_weather(saved)
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--hour="):  # for screenshots
 			day.hour = float(argument.trim_prefix("--hour="))
@@ -83,6 +85,7 @@ func enter(profile: Profile) -> void:
 	var home := city.map.places[&"boatyard"]
 	var start := profile.position if profile.position != Vector3.ZERO else home * Story.STAND
 	day.hour = profile.hour if profile.position != Vector3.ZERO else START_HOUR
+	_restore_weather(profile)
 	game.profile = profile
 	city.load_around(start)
 	game.player.place(Transform3D(Basis(Vector3.UP, home.basis.get_euler().y), start + Vector3.UP * 0.2))
@@ -94,14 +97,21 @@ func enter(profile: Profile) -> void:
 	_park_near(start)
 
 
+func _restore_weather(profile: Profile) -> void:
+	if Weather.KINDS.has(profile.weather):
+		day.weather.set_now(profile.weather, false)
+
+
 func _process(delta: float) -> void:
 	city.night = day.night
 	game.profile.hour = day.hour
+	game.profile.weather = day.weather.kind
 	_wait -= delta
 	if _wait > 0.0:
 		return
 	_wait = 0.5
 	var here := game.player.global_position
+	AudioDirector.sheltered = city.map.interior_at(here) != &""
 	var district := city.map.district_at(here)
 	if district != _district:
 		_district = district

@@ -14,6 +14,8 @@ var spinners: Array[Node3D] = []
 var panels: Dictionary[StringName, MeshInstance3D] = {}
 var hulls: Array[PackedVector3Array] = []
 
+var steering: MeshInstance3D
+
 var _meshes: Array[MeshInstance3D] = []
 var _far: MeshInstance3D
 
@@ -54,7 +56,10 @@ func build(scene: PackedScene, mounts: Array[Vector3]) -> void:
 			mesh.set_instance_shader_parameter("part_origin", mesh.position)
 			if id in PANELS:
 				panels[id] = mesh
-			if id == &"Interior" or id.begins_with("Lights"):
+			if id == &"Steering":
+				steering = mesh
+				mesh.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			if id == &"Interior" or id == &"Steering" or id.begins_with("Lights"):
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	source.free()
 

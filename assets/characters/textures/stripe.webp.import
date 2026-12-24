@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2olte0ctohoa"
 path.s3tc="res://.godot/imported/stripe.webp-5fcee404f4c335df0182169d4f5c7dc7.s3tc.ctex"
+path.etc2="res://.godot/imported/stripe.webp-5fcee404f4c335df0182169d4f5c7dc7.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/textures/stripe.webp"
-dest_files=["res://.godot/imported/stripe.webp-5fcee404f4c335df0182169d4f5c7dc7.s3tc.ctex"]
+dest_files=["res://.godot/imported/stripe.webp-5fcee404f4c335df0182169d4f5c7dc7.s3tc.ctex", "res://.godot/imported/stripe.webp-5fcee404f4c335df0182169d4f5c7dc7.etc2.ctex"]
 
 [params]
 

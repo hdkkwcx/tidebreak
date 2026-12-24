@@ -156,7 +156,7 @@ func _shoot(delta: float, distance: float) -> void:
 	if weapon.loaded == 0:
 		_end_turn()
 		if weapon.start_reload() and model:
-			model.reload()
+			model.reload(weapon.reload_time)
 		return
 	# A beat to raise the weapon gives the player time to react.
 	if _aim < 0.7 or _burst_wait > 0.0 or not weapon.try_fire():

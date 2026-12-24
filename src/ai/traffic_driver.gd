@@ -121,8 +121,9 @@ func _wanted_speed(speed: float) -> float:
 	return minf(wanted, _speed_to_stop(_clear_ahead(speed) - 2.2))
 
 
+## Drivers brake earlier on a wet road.
 func _speed_to_stop(room: float) -> float:
-	return sqrt(2.0 * COMFORT_BRAKING * room) if room > 0.0 else 0.0
+	return sqrt(2.0 * COMFORT_BRAKING * Weather.grip() * room) if room > 0.0 else 0.0
 
 
 ## Free distance in front of the bumper, looking along the lane so bends do not cause false stops.

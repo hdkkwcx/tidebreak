@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://oqvrho7utxn3"
 path.s3tc="res://.godot/imported/duty_n.webp-5bbeedac681844187ba60bafd8e76781.s3tc.ctex"
+path.etc2="res://.godot/imported/duty_n.webp-5bbeedac681844187ba60bafd8e76781.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/textures/duty_n.webp"
-dest_files=["res://.godot/imported/duty_n.webp-5bbeedac681844187ba60bafd8e76781.s3tc.ctex"]
+dest_files=["res://.godot/imported/duty_n.webp-5bbeedac681844187ba60bafd8e76781.s3tc.ctex", "res://.godot/imported/duty_n.webp-5bbeedac681844187ba60bafd8e76781.etc2.ctex"]
 
 [params]
 

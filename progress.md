@@ -39,8 +39,9 @@ lead (Ines Varga), story, look and music.
 
 ## Known weak points
 - All audio is synthesised and nobody has listened to it. Driving and shooting have only been measured, not felt by a player.
-- Most buildings cannot be entered. The steering wheel does not turn. The reload animation ignores each weapon's reload time.
-- Weather is not saved. AI drivers do not brake earlier in the wet.
+- Only the three shops, the boatyard and the safehouse can be entered.
+- Nobody has played the game by hand yet, and nobody has listened to the sound, which is all synthesised.
+- One slow launch (about 6 minutes) was seen once during development and never explained.
 
 ## Capture options
 `scenes/capture.tscn -- --scene=... --out=... --frames=N --hour=H --weather=<clear|cloudy|mist|rain|storm> --at=<place> --put=x,y,z --yaw=D --pitch=D
@@ -52,3 +53,20 @@ lead (Ines Varga), story, look and music.
 
 `scenes/city_tour.tscn -- --out=captures/tour --hour=H --only=quay,in_garage,... --at=x,z,yaw,pitch,lift;...` photographs many
 places in one run. `in_`, `back_`, `till_` and `door_` before a place's name show it from inside or from the street.
+
+## Building the Mac app
+`godot --headless --path . --export-release macOS build/Tidebreak.app` (Apple silicon, macOS 13 or later, about 1 GB). It needs the official 4.8
+export templates in `~/Library/Application Support/Godot/export_templates/4.8.stable`; only `macos.zip` and `version.txt` are installed.
+The app is signed ad hoc, not notarised, so another Mac will ask before opening it. `build/` is not in Git.
+
+## Performance (24 Dec 2026, Apple M6, 1920x1080, quiet machine)
+`scenes/bench.tscn -- --seconds=60 --hour=11 --weather=rain --heat=4 --pace=1.6` rides through the city and reports frame times.
+
+| Ride | Median | 95th percentile | Worst |
+|---|---|---|---|
+| Day | 7.0 ms | 9.0 ms | 29 ms |
+| Night, rain | 6.7 ms | 9.6 ms | 28 ms |
+| Heat 4 chase | 8.4 ms | 10.4 ms | 19 ms |
+
+The day and night rides were measured before `WarmUp` was added. It draws each effect once at the start; before it, the first burning car
+stalled play for about 350 ms.

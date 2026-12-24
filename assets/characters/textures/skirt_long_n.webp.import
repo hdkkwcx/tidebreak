@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://desbbr83d61ef"
 path.s3tc="res://.godot/imported/skirt_long_n.webp-8c28f7f9d6fdffafc43c2598f3eb457b.s3tc.ctex"
+path.etc2="res://.godot/imported/skirt_long_n.webp-8c28f7f9d6fdffafc43c2598f3eb457b.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/textures/skirt_long_n.webp"
-dest_files=["res://.godot/imported/skirt_long_n.webp-8c28f7f9d6fdffafc43c2598f3eb457b.s3tc.ctex"]
+dest_files=["res://.godot/imported/skirt_long_n.webp-8c28f7f9d6fdffafc43c2598f3eb457b.s3tc.ctex", "res://.godot/imported/skirt_long_n.webp-8c28f7f9d6fdffafc43c2598f3eb457b.etc2.ctex"]
 
 [params]
 

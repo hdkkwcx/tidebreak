@@ -4,15 +4,16 @@ importer="2d_array_texture"
 type="CompressedTexture2DArray"
 uid="uid://d4mguduoa17c3"
 path.bptc="res://.godot/imported/surface.jpg-60acd530ff59ed5142e6e31f4ae75091.bptc.ctexarray"
+path.astc="res://.godot/imported/surface.jpg-60acd530ff59ed5142e6e31f4ae75091.astc.ctexarray"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/city/surface.jpg"
-dest_files=["res://.godot/imported/surface.jpg-60acd530ff59ed5142e6e31f4ae75091.bptc.ctexarray"]
+dest_files=["res://.godot/imported/surface.jpg-60acd530ff59ed5142e6e31f4ae75091.bptc.ctexarray", "res://.godot/imported/surface.jpg-60acd530ff59ed5142e6e31f4ae75091.astc.ctexarray"]
 
 [params]
 

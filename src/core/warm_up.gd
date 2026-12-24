@@ -1,0 +1,35 @@
+class_name WarmUp
+extends Node3D
+## Draws every effect once, hidden under the ground in front of the camera, just after the game loads.
+## Otherwise the first burning car would stall play for a third of a second while its shaders compile.
+
+const WAIT := 4  # frames, so a camera exists
+const SHOWN := 40
+
+var shots: ShotEffects
+
+var _frames := 0
+
+
+func _process(_delta: float) -> void:
+	_frames += 1
+	if _frames == WAIT:
+		_draw_all()
+	elif _frames > WAIT + SHOWN:
+		queue_free()
+
+
+func _draw_all() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or DisplayServer.get_name() == "headless":
+		return
+	var ahead := camera.global_position - camera.global_basis.z * 9.0
+	global_position = Vector3(ahead.x, camera.global_position.y - 6.0, ahead.z)
+	for effect: GPUParticles3D in [VehicleFx.fire(), VehicleFx.tyre_smoke(), VehicleFx.engine_smoke(false), VehicleFx.engine_smoke(true)]:
+		add_child(effect)
+	VehicleFx.explosion(self, global_position)
+	if shots:
+		shots._flash(global_position)
+		shots._puff(global_position, Vector3.UP, false)
+		shots._puff(global_position, Vector3.UP, true)
+		shots._trace(global_position, Vector3(0, 0, -6))

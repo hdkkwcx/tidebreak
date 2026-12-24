@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dim8ul7hixheq"
 path.s3tc="res://.godot/imported/casual_f.webp-cf5331ed81063aec5a7566d6da424bd9.s3tc.ctex"
+path.etc2="res://.godot/imported/casual_f.webp-cf5331ed81063aec5a7566d6da424bd9.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/textures/casual_f.webp"
-dest_files=["res://.godot/imported/casual_f.webp-cf5331ed81063aec5a7566d6da424bd9.s3tc.ctex"]
+dest_files=["res://.godot/imported/casual_f.webp-cf5331ed81063aec5a7566d6da424bd9.s3tc.ctex", "res://.godot/imported/casual_f.webp-cf5331ed81063aec5a7566d6da424bd9.etc2.ctex"]
 
 [params]
 

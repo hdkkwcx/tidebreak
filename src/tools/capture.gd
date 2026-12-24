@@ -10,6 +10,7 @@ func _pose(options: Dictionary) -> void:
 		return
 	if options.weapon != "":
 		player.weapons.append(Weapon.make(StringName(options.weapon)))
+		player.weapons.back().reserve = 120
 		player.held = player.weapons.size() - 1
 	if options.yaw != "":
 		player.rig.yaw = deg_to_rad(float(options.yaw))

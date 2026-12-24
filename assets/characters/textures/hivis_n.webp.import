@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://1ej6l2fa8h5t"
 path.s3tc="res://.godot/imported/hivis_n.webp-3dec0776ab6ef3a48938f2a0b59acfc7.s3tc.ctex"
+path.etc2="res://.godot/imported/hivis_n.webp-3dec0776ab6ef3a48938f2a0b59acfc7.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/textures/hivis_n.webp"
-dest_files=["res://.godot/imported/hivis_n.webp-3dec0776ab6ef3a48938f2a0b59acfc7.s3tc.ctex"]
+dest_files=["res://.godot/imported/hivis_n.webp-3dec0776ab6ef3a48938f2a0b59acfc7.s3tc.ctex", "res://.godot/imported/hivis_n.webp-3dec0776ab6ef3a48938f2a0b59acfc7.etc2.ctex"]
 
 [params]
 

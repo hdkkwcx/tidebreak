@@ -188,8 +188,8 @@ func fire() -> void:
 	poser.overlay(&"Pistol_Shoot")
 
 
-func reload() -> void:
-	poser.overlay(&"Pistol_Reload")
+func reload(seconds := 0.0) -> void:
+	poser.overlay(&"Pistol_Reload", seconds)
 
 
 ## Rocks the body away from a blow. Direction is the way the blow travels, in world space; strength 1 is a bullet.

@@ -94,7 +94,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("weapon_previous"):
 		_switch(-1)
 	elif event.is_action_pressed("reload") and car == null and weapon().start_reload():
-		_model.reload()
+		_model.reload(weapon().reload_time)
 
 
 func _physics_process(delta: float) -> void:
@@ -399,7 +399,7 @@ func _fight() -> void:
 		return
 	if not tool.is_melee() and tool.loaded == 0:
 		if tool.start_reload():
-			_model.reload()
+			_model.reload(tool.reload_time)
 		return
 	if not tool.try_fire():
 		return

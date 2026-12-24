@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://w1owleplj2pm"
 path.s3tc="res://.godot/imported/shoes01_n.webp-573e01a9ead23a3da0ca9e38026d8c40.s3tc.ctex"
+path.etc2="res://.godot/imported/shoes01_n.webp-573e01a9ead23a3da0ca9e38026d8c40.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/textures/shoes01_n.webp"
-dest_files=["res://.godot/imported/shoes01_n.webp-573e01a9ead23a3da0ca9e38026d8c40.s3tc.ctex"]
+dest_files=["res://.godot/imported/shoes01_n.webp-573e01a9ead23a3da0ca9e38026d8c40.s3tc.ctex", "res://.godot/imported/shoes01_n.webp-573e01a9ead23a3da0ca9e38026d8c40.etc2.ctex"]
 
 [params]
 

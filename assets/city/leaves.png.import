@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://caj3s4w0lmtqn"
 path.bptc="res://.godot/imported/leaves.png-ef2e784276f05b30e350afe487a71775.bptc.ctex"
+path.astc="res://.godot/imported/leaves.png-ef2e784276f05b30e350afe487a71775.astc.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/city/leaves.png"
-dest_files=["res://.godot/imported/leaves.png-ef2e784276f05b30e350afe487a71775.bptc.ctex"]
+dest_files=["res://.godot/imported/leaves.png-ef2e784276f05b30e350afe487a71775.bptc.ctex", "res://.godot/imported/leaves.png-ef2e784276f05b30e350afe487a71775.astc.ctex"]
 
 [params]
 

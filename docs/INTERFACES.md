@@ -76,3 +76,12 @@ Game-wide signals live in the `Events` autoload (`src/core/events.gd`).
 Poly Haven assets are not in Git. From a worktree, link them, then import:
 `ln -s /Users/golden/gta/assets/textures assets/textures; ln -s /Users/golden/gta/assets/models assets/models; godot --headless --path . --import`
 Do not commit the links. Run `tests/run.sh`, which also fails on script and engine errors, look at real screenshots of your work, and commit on your own branch only.
+
+## Joining pieces
+- `Shopkeepers` (in `PortMaren.keepers`): someone behind each counter while Ines is near; `is_open(place)`.
+- `WarmUp`: draws every particle effect once after loading. Add new effects to `_draw_all()` or their first use will stutter.
+- `AudioDirector.sheltered`: true under a roof; the street gets quieter. Set by `PortMaren`.
+- `Profile.weather`: the kind of weather, saved and restored with the hour.
+- `CharacterModel.reload(seconds)`: stretches the reload clip to the weapon's own time.
+- `VehicleModel.steering`: the steering wheel, turned by `Car`. Car models need a `Steering` node.
+- `tests/run.sh` uses `--fixed-fps 60`, so tests run faster than real time. Wait in frames, never by the clock.

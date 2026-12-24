@@ -68,7 +68,11 @@ func _ready() -> void:
 		interface.save_game()
 		get_tree().quit())
 	add_child(menu)
-	add_child(ShotEffects.new())
+	var shots := ShotEffects.new()
+	add_child(shots)
+	var warm_up := WarmUp.new()
+	warm_up.shots = shots
+	add_child(warm_up)
 	audio.game = self
 	add_child(audio)
 	interface.game = self

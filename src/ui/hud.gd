@@ -265,7 +265,7 @@ func _draw_chart() -> void:
 func _dots(on: Control, centre: Vector2, group: StringName, tint: Color) -> void:
 	for node: Node3D in get_tree().get_nodes_in_group(group):
 		var spot := _chart.to_view(node.global_position) - centre
-		if spot.length() < CHART_RADIUS - 8.0 and not (node.get("health") is Health and node.get("health").dead):
+		if spot.length() < CHART_RADIUS - 8.0 and _is_noticed(node) and not (node.get("health") is Health and node.get("health").dead):
 			on.draw_circle(centre + spot, 5.5, UiStyle.DEEP, true, -1.0, true)
 			on.draw_circle(centre + spot, 4.0, tint, true, -1.0, true)
 

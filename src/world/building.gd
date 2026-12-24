@@ -531,7 +531,7 @@ func _doorway(parts: CityParts, xf: Transform3D) -> void:
 		solid.box(xf, Vector3(half * 2.9 - 0.09, 0.98, z0 + 0.05), Vector3(half * 2.9 - 0.05, 1.2, z0 + 0.1), MeshBatch.tint(Color(0.7, 0.54, 0.26), 11), 63, 3.0)
 	# Pavement height across the opening, measured where the ramp starts.
 	const RUN := 0.8
-	var stone := MeshBatch.tint(Color(0.62, 0.62, 0.6), 11 if not gate else 10)
+	var stone := MeshBatch.tint(Color(0.62, 0.62, 0.6) if not gate else Color(0.5, 0.5, 0.5), 11)
 	var steps := 8
 	var reach := half + (0.35 if gate else 0.12)
 	var level := func(x: float, z: float) -> float:
@@ -544,9 +544,9 @@ func _doorway(parts: CityParts, xf: Transform3D) -> void:
 			var y: float = level.call(x, -0.05)
 			# Below the sill the ramp lies outside; above it, inside.
 			if y <= 0.0:
-				rows.append([Vector3(x, float(level.call(x, -RUN)) - 0.005, -RUN), Vector3(x, 0.012, 0.0), Vector3(x, 0.012, RUN)])
+				rows.append([Vector3(x, float(level.call(x, -RUN)) + 0.014, -RUN), Vector3(x, 0.012, 0.0), Vector3(x, 0.012, RUN)])
 			else:
-				rows.append([Vector3(x, float(level.call(x, -RUN)) - 0.005, -RUN), Vector3(x, y + 0.006, 0.0), Vector3(x, 0.012, RUN)])
+				rows.append([Vector3(x, float(level.call(x, -RUN)) + 0.014, -RUN), Vector3(x, y + 0.006, 0.0), Vector3(x, 0.012, RUN)])
 		for k in 2:
 			var a: Vector3 = rows[1][k]
 			var b: Vector3 = rows[0][k]
@@ -565,7 +565,7 @@ func _doorway(parts: CityParts, xf: Transform3D) -> void:
 func _dropped_kerb(parts: CityParts, xf: Transform3D, reach: float) -> void:
 	var facts := parts.land.info[lot.road]
 	var kerb := -facts.pavement
-	var plate := MeshBatch.tint(Color(0.75, 0.75, 0.78), 10)
+	var plate := MeshBatch.tint(Color(0.42, 0.43, 0.44), 11)
 	var u := Vector2(3, 1)
 	var steps := 6
 	for i in steps:

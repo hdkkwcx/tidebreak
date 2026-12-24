@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0ybryjr8ukt4"
 path.s3tc="res://.godot/imported/hair_strands2_n.webp-131bdf722eccb8f164dce050b74c0728.s3tc.ctex"
+path.etc2="res://.godot/imported/hair_strands2_n.webp-131bdf722eccb8f164dce050b74c0728.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/ubc/textures/hair_strands2_n.webp"
-dest_files=["res://.godot/imported/hair_strands2_n.webp-131bdf722eccb8f164dce050b74c0728.s3tc.ctex"]
+dest_files=["res://.godot/imported/hair_strands2_n.webp-131bdf722eccb8f164dce050b74c0728.s3tc.ctex", "res://.godot/imported/hair_strands2_n.webp-131bdf722eccb8f164dce050b74c0728.etc2.ctex"]
 
 [params]
 

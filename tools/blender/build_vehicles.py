@@ -400,11 +400,13 @@ class Vehicle:
         wheel_c = np.array([dx, top - 0.03, i["wheel_z"]])
         tilt = euler(x=i.get("column", -24))
         ring = [wheel_c + tilt @ [0.18 * math.cos(a), 0.18 * math.sin(a), 0] for a in np.linspace(0, 2 * math.pi, 22, endpoint=False)]
-        tube(part, ring, 0.015, Look("141516", 0, 0.6), 7, closed=True)
-        box(part, wheel_c, (0.13, 0.09, 0.05), Look("1a1b1d", 0, 0.6), 0.02, 2, tilt)
+        turning = self.w("Steering")  # its own node, so the game can turn it
+        self.s["steering_at"] = [float(c) for c in wheel_c]
+        tube(turning, ring, 0.015, Look("141516", 0, 0.6), 7, closed=True)
+        box(turning, wheel_c, (0.13, 0.09, 0.05), Look("1a1b1d", 0, 0.6), 0.02, 2, tilt)
         for a in (0, 180, 270):
             a = math.radians(a)
-            box(part, wheel_c + tilt @ [0.11 * math.cos(a), 0.11 * math.sin(a), 0], (0.13 if abs(math.cos(a)) > 0.5 else 0.035, 0.03 if abs(math.cos(a)) > 0.5 else 0.13, 0.014), SATIN, 0.006, 1, tilt)
+            box(turning, wheel_c + tilt @ [0.11 * math.cos(a), 0.11 * math.sin(a), 0], (0.13 if abs(math.cos(a)) > 0.5 else 0.035, 0.03 if abs(math.cos(a)) > 0.5 else 0.13, 0.014), SATIN, 0.006, 1, tilt)
         tube(part, [wheel_c, [dx, top - 0.10, dz + 0.02]], 0.035, dash, 8)
         for k, z in enumerate(i["rows"]):
             h = hip + 0.02 * (k > 0)
@@ -582,7 +584,7 @@ def build(spec):
     parts = v.finish()
     parts["Wheel"] = v.wheel()
     parts["Far"] = far_mesh(spec)
-    origins = {"Hood": spec["hinge_hood"], "Trunk": spec["hinge_trunk"], "DoorL": (-spec["hinge_door"][0], *spec["hinge_door"][1:]),
+    origins = {"Steering": spec["steering_at"], "Hood": spec["hinge_hood"], "Trunk": spec["hinge_trunk"], "DoorL": (-spec["hinge_door"][0], *spec["hinge_door"][1:]),
                "DoorR": spec["hinge_door"], "BumperF": (0, 0.45, -spec["length"] / 2 + 0.15), "BumperR": (0, 0.45, spec["length"] / 2 - 0.15)}
     total = 0
     report = []

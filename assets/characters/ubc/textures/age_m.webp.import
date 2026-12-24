@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgygrhcj8kwlw"
 path.s3tc="res://.godot/imported/age_m.webp-1fcbeb67995dfecf027cb0c277d3c503.s3tc.ctex"
+path.etc2="res://.godot/imported/age_m.webp-1fcbeb67995dfecf027cb0c277d3c503.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/ubc/textures/age_m.webp"
-dest_files=["res://.godot/imported/age_m.webp-1fcbeb67995dfecf027cb0c277d3c503.s3tc.ctex"]
+dest_files=["res://.godot/imported/age_m.webp-1fcbeb67995dfecf027cb0c277d3c503.s3tc.ctex", "res://.godot/imported/age_m.webp-1fcbeb67995dfecf027cb0c277d3c503.etc2.ctex"]
 
 [params]
 

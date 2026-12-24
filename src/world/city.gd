@@ -76,6 +76,14 @@ func _ready() -> void:
 	materials = CityMaterials.new()
 	materials.night = night
 	materials.paint_signs(self)
+	var rooms: Array[Projection] = []
+	var halves := PackedVector3Array()
+	for place in map.interiors:
+		rooms.append(Projection((map.interiors[place].bounds as Transform3D).affine_inverse()))
+		halves.append(map.interiors[place].size * 0.5)
+	materials.building.set_shader_parameter("rooms", rooms)
+	materials.building.set_shader_parameter("room_half", halves)
+	materials.building.set_shader_parameter("room_count", rooms.size())
 	if Building.kit == null:
 		Building.kit = FacadeKit.new()
 	props = StreetKit.new(materials)

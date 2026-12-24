@@ -25,6 +25,7 @@ var _look_weight := 0.0
 var _look := Vector2.ZERO  # yaw, pitch
 var _overlay := &""
 var _overlay_time := 0.0
+var _overlay_rate := 1.0
 var _lean := Vector3.ZERO  # axis times angle, in skeleton space
 var _lean_speed := Vector3.ZERO
 var _legs: Array[Leg] = []
@@ -83,8 +84,10 @@ func lift_feet() -> void:
 	_feet_weight = 0.0
 
 
-func overlay(clip: StringName) -> void:
+## Plays a clip over the upper body, stretched to `seconds` if given.
+func overlay(clip: StringName, seconds := 0.0) -> void:
 	_overlay = clip
+	_overlay_rate = CharacterModel.library().get_animation(clip).length / seconds if seconds > 0.0 else 1.0
 	_overlay_time = 0.0
 
 
@@ -192,7 +195,7 @@ func _set_global_rotation(bone: int, to: Quaternion) -> void:
 
 func _aim(step: float) -> void:
 	if _overlay != &"":
-		_overlay_time += step
+		_overlay_time += step * _overlay_rate
 		if _overlay_time >= CharacterModel.library().get_animation(_overlay).length:
 			_overlay = &""
 	var wanted := 1.0 if aiming or _overlay != &"" else 0.0

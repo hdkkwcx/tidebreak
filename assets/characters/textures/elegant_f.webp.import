@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dn1fbqvk8guww"
 path.s3tc="res://.godot/imported/elegant_f.webp-92f4638234adcafec3ca02f297b990f3.s3tc.ctex"
+path.etc2="res://.godot/imported/elegant_f.webp-92f4638234adcafec3ca02f297b990f3.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/textures/elegant_f.webp"
-dest_files=["res://.godot/imported/elegant_f.webp-92f4638234adcafec3ca02f297b990f3.s3tc.ctex"]
+dest_files=["res://.godot/imported/elegant_f.webp-92f4638234adcafec3ca02f297b990f3.s3tc.ctex", "res://.godot/imported/elegant_f.webp-92f4638234adcafec3ca02f297b990f3.etc2.ctex"]
 
 [params]
 

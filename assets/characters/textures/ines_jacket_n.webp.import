@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dps7qgqt1su44"
 path.s3tc="res://.godot/imported/ines_jacket_n.webp-4076ff7f7eb817e669b0cee4082dd4e8.s3tc.ctex"
+path.etc2="res://.godot/imported/ines_jacket_n.webp-4076ff7f7eb817e669b0cee4082dd4e8.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/textures/ines_jacket_n.webp"
-dest_files=["res://.godot/imported/ines_jacket_n.webp-4076ff7f7eb817e669b0cee4082dd4e8.s3tc.ctex"]
+dest_files=["res://.godot/imported/ines_jacket_n.webp-4076ff7f7eb817e669b0cee4082dd4e8.s3tc.ctex", "res://.godot/imported/ines_jacket_n.webp-4076ff7f7eb817e669b0cee4082dd4e8.etc2.ctex"]
 
 [params]
 

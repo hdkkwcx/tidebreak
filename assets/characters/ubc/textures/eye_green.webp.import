@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3br66eruj105"
 path.s3tc="res://.godot/imported/eye_green.webp-c7530550157bb77aae84a1ac9f723554.s3tc.ctex"
+path.etc2="res://.godot/imported/eye_green.webp-c7530550157bb77aae84a1ac9f723554.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/ubc/textures/eye_green.webp"
-dest_files=["res://.godot/imported/eye_green.webp-c7530550157bb77aae84a1ac9f723554.s3tc.ctex"]
+dest_files=["res://.godot/imported/eye_green.webp-c7530550157bb77aae84a1ac9f723554.s3tc.ctex", "res://.godot/imported/eye_green.webp-c7530550157bb77aae84a1ac9f723554.etc2.ctex"]
 
 [params]
 

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5x2p8ngx5b1v"
 path.s3tc="res://.godot/imported/tee_n.webp-fdb978a20685157c030d44f7a912db1c.s3tc.ctex"
+path.etc2="res://.godot/imported/tee_n.webp-fdb978a20685157c030d44f7a912db1c.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/textures/tee_n.webp"
-dest_files=["res://.godot/imported/tee_n.webp-fdb978a20685157c030d44f7a912db1c.s3tc.ctex"]
+dest_files=["res://.godot/imported/tee_n.webp-fdb978a20685157c030d44f7a912db1c.s3tc.ctex", "res://.godot/imported/tee_n.webp-fdb978a20685157c030d44f7a912db1c.etc2.ctex"]
 
 [params]
 

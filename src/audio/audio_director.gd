@@ -10,6 +10,7 @@ const SOUND_SPEED := 343.0
 const SILENT := -80.0
 const LOW_TOP := 0.0005  # linear gain below which a bed or layer counts as off
 
+const INDOORS := 11.0  # dB that walls take off the sounds of the street
 ## Beds and their level in dB for each district.
 const DISTRICT_BEDS := {
 	&"harbour": {&"amb_harbour": 0.0, &"amb_wind": -8.0},
@@ -363,6 +364,10 @@ func _blocked(position: Vector3, distance: float) -> bool:
 
 # ---- ambience ---------------------------------------------------------------------------------------------
 
+## True while the listener is under a roof.
+var sheltered := false
+
+
 func is_night() -> bool:
 	return hour < 5.5 or hour > 20.5
 
@@ -378,6 +383,9 @@ func bed_levels() -> Dictionary:
 			levels[&"amb_streets"] -= 5.0
 		if district != &"ashworks" and not (levels.has(&"amb_rain") or levels.has(&"amb_rain_heavy")):
 			levels[&"amb_night"] = -5.0
+	if sheltered:
+		for bed: StringName in levels:
+			levels[bed] -= INDOORS
 	return levels
 
 

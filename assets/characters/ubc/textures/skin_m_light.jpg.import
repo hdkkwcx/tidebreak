@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c4cci7bti4h16"
 path.s3tc="res://.godot/imported/skin_m_light.jpg-5ead8bad8329607cf0bba69c332ab826.s3tc.ctex"
+path.etc2="res://.godot/imported/skin_m_light.jpg-5ead8bad8329607cf0bba69c332ab826.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/ubc/textures/skin_m_light.jpg"
-dest_files=["res://.godot/imported/skin_m_light.jpg-5ead8bad8329607cf0bba69c332ab826.s3tc.ctex"]
+dest_files=["res://.godot/imported/skin_m_light.jpg-5ead8bad8329607cf0bba69c332ab826.s3tc.ctex", "res://.godot/imported/skin_m_light.jpg-5ead8bad8329607cf0bba69c332ab826.etc2.ctex"]
 
 [params]
 

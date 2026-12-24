@@ -4,15 +4,16 @@ importer="2d_array_texture"
 type="CompressedTexture2DArray"
 uid="uid://bfjk8t32alpmr"
 path.bptc="res://.godot/imported/colour.jpg-adcbf8a71d4821bc04dcb636c57a4791.bptc.ctexarray"
+path.astc="res://.godot/imported/colour.jpg-adcbf8a71d4821bc04dcb636c57a4791.astc.ctexarray"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/city/colour.jpg"
-dest_files=["res://.godot/imported/colour.jpg-adcbf8a71d4821bc04dcb636c57a4791.bptc.ctexarray"]
+dest_files=["res://.godot/imported/colour.jpg-adcbf8a71d4821bc04dcb636c57a4791.bptc.ctexarray", "res://.godot/imported/colour.jpg-adcbf8a71d4821bc04dcb636c57a4791.astc.ctexarray"]
 
 [params]
 

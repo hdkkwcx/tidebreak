@@ -2,7 +2,7 @@ class_name Sea
 extends RefCounted
 ## What the sea does to things that end up in it. The surface is y = 0 everywhere.
 
-const FLOAT_DEPTH := 1.28  # feet below the surface when a person floats
+const FLOAT_DEPTH := 1.1  # feet below the surface when a person floats
 const DEEP := 1.05  # feet this deep means swimming
 
 

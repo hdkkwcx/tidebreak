@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bww7v60iwnjlb"
 path.s3tc="res://.godot/imported/sweater_n.webp-61afa422ac1e3712e5a64c2f3103369f.s3tc.ctex"
+path.etc2="res://.godot/imported/sweater_n.webp-61afa422ac1e3712e5a64c2f3103369f.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/characters/textures/sweater_n.webp"
-dest_files=["res://.godot/imported/sweater_n.webp-61afa422ac1e3712e5a64c2f3103369f.s3tc.ctex"]
+dest_files=["res://.godot/imported/sweater_n.webp-61afa422ac1e3712e5a64c2f3103369f.s3tc.ctex", "res://.godot/imported/sweater_n.webp-61afa422ac1e3712e5a64c2f3103369f.etc2.ctex"]
 
 [params]
 

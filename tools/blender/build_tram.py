@@ -46,7 +46,7 @@ Y, W, D = (np.array(c) for c in zip(*PROFILE))
 def rows(coarse):
     """Heights to build at, always including the edges that finishes change on."""
     if coarse:
-        return np.array([0.20, 0.52, SILL, 1.75, HEAD_ROW, CANT, 2.94, 3.06])
+        return np.array([0.20, 0.34, 0.94, SILL, 1.75, HEAD_ROW, CANT, 2.84, 2.94, 3.06])
     out = []
     for a, b in zip(Y[:-1], Y[1:]):
         out += np.linspace(a, b, 3 if b <= CANT else 4)[:-1].tolist()

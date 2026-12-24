@@ -219,3 +219,38 @@ func test_handbrake_leaves_marks() -> void:
 	car.handbrake = true
 	await physics_frames(TICKS)
 	check(SkidMarks.of(car).multimesh.visible_instance_count > 10, "no rubber on the road")
+
+
+func test_driver_fits_and_holds_the_wheel() -> void:
+	for type in CarSpec.IDS:
+		var car: Car = await _car(type)
+		var ines := Player.new()
+		_world.add_child(ines)
+		ines.enter_car(car)
+		await physics_frames(TICKS)
+		await get_tree().process_frame
+		var skeleton: Skeleton3D = ines.find_children("*", "Skeleton3D", true, false)[0]
+		var pose := skeleton.get_children().filter(func(n: Node) -> bool: return n is DriverPose)
+		check(pose.size() == 1, "%s has %d driver poses" % [type, pose.size()])
+		var spots := {}
+		(pose[0] as DriverPose).modification_processed.connect(func() -> void:
+			for bone in ["DEF-hand.L", "DEF-hand.R", "DEF-head"]:
+				spots[bone] = car.to_local(skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone)).origin))
+		for i in 5:
+			await get_tree().process_frame
+		if not check_spots(type, car, spots):
+			continue
+		ines.leave_car()
+		await get_tree().process_frame
+		check(not is_instance_valid(pose[0]), "%s kept the driving pose after leaving" % type)
+
+
+func check_spots(type: StringName, car: Car, spots: Dictionary) -> bool:
+	check(spots.size() == 3, "%s driver was never posed" % type)
+	if spots.size() < 3:
+		return false
+	for hand in ["DEF-hand.L", "DEF-hand.R"]:
+		var gap := (spots[hand] as Vector3).distance_to(car.spec.steering)
+		check(gap < 0.26, "%s %s is %.2f m from the wheel" % [type, hand, gap])
+	check(spots["DEF-head"].y + 0.2 < car.body_size.y, "%s head at %.2f m" % [type, spots["DEF-head"].y])
+	return true

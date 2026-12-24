@@ -270,7 +270,7 @@ func _apply_tyre(state: PhysicsDirectBodyState3D, i: int, normal: Vector3, offse
 	if handbrake and not is_front:
 		brake_here = limit * 0.8
 		side_force *= 0.48
-	brake_here += load * 0.013  # rolling resistance
+	brake_here += load * (0.6 if wrecked else 0.013)  # rolling resistance, or burst tyres dragging
 	long_force -= signf(v_long) * minf(brake_here, absf(v_long) * corner_mass / state.step * 0.35)
 
 	var total := Vector2(long_force, side_force)

@@ -21,7 +21,7 @@ const VIEWS := {
 var camera := Camera3D.new()
 var current := 0
 var car: Car
-var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40", "player": "0", "boom": "0"}
+var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40", "player": "0", "boom": "0", "slide": "0"}
 var _sun := DirectionalLight3D.new()
 
 
@@ -69,6 +69,12 @@ func show_car(id: String) -> void:
 		ines.enter_car(car)
 		ines.set_physics_process(false)
 		ines.rig.queue_free()
+	if float(options.slide) > 0.0:  # arrives sideways with the handbrake on
+		car.position.z = 14.0
+		car.linear_velocity = Vector3(0, 0, -float(options.slide))
+		car.angular_velocity.y = 1.2
+		car.steer = -0.8
+		car.handbrake = true
 	if options.boom == "1":
 		car.damage.explode.call_deferred()
 	if float(options.damage) > 0.0:

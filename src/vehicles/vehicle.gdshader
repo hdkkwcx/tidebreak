@@ -51,7 +51,7 @@ void fragment() {
 		rough = mix(0.42, 0.30, paint.a) + flake * 0.10 * near * paint.a;
 		colour *= 1.0 + (flake * 0.35 * near + (facing - 0.6) * 0.25) * paint.a;
 		CLEARCOAT = 1.0;
-		CLEARCOAT_ROUGHNESS = 0.04;
+		CLEARCOAT_ROUGHNESS = 0.09;
 	}
 	float patches = noise(local * vec3(3.0, 5.0, 3.0)) * 0.6 + noise(local * 17.0) * 0.4;
 	float road = smoothstep(0.75, 0.15, local.y) * patches;

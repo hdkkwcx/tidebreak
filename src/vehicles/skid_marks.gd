@@ -44,6 +44,6 @@ func add(from: Vector3, to: Vector3, up: Vector3, width: float, strength: float)
 		return
 	var basis := Basis(side * width, along.cross(side).normalized(), along * 1.06)
 	multimesh.set_instance_transform(_next, Transform3D(basis, (from + to) * 0.5 + up * 0.012))
-	multimesh.set_instance_color(_next, Color(1, 1, 1, clampf(strength, 0.2, 0.9)))
+	multimesh.set_instance_color(_next, Color(1, 1, 1, clampf(0.45 + strength * 0.55, 0.45, 1.0)))
+	multimesh.visible_instance_count = maxi(multimesh.visible_instance_count, _next + 1)
 	_next = (_next + 1) % COUNT
-	multimesh.visible_instance_count = maxi(multimesh.visible_instance_count, _next)

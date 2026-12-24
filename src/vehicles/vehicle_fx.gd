@@ -82,7 +82,7 @@ static func _grow(process: ParticleProcessMaterial, from: float, to: float) -> v
 
 static func tyre_smoke() -> GPUParticles3D:
 	var grey := Color(0.78, 0.78, 0.80)
-	var fx := _cloud(48, 1.5, 0.9, _ramp([[0.0, Color(grey, 0.0)], [0.12, Color(grey, 0.34)], [1.0, Color(grey, 0.0)]]))
+	var fx := _cloud(80, 1.7, 0.9, _ramp([[0.0, Color(grey, 0.0)], [0.12, Color(grey, 0.48)], [1.0, Color(grey, 0.0)]]))
 	var process: ParticleProcessMaterial = fx.process_material
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	process.emission_box_extents = Vector3(0.75, 0.05, 0.4)

@@ -146,13 +146,15 @@ func throw_panel(id: StringName, kick: Vector3) -> void:
 	collider.shape = shape
 	collider.position = box.get_center()
 	body.add_child(collider)
-	body.add_collision_exception_with(car)
 	var at := panel.global_transform.orthonormalized()
 	panel.get_parent().remove_child(panel)
 	body.add_child(panel)
 	panel.transform = Transform3D.IDENTITY
+	body.transform = at
 	car.get_parent().add_child(body)
 	body.global_transform = at
+	body.add_collision_exception_with(car)
+	car.add_collision_exception_with(body)
 	body.reset_physics_interpolation()
 	body.linear_velocity = car.linear_velocity * 0.8 + kick
 	body.angular_velocity = Vector3(randf_range(-3, 3), randf_range(-3, 3), randf_range(-3, 3))
@@ -175,7 +177,7 @@ func _physics_process(delta: float) -> void:
 	if not burning:
 		return
 	_fuse -= delta
-	_soot = move_toward(_soot, 0.65, delta * 0.12)
+	_soot = maxf(_soot, move_toward(_soot, 0.65, delta * 0.12))
 	if _fuse <= 0.0 and not car.wrecked:
 		explode()
 	elif car.wrecked and _fuse < -14.0:

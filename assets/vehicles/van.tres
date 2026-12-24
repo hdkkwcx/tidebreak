@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/van.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"van"
+display_name = "Dunmarrow Packhorse"
+model = ExtResource("2")
+price = 22000
+traffic_weight = 0.9
+health = 1250.0
+paints = Array[Color]([Color(0.84, 0.84, 0.82, 0.0), Color(0.84, 0.84, 0.82, 0.0), Color(0.2, 0.29, 0.4, 0.1), Color(0.6, 0.5, 0.32, 0.1), Color(0.15, 0.28, 0.24, 0.1)])
+body_size = Vector3(1.99, 2.24, 5.24)
+wheel_positions = Array[Vector3]([Vector3(-0.86, 0.345, -1.66), Vector3(0.86, 0.345, -1.66), Vector3(-0.86, 0.345, 1.6), Vector3(0.86, 0.345, 1.6)])
+wheel_radius = 0.345
+wheel_width = 0.225
+seat = Vector3(-0.46, 0.830, -0.690)
+recline = 10.0
+steering = Vector3(-0.46, 1.100, -1.004)
+column = -36.0
+pedals = Vector2(0.53, -1.45)
+headlamp = Vector3(0.88, 0.86, -2.35)
+beacons = false
+mass = 1980.0
+centre_of_mass = Vector3(0, 0.6, -0.05)
+drag_area = 1.55
+engine_power = 86000.0
+max_drive_force = 7000.0
+gear_ratios = Array[float]([4.1, 2.3, 1.5, 1.1, 0.84])
+final_drive = 3.8
+idle_rpm = 750.0
+redline_rpm = 4800.0
+front_drive_share = 1.0
+ride_frequency = 1.5
+damping = 0.42
+travel = 0.32
+anti_roll = 21000.0
+grip = 0.9
+rear_grip = 1.05
+brake_force = 17500.0
+max_steer = 0.66

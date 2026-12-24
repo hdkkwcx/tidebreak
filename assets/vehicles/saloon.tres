@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/saloon.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"saloon"
+display_name = "Brannoch Alder"
+model = ExtResource("2")
+price = 24500
+traffic_weight = 1.8
+health = 1000.0
+paints = Array[Color]([Color(0.07, 0.2, 0.24, 0.7), Color(0.36, 0.38, 0.4, 0.8), Color(0.72, 0.73, 0.74, 0.6), Color(0.02, 0.02, 0.025, 0.4), Color(0.25, 0.03, 0.05, 0.6), Color(0.09, 0.13, 0.27, 0.7), Color(0.42, 0.36, 0.27, 0.7)])
+body_size = Vector3(1.86, 1.46, 4.72)
+wheel_positions = Array[Vector3]([Vector3(-0.8, 0.335, -1.42), Vector3(0.8, 0.335, -1.42), Vector3(-0.8, 0.335, 1.42), Vector3(0.8, 0.335, 1.42)])
+wheel_radius = 0.335
+wheel_width = 0.225
+seat = Vector3(-0.38, 0.530, 0.130)
+recline = 18.0
+steering = Vector3(-0.38, 0.935, -0.117)
+column = -24.0
+pedals = Vector2(0.38, -0.55)
+headlamp = Vector3(0.72, 0.67, -2.25)
+beacons = false
+mass = 1480.0
+centre_of_mass = Vector3(0, 0.36, 0.0)
+drag_area = 0.68
+engine_power = 105000.0
+max_drive_force = 6400.0
+gear_ratios = Array[float]([3.6, 2.2, 1.5, 1.12, 0.86])
+final_drive = 3.6
+idle_rpm = 800.0
+redline_rpm = 6600.0
+front_drive_share = 0.0
+ride_frequency = 1.55
+damping = 0.42
+travel = 0.3
+anti_roll = 10000.0
+grip = 1.06
+rear_grip = 1.02
+brake_force = 16500.0
+max_steer = 0.62

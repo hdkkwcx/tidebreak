@@ -29,13 +29,25 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 ## wide: how much of a broad front the room takes up, about its middle. set_back: how far behind the lot's front the wall stands.
 
 
+## Places on Skelmar whose rooms are laid out like one in Port Maren. Their names are lettered on by SkelmarCity.
+const SAME_AS := {&"landfall_garage": &"garage", &"landfall_home": &"safehouse"}
+
+
+static func kind(place: StringName) -> StringName:
+	return SAME_AS.get(place, place)
+
+
 static func has(place: StringName) -> bool:
-	return ROOMS.has(place)
+	return ROOMS.has(kind(place))
+
+
+static func spec_of(place: StringName) -> Dictionary:
+	return ROOMS[kind(place)]
 
 
 ## A room's own space: the middle of its doorway, looking in along z.
 static func space_of(lot: WorldMap.Lot) -> Transform3D:
-	return lot.transform * Transform3D(Basis.IDENTITY, Vector3(0, 0, ROOMS[lot.place].get("set_back", 0.0)))
+	return lot.transform * Transform3D(Basis.IDENTITY, Vector3(0, 0, spec_of(lot.place).get("set_back", 0.0)))
 
 
 ## door: middle of the doorway, facing the street. counter: where a customer stands, facing the counter (or the marked
@@ -45,7 +57,7 @@ static func plan(map: WorldMap) -> Dictionary[StringName, Dictionary]:
 	for lot in map.lots:
 		if not has(lot.place):
 			continue
-		var spec := ROOMS[lot.place]
+		var spec := spec_of(lot.place)
 		var space := space_of(lot)
 		var spot := func(at: Array) -> Transform3D:
 			return space * Transform3D(Basis(Vector3.UP, deg_to_rad(at[2])), Vector3(at[0], 0.0, at[1]))
@@ -90,7 +102,7 @@ const RUST := Color(0.55, 0.26, 0.16)
 func furnish(parts: CityParts, lot: WorldMap.Lot) -> void:
 	_parts = parts
 	_lot = lot
-	_spec = ROOMS[lot.place]
+	_spec = spec_of(lot.place)
 	var space := space_of(lot)
 	_xf = Transform3D(space.basis, space.origin - parts.origin)
 	_half = _spec.get("wide", lot.width) * 0.5 - WALL
@@ -99,11 +111,11 @@ func furnish(parts: CityParts, lot: WorldMap.Lot) -> void:
 	_random.seed = lot.id + 400
 	_solid = parts.lining
 	_fit_out()
-	parts.rooms.append({"place": lot.place, "mesh": _solid, "lamps": _lamps, "xf": _xf, "size": Vector3(_half * 2.0, _tall, _deep)})
+	parts.rooms.append({"place": kind(lot.place), "mesh": _solid, "lamps": _lamps, "xf": _xf, "size": Vector3(_half * 2.0, _tall, _deep)})
 
 
 func _fit_out() -> void:
-	match _lot.place:
+	match kind(_lot.place):
 		&"gun_shop": _gun_shop()
 		&"clothes_shop": _clothes_shop()
 		&"safehouse": _safehouse()

@@ -12,6 +12,7 @@ func _ready() -> void:
 	var began := Time.get_ticks_msec()
 	var world: PortMaren = load("res://scenes/port_maren.tscn").instantiate()
 	world.game.director.save_path = "user://look.save"
+	world.game.profile.finished.append(Story.ORDER[-1])  # so that the bridge is open
 	add_child(world)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var worst := 0.0
@@ -44,6 +45,7 @@ func _ready() -> void:
 		for i in int(options.wait):
 			world.city.focus = holder
 			camera.make_current()
+			camera.rotation.y = deg_to_rad(n[3] + (180.0 if i < int(options.wait) * 0.7 else 0.0))  # people and cars gather where nobody looks
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		number += 1

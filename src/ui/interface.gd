@@ -2,7 +2,7 @@ class_name Interface
 extends Node
 ## Joins the screens to the game: opens the map, phone and shops, steers the course, fills in the HUD and keeps the profile.
 
-const SHOPS: Array[StringName] = [&"gun_shop", &"clothes_shop", &"garage", &"boatyard"]
+const SHOPS: Array[StringName] = [&"gun_shop", &"clothes_shop", &"garage", &"boatyard", &"landfall_garage"]
 const COUNTER_REACH := 2.6
 const GARAGE_REACH := 9.0  # for someone who drives up
 const CAR_AT_GARAGE := 11.0
@@ -180,8 +180,8 @@ func shop_here() -> StringName:
 			continue
 		if place == &"boatyard" and _at_yard_jetty() and not _wanted_by_story():
 			return place
-		var reach := GARAGE_REACH if place == &"garage" and player.car else COUNTER_REACH
-		if player.car and place != &"garage":
+		var reach := GARAGE_REACH if Interiors.kind(place) == &"garage" and player.car else COUNTER_REACH
+		if player.car and Interiors.kind(place) != &"garage":
 			continue
 		var away: float = counter_at.call(place).distance_to(player.global_position)
 		if player.car:  # by car, the kerb outside will do
@@ -443,7 +443,7 @@ func _ring(delta: float) -> void:
 func _prompt(hud: Hud) -> void:
 	var shop := shop_here()
 	if shop != &"":
-		hud.prompts.append([&"interact", "Shop at %s" % Places.title(shop) if shop not in [&"garage", &"boatyard"] else Places.title(shop)])
+		hud.prompts.append([&"interact", "Shop at %s" % Places.title(shop) if Interiors.kind(shop) not in [&"garage", &"boatyard"] else Places.title(shop)])
 	var race := game.races.offered() if shop == &"" else &""
 	if race != &"":
 		var why := game.races.refusal(race)

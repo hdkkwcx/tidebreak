@@ -15,6 +15,11 @@ const GREETINGS := {
 	&"garage": ["Coldwell", "If it still rolls, I can fix it. If it doesn't, I can fix it slower."],
 }
 
+## Those on Skelmar.
+const OVER_THERE := {
+	&"landfall_garage": ["Dray", "Salt from the sound, grit from the hills. Your car has had both. Bring it in."],
+}
+
 ## Hours a place is served, from and to. The others never close.
 const HOURS := {&"bar": Vector2(17.0, 5.0)}
 const FACES := {&"boatyard": &"teodor", &"hospital": &"imre", &"lighthouse": &"agda", &"bar": &"halina"}
@@ -27,6 +32,7 @@ const COMPANY := {
 }
 
 var game: Game
+var greetings := GREETINGS.merged(OVER_THERE)
 var map: WorldMap
 var is_ready := func(_at: Vector3) -> bool: return true
 
@@ -47,7 +53,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_wait = 0.25
 	var here := game.player.global_position
-	for place: StringName in GREETINGS:
+	for place: StringName in greetings:
 		if not map.interiors.has(place):
 			continue
 		var spot: Transform3D = map.interiors[place].clerk
@@ -70,13 +76,15 @@ func _physics_process(delta: float) -> void:
 				keeper.model.look_toward(here + Vector3.UP * 1.55)
 				if away < GREET and not _greeted.has(place) and game.heat.level == 0:
 					_greeted[place] = true
-					Events.message.emit("%s: %s" % GREETINGS[place], 3.5)
+					Events.message.emit("%s: %s" % greetings[place], 3.5)
 			else:
 				keeper.model.stop_looking()
 
 
 ## True if someone is there to serve her.
 func is_open(place: StringName) -> bool:
+	if not greetings.has(place):
+		return true  # her own rooms
 	var keeper: Variant = keepers.get(place)
 	return is_instance_valid(keeper) and keeper.mood != Pedestrian.Mood.DOWN and keeper.mood != Pedestrian.Mood.FLEE
 
@@ -85,7 +93,7 @@ func _open(place: StringName, spot: Transform3D) -> void:
 	var keeper := Pedestrian.new()
 	_rng.seed = hash(place)  # the same face every day
 	keeper.rng.seed = _rng.randi()
-	keeper.model = Cast.create(FACES[place]) if FACES.has(place) else CharacterModel.create(CharacterModel.random_look(_rng, &"dockworker" if place == &"garage" else &"shopkeeper"))
+	keeper.model = Cast.create(FACES[place]) if FACES.has(place) else CharacterModel.create(CharacterModel.random_look(_rng, &"dockworker" if Interiors.kind(place) == &"garage" else &"shopkeeper"))
 	keeper.transform = spot.translated(Vector3.UP * 0.05)
 	game.add_child(keeper)
 	keepers[place] = keeper

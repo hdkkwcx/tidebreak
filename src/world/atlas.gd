@@ -49,7 +49,10 @@ func add(map: WorldMap, over_bridge := false) -> Region:
 	info.append_array(map.info.slice(0, map.info.size() - shared))
 	footpaths.append_array(map.footpaths)
 	stairs.append_array(map.stairs)
+	for i in map.parking_mix:
+		parking_mix[parking.size() + i] = map.parking_mix[i]
 	parking.append_array(map.parking)
+	sites.append_array(map.sites)
 	lots.append_array(map.lots)
 	places.merge(map.places)
 	interiors.merge(map.interiors)

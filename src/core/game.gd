@@ -46,6 +46,8 @@ func _ready() -> void:
 	population.make_look = func() -> CharacterModel:
 		var roles := [&"civilian", &"civilian", &"civilian", &"office", &"dockworker", &"shopkeeper"]
 		return CharacterModel.create(CharacterModel.random_look(population.rng, roles[population.rng.randi() % roles.size()]))
+	population.make_look_of = func(role: StringName) -> CharacterModel:
+		return population.make_look.call() if role == &"" else CharacterModel.create(CharacterModel.random_look(population.rng, role))
 	add_child(population)
 	heat.find_witnesses = population.witnesses
 	dispatch.graph = graph

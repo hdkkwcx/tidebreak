@@ -38,6 +38,13 @@ const TITLES := {
 	&"race_long_way": ["The Long Way Round", &"flag", "Race"],
 	&"race_skerries": ["Round the Skerries", &"flag", "Race"],
 	&"lighthouse": ["Lighthouse", &"light", "Lighthouse"],
+	&"landfall_garage": ["Dray & Daughter Motors", &"spanner", "Garage"],
+	&"landfall_home": ["Rooms at Landfall", &"house", "Safehouse"],
+	&"lorry_park": ["Landfall lorry park", &"dot", "Lorry park"],
+	&"landfall_fuel": ["Osprey Fuels, Landfall", &"dot", "Filling station"],
+	&"south_fuel": ["Osprey Fuels, Southside", &"dot", "Filling station"],
+	&"container_depot": ["Sound Freight", &"dot", "Freight yard"],
+	&"hollin_lorry_rest": ["South lorry rest", &"dot", "Lorry park"],
 }
 
 

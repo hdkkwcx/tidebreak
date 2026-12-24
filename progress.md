@@ -28,7 +28,9 @@ file still holds the details of the districts, the bridge, the story and the lim
    while Port Maren runs (it joins after 3 to 5 s, no frame over 25 ms).
 3. [x] The real bridge: `GreatBridge` (basalt towers, fans of stays, ladder to a platform on the first tower), `BridgeGates` (shut until the story ends, 15 marks
    toll, closed by the police at four stars; an arm breaks when hit fast), `Ships`. Beside `main` at the same moment: 11.3 against 11.5 ms, then 9.4 against 9.2 ms.
-4. [ ] Landfall and The Cut, with daily life.
+4. [x] Landfall and The Cut, with daily life. `DailyLife` says who is about by district, hour, weekday and rain; `Population` fills its spots (benches, tables, stalls)
+   and lets people come out of doors, walk on round corners and go in again. Landfall: lorry parks, freight yard, filling stations, neon hotels, a second garage and
+   home. The Cut: quays with barges, café tables, a market on Wednesdays and Saturdays. She can sleep in either home. 2,860 buildings.
 5. [ ] Court Hill, business district, trams, high school, public buildings, then Long Acre and its suburb.
 6. [ ] Saltmarsh and The Glassback.
 7. [ ] Chapter two, races, masts, rooms, balance, full play-through.

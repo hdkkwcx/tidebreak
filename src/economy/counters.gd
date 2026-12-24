@@ -1,12 +1,14 @@
 class_name Counters
 extends Node
 ## What is to be had at the counters that are not shops: a dressing at the hospital, a drink and a rumour at the Pilot's
-## Rest, and at the lighthouse a chair to wait in until the tide turns.
+## Rest, a bed in either of her homes, and at the lighthouse a chair to wait in until the tide turns.
 
-const PLACES: Array[StringName] = [&"hospital", &"bar", &"lighthouse"]
+const PLACES: Array[StringName] = [&"hospital", &"bar", &"lighthouse", &"safehouse", &"landfall_home"]
 const REACH := 2.4
 const DRESSING := 90
 const DRINK := 14
+const MORNING := 7.0
+const EVENING := 19.0
 const RUMOURS: Array[String] = [
 	"Halina: Quill has a new favourite in the Ashworks race. Says he drives like he owes somebody money.",
 	"Halina: If you take a boat outside, keep off the skerries at low water. They do not move for anybody.",
@@ -31,6 +33,8 @@ func offered() -> StringName:
 	if game.map == null or _waiting or player.health.dead or player.car or game.heat.level > 0:
 		return &""
 	for place in PLACES:
+		if Interiors.kind(place) == &"safehouse" and (game.director.mission or game.interface._wanted_by_story()):
+			continue  # no time for that with a job in hand or on offer
 		if game.map.interiors.has(place) and (game.map.interiors[place].counter as Transform3D).origin.distance_to(player.global_position) < REACH and is_open.call(place):
 			return place
 	return &""
@@ -38,7 +42,9 @@ func offered() -> StringName:
 
 ## What the button does there: [action or empty, words].
 func prompt(place: StringName) -> Array:
-	match place:
+	match Interiors.kind(place):
+		&"safehouse":
+			return [&"interact", "Sleep until %s" % ("evening" if _wakes() == EVENING else "morning")]
 		&"hospital":
 			if game.player.health.current >= game.player.health.maximum - 0.5:
 				return [&"", "Imre has no work for you today"]
@@ -70,6 +76,7 @@ func use(place: StringName) -> void:
 			AudioDirector.play_ui(&"ui_spend")
 			_rumour()
 		&"lighthouse": _wait_for_the_tide()
+		&"safehouse", &"landfall_home": _sleep()
 
 
 ## Halina knows where an old letter box stands, as long as there is one left. She pencils it on the chart.
@@ -87,6 +94,23 @@ func _rumour() -> void:
 		return
 	Events.message.emit(RUMOURS[_next_rumour % RUMOURS.size()], 6.0)
 	_next_rumour += 1
+
+
+## By day she sleeps until evening, otherwise until morning.
+func _wakes() -> float:
+	return EVENING if game.profile.hour >= MORNING and game.profile.hour < 17.0 else MORNING
+
+
+func _sleep() -> void:
+	_waiting = true
+	await game.races.curtain(1.0)
+	set_hour.call(_wakes())
+	game.player.health.heal(game.player.health.maximum)
+	for i in 30:
+		await get_tree().physics_frame
+	await game.races.curtain(0.0)
+	_waiting = false
+	game.interface.save_game()
 
 
 func _wait_for_the_tide() -> void:

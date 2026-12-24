@@ -23,12 +23,20 @@ var _towers := 0
 func build() -> void:
 	_reserve_decks()
 	_reserve(Vector2(BridgeGates.PLAZA, Crossing.EAST.y), Vector2.RIGHT, Vector2(34, 32))  # room round the toll gate
+	for i in range(1, SkelmarMap.CANAL.size()):  # the water front of The Cut stays open
+		var a := SkelmarMap.at(SkelmarMap.CANAL[i - 1])
+		var b := SkelmarMap.at(SkelmarMap.CANAL[i])
+		if SkelmarMap.CANAL[i].y > CanalQuay.FROM and SkelmarMap.CANAL[i - 1].y < CanalQuay.UNTIL:
+			_reserve((a + b) * 0.5, (b - a).normalized(), Vector2(a.distance_to(b) * 0.5 + 4.0, 29.0))
+	SkelmarSites.plan(_map, self)
 	for r in _map.graph.roads.size():
 		if _map.graph.roads[r].raised:
 			continue
 		for side: float in [1.0, -1.0]:
 			_front(r, side)
+	_yards()
 	_paths_and_parking()
+	_map.footpaths.append_array(CanalQuay.walks())
 	_map = null
 
 
@@ -42,6 +50,37 @@ func _reserve_decks() -> void:
 			var a := Vector2(road.points[i - 1].x, road.points[i - 1].z)
 			var b := Vector2(road.points[i].x, road.points[i].z)
 			_reserve((a + b) * 0.5, (b - a).normalized(), Vector2(a.distance_to(b) * 0.5, _map.info[r].reach() + 1.5))
+
+
+## A second row behind the street fronts: workshops, back houses, stores. It fills the blocks as it does in any old town.
+func _yards() -> void:
+	const BEHIND := {&"landfall": &"shed", &"cut": &"warehouse", &"court": &"tenement", &"southside": &"tenement", &"mercery": &"block"}
+	for i in _map.lots.size():
+		var lot := _map.lots[i]
+		if not BEHIND.has(lot.district) or lot.place != &"" or lot.style == &"office" or _random.randf() < 0.4:
+			continue
+		var style: StringName = BEHIND[lot.district]
+		if style == &"tenement" and _random.randf() < 0.3 or style == &"warehouse" and _random.randf() < 0.45:
+			style = &"canal_house"
+		var shape := _shape_of(style)
+		for row in (2 if _random.randf() < 0.4 else 1):
+			var width := minf(_random.randf_range(shape[0], shape[1]), lot.width * 1.25)
+			var depth := _random.randf_range(shape[2], shape[3])
+			if width < shape[0] * 0.7:
+				break
+			var front := lot.transform
+			front.origin += front.basis.z * (lot.depth + _random.randf_range(5.0, 9.0) + row * 24.0)
+			var placed := false
+			for attempt in 3:
+				front.origin.y = _map.height(front.origin.x, front.origin.z) + WorldMap.PAVEMENT_RISE
+				if _fits(front, width, depth):
+					_add(lot.road, front, width, depth, maxi(_random.randi_range(shape[8], shape[9]) - 1, 1), style, &"")
+					placed = true
+					break
+				width *= 0.85
+				depth *= 0.85
+			if not placed:
+				break
 
 
 func _shape_of(style: StringName) -> Array:

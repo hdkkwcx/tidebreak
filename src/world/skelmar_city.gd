@@ -63,3 +63,26 @@ func _plant(chunk: Chunk) -> void:
 
 func _street_tree(district: StringName, kind: StringName) -> StringName:
 	return &"fig" if kind == &"avenue" or (district in [&"mercery", &"southside"] and kind == &"street") else &""
+
+
+func _build_more(chunk: Chunk, parts: CityParts, _solid: MeshBatch) -> void:
+	for site in map.sites:
+		if map.chunk_of(site.middle()) == chunk.key:
+			SkelmarSites.draw(SiteKit.new(parts, site))
+	for building in chunk.buildings:
+		if building.lot.style == &"motel":
+			LandfallSites.hotel_sign(parts, building)
+		elif Interiors.SAME_AS.has(building.lot.place):
+			_name_over_door(parts, building)
+	CanalQuay.draw(parts, map, chunk)
+
+
+## Rooms on this island share the look of those in Port Maren, but not their names.
+static func _name_over_door(parts: CityParts, building: Building) -> void:
+	var lot := building.lot
+	var xf := Transform3D(lot.transform.basis, lot.transform.origin - parts.origin)
+	var y: float = Interiors.spec_of(lot.place).rise * 0.82
+	var name := Places.title(lot.place)
+	var half := name.length() * 0.19
+	parts.solid.box(xf, Vector3(-half, y - 0.42, -0.22), Vector3(half, y + 0.42, -0.1), SiteKit.paint(Color(0.10, 0.20, 0.23)))
+	parts.words.append([name, xf * Transform3D(Basis(Vector3.UP, PI), Vector3(0, y, -0.24)), 0.42, Color(0.93, 0.86, 0.68), 1.2, &"strong"])

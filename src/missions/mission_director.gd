@@ -100,18 +100,21 @@ func _note_car() -> Dictionary:
 		return {}
 	if _ride.driver != null and _ride.driver != game.player:
 		return {}
-	return {"type": _ride.spec.id, "paint": _ride.paint, "health": _ride.health / _ride.spec.health, "tyres": CarShop.tyres_of(_ride),
-		"at": Transform3D(Basis(Vector3.UP, _ride.global_rotation.y), _ride.global_position), "driven": game.player.car == _ride}
+	var note := CarShop.describe(_ride)
+	note.at = Transform3D(Basis(Vector3.UP, _ride.global_rotation.y), _ride.global_position)
+	note.driven = game.player.car == _ride
+	var bay := CarDelivery.bay_of(_ride)
+	if not bay.is_empty():
+		note.bay = bay.id
+	return note
 
 
 func _make_car(kept: Dictionary) -> Car:
-	var car := Car.create(kept.type)
-	car.paint = kept.paint
-	car.transform = (kept.at as Transform3D).translated(Vector3.UP * 0.2)
-	car.handbrake = true
-	game.add_child(car)
-	car.health = maxf(kept.health, 0.05) * car.spec.health
-	CarShop.fit(car, kept.tyres)
+	# One of her own from the garage comes out of its bay again, as it was last seen, or there would be two of it.
+	var bay := game.delivery.find(kept.bay) if kept.has("bay") else {}
+	var car := CarShop.bring_out(kept if bay.is_empty() else bay, (kept.at as Transform3D).translated(Vector3.UP * 0.2), game)
+	if not bay.is_empty():
+		CarDelivery.link(car, bay)
 	return car
 
 

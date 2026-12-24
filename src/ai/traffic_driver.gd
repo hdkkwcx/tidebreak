@@ -7,6 +7,7 @@ signal stranded  # dead end or stuck: the traffic manager should recycle this ca
 const INSET := 8.0  # lanes stop this far from a junction's centre
 const COMFORT_BRAKING := 3.6
 const CORNER_SPEED := 5.2
+const LOOK := 18.0  # longest straight look along the lane
 const STUCK_AFTER := 25.0
 
 var graph: RoadGraph
@@ -126,18 +127,32 @@ func _speed_to_stop(room: float) -> float:
 	return sqrt(2.0 * COMFORT_BRAKING * Weather.grip() * room) if room > 0.0 else 0.0
 
 
-## Free distance in front of the bumper, looking along the lane so bends do not cause false stops.
+## Free distance in front of the bumper. Looks along the lane in short pieces: on a bend, one long straight look
+## leaves the lane and misses a car standing right in front.
 func _clear_ahead(speed: float) -> float:
 	var reach := 5.0 + speed * 1.2 + speed * speed / (2.0 * COMFORT_BRAKING)
 	var nose := _car.body_size.z * 0.5
 	var from := _car.global_position - _car.global_basis.z * (nose + 0.3) + Vector3.UP * 0.8
-	var target := _sample(distance + nose + reach).origin + Vector3.UP * 0.8
-	_query.transform = Transform3D(_car.global_basis.orthonormalized(), from)
-	_query.motion = target - from
+	var basis := _car.global_basis.orthonormalized()
 	var space := _car.get_world_3d().direct_space_state
+	_query.transform = Transform3D(basis, from)
+	_query.motion = Vector3.ZERO
 	if not space.intersect_shape(_query, 1).is_empty():
 		return 0.0
-	return space.cast_motion(_query)[0] * _query.motion.length()
+	var clear := 0.0
+	var pieces := ceili(reach / LOOK)
+	for i in pieces:
+		var ahead := _sample(distance + nose + reach * (i + 1) / pieces)
+		var to := ahead.origin + Vector3.UP * 0.8
+		_query.transform = Transform3D(basis, from)
+		_query.motion = to - from
+		var share := space.cast_motion(_query)[0]
+		clear += share * _query.motion.length()
+		if share < 1.0:
+			break
+		from = to
+		basis = ahead.basis
+	return clear
 
 
 func _exit_distance() -> float:

@@ -86,7 +86,7 @@ func _list(focus := &"") -> void:
 			_door(&"tyres", "Tyres", CarShop.TYRES[CarShop.tyres_of(garage.car)][0] + " fitted")
 			_door(&"paint", "Respray", "Eight colours, any car.")
 		if not garage.profile.garage.is_empty():
-			_door(&"kept", "Your cars", "%d in the bays." % garage.profile.garage.size())
+			_door(&"kept", "Your cars", "%d in the bays." % garage.profile.garage.filter(func(kept: Dictionary) -> bool: return not kept.get("out", false)).size())
 	gap(8)
 	var leaving := button("Leave" if _group == &"" else "Back", go_back, 25)
 	(first if first else (column.get_child(1) as Control if column.get_child(1) is Button else leaving)).grab_focus()

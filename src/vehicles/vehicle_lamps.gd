@@ -37,8 +37,9 @@ func _process(delta: float) -> void:
 	var reversing := on and car.is_reversing()
 	var braking := on and not broken_rear and not reversing and (car.brake > 0.05 or car.handbrake)
 	var blink := fmod(_clock, 0.8) < 0.42
-	var left := 1.0 if blink and on and (car.indicator == -1 or car.indicator == 2) else 0.0
-	var right := 1.0 if blink and on and (car.indicator == 1 or car.indicator == 2) else 0.0
+	var hazards := car.indicator == 2 and not car.wrecked  # these work with the engine off
+	var left := 1.0 if blink and (hazards or on and car.indicator == -1) else 0.0
+	var right := 1.0 if blink and (hazards or on and car.indicator == 1) else 0.0
 	_show(0, &"lamps_a", Vector4(head, running, tail, 1.0 if braking else 0.0))
 	_show(1, &"lamps_b", Vector4(1.0 if reversing and not broken_rear else 0.0, left, right, 1.0 if not car.wrecked and car.spec.id == &"taxi" else 0.0))
 	_flash()

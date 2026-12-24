@@ -27,6 +27,7 @@ var hour := 8.0
 ## The course drawn on the chart. Set by the interface, which steers it to the waypoint or the objective.
 var course: Course
 var waypoint := Vector3.INF
+var delivery: Car  # her own car, on its way or waiting for her
 var patrols: Array[Car] = []  # patrol cars out now, shown on the minimap while she is wanted
 ## Buttons worth pressing now: [action, what it does]. The interface refills this every frame.
 var prompts: Array[Array] = []
@@ -248,10 +249,10 @@ func _draw_chart() -> void:
 			if is_instance_valid(car) and _is_noticed(car):
 				var spot := _chart.to_view(car.global_position) - centre
 				if spot.length() < radius - 10.0:
-					var ahead := Vector2(-car.global_basis.z.x, -car.global_basis.z.z).angle() + _chart.turn
-					on.draw_line(centre + spot - Vector2.from_angle(ahead) * 8.0, centre + spot + Vector2.from_angle(ahead) * 8.0, UiStyle.DEEP, 10.0)
-					on.draw_line(centre + spot - Vector2.from_angle(ahead) * 6.5, centre + spot + Vector2.from_angle(ahead) * 6.5, UiStyle.RUST, 7.0)
+					_car_mark(on, centre + spot, car, UiStyle.RUST)
 	_dots(on, centre, &"guards", UiStyle.RUST)
+	if is_instance_valid(delivery):
+		_car_mark(on, centre + (_chart.to_view(delivery.global_position) - centre).limit_length(radius - 10.0), delivery, UiStyle.BUFF)
 	if waypoint.is_finite():
 		var spot := (_chart.to_view(waypoint) - centre).limit_length(radius - 8.0)
 		UiStyle.diamond(on, centre + spot, 9.0, UiStyle.DEEP)
@@ -262,6 +263,13 @@ func _draw_chart() -> void:
 		UiStyle.diamond(on, centre + spot, 9.0, UiStyle.TEAL)
 		UiStyle.diamond(on, centre + spot, 3.5, UiStyle.DEEP)
 	draw_boat(on, centre, _heading() + _chart.turn, 12.0)
+
+
+## A short bar pointing the way the car faces.
+func _car_mark(on: Control, at: Vector2, car: Car, tint: Color) -> void:
+	var ahead := Vector2.from_angle(Vector2(-car.global_basis.z.x, -car.global_basis.z.z).angle() + _chart.turn)
+	on.draw_line(at - ahead * 8.0, at + ahead * 8.0, UiStyle.DEEP, 10.0)
+	on.draw_line(at - ahead * 6.5, at + ahead * 6.5, tint, 7.0)
 
 
 func _dots(on: Control, centre: Vector2, group: StringName, tint: Color) -> void:

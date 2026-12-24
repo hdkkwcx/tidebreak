@@ -39,6 +39,11 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - Also `health`, `wrecked`, `beacons`, `indicator`, `is_reversing()`, `wheel_slide(i)`; signals `impact`, `damaged`, `caught_fire`, `exploded`.
 - Cars do not collide with people. `Population._run_over` finds those struck and `VehicleDamage.run_over` hurts them.
 
+- `game.delivery` (`src/economy/car_delivery.gd`): `order(kept)` sends an entry of `profile.garage` to her and returns why not, or ""; `refusal()`, `is_busy()`,
+  `coming` (shown on the minimap). A delivered car carries its garage entry as the meta `bay`; `CarDelivery.bay_of(car)` reads it. Code that replaces, stores
+  or saves a car must pass the bay on (`CarDelivery.link`), or the car doubles. `CarShop.describe(car)` and `CarShop.bring_out(kept, at, parent)` write one down and make it again.
+- `ValetDriver` is a `TrafficDriver` with a set route (`legs`) and a stop (`stop_at`), drawn in to the kerb if it is free.
+
 ## Characters
 - `CharacterModel.create(look)` with `ines()` or `random_look(rng, role)`; roles civilian, office, dockworker, shopkeeper, constable, gang.
   Faces -Z. `move(pace, crouching)` picks and paces the gait. `aim(on, pitch)`, `fire()`, `reload()`, `flinch(way)` layer over it.

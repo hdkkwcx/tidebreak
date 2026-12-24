@@ -8,7 +8,7 @@ Read `progress.md` first: state of play, next work list, weak points, capture op
 
 ## Commands (from the repository root)
 - Play: `godot --path .` (add `-- --play` to skip the title)
-- Test everything: `tests/run.sh` (about 90 seconds). Some files only: `tests/run.sh captures/tests.log test_story,test_menu`
+- Test everything: `tests/run.sh` (a few minutes; parts can run side by side, each with its own log). Some files only: `tests/run.sh captures/tests.log test_story,test_menu`
 - After adding a `class_name` or an asset: `godot --headless --path . --import`
 - Picture of the game: `godot --path . res://scenes/capture.tscn -- --scene=res://scenes/port_maren.tscn --out=captures/x.png --frames=600 --hour=10`
 - Frame times: `godot --path . res://scenes/bench.tscn -- --seconds=60 --hour=11`

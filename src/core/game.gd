@@ -20,6 +20,7 @@ var menu := Menu.new()
 var audio := GameAudio.new()
 var interface := Interface.new()  # map, phone, shops, waypoint and what the profile keeps
 var dispatch := Dispatch.new()
+var delivery := CarDelivery.new()  # cars from the garage, driven to her
 
 ## Set by the city: makes sure the ground exists before someone is moved there.
 var floor_at := func(_at: Vector3) -> float: return -40.0  ## Ground level, set by the city.
@@ -63,6 +64,8 @@ func _ready() -> void:
 	add_child(director)
 	jobs.game = self
 	add_child(jobs)
+	delivery.game = self
+	add_child(delivery)
 	menu.settings = Settings.restore()
 	menu.quit_to_desktop.connect(func() -> void:
 		interface.save_game()
@@ -126,6 +129,8 @@ func _on_death(victim: Node3D, attacker: Node3D) -> void:
 
 
 func _on_entered(car: Car) -> void:
+	if delivery.claim(car):
+		return
 	var driven := car.engine_on
 	var turned_out := Occupant.remove(car)
 	if turned_out:

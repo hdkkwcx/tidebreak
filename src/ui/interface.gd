@@ -127,6 +127,7 @@ func _collect() -> void:
 		if weapon.id != &"fists":
 			profile.weapons[weapon.id] = {"loaded": weapon.loaded, "reserve": weapon.reserve}
 	profile.armour = game.player.health.armour
+	game.delivery.note_all()
 
 
 ## Saves money, belongings and place. Not in the middle of a job or a chase, so neither can be escaped by quitting.
@@ -213,6 +214,10 @@ func show_screen(what: String) -> void:
 			if parts.size() > 1:
 				phone.callv("show_" + parts[1], [StringName(parts[2])] if parts.size() > 2 else [])
 		"photo": photo.open()
+		"own":  # own:coupe leaves a car in the garage
+			game.profile.garage.append({"type": StringName(parts[1]), "paint": CarSpec.named(StringName(parts[1])).paints[0], "health": 0.92, "tyres": &"cobble"})
+		"deliver":  # has the first of them driven to her
+			print("Delivery: ", game.delivery.order(game.profile.garage[0]))
 		"job":  # job:dead_reckoning:3 stands her at that step
 			game.director.save_path = "user://capture.save"
 			game.director.start(StringName(parts[1]))
@@ -305,6 +310,7 @@ func _process(delta: float) -> void:
 		return
 	var hud := game.hud
 	hud.hour = game.profile.hour
+	hud.delivery = game.delivery.coming
 	hud.kicker = game.director.mission.title if game.director.mission else ""
 	_follow_mission()
 	_steer()

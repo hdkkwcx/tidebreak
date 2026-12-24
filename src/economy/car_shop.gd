@@ -39,11 +39,12 @@ func items() -> Array[Dictionary]:
 		for id: StringName in PAINTS:
 			var same: bool = car.paint.is_equal_approx(PAINTS[id][1])
 			out.append(_row(id, PAINTS[id][0], "", RESPRAY_PRICE, &"using" if same else &"buy", "Now" if same else ""))
-		var full := profile.garage.size() >= ROOM
+		var full := profile.garage.size() >= ROOM and CarDelivery.bay_of(car).is_empty()  # a car that was brought to her still has its bay
 		out.append(_row(&"store", "Leave it here", "%d of %d bays taken." % [profile.garage.size(), ROOM], 0, &"none" if full else &"owned", "Full" if full else "Free"))
 	for i in profile.garage.size():
 		var kept := profile.garage[i]
-		out.append(_row(StringName("take_%d" % i), CarSpec.named(kept.type).display_name, "%d%% sound, %s" % [roundi(kept.health * 100.0), TYRES[kept.tyres][0].to_lower()], 0, &"owned", "Take out"))
+		var away: bool = kept.get("out", false)
+		out.append(_row(StringName("take_%d" % i), CarSpec.named(kept.type).display_name, condition(kept), 0, &"none" if away else &"owned", "Out" if away else "Take out"))
 	return out
 
 
@@ -58,6 +59,28 @@ func damage_share() -> float:
 func repair_price() -> int:
 	var worth := car.spec.price if car.spec.price > 0 else SCRAP_VALUE
 	return maxi(int(snappedf(damage_share() * worth * 0.12, 10.0)), 40) if damage_share() > 0.0 else 0
+
+
+## What the garage writes down about a car.
+static func describe(which: Car) -> Dictionary:
+	return {"type": which.spec.id, "paint": which.paint, "health": which.health / which.spec.health, "tyres": tyres_of(which)}
+
+
+static func condition(kept: Dictionary) -> String:
+	return "%d%% sound, %s" % [roundi(kept.health * 100.0), TYRES[kept.tyres][0].to_lower()]
+
+
+## Puts a car on the streets as it was written down.
+static func bring_out(kept: Dictionary, at: Transform3D, parent: Node) -> Car:
+	var next := Car.create(kept.type)
+	if kept.paint != Color.TRANSPARENT:  # cars from older saves come in any colour
+		next.paint = kept.paint
+	next.transform = at
+	next.handbrake = true
+	parent.add_child(next)
+	next.health = maxf(kept.health, 0.05) * next.spec.health
+	fit(next, kept.tyres)
+	return next
 
 
 static func tyres_of(which: Car) -> StringName:
@@ -94,6 +117,10 @@ func _renew() -> void:
 		player.leave_car()
 	var parent := old.get_parent()
 	fit(next, tyres_of(old))
+	var bay := CarDelivery.bay_of(old)
+	if not bay.is_empty():
+		old.remove_meta(&"bay")
+		CarDelivery.link(next, bay)
 	parent.remove_child(old)
 	old.queue_free()
 	parent.add_child(next)
@@ -103,7 +130,13 @@ func _renew() -> void:
 
 
 func _store() -> void:
-	profile.garage.append({"type": car.spec.id, "paint": car.paint, "health": car.health / car.spec.health, "tyres": tyres_of(car)})
+	var bay := CarDelivery.bay_of(car)
+	if bay.is_empty():
+		profile.garage.append(describe(car))
+	else:
+		bay.merge(describe(car), true)
+		bay.out = false
+		car.remove_meta(&"bay")
 	if player.car == car:
 		player.leave_car()
 		player.place(Transform3D(garage_at.basis, garage_at * Story.STAND + Vector3.UP * 0.2))
@@ -114,15 +147,7 @@ func _store() -> void:
 
 func _take_out(index: int) -> void:
 	var kept: Dictionary = profile.garage.pop_at(index)
-	var next := Car.create(kept.type)
-	if kept.paint != Color.TRANSPARENT:  # cars from older saves come in any colour
-		next.paint = kept.paint
-	next.transform = _bay().translated(Vector3.UP * 0.3)
-	next.handbrake = true
-	player.get_parent().add_child(next)
-	next.health = maxf(kept.health, 0.05) * next.spec.health
-	fit(next, kept.tyres)
-	car = next
+	car = bring_out(kept, _bay().translated(Vector3.UP * 0.3), player.get_parent())
 
 
 ## A free stretch of kerb in front of the garage.

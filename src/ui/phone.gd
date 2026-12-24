@@ -110,12 +110,49 @@ func show_home() -> void:
 	var mission := game.director.mission
 	_list_row("Notes", mission.title if mission else "Nothing in hand", "", show_notes)
 	_list_row("Work", "%d on offer" % _offers().size(), "", show_jobs)
+	var stored := game.profile.garage.size()
+	_list_row("Your cars", "%d at %s" % [stored, CarDelivery.WORKS] if stored > 0 else "None at the garage", "", show_cars)
 	_list_row("Camera", "Stop the world and look at it", "", func() -> void: wants_camera.emit())
 	gap(2)
 	var tide := TidePlot.new()
-	tide.custom_minimum_size = Vector2(0, 246)
+	tide.custom_minimum_size = Vector2(0, 198)
 	tide.hour = game.profile.hour
 	column.add_child(tide)
+
+
+# ---- cars ------------------------------------------------------------------------------------------------------------
+
+## Cars in the garage, any of which can be driven to her.
+func show_cars() -> void:
+	page("Your cars", CarDelivery.WORKS, show_home)
+	var first: Button
+	if game.profile.garage.is_empty():
+		words("No cars in the bays. Leave one at the garage, and they will drive it to you when you ring.", 23)
+	else:
+		var why := game.delivery.refusal()
+		words(why if why != "" else "A mechanic will drive it to the road nearest you, for %d marks." % CarDelivery.PRICE, 23, UiStyle.BUFF if why != "" else UiStyle.DIM)
+		gap(4)
+		for kept in game.profile.garage:
+			var away: bool = kept.get("out", false)
+			var row := ShopRow.new()
+			row.entry = {"id": &"", "title": CarSpec.named(kept.type).display_name, "detail": CarShop.condition(kept), "price": CarDelivery.PRICE,
+				"state": &"buy" if why == "" and not away else &"none", "why": "Out" if away else ""}
+			row.pressed.connect(_order.bind(kept, row))
+			column.add_child(row)
+			first = first if first else row
+	gap(8)
+	var back := button("Back", go_back, 25)
+	(first if first else back).grab_focus()
+
+
+func _order(kept: Dictionary, row: ShopRow) -> void:
+	if row.entry.state == &"none":
+		AudioDirector.play_ui(&"ui_error")
+		return
+	await leave()
+	var why := game.delivery.order(kept)
+	AudioDirector.play_ui(&"ui_spend" if why == "" else &"ui_error")
+	game.hud.note(CarDelivery.WORKS, why if why != "" else "Your %s is on its way" % CarSpec.named(kept.type).display_name)
 
 
 # ---- messages --------------------------------------------------------------------------------------------------------

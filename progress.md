@@ -18,6 +18,10 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
   only a wrench lost 10 fights of 10, and now a simple automatic player wins 30 of 30 with about two thirds of her health left.
 - Guards start only where they can reach her in a straight line.
 - Finished jobs can be played again from the phone (Work, Finished jobs) for a quarter of the pay.
+- Cars in the garage can be sent for from the phone (Your cars) for 30 marks. A mechanic drives one through the traffic to the nearest kerb; 21 spots in
+  the city took 13 to 30 s. The user decided: a delivered car goes back to its bay, with its damage, when left 250 m behind or on quitting, and it
+  works during jobs unless she is wanted. "Take out" at the garage still gives up the bay.
+- Traffic now looks ahead along the lane (`TrafficDriver._clear_ahead`). Before, it missed cars stopped on bends and ran into them.
 
 ## Decisions
 - Godot 4.8, typed GDScript, Forward+, Jolt physics at 120 Hz with physics interpolation.
@@ -41,7 +45,9 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 
 ## Commands
 - Restore assets: `python3 tools/fetch_polyhaven.py`, then `godot --headless --path . --import`
-- Tests: `tests/run.sh [log file] [test_hud,test_menu]`; the second argument runs only those files
+- Tests: `tests/run.sh [log file] [test_hud,test_menu]`; the second argument runs only those files.
+  The city delivery tests made the whole run a few minutes long. Files share no saves, so parts can run side by side, each with its own log
+  (four parts: about 2 minutes)
 - Dock fight, many times over: `godot --headless --fixed-fps 60 --path . res://scenes/fight_probe.tscn -- --tool=wrench --armed=wrench --times=10`
 - Screenshot: `godot --path . res://scenes/capture.tscn -- --scene=res://scenes/test_block.tscn --out=captures/block.png`
 - Play the test block: `godot --path . res://scenes/test_block.tscn`
@@ -66,7 +72,7 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 --weapon=<id> --press=aim,fire --heat=N --drive=<car>`
 
 `--show=` opens a screen: `pause`, `settings`, `keys`, `map`, `map:lighthouse:0.5` (waypoint and zoom), `phone`, `phone:thread:sloane`, `photo`,
-`shop:garage`, `waypoint:hospital`. `car:coupe` puts Ines at the wheel first; join steps with a plus: `--show=car:coupe+shop:garage`.
+`shop:garage`, `waypoint:hospital`, `own:coupe` (puts one in the garage), `deliver` (sends for it). `car:coupe` puts Ines at the wheel first; join steps with a plus: `--show=car:coupe+shop:garage`.
 `--title` shows the title. `scenes/hud_preview.tscn` shows the HUD with sample values.
 
 `scenes/city_tour.tscn -- --out=captures/tour --hour=H --only=quay,in_garage,... --at=x,z,yaw,pitch,lift;...` photographs many

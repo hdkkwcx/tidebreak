@@ -176,13 +176,13 @@ func _spawn_person() -> bool:
 	return true
 
 
-## Someone dragged from their car lands beside it and runs.
-func turn_out(car: Car, model: CharacterModel) -> void:
+## Someone dragged from their car lands beside it and runs. A calm one gets out on the pavement side and walks on.
+func turn_out(car: Car, model: CharacterModel, calm := false) -> void:
 	var person := Pedestrian.new()
 	person.rng.seed = rng.randi()
 	person.model = model
 	model.transform = Transform3D.IDENTITY
-	var side := car.global_transform * Vector3(-car.body_size.x * 0.5 - 1.5, 0.3, 1.2)
+	var side := car.global_transform * Vector3((car.body_size.x * 0.5 + 1.5) * (1.0 if calm else -1.0), 0.3, 1.2)
 	person.position = side
 	if not footpaths.is_empty() and not _near_steps.is_empty():
 		var nearest := _near_steps[0]
@@ -196,7 +196,8 @@ func turn_out(car: Car, model: CharacterModel) -> void:
 		person.step = nearest.y
 	add_child(person)
 	people.append(person)
-	person.flee(car.global_position)
+	if not calm:
+		person.flee(car.global_position)
 
 
 func _in_ring(at: Vector3, ring: Vector2) -> bool:

@@ -48,6 +48,32 @@ func test_driver_queues_behind_a_stopped_car() -> void:
 	check(absf(car.speed) < 0.3 and gap > 1.0 and gap < 6.0, "speed %.1f, gap %.1f m" % [car.speed, gap])
 
 
+func test_driver_sees_a_car_stopped_on_a_fast_bend() -> void:
+	var graph := _loop()
+	var bend := RoadGraph.Road.new()
+	bend.a = graph.add_junction(Vector3(-200, 0, 0))
+	bend.b = graph.add_junction(Vector3(-40, 0, -160))
+	bend.speed_limit = 22.2
+	bend.lane_width = 3.7
+	for i in 41:
+		var angle := PI * 0.5 * i / 40.0
+		bend.points.append(Vector3(-40 - cos(angle) * 160.0, 0, -sin(angle) * 160.0))
+	var id := graph.add_road(bend)
+	var stopped := Car.new()
+	stopped.transform = graph.lane_transform(id, true, 0, 200.0).translated(Vector3.UP * 0.3)
+	stopped.handbrake = true
+	add_child(stopped)
+	var car: Car = _spawn(graph, id, 20.0).get_parent()
+	var hits := [0]
+	stopped.impact.connect(func(_strength: float, _at: Vector3) -> void: hits[0] += 1)
+	var fastest := 0.0
+	for i in 20:
+		await physics_frames(TICKS)
+		fastest = maxf(fastest, car.speed)
+	check(fastest > 15.0, "only reached %.1f m/s" % fastest)
+	check(hits[0] == 0 and absf(car.speed) < 0.3, "hit the stopped car %d times" % hits[0])
+
+
 func test_day_and_night_differ() -> void:
 	var cycle := DayCycle.new()
 	add_child(cycle)

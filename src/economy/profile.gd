@@ -7,6 +7,7 @@ const VERSION := 1
 var money := 250
 var weapons: Dictionary[StringName, Dictionary] = {}
 ## Cars left at the garage: {type, paint: Color, health: 0 to 1, tyres}. Older saves kept only the types, in `cars`.
+## `id` and `out` belong to CarDelivery: a car with `out` set is on the streets, and is back in its bay after loading.
 var garage: Array[Dictionary] = []
 var finished: Array[StringName] = []
 ## {"id": which outfit from Wardrobe}. Empty means her working clothes.
@@ -78,6 +79,8 @@ static func restore(path: String) -> Profile:
 		profile.money = data.money
 		profile.weapons.assign(data.weapons)
 		profile.garage.assign(data.get("garage", []))
+		for kept in profile.garage:
+			kept.erase("out")
 		for type: StringName in data.cars:
 			profile.garage.append({"type": type, "paint": Color.TRANSPARENT, "health": 1.0, "tyres": &"harbour"})
 		profile.finished.assign(data.finished)

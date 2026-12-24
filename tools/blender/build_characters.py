@@ -43,6 +43,7 @@ SET = {
     # Skin maps by sex, origin and age. Tones up to `to` use the map, tinted between the two colours.
     "skins": [{"to": 0.55, "map": "skin_{sex}_{origin}_{age}.jpg", "from_tint": [1.02, 1.0, 1.0], "to_tint": [0.66, 0.56, 0.49]},
               {"to": 1.0, "map": "skin_{sex}_african_{age}.jpg", "from_tint": [1.40, 1.60, 1.68], "to_tint": [0.88, 0.97, 1.02]}],
+    "scalp": [0.35, 1.0],  # how strongly hair colour shades the scalp: shaved, and under hair
     "ages": [[34, "young"], [60, "middleage"], [200, "old"]],
     "faces": "face_{brow}.webp", "pores": "skin_n.webp", "pore_scale": 3.0, "pore_depth": 0.6, "eyes": "eye_{eyes}.webp", "lashes": "lash.webp",
 }
@@ -52,7 +53,10 @@ PACK_SET = {
     "textures": ["res://assets/characters/ubc/textures/", "res://assets/characters/textures/"],
     "skins": [{"to": 0.55, "map": "skin_{sex}_light.jpg", "from_tint": [1.02, 1.0, 1.0], "to_tint": [0.74, 0.64, 0.57]},
               {"to": 1.0, "map": "skin_{sex}_dark.jpg", "from_tint": [1.12, 1.10, 1.08], "to_tint": [0.72, 0.68, 0.66]}],
-    "faces": "", "pores": "skin_{sex}_n.webp", "pore_scale": 1.0, "pore_depth": 1.0,
+    "faces": "face_{sex}.webp", "age_map": "age_{sex}.webp", "pores": "skin_{sex}_n.webp", "pore_scale": 1.0, "pore_depth": 1.0,
+    "scalp": [0.30, 0.0],
+    "sliders": {name: spread for name, spread in pack.SLIDERS.items() if spread},
+    "hair_parts": pack.PARTS, "hat_hair": ["parted", "buzzed", "swept", "knot"], "rare_hair": {"m": ["long", "knot"]},
 }
 
 CACHE = ROOT / "build/makehuman"
@@ -127,6 +131,7 @@ class Builder:
         self.wardrobe = g.Wardrobe(self.data)
         self.out = PACK_OUT if pack_folder else OUT
         self.pack = pack.Pack(pack_folder, self.source.names) if pack_folder else None
+        self.shapes = None  # blend shapes of the head being written
 
     def body(self, name):
         return pack.PackBody(self.data, self.source, name, self.pack) if self.pack else people.Body(self.data, self.source, name)
@@ -134,13 +139,12 @@ class Builder:
     def heads(self, body, rng):
         """Yields (head, all surfaces of the head mesh, origin label)."""
         if self.pack:
-            for sliders in body.variants(rng):
-                head = body.head(body.reshape(body.shape.verts, sliders))
-                eyes, brows = body.on_head(self.pack.eyes[body.sex], body.sex), body.on_head(self.pack.brows[body.sex], body.sex)
-                for p in (eyes, brows):
-                    p.verts = body.reshape(p.verts, sliders)
-                brows.colour = np.tile([0.0, 0, 0, 1], (len(brows.verts), 1))
-                yield head, [(head, "skin"), (eyes, "eye"), (brows, "hair_strands1" if body.sex == "m" else "hair_strands2")], "any"
+            # One head per body; the face sliders are blend shapes, so every person can have their own.
+            head, eyes, brows = body.head(None), body.on_head(self.pack.eyes[body.sex], body.sex), body.brow_piece.copy()
+            brows.colour = np.tile([0.0, 0, 0, 1], (len(brows.verts), 1))
+            self.shapes = [body.shapes(p.verts, part) for p, part in ((head, "skin"), (eyes, "eyes"), (brows, "brows"))]
+            self.shapes = [{name: shape[name] for name in pack.SLIDERS} for shape in self.shapes]
+            yield head, [(head, "skin"), (eyes, "eye"), (brows, "hair_strands1" if body.sex == "m" else "hair_strands2")], "any"
             return
         eye_file = "makehuman_system_assets/eyes/low-poly/low-poly.mhclo"
         lash_file = "makehuman_system_assets/eyelashes/eyelashes01/eyelashes01.mhclo"
@@ -165,13 +169,13 @@ class Builder:
 
         def top(piece, least=0.010, hem_at=True):
             low = people.smoothstep(waist + 0.10, waist - 0.02, piece.verts[:, 1])
-            clearance(piece, tree, least + 0.009 * low)
+            clearance(piece, tree, least + 0.011 * low)
             return hem(piece, body_tree=tree) if hem_at else piece
 
         def bottom(piece):
             clearance(piece, tree, 0.006)
             high = people.smoothstep(waist - 0.07, waist - 0.01, piece.verts[:, 1])
-            tuck(piece, tree, 0.007, high)
+            tuck(piece, tree, 0.005, high)
             return hem(piece, 0.004, body_tree=tree)
 
         field = fit("male_casualsuit05")
@@ -189,9 +193,12 @@ class Builder:
             pencil = labels(elegant, [0])
             hip = body.pos["thigh_l"][1]
             pencil.verts[:, 1] -= np.clip(hip - pencil.verts[:, 1], 0, None) * 0.16
-            out["skirt"] = (hem(clearance(g.skirt_weights(paint(pencil), body), tree, 0.008), 0.004), "elegant_f")
-            full = self.wardrobe.fit(body, "skirts01/clothes/toigo_long_full_skirt/toigo_long_full_skirt.mhclo")
+            pencil = clearance(g.skirt_weights(paint(pencil), body), tree, 0.008)
+            tuck(pencil, tree, 0.005, people.smoothstep(waist - 0.07, waist - 0.01, pencil.verts[:, 1]))
+            out["skirt"] = (hem(pencil, 0.004), "elegant_f")
+            full = simplify(self.wardrobe.fit(body, "skirts01/clothes/toigo_long_full_skirt/toigo_long_full_skirt.mhclo"), 0.55)
             full.verts[:, 1] += np.clip(hip - full.verts[:, 1], 0, None) * 0.22  # mid-calf, so shoes show
+            tuck(full, tree, 0.005, people.smoothstep(waist - 0.07, waist - 0.01, full.verts[:, 1]))
             out["skirt_long"] = (hem(g.skirt_weights(paint(full), body), 0.004), "skirt_long")
         else:
             tee = labels(fit("male_casualsuit04"), [0])
@@ -199,13 +206,13 @@ class Builder:
             out["shirt"] = (top(paint(labels(fit("male_casualsuit03"), [0]))), "stripe")
         out["sweater"] = (top(paint(self.wardrobe.fit(body, "shirts01/clothes/toigo_fisherman_sweater/toigo_fisherman_sweater.mhclo")), 0.013), "sweater")
 
-        denim = fit("male_casualsuit01")
-        out["workshirt"] = (top(paint(uv_part(denim, lambda u, t: ((u < 0.355) | (u > 0.715)) & ~((u < 0.31) & (t < 0.27))))), "denim")
-        work = uv_part(denim, lambda u, t: (u > 0.355) & (u < 0.715))
+        denim = fit("male_casualsuit01")  # finer than anything else here, and its folds are in the normal map as well
+        out["workshirt"] = (top(paint(simplify(uv_part(denim, lambda u, t: ((u < 0.355) | (u > 0.715)) & ~((u < 0.31) & (t < 0.27))), 0.55))), "denim")
+        work = simplify(uv_part(denim, lambda u, t: (u > 0.355) & (u < 0.715)), 0.55)
         out["worktrousers"] = (bottom(paint(work.copy())), "denim")
 
         overall = fit("male_worksuit01")
-        bib = clearance(paint(labels(overall, [1119, 3616, 3665, 3714])), tree, 0.014)
+        bib = clearance(paint(simplify(labels(overall, [1119, 3616, 3665, 3714]), 0.6)), tree, 0.014)
         under = clearance(paint(labels(overall, [0]), b=1), tree, 0.007)
         out["dungarees"] = (Piece.join([hem(bib, body_tree=tree), hem(under, body_tree=tree)]), "overall")
 
@@ -225,6 +232,8 @@ class Builder:
         out["suit"] = (Piece.join([coat, buttons, shirt, tie] if not woman else [coat, buttons, shirt]), "suit")
         out["trousers"] = (bottom(paint(simplify(labels(suit, [trouser_id]), 0.6))), "suit")
 
+        shirt, shirt_kit = self.uniform(body, tree, out["shirt"])
+
         # Shoes. Socks belong to the shoe model and take the second colour.
         for name, item in (("shoes", "shoes01"), ("trainers", "shoes02")):
             shoe = fit(item)
@@ -232,7 +241,7 @@ class Builder:
             sock = [s for s in np.unique(sizes) if (sizes == s).sum() == 144]
             tuck(shoe, tree, 0.0015, np.isin(sizes, sock).astype(float))  # slim trousers go over socks
             out[name] = (paint(shoe, b=np.isin(sizes, sock).astype(float)), item)
-        boot = self.wardrobe.fit(body, "shoes01/clothes/toigo_ankle_boots_male/toigo_ankle_boots_male.mhclo")
+        boot = simplify(self.wardrobe.fit(body, "shoes01/clothes/toigo_ankle_boots_male/toigo_ankle_boots_male.mhclo"), 0.6)
         out["boots"] = (paint(boot.copy()), "boots")
         out["boots_tall"] = (self.tall_boots(body, boot), "boots")
         out["worktrousers_tucked"] = (self.tucked(body, bottom(paint(work.copy()))), "denim")
@@ -240,14 +249,47 @@ class Builder:
         # Over-layers modelled here.
         # Always grown from the men's shirt, whose UV layout the vest maps are painted for.
         shell = clearance(labels(fit("male_casualsuit04"), [0]), tree, 0.012)
-        tops = [g.bvh(out[name][0]) for name in ("workshirt", "sweater", "shirt", "tee")]
-        clear = lambda p, gap: [clearance(p, t, gap) for t in tops] and p
-        out["hivis"] = (hem(clear(g.vest(body, shell, tree, 0.024, 0.100), 0.021), 0.006, 0.02), "hivis")
-        duty = clear(g.vest(body, shell, tree, 0.026, 0.088), 0.013)
+        tops = [g.bvh(out[name][0]) for name in ("workshirt", "sweater", "shirt", "tee")] + [g.bvh(Piece.join(shirt))]
+        clear = lambda p, gap: [clearance(p, t, gap - 0.009 * people.smoothstep(body.neck[1] - 0.15, body.neck[1] - 0.07, p.verts[:, 1])) for t in tops] and p
+        out["hivis"] = (hem(g.above_hem(g.even_rim(clear(g.vest(body, shell, tree, 0.024, 0.100), 0.021), 12), waist + 0.17), 0.006, 0.02), "hivis")
+        duty = clearance(g.vest(body, shell, tree, 0.026, 0.088), tops[-1], 0.010)
+        g.above_hem(g.even_rim(duty, 12), waist + 0.17)
+        for part in shirt[:3]:  # all but the collar
+            g.press_under(part, g.bvh(duty), tree)
+        shirt[:3] = [g.drop_covered(part, duty, 0.03) for part in shirt[:3]]  # the uniform is never worn without the vest
+        out["uniform"] = [(shirt[0], shirt_kit), (Piece.join(shirt[1:]), "suit")]
         out["duty"] = (Piece.join([hem(duty, 0.008, 0.02)] + self.duty_kit(body, duty)), "duty")
         belt = self.belt(body, g.bvh(out["trousers"][0]))
         out["dutybelt"] = (belt, "weave")
         return out
+
+    def uniform(self, body, tree, shirt):
+        """The constable's shirt: an ordinary one whose open collar is replaced by a buttoned collar and tie."""
+        neck = body.neck
+        plain, kit = shirt
+        centre = plain.verts[plain.corners].mean(1)
+        away = np.hypot(centre[:, 0], centre[:, 2] - neck[2])
+        collar = (away < 0.105) & (centre[:, 1] > neck[1] - 0.045)
+        opening = (centre[:, 2] > neck[2]) & (np.abs(centre[:, 0]) < np.clip((centre[:, 1] - (neck[1] - 0.30)) * 0.30, 0, 0.075))
+        plain = g.even_rim(plain.keep_faces(~(collar | opening)), 4)
+        suit = self.wardrobe.fit(body, "suits01/clothes/toigo_male_suit_3/toigo_male_suit_3.mhclo")
+        split = suit.shells()
+        size = {s: (split == s).sum() for s in np.unique(split)}
+        front = labels(suit, [s for s in size if size[s] in (766, 96)])  # only for the place of plain cloth on the texture
+        tie = paint(labels(suit, [s for s in size if size[s] == 675]), b=1)
+        tie.verts[:, 1] += neck[1] + 0.004 - tie.verts[:, 1].max()  # the knot sits against the collar band
+        clearance(tie, tree, 0.017)
+        collar = g.collar(body, tree, body.head(None))
+        # Cloth over the upper chest and shoulders fills what the open collar left bare.
+        under = body.skin()
+        centre = under.verts[under.corners].mean(1)
+        arm = sum(under.weights[:, body.index[f"{b}_{s}"]] for b in ("upperarm", "lowerarm", "hand") for s in "lr")
+        rise = 0.018 - 0.030 * people.smoothstep(neck[2] - 0.03, neck[2] + 0.05, centre[:, 2])  # its edge stays inside the collar
+        under = under.keep_faces((centre[:, 1] > neck[1] - 0.32) & (centre[:, 1] < neck[1] + rise) & (np.abs(centre[:, 0]) < 0.15) & (arm[under.corners].mean(1) < 0.4))
+        under.verts += under.normals * 0.0065
+        under.normals = None
+        under.uv[:] = collar.uv[:] = front.uv[len(front.uv) // 2, 0]
+        return [plain, paint(under), tie, collar], kit
 
     def tall_boots(self, body, boot):
         p = paint(boot.copy())
@@ -433,7 +475,9 @@ class Builder:
             p = self.wardrobe.fit(body, f"{HAIR}{base}/{base}.mhclo")
         p.weights[:] = 0
         p.weights[:, body.index["Head"]] = 1
-        if style == "knot":
+        if style == "coil":
+            p = self.knot(body, p)
+        elif style == "knot":
             p = self.knot(body, p)
         elif style in ("long01", "braid01", "ponytail01"):  # lengths below the nape follow the neck and shoulders
             drop = np.clip((body.neck[1] + 0.075 - p.verts[:, 1]) / 0.12, 0, 1)
@@ -484,7 +528,7 @@ class Builder:
             c.uv = np.stack([0.20 + c.uv[:, :, 1] * 0.055, 0.12 + c.uv[:, :, 0] * 0.25], -1)
             c.weights = np.zeros((len(c.verts), p.weights.shape[1]))
             c.weights[:, body.index["Head"]] = 1
-        return Piece.join([p] + coils)
+        return Piece.join(coils if self.pack else [p] + coils)
 
     # ---- one body ------------------------------------------------------------------------------------------------
 
@@ -497,7 +541,7 @@ class Builder:
                 "eye": round(float(body.eye[1]), 4), "heads": [], "pieces": {}, "hair": [], "lift": {}}
         far = {}
         for i, (head, surfaces, origin) in enumerate(self.heads(body, rng)):
-            write_mesh(w, f"head_{i}", surfaces, skin)
+            write_mesh(w, f"head_{i}", surfaces, skin, self.shapes)
             info["heads"].append(origin)
             if i == 0:
                 far["head"] = head
@@ -511,24 +555,29 @@ class Builder:
             keep = ("tee", "worktrousers_tucked", "boots_tall", "jeans", "sweater", "trainers", "workshirt", "shirt", "dungarees", "hivis")
             outfits = {k: v for k, v in outfits.items() if k in keep}
             self.ines(body, outfits)
+        else:  # hers alone
+            del outfits["boots_tall"], outfits["worktrousers_tucked"]
         for hat, make, kit in (("cap", g.cap, "weave"), ("beanie", g.beanie, "rib"), ("hardhat", g.hard_hat, "hard"), ("constable_cap", g.constable_cap, "weave")):
             outfits["hat_" + hat] = (make(body, skull), kit)
-        for piece_name, (p, kit) in outfits.items():
-            write_mesh(w, piece_name, [(p, kit)], skin)
-            info["pieces"][piece_name] = kit
+        for piece_name, made in outfits.items():
+            parts = made if isinstance(made, list) else [made]
+            write_mesh(w, piece_name, parts, skin)
+            info["pieces"][piece_name] = parts[0][1]
+            p = Piece.join([part for part, _ in parts])
             far[piece_name] = p
             if piece_name in ("shoes", "trainers", "boots", "boots_tall"):
                 info["lift"][piece_name] = round(max(0.0, -float(p.verts[:, 1].min())), 4)
-        styles = pack.HAIR if self.pack else HAIR_STYLES
-        for style in ["knot"] if name == "ines" else styles[body.sex]:
+        info["hair"] = ["knot"] if name == "ines" else (pack.HAIR if self.pack else HAIR_STYLES)[body.sex]
+        shared = pack.PARTS if self.pack else {}
+        for style in dict.fromkeys(part for style in info["hair"] for part in shared.get(style, [style])):
             p, kit = self.hair(body, style)
             write_mesh(w, "hair_" + style, [(p, kit)], skin)
-            info["hair"].append(style)
             far["hair_" + style] = p
         if self.pack and body.sex == "m":
             p, kit = self.hair(body, "beard")
             p.colour[:, 2] = 0
-            write_mesh(w, "beard", [(p, kit)], skin)
+            moves = body.shapes(p.verts)
+            write_mesh(w, "beard", [(p, kit)], skin, [{name: moves[name] for name in pack.SLIDERS}])
             info["beard"] = "beard"
         for piece_name, p in far.items():
             kind = piece_name.split("_")[0]
@@ -606,6 +655,8 @@ class Builder:
     def pack_textures(self):
         folder = PACK_OUT / "textures"
         self.pack.textures(folder)
+        for sex, name in (("m", "m_average"), ("f", "f_average")):
+            kits.face_detail(folder, sex, self.body(name))
         import_settings(folder)
 
     def position_textures(self, field):
@@ -757,7 +808,7 @@ def main():
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"bodies": {}}
     if b.pack:
         look = {**SET, **PACK_SET}
-    elif not only:
+    if not only:
         b.clips()
     manifest = {**manifest, **look}
     manifest["gaits"] = {**rig.gait_speeds(b.source, OUT / "ual1.glb"), **rig.gait_speeds(b.source, OUT / "ual2.glb")}

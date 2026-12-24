@@ -137,3 +137,54 @@ def skin_detail(out, head_piece, scalp, brows, beard):
     for i, brow in enumerate(brows):
         layer = np.stack([brow, beard_map * (0.45 + 0.55 * hairs), scalp_map * (0.72 + 0.28 * hairs)], 2)
         im.save(out / f"face_{i}.webp", layer, 100)
+
+
+def face_detail(out, sex, body):
+    """Overlays for the pack's skin, painted by position on the head.
+
+    face_: green = beard shadow, blue = scalp. age_: red and green = relief of wrinkles, blue = how dark they are,
+    alpha = freckles and sun spots."""
+    size = 2048
+    head = body.head(None)
+    where, inside = rasterize(head, size, head.verts - body.eye)
+    x, y, z = np.abs(where[:, :, 0]), where[:, :, 1], where[:, :, 2]
+    step = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))
+    mouth, chin = (-0.061, -0.085) if sex == "m" else (-0.057, -0.079)
+    front = step(-0.075, -0.02, z) * inside
+
+    small = 1024
+    halve = lambda a: a.reshape(small, 2, small, 2).mean((1, 3))
+    line = mouth + 0.012 + np.clip(x - 0.020, 0, 1) * 0.55  # moustache at the lip, rising to the sideburns
+    beard = step(line + 0.012, line - 0.004, y) * step(chin - 0.052, chin - 0.030, y) * step(-0.10, -0.075, z)
+    beard *= 1 - np.exp(-((y - mouth) / 0.0075) ** 2 - (x / 0.026) ** 2)
+    scalp, _ = rasterize(head, small, body.scalp(head.verts - [0, 0.020, 0]))
+    hairs = np.clip(noise(small, 420, 31) * 0.55 + 0.55, 0, 1)
+    face = np.stack([np.zeros((small, small)), halve(beard * inside) * (0.45 + 0.55 * hairs), blur(scalp[:, :, 0], 9)], 2)
+    im.save(out / f"face_{sex}.webp", face, 92)
+
+    wave = lambda k: 0.0016 * np.sin(x * 130 + k) + 0.0010 * np.sin(where[:, :, 0] * 210 + k * 2.3)
+    groove = lambda distance, width, along: np.exp(-(distance / width) ** 2) * along
+    lines = np.zeros((size, size), np.float32)
+    for k, (at, deep) in enumerate(((0.036, 0.8), (0.046, 1.0), (0.056, 0.8), (0.065, 0.5))):  # brow lines
+        lines = np.maximum(lines, deep * groove(y - at - wave(k), 0.0011, step(0.052, 0.028, x) * front))
+    lines = np.maximum(lines, 0.9 * groove(x - 0.0068 - y * 0.05, 0.0009, step(0.004, 0.010, y) * step(0.030, 0.020, y) * front))  # frown
+    for tilt in (0.35, 0.02, -0.32, -0.62):  # crow's feet
+        run = x - 0.054
+        lines = np.maximum(lines, 0.8 * groove(y - 0.001 - run * tilt, 0.0008, step(0.0, 0.003, run) * step(0.017, 0.008, run) * step(-0.07, -0.05, z)))
+    bag = np.hypot((x - 0.034) / 1.35, y + 0.001)
+    lines = np.maximum(lines, 0.8 * groove(bag - 0.0135, 0.0012, step(-0.002, -0.007, y) * step(0.054, 0.046, x) * front))
+    lines = np.maximum(lines, 0.35 * groove(bag - 0.0175, 0.0012, step(-0.004, -0.010, y) * step(0.052, 0.040, x) * front))
+    fold = np.interp(y, [mouth - 0.006, mouth + 0.004, -0.044, -0.034], [0.034, 0.031, 0.024, 0.017])  # nose to mouth
+    lines = np.maximum(lines, 1.1 * groove(x - fold, 0.0014, step(mouth - 0.012, mouth - 0.002, y) * step(-0.030, -0.038, y) * front))
+    lines = np.maximum(lines, 0.7 * groove(x - 0.0265 + (y - mouth) * 0.10, 0.0012, step(mouth - 0.002, mouth - 0.006, y) * step(chin + 0.002, chin + 0.010, y) * front))
+    for k, at in enumerate((-0.128, -0.143, -0.158)):  # neck
+        lines = np.maximum(lines, 0.6 * groove(y - at - wave(k) * 1.5, 0.0013, step(-0.10, -0.06, z) * inside))
+    for k in range(5):  # upper lip
+        lines = np.maximum(lines, 0.35 * groove(x - 0.003 - k * 0.0042, 0.0006, step(mouth + 0.004, mouth + 0.006, y) * step(mouth + 0.014, mouth + 0.009, y) * front))
+    lines = blur(lines, 0.8)
+    crepe = noise(size, 240, 61) * 0.10 * step(-0.09, -0.05, z) * inside
+    relief = im.height_to_normal(-lines * 1.3 + crepe, 1.0)
+    dark = np.clip(blur(lines, 2.0) * 0.8 + 0.25 * np.clip(noise(size, 26, 62) - 0.9, 0, 1) * inside, 0, 1)
+    dots = np.clip(noise(size, 210, 63) - 1.35, 0, 1) * 1.6 * (step(0.075, 0.030, x) * step(-0.055, -0.020, y) * step(0.055, 0.020, y) * front * 0.85 + 0.15 * inside)
+    spots = np.clip(dots + 0.5 * np.clip(noise(size, 46, 64) - 1.9, 0, 1) * inside, 0, 1)
+    im.save(out / f"age_{sex}.webp", np.stack([relief[:, :, 0], relief[:, :, 1], dark, spots], 2), 92)

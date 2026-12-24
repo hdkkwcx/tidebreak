@@ -3,7 +3,8 @@ extends RefCounted
 ## Who walks around Port Maren: outfits per role and the lead's own look.
 ##
 ## A look is a plain Dictionary, so it can be saved or edited:
-## body, head, tone (0 light to 1 deep), hair, hair_colour, beard, brow, eyes, scale,
+## body, head, age, tone (0 light to 1 deep), warmth (-1 to 1), hair, hair_colour, beard, brow, eyes, freckles, scale,
+## face (slider name -> amount, see "sliders" in the body set's manifest),
 ## outfit (piece name -> Array of up to three colours), pattern (0 to 1).
 
 const ROLES: Array[StringName] = [&"civilian", &"dockworker", &"office", &"constable", &"gang", &"shopkeeper"]
@@ -11,6 +12,15 @@ const ROLES: Array[StringName] = [&"civilian", &"dockworker", &"office", &"const
 const HAIR_COLOURS: Array[Color] = [Color("17120f"), Color("231811"), Color("3a271a"), Color("553823"), Color("7a5432"), Color("a37c4a"), Color("6e2f1a")]
 const GREY_HAIR: Array[Color] = [Color("8d8a86"), Color("b9b6b1"), Color("5f5c59")]
 const EYES: Array[StringName] = [&"brown", &"brown", &"brown", &"brownlight", &"green", &"grey", &"blue"]
+
+## The lead's face. Several sliders go past what passers-by can have, and random faces keep their distance from it.
+const INES_FACE := {
+	"length": 1.25, "jaw": 0.55, "chin": 0.55, "chin_width": 0.75, "cheekbones": 1.5, "cheeks": -1.35, "nose": 1.35, "bridge": 1.9, "nostrils": 0.35,
+	"nose_tip": 0.45, "ridge": 0.7, "lips": 0.75, "mouth": 1.3, "width": -0.7, "spacing": 0.95, "lids": 0.75, "tilt": -0.75, "brow_height": 0.15,
+	"brow_angle": -0.35, "brow_thickness": 0.6, "corners": 1.0, "crook": 0.7, "age": 0.22,
+}
+## Least distance between a random face and hers, in slider units over all sliders.
+const INES_DISTANCE := 3.6
 
 const DENIM: Array[Color] = [Color("33475f"), Color("222c3b"), Color("566a80"), Color("2b2d31")]
 const NEUTRAL: Array[Color] = [Color("2c2e33"), Color("4a4640"), Color("6d6457"), Color("8a7f6c"), Color("3b4438"), Color("4b3a30"), Color("585d63")]
@@ -29,7 +39,7 @@ const UNIFORM_TRIM := Color("c9b98a")
 static func ines() -> Dictionary:
 	return {
 		"body": "ines", "head": 0, "tone": 0.42, "hair": "knot", "hair_colour": Color("2a1c14"), "beard": 0.0, "brow": 1,
-		"eyes": &"brownlight", "scale": 1.0, "pattern": 1.0,
+		"eyes": &"green", "scale": 1.0, "pattern": 1.0, "age": 35, "warmth": 0.35, "freckles": 0.8, "face": INES_FACE,
 		"outfit": {
 			"ines_jacket": [Color("3f8583"), Color("b9ad98"), Color("d8c79a")],
 			"worktrousers_tucked": [Color("554c40")],
@@ -39,23 +49,34 @@ static func ines() -> Dictionary:
 	}
 
 
-static func random(rng: RandomNumberGenerator, role: StringName, bodies: Dictionary, lead: String) -> Dictionary:
+static func random(rng: RandomNumberGenerator, role: StringName, manifest: Dictionary) -> Dictionary:
+	# Age, body, face and tone are drawn before the role is looked at, so no role favours any of them.
+	var age := 20 + int(56.0 * pow(rng.randf(), 1.6))
+	var man := rng.randf() < 0.5
 	var names: Array = []
-	for id: String in bodies:
-		if id != lead:
+	for id: String in manifest.bodies:
+		var candidate: Dictionary = manifest.bodies[id]
+		if id == manifest.lead or (candidate.sex == "m") != man:
+			continue
+		# Bodies made for old age go to the old, who may have any other build but the most athletic.
+		if candidate.age >= 60:
+			if age >= 58:
+				names.append_array([id, id])
+		elif age < 58 or candidate.age >= 36:
 			names.append(id)
 	names.sort()
-	# Body, origin and tone are drawn before the role is looked at, so no role favours any of them.
 	var body: String = names[rng.randi() % names.size()]
-	var info: Dictionary = bodies[body]
-	var man: bool = info.sex == "m"
-	var age: int = info.age
+	var info: Dictionary = manifest.bodies[body]
 	var head := rng.randi() % int(info.heads.size())
-	var look := {"body": body, "head": head, "tone": _tone(rng, info.heads[head]), "scale": rng.randf_range(0.97, 1.03), "pattern": 0.0}
+	var look := {"body": body, "head": head, "age": age, "tone": _tone(rng, info.heads[head]), "warmth": rng.randf_range(-1.0, 1.0),
+		"scale": rng.randf_range(0.945, 1.055), "pattern": 0.0, "face": _face(rng, manifest.get("sliders", {}), age)}
+	look.freckles = clampf(rng.randfn(-0.35, 0.6), 0.0, 1.0) * (1.0 - look.tone)
 	look.brow = rng.randi_range(1, 3) if man else rng.randi_range(0, 1)
-	look.eyes = _pick(rng, EYES) if look.tone < 0.5 else &"brown"
-	look.hair_colour = _pick(rng, GREY_HAIR) if rng.randf() < inverse_lerp(38.0, 74.0, age) else _pick(rng, HAIR_COLOURS.slice(0, 7 if look.tone < 0.35 else 3))
+	look.eyes = _pick(rng, EYES) if look.tone < 0.45 else _pick(rng, [&"brown", &"brown", &"brown", &"brownlight"])
+	look.hair_colour = _pick(rng, GREY_HAIR) if rng.randf() < inverse_lerp(38.0, 70.0, age) else _pick(rng, HAIR_COLOURS.slice(0, 7 if look.tone < 0.35 else 3))
 	look.hair = _pick(rng, info.hair)
+	if look.hair in manifest.get("rare_hair", {}).get(info.sex, []) and rng.randf() < 0.65:
+		look.hair = _pick(rng, info.hair)
 	if man and rng.randf() < 0.18:
 		look.hair = ""  # shaved
 	look.beard = clampf(rng.randfn(0.25, 0.4), 0.0, 1.0) if man else 0.0
@@ -63,7 +84,34 @@ static func random(rng: RandomNumberGenerator, role: StringName, bodies: Diction
 	look.pattern = outfit.get("pattern", 0.0)
 	outfit.erase("pattern")
 	look.outfit = outfit
+	# Loose hair would stick out under a hat, so it is worn up.
+	var under: Array = manifest.get("hat_hair", info.hair)
+	if look.hair != "" and not look.hair in under and outfit.keys().any(func(piece: String) -> bool: return piece.begins_with("hat_")):
+		look.hair = _pick(rng, under.filter(func(style: String) -> bool: return style in info.hair))
 	return look
+
+
+static func _face(rng: RandomNumberGenerator, sliders: Dictionary, age: int) -> Dictionary:
+	var face := {}
+	if sliders.is_empty():
+		return face
+	for attempt in 20:
+		for slider: String in sliders:
+			var spread: Array = sliders[slider]
+			face[slider] = clampf(rng.randfn(spread[0], spread[1]), -spread[2], spread[2])
+		if face_distance(face, INES_FACE) >= INES_DISTANCE:
+			break
+	face.age = smoothstep(34.0, 72.0, age) * 1.15
+	return face
+
+
+## How different two faces are: the length of the difference over all sliders except age.
+static func face_distance(a: Dictionary, b: Dictionary) -> float:
+	var total := 0.0
+	for slider: String in b:
+		if slider != "age":
+			total += pow(float(a.get(slider, 0.0)) - float(b[slider]), 2.0)
+	return sqrt(total)
 
 
 static func _outfit(rng: RandomNumberGenerator, role: StringName, man: bool) -> Dictionary:
@@ -97,7 +145,7 @@ static func _outfit(rng: RandomNumberGenerator, role: StringName, man: bool) -> 
 				out.erase("trousers")
 			out.shoes = [_pick(rng, LEATHER), Color("26272b")]
 		&"constable":
-			out.shirt = [Color("b8c1c2"), Color.WHITE, Color("b8c1c2")]
+			out.uniform = [Color("b8c1c2"), UNIFORM.darkened(0.45), Color("b8c1c2")]
 			out.duty = [UNIFORM.darkened(0.25), Color("15181b"), UNIFORM_TRIM]
 			out.pattern = 1.0
 			out.trousers = [UNIFORM]

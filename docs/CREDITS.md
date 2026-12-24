@@ -5,8 +5,10 @@ Every external asset is listed here with its source and licence. Only CC0 source
 
 ## Characters and animation (CC0 1.0)
 - Universal Animation Library and Universal Animation Library 2, by Quaternius: https://quaternius.com
-- Universal Base Characters (Standard), by Quaternius: https://quaternius.com/packs/universalbasecharacters.html. CC0 1.0, stated in the
-  pack's `License_Standard.txt`. Heads, hands, skin, eyes, brows and hair of the second body set (`assets/characters/ubc/`).
+- Universal Base Characters (Standard), by Quaternius: https://quaternius.com/packs/universalbasecharacters.html
+  - Licence: CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/, stated in the pack's own `License_Standard.txt`.
+  - Heads, hands, skin, eyes, brows, beard and hair of everyone in the game (`assets/characters/ubc/`), refitted to ordinary builds, with face
+    sliders, age, freckles and beard shadow added here. The clothes come from the sources below.
 - Human base mesh, morph targets and bone weights: MPFB by the MakeHuman team, https://github.com/makehumancommunity/mpfb2
   - Licence files: `LICENSE.md` section C ("These assets have been released under CC0 1.0 Universal") and the full CC0 text in `LICENSE.ASSETS.md`.
   - Only data files are used. The add-on's GPL program code is neither included nor run.

@@ -14,6 +14,7 @@ const PARTS := [
 	["thigh_l", "calf_l", 0.072, 8.5, -70, 40, 30, 25], ["thigh_r", "calf_r", 0.072, 8.5, -70, 40, 30, 25],
 	["calf_l", "foot_l", 0.052, 4.0, 0, 0, 0, 0], ["calf_r", "foot_r", 0.052, 4.0, 0, 0, 0, 0],
 ]
+const FOLDED := 126.0  # how far elbows and knees close, counted from a straight limb
 const LONGEST := 9.0
 const STILL := 0.12
 
@@ -76,13 +77,22 @@ func _make(bones: Skeleton3D, part: Array, size: float) -> PhysicalBone3D:
 		var low: float = part[4]
 		var high: float = part[5]
 		if low == 0 and high == 0:  # elbows and knees bend one way only
-			low = -6.0
-			high = 125.0
+			var already := flex(bones, bone, bones.get_bone_rest(bone).basis)  # the rest pose has bent elbows
+			# A hard knock pushes elbows some 15 degrees past their limits, so those stop short of straight.
+			low = (2.0 if part[0].begins_with("calf") else 16.0) - already
+			high = FOLDED - already
 			spread = [6, 5] if part[0].begins_with("calf") else [40, 5]
 		_limit(body, "x", bend.x - high, bend.x - low)
 		_limit(body, "y", bend.y - spread[0], bend.y + spread[0])
 		_limit(body, "z", bend.z - spread[1], bend.z + spread[1])
 	return body
+
+
+## How far an elbow or knee is bent from straight, in degrees. Below zero it bends the wrong way.
+static func flex(bones: Skeleton3D, bone: int, basis: Basis) -> float:
+	var rest := bones.get_bone_rest(bone).basis.get_rotation_quaternion()
+	var turned := (rest.inverse() * basis.get_rotation_quaternion()).normalized().get_euler(EULER_ORDER_XYZ).x
+	return rad_to_deg(turned + rest.get_euler(EULER_ORDER_XYZ).x)
 
 
 ## The bone whose body this one hangs from.

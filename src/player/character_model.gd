@@ -10,9 +10,10 @@ signal ragdoll_settled
 
 ## The body sets made by tools/blender/build_characters.py. A set is a folder with body_<id>.glb files and a manifest.json
 ## that names everything else: clips, textures, skin tones, garments. Change it with use_set().
-const GENERATED := "res://assets/characters/"
+## UNIVERSAL is the game's set. GENERATED is an alternative that is not in Git; build it with the script before using it.
 const UNIVERSAL := "res://assets/characters/ubc/"
-static var folder := GENERATED
+const GENERATED := "res://assets/characters/"
+static var folder := UNIVERSAL
 const HAT_CUT := 0.5
 const NEAR := 16.0  ## metres up to which every frame is animated and feet are placed
 const FAR := 30.0  ## metres beyond which the merged mesh is used
@@ -52,7 +53,7 @@ static func ines() -> Dictionary:
 
 
 static func random_look(rng: RandomNumberGenerator, role: StringName) -> Dictionary:
-	return CharacterLooks.random(rng, role, manifest().bodies, manifest().lead)
+	return CharacterLooks.random(rng, role, manifest())
 
 
 ## Switches body set and forgets what was loaded from the last one. Characters already made keep their meshes.
@@ -105,7 +106,7 @@ static func _slots(piece: String) -> Array[String]:
 	match piece:
 		"dungarees":
 			return ["top", "bottom"]
-		"jacket", "tee", "shirt", "sweater", "workshirt", "suit", "ines_jacket":
+		"jacket", "tee", "shirt", "sweater", "workshirt", "suit", "uniform", "ines_jacket":
 			return ["top"]
 		"jeans", "skirt", "skirt_long", "worktrousers", "worktrousers_tucked", "trousers":
 			return ["bottom"]
@@ -130,6 +131,11 @@ func restart(clip: StringName, blend := 0.1, rate := 1.0) -> void:
 	if _animation.current_animation == clip:
 		_animation.seek(0.0)
 	play(clip, blend, rate)
+
+
+## Height of the eyes above the feet when standing.
+func eye_height() -> float:
+	return (float(_info.eye) + _lift()) * _rig.scale.y
 
 
 func has_clip(clip: StringName) -> bool:
@@ -301,16 +307,35 @@ func _dress(body: Dictionary) -> void:
 			instance.set_instance_shader_parameter("pattern", 1.0 if piece in manifest().always_patterned else float(look.pattern))
 		else:
 			_tint_person(instance)
+			_shape_face(instance)
 		for surface in instance.mesh.get_surface_count():
 			instance.set_surface_override_material(surface, _material(instance.mesh.surface_get_material(surface).resource_name))
 	skeleton.position.y = _lift()
+
+
+## Face sliders are blend shapes on the head and beard.
+func _shape_face(instance: MeshInstance3D) -> void:
+	if instance.get_blend_shape_count() == 0:
+		return
+	for slider: String in look.get("face", {}):
+		var index := instance.find_blend_shape_by_name(slider)
+		if index >= 0:
+			instance.set_blend_shape_value(index, look.face[slider])
+
+
+func _age() -> float:
+	return float(look.get("age", _info.age))
 
 
 func _tint_person(instance: MeshInstance3D) -> void:
 	instance.set_instance_shader_parameter("skin_tint", _skin().tint)
 	instance.set_instance_shader_parameter("hair_colour", look.hair_colour)
 	instance.set_instance_shader_parameter("beard", look.beard)
-	instance.set_instance_shader_parameter("scalp", 0.35 if look.hair == "" else 1.0)
+	var shaved: bool = look.hair == ""
+	instance.set_instance_shader_parameter("scalp", manifest().scalp[0 if shaved else 1])
+	if manifest().has("age_map"):
+		instance.set_instance_shader_parameter("age", smoothstep(28.0, 72.0, _age()))
+		instance.set_instance_shader_parameter("freckles", look.get("freckles", 0.0))
 	if _hatted():
 		instance.set_instance_shader_parameter("hat_cut", HAT_CUT)
 
@@ -322,7 +347,8 @@ func _piece_names() -> Array[String]:
 		if part.has("with") and _wears_any(part.with) or part.has("unless") and not _wears_any(part.unless):
 			names.append(part.mesh)
 	if look.hair != "":
-		names.append("hair_" + look.hair)
+		for part: String in manifest().get("hair_parts", {}).get(look.hair, [look.hair]):
+			names.append("hair_" + part)
 	if _info.has("beard") and look.beard > 0.6:
 		names.append(_info.beard)
 	for piece: String in look.outfit:
@@ -359,7 +385,7 @@ func _add_mesh(mesh: Mesh, skin: Skin) -> MeshInstance3D:
 func _skin() -> Dictionary:
 	var age := ""
 	for band: Array in manifest().ages:
-		if _info.age <= band[0]:
+		if _age() <= band[0]:
 			age = band[1]
 			break
 	var origin := "asian" if _info.heads[look.head] == "asian" else "caucasian"
@@ -367,6 +393,9 @@ func _skin() -> Dictionary:
 	for range_: Dictionary in manifest().skins:
 		if look.tone <= range_.to or range_.to >= 1.0:
 			var tint := _colour(range_.from_tint).lerp(_colour(range_.to_tint), clampf(inverse_lerp(low, range_.to, look.tone), 0.0, 1.0))
+			# Undertone: a little towards olive or towards rose.
+			var warmth := float(look.get("warmth", 0.0))
+			tint = Color(tint.r * (1.0 + 0.025 * warmth), tint.g, tint.b * (1.0 - 0.055 * warmth))
 			var file: String = (range_.map as String).format({"sex": _info.sex, "origin": origin, "age": age})
 			return {"map": file, "tint": tint, "mean": _colour(manifest().skin_means[file])}
 		low = range_.to
@@ -389,7 +418,9 @@ func _material(kind: String) -> Material:
 	if kind == "skin":
 		made = _shader_material("skin", {"albedo_map": _skin().map, "pores": (manifest().pores as String).format(_info)})
 		if manifest().faces != "":
-			made.set_shader_parameter("face_map", _texture((manifest().faces as String).format(look)))
+			made.set_shader_parameter("face_map", _texture((manifest().faces as String).format(look).format(_info)))
+		if manifest().has("age_map"):
+			made.set_shader_parameter("age_map", _texture((manifest().age_map as String).format(_info)))
 		made.set_shader_parameter("pore_scale", manifest().pore_scale)
 		made.set_shader_parameter("pore_depth", manifest().pore_depth)
 	elif kind == "eye" or kind == "lash":

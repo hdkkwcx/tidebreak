@@ -123,20 +123,37 @@ class Piece:
         whole = np.floor(value * 255 + 0.5).astype(int)
         whole[:, 0] += 255 - whole.sum(1)
         joints = np.where(whole > 0, top, 0)
-        return {"position": v.astype(np.float32), "normal": normals[source].astype(np.float32),
+        return {"source": source, "position": v.astype(np.float32), "normal": normals[source].astype(np.float32),
                 "uv": np.stack([unique[:, 1], 1 - unique[:, 2]], 1).astype(np.float32),
                 "joints": joints.astype(np.uint8), "weights": whole.astype(np.uint8),
                 "colour": None if self.colour is None else (np.clip(self.colour[source], 0, 1) * 255 + 0.5).astype(np.uint8),
                 "index": tris.astype(np.uint32)}
 
 
-def write_mesh(w, name, surfaces, skin):
-    """Adds one skinned mesh node. `surfaces` is a list of (Piece, material name)."""
+def _short(values):
+    """Metres or unit normals as 16-bit fractions of 1, padded to a multiple of four bytes."""
+    return np.concatenate([np.round(np.clip(values, -1, 1) * 32767).astype(np.int16), np.zeros((len(values), 1), np.int16)], 1)
+
+
+def write_mesh(w, name, surfaces, skin, shapes=None):
+    """Adds one skinned mesh node. `surfaces` is a list of (Piece, material name).
+
+    `shapes` holds, for each surface, blend shapes as name -> movement of every vertex of its Piece."""
     primitives = []
-    for piece, material in surfaces:
+    for k, (piece, material) in enumerate(surfaces):
         a = piece.arrays()
-        attributes = {"POSITION": w.add(a["position"], "VEC3", 34962, bounds=True), "NORMAL": w.add(a["normal"], "VEC3", 34962),
-                      "TEXCOORD_0": w.add(a["uv"], "VEC2", 34962), "JOINTS_0": w.add(a["joints"], "VEC4", 34962),
+        uv = a["uv"]
+        if uv.min() >= 0 and uv.max() <= 1:
+            uv_at = w.add(np.round(uv * 65535).astype(np.uint16), "VEC2", 34962, normalized=True)
+        else:  # tiling cloth
+            uv_at = w.add(uv, "VEC2", 34962)
+        if material in ("skin", "eye"):
+            normal_at = w.add(_short(a["normal"]), "VEC3", 34962, normalized=True, stride=8)
+        else:
+            small = np.concatenate([np.round(a["normal"] * 127).astype(np.int8), np.zeros((len(a["normal"]), 1), np.int8)], 1)
+            normal_at = w.add(small, "VEC3", 34962, normalized=True, stride=4)
+        attributes = {"POSITION": w.add(a["position"], "VEC3", 34962, bounds=True), "NORMAL": normal_at,
+                      "TEXCOORD_0": uv_at, "JOINTS_0": w.add(a["joints"], "VEC4", 34962),
                       "WEIGHTS_0": w.add(a["weights"], "VEC4", 34962, normalized=True)}
         if a["colour"] is not None:
             attributes["COLOR_0"] = w.add(a["colour"], "VEC4", 34962, normalized=True)
@@ -144,6 +161,19 @@ def write_mesh(w, name, surfaces, skin):
         if len(a["position"]) < 65536:
             index = index.astype(np.uint16)
         primitives.append({"attributes": attributes, "indices": w.add(index, "SCALAR", 34963), "material": w.material(material)})
-    w.json["meshes"].append({"name": name, "primitives": primitives})
+        if shapes:
+            base, targets = piece.compute_normals(weld=False), []
+            for moved in shapes[k].values():
+                bent = Piece(piece.verts + moved, piece.corners, piece.uv, piece.weights)
+                turn = bent.compute_normals(weld=False) - base
+                turn[np.abs(turn).max(1) < 0.010] = 0
+                step = np.where(np.abs(moved).max(1, keepdims=True) < 0.00005, 0, moved)
+                targets.append({"POSITION": w.sparse(step[a["source"]]), "NORMAL": w.sparse(turn[a["source"]])})
+            primitives[-1]["targets"] = targets
+    mesh = {"name": name, "primitives": primitives}
+    if shapes:
+        mesh["weights"] = [0.0] * len(shapes[0])
+        mesh["extras"] = {"targetNames": list(shapes[0])}
+    w.json["meshes"].append(mesh)
     node = w.node(name=name, mesh=len(w.json["meshes"]) - 1, skin=skin)
     w.json["scenes"][0]["nodes"].append(node)

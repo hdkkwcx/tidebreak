@@ -16,11 +16,18 @@ from .gltf import _KINDS, _TYPES
 from .mesh import Piece
 from .rig import quat_matrix
 
-HAIR = {"m": ["parted", "buzzed", "long"], "f": ["long", "buns", "knot", "parted", "buzzed"]}
+HAIR = {"m": ["parted", "buzzed", "swept", "knot", "long"], "f": ["long", "bob", "buns", "knot", "swept", "parted", "buzzed"]}
+PARTS = {"knot": ["swept", "coil"], "buns": ["swept", "side_buns"]}  # styles put together from shared meshes
 FILES = {"parted": ("Hair_SimpleParted", "m"), "buzzed": ("Hair_Buzzed", "m"), "beard": ("Hair_Beard", "m"),
          "buzzed_f": ("Hair_BuzzedFemale", "f"), "long": ("Hair_Long", "f"), "buns": ("Hair_Buns", "f")}
 BODY = {"m": "Superhero_Male_FullBody", "f": "Superhero_Female_FullBody"}
 SKINS = {"light": ((0.60, 0.355, 0.255), 0.72), "dark": ((0.150, 0.066, 0.040), 0.85)}  # average colour in linear light, contrast
+# Face sliders and how far they range in passers-by: (middle, spread, limit).
+SLIDERS = {"jaw": (0, 0.75, 1.3), "cheekbones": (0, 0.7, 1.2), "cheeks": (0, 0.7, 1.3), "length": (0, 0.7, 1.2), "chin": (0, 0.7, 1.2),
+           "chin_width": (0, 0.7, 1.2), "nose": (0, 0.7, 1.2), "bridge": (0, 0.6, 1.1), "nostrils": (0.1, 0.7, 1.3), "nose_tip": (0, 0.7, 1.2),
+           "ridge": (0, 0.6, 1.1), "lips": (0.1, 0.8, 1.3), "mouth": (-0.1, 0.6, 1.0), "width": (0, 0.7, 1.2), "spacing": (0, 0.7, 1.2),
+           "lids": (0.55, 0.4, 0.8), "tilt": (0, 0.7, 1.2), "brow_height": (0.3, 0.6, 1.1), "brow_angle": (0.0, 0.5, 1.0), "corners": (0.95, 0.55, 1.7),
+           "brow_thickness": (-0.1, 0.6, 1.0), "crook": (0, 0.6, 1.2), "age": None}
 FINGERS = ("thumb", "index", "middle", "ring", "pinky")
 
 
@@ -119,7 +126,7 @@ class Pack:
         # The pack's "light" and "dark" skins differ only in the underwear, which never shows. Its single tan skin is graded
         # here into a pale and a deep version; each person's tint then covers the range between.
         for sex, stem in (("m", "T_Superhero_Male"), ("f", "T_Superhero_Female")):
-            im.save(out / f"skin_{sex}_n.webp", im.load(folder / f"{stem}_Normal.png")[:, :, :3], 100)
+            im.save(out / f"skin_{sex}_n.webp", im.load(folder / f"{stem}_Normal.png", 2048)[:, :, :3], 88)
             a = im.load(folder / (f"{stem}_Dark.png" if sex == "m" else f"{stem}_Dark_BaseColor.png"))[:, :, :3]
             linear = np.where(a < 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
             skin = self.skin[sex]
@@ -132,8 +139,8 @@ class Pack:
             a = im.load(folder / f"T_Hair_{k}_BaseColor.png", 1024)
             light = im.luminance(a)
             shade = np.clip(light / np.median(light), 0.3, 1.6) * 0.5
-            im.save(out / f"hair_strands{k}.webp", np.stack([shade, shade, shade, np.ones_like(shade)], 2), 100)
-            im.save(out / f"hair_strands{k}_n.webp", im.load(folder / f"T_Hair_{k}_Normal.png", 1024)[:, :, :3], 100)
+            im.save(out / f"hair_strands{k}.webp", np.stack([shade, shade, shade, np.ones_like(shade)], 2), 92)
+            im.save(out / f"hair_strands{k}_n.webp", im.load(folder / f"T_Hair_{k}_Normal.png", 1024)[:, :, :3], 88)
         eye = im.load(folder / "T_Eye_Brown.png")[:, :, :3]
         light = im.luminance(eye)
         size = eye.shape[0]
@@ -167,6 +174,7 @@ class PackBody(people.Body):
         self.head_centre = np.array([0, crown - 0.105, (above[:, 2].min() + above[:, 2].max()) / 2])
         self.hairline_centre = self.head_centre + [0, -0.02, 0]
         self.eye = self.on_head(pack.eyes[self.sex], self.sex).verts.mean(0) * [0, 1, 1]
+        self.brow_piece = self.on_head(pack.brows[self.sex], self.sex)
 
     def carry(self, piece):
         """Skins the pack's T-pose vertices onto this body's joints and segment lengths."""
@@ -227,43 +235,86 @@ class PackBody(people.Body):
         p.normals = p.compute_normals(weld=False)
         return p
 
-    def reshape(self, points, sliders):
-        """Moves points with a face variation. Everything on the face goes through the same field, so eyes and brows follow."""
+    def shapes(self, points, part="skin"):
+        """How far every face slider moves each point when set to 1, in metres.
+
+        Everything on the face goes through the same field, so lids, lashes, brows and beard follow. Eyeballs keep their
+        shape and only move with the eye spacing."""
         d = points - self.eye
         x, y, z = np.abs(d[:, 0]), d[:, 1], d[:, 2]
-        side = np.sign(d[:, 0])
-        front = people.smoothstep(-0.085, -0.01, z)
-        on_face = people.smoothstep(-0.135, -0.105, y) * people.smoothstep(0.075, 0.03, y)
-        out = points.copy()
+        side, none, step = np.sign(d[:, 0]), np.zeros(len(d)), people.smoothstep
+        apart = 0.0335  # half the distance between the eyes
+        mouth, chin = (-0.061, -0.085) if self.sex == "m" else (-0.057, -0.079)
+        front = step(-0.085, -0.01, z)
+        on_face = step(-0.135, -0.105, y) * step(0.075, 0.03, y)
         spot = lambda cx, cy, rx, ry: np.exp(-((x - cx) / rx) ** 2 - ((y - cy) / ry) ** 2) * front
-        out[:, 0] += side * 0.0075 * sliders["jaw"] * np.exp(-((y + 0.075) / 0.028) ** 2) * people.smoothstep(0.012, 0.045, x) * on_face
-        out[:, 0] += side * 0.0055 * sliders["cheek"] * np.exp(-((y + 0.030) / 0.024) ** 2) * people.smoothstep(0.02, 0.055, x) * on_face
-        out[:, 1] -= 0.0085 * sliders["length"] * people.smoothstep(-0.015, -0.105, y) * front * people.smoothstep(-0.15, -0.115, y)
-        out[:, 2] += 0.0055 * sliders["chin"] * spot(0, -0.100, 0.024, 0.017)
-        nose = spot(0, -0.032, 0.013, 0.020)
-        out[:, 2] += 0.0060 * sliders["nose"] * nose
-        out[:, 0] += side * 0.0032 * sliders["nostrils"] * spot(0.013, -0.040, 0.009, 0.013)
-        out[:, 1] -= 0.0045 * sliders["tip"] * spot(0, -0.042, 0.013, 0.012)
-        out[:, 2] += 0.0036 * sliders["brow"] * spot(0.024, 0.014, 0.024, 0.010)
-        out[:, 2] += 0.0030 * sliders["lips"] * spot(0, -0.066, 0.022, 0.010)
-        out[:, 0] *= 1 + 0.035 * sliders["width"] * on_face * front
-        return out
+        level = lambda cy, ry: np.exp(-((y - cy) / ry) ** 2) * on_face
+        out = {}
 
-    def variants(self, rng):
-        """Face variations: the pack has one face per sex, so each body gets four of its own."""
-        names = ("jaw", "cheek", "length", "chin", "nose", "nostrils", "tip", "brow", "lips", "width")
-        if self.name == "ines":  # a long, strong-jawed face with a prominent nose
-            return [dict(jaw=0.55, cheek=0.7, length=0.5, chin=0.4, nose=0.8, nostrils=0.1, tip=0.35, brow=0.7, lips=-0.5, width=-0.3)]
-        return [dict(zip(names, np.clip(rng.normal(0, 0.75, len(names)), -1.4, 1.4))) for _ in range(4)]
+        def move(name, across=none, up=none, forward=none, lean=none):
+            out[name] = np.stack([side * across + lean, up, forward], 1)
+
+        ball = part == "eyes"
+        socket = np.ones(len(d)) if ball else step(0.036, 0.020, np.hypot(x - apart, y * 1.1)) * front
+        move("spacing", across=0.0030 * socket)
+        if ball:
+            for name in SLIDERS:
+                out.setdefault(name, np.zeros((len(d), 3)))
+            return out
+        move("jaw", across=0.0080 * level(chin + 0.018, 0.026) * step(0.010, 0.045, x))
+        move("cheekbones", across=0.0055 * level(-0.028, 0.022) * step(0.02, 0.055, x), forward=0.0020 * spot(0.044, -0.022, 0.018, 0.014))
+        move("cheeks", across=0.0050 * spot(0.046, -0.050, 0.020, 0.020), forward=0.0042 * spot(0.038, -0.048, 0.018, 0.018))
+        move("length", up=-0.0090 * step(-0.015, chin - 0.012, y) * front * step(-0.15, -0.115, y))
+        move("chin", forward=0.0060 * spot(0, chin, 0.022, 0.014))
+        move("chin_width", across=0.0048 * spot(0.020, chin, 0.013, 0.014))
+        move("nose", forward=0.0068 * spot(0, -0.033, 0.012, 0.019))
+        move("bridge", forward=0.0040 * spot(0, -0.013, 0.0075, 0.011))
+        move("nostrils", across=0.0036 * spot(0.013, -0.040, 0.009, 0.011))
+        move("nose_tip", up=-0.0048 * spot(0, -0.040, 0.013, 0.011))
+        move("ridge", forward=0.0040 * spot(0.024, 0.014, 0.026, 0.010))
+        move("lips", up=(y - mouth) * 0.42 * spot(0, mouth, 0.024, 0.009), forward=0.0026 * spot(0, mouth, 0.022, 0.009))
+        move("mouth", across=0.0034 * spot(0.021, mouth, 0.014, 0.012))
+        move("corners", up=0.0028 * spot(0.025, mouth, 0.009, 0.009))
+        move("width", across=0.040 * x * on_face * front)
+        # The upper lid slides up over the eyeball, the lower one drops a little.
+        lid = np.exp(-((x - apart) / 0.016) ** 2) * front
+        upper, lower = lid * step(-0.001, 0.003, y) * step(0.019, 0.008, y), lid * step(-0.001, -0.004, y) * step(-0.016, -0.008, y)
+        move("lids", up=0.0030 * upper - 0.0009 * lower, forward=-0.0009 * upper)
+        move("tilt", up=0.0026 * np.clip((x - apart) / 0.016, -1, 1) * socket)
+        band = step(0.004, 0.015, y) * step(0.048, 0.030, y) * step(0.085, 0.060, x) * front
+        move("brow_height", up=0.0036 * band)
+        move("brow_angle", up=0.0034 * np.clip((0.034 - x) / 0.024, -1, 1) * band)
+        thick = none
+        if part == "brows":
+            thick = none.copy()
+            shell = Piece.shells(self.brow_piece)
+            for i in np.unique(shell):
+                own = shell == i
+                if y[own].mean() > 0.012:
+                    thick[own] = (y[own] - np.polyval(np.polyfit(x[own], y[own], 2), x[own])) * 0.55
+        move("brow_thickness", up=thick)
+        # Age lets go of the cheeks and jowls, hollows the temples and lids, thins the lips and lengthens nose and ears.
+        jowl = spot(0.040, chin + 0.012, 0.016, 0.015)
+        move("age", across=0.0034 * jowl - 0.0036 * spot(0.050, -0.040, 0.016, 0.016) - 0.0026 * spot(0.062, 0.022, 0.018, 0.018),
+             up=-0.0050 * jowl - 0.0022 * spot(0.030, -0.040, 0.018, 0.018) - 0.0014 * upper - 0.0020 * band * step(0.02, 0.055, x)
+             - 0.0026 * spot(0, -0.040, 0.013, 0.011) - (y - mouth) * 0.26 * spot(0, mouth, 0.024, 0.009),
+             forward=-0.0022 * spot(0.044, -0.046, 0.016, 0.016) + 0.0018 * spot(0.031, -0.014, 0.012, 0.006) - 0.0016 * spot(0.026, mouth, 0.008, 0.012))
+        # Nobody is quite symmetrical.
+        move("crook", lean=0.0024 * step(-0.012, chin, y) * front * on_face + 0.0014 * spot(0, -0.030, 0.012, 0.016), up=0.0013 * band * side)
+        return out
 
     def styled_hair(self, style):
         """(piece, texture kit) for a hairstyle, resting on this body's scalp."""
-        parts = {"buzzed": "buzzed_f" if self.sex == "f" else "buzzed", "knot": "buns"}
+        parts = {"buzzed": "buzzed_f" if self.sex == "f" else "buzzed", "swept": "buns", "coil": "buns", "side_buns": "buns", "bob": "long"}
         piece, kit, sex = self.pack.hair[parts.get(style, style)]
-        if style == "knot":  # only the swept-back cap, without buns, fringe or side locks
+        if style in ("swept", "coil", "side_buns"):  # the swept-back cap, and the buns, fringe and side locks on it
             shell = piece.shells()
-            piece = piece.keep_faces(shell[piece.corners[:, 0]] == np.bincount(shell).argmax())
+            cap = shell[piece.corners[:, 0]] == np.bincount(shell).argmax()
+            piece = piece.keep_faces(cap if style != "side_buns" else ~cap)
         p = self.on_head(piece, sex)
+        if style == "bob":  # the long cut taken up to the jaw
+            ear = self.eye[1] - 0.005
+            p.verts[:, 1] += np.clip(ear - p.verts[:, 1], 0, None) * 0.42
         if sex != self.sex:
             g.clearance(p, g.bvh(self.head(None)), 0.002)
         return p, kit

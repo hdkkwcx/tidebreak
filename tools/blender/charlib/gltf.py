@@ -31,17 +31,33 @@ class Writer:
                      "accessors": [], "bufferViews": [], "buffers": [{}]}
         self.bin = bytearray()
 
-    def add(self, array, kind, target=None, bounds=False, normalized=False):
-        array = np.ascontiguousarray(array)
+    def view(self, array, **fields):
         while len(self.bin) % 4:
             self.bin.append(0)
-        view = {"buffer": 0, "byteOffset": len(self.bin), "byteLength": array.nbytes}
-        if target:
-            view["target"] = target
-        self.bin += array.tobytes()
-        self.json["bufferViews"].append(view)
+        self.json["bufferViews"].append({"buffer": 0, "byteOffset": len(self.bin), "byteLength": array.nbytes, **fields})
+        self.bin += np.ascontiguousarray(array).tobytes()
+        return len(self.json["bufferViews"]) - 1
+
+    def sparse(self, moved):
+        """A mostly empty list of small vectors, stored as 16-bit fractions of 1."""
+        rows = np.flatnonzero(np.abs(moved).max(1) > 0)
+        rows = rows if len(rows) else np.array([0])
+        values = np.round(np.clip(moved[rows], -1, 1) * 32767).astype(np.int16)
+        self.json["accessors"].append({
+            "componentType": 5122, "normalized": True, "count": len(moved), "type": "VEC3",
+            "min": [int(v) for v in np.minimum(values.min(0), 0)], "max": [int(v) for v in np.maximum(values.max(0), 0)],
+            "sparse": {"count": len(rows), "indices": {"bufferView": self.view(rows.astype(np.uint16)), "componentType": 5123},
+                       "values": {"bufferView": self.view(values)}}})
+        return len(self.json["accessors"]) - 1
+
+    def add(self, array, kind, target=None, bounds=False, normalized=False, stride=0):
+        array = np.ascontiguousarray(array)
+        fields = {"target": target} if target else {}
+        if stride:
+            fields["byteStride"] = stride
+        view = self.view(array, **fields)
         code = next(k for k, v in _KINDS.items() if v == array.dtype.type)
-        entry = {"bufferView": len(self.json["bufferViews"]) - 1, "componentType": code, "count": len(array), "type": kind}
+        entry = {"bufferView": view, "componentType": code, "count": len(array), "type": kind}
         if normalized:
             entry["normalized"] = True
         if bounds:

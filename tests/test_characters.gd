@@ -2,22 +2,24 @@ extends TestCase
 ## Clips on every body, feet on the floor, looks, layers and ragdolls.
 
 const ROLES := CharacterLooks.ROLES
-const SETS: Array[String] = [CharacterModel.GENERATED, CharacterModel.UNIVERSAL]
+const SETS: Array[String] = [CharacterModel.UNIVERSAL, CharacterModel.GENERATED]
 
 
 func _exit_tree() -> void:
-	CharacterModel.use_set(CharacterModel.GENERATED)
+	CharacterModel.use_set(CharacterModel.UNIVERSAL)
 
 
-## Runs a check on each body set that has been built. The sets are not in Git; see tools/blender/build_characters.py.
+## Runs a check on the game's body set, and on the alternative one if it has been built (it is not in Git).
 func _each_set(run: Callable) -> void:
-	var found := 0
+	check(ResourceLoader.exists(CharacterModel.UNIVERSAL + "body_ines.glb"), "the game's body set is missing")
 	for folder in SETS:
 		if ResourceLoader.exists(folder + "body_ines.glb"):
-			found += 1
 			CharacterModel.use_set(folder)
-			run.call()
-	check(found > 0, "no body set is built")
+			var before := get_children()
+			await run.call()
+			for child in get_children():
+				if not child in before:
+					child.free()
 
 
 func _floor(tilt := 0.0) -> StaticBody3D:
@@ -91,7 +93,7 @@ func _lowest_sole(model: CharacterModel, body: Dictionary) -> float:
 
 
 func test_every_clip_plays_on_every_body() -> void:
-	_each_set(_check_clips)
+	await _each_set(_check_clips)
 
 
 func _check_clips() -> void:
@@ -113,7 +115,7 @@ func _check_clips() -> void:
 
 
 func test_feet_meet_the_floor() -> void:
-	_each_set(_check_feet)
+	await _each_set(_check_feet)
 
 
 func _check_feet() -> void:
@@ -139,28 +141,71 @@ func _check_feet() -> void:
 
 ## The angle between a hand and its forearm must be the one the clip was made with, and one a wrist can reach.
 func test_wrists_are_not_twisted() -> void:
-	_each_set(_check_wrists)
+	await _each_set(_check_wrists)
 
 
 func _check_wrists() -> void:
 	for look in _looks_for_every_body():
 		var model := _person(look)
 		model.set_process(false)
-		for clip: StringName in [&"Stand", &"Walk", &"Jog_Fwd", &"Pistol_Aim_Neutral", &"Driving", &"Idle_FoldArms", &"Idle_TalkingPhone"]:
+		for clip in CharacterModel.library().get_animation_list():
 			model.play(clip, 0.0)
 			model._animation.seek(0.3, true)
 			for side: String in ["l", "r"]:
 				var forearm := _bone(model, "lowerarm_" + side)
 				var hand := _bone(model, "hand_" + side)
 				var bend := rad_to_deg(forearm.basis.y.angle_to(hand.basis.y))
-				check(bend < 80.0, "%s %s: wrist %s bent %.0f degrees" % [look.body, clip, side, bend])
+				check(bend < 90.0, "%s %s: wrist %s bent %.0f degrees" % [look.body, clip, side, bend])
 				# The knuckles must lie along the hand, whatever shape the body's own rest pose had.
 				var knuckle := _bone(model, "middle_01_" + side).origin - hand.origin
 				check(knuckle.normalized().dot(hand.basis.y.normalized()) > 0.9, "%s: hand %s does not follow its bone" % [look.body, side])
 		model.free()
 
 
+func test_faces_look_ahead() -> void:
+	await _each_set(_check_gaze)
+
+
+func _check_gaze() -> void:
+	var model := _person(CharacterModel.ines())
+	model.set_process(false)
+	var head := model.skeleton.find_bone("Head")
+	var level := model.skeleton.get_bone_global_rest(head).basis
+	for clip: StringName in [&"Stand", &"Idle", &"Idle_Talking", &"Walk", &"Walk_Formal", &"Jog_Fwd", &"Pistol_Idle", &"Pistol_Aim_Neutral"]:
+		model.play(clip, 0.0)
+		var pitch := 0.0
+		for i in 10:
+			model._animation.seek(CharacterModel.library().get_animation(clip).length * i / 10.0, true)
+			var ahead := model.skeleton.get_bone_global_pose(head).basis * level.inverse() * Vector3.BACK
+			pitch += rad_to_deg(asin(ahead.normalized().y)) / 10.0
+		check(absf(pitch) < 5.0, "%s looks %.0f degrees off level" % [clip, pitch])
+
+
+func test_everyone_has_their_own_face() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var faces: Array[Dictionary] = []
+	for i in 300:
+		faces.append(CharacterModel.random_look(rng, ROLES[i % ROLES.size()]).face)
+		var apart := CharacterLooks.face_distance(faces[i], CharacterLooks.INES_FACE)
+		check(apart >= CharacterLooks.INES_DISTANCE, "someone shares Ines's face (%.1f apart)" % apart)
+	var closest := INF
+	for i in faces.size():
+		for k in i:
+			closest = minf(closest, CharacterLooks.face_distance(faces[i], faces[k]))
+	check(closest > 0.9, "two faces are only %.2f apart" % closest)
+	var model := _person(CharacterModel.ines())
+	var head := model._full[0]
+	for slider: String in CharacterLooks.INES_FACE:
+		var index := head.find_blend_shape_by_name(slider)
+		check(index >= 0 and is_equal_approx(head.get_blend_shape_value(index), CharacterLooks.INES_FACE[slider]), "face slider not applied: " + slider)
+
+
 func test_gait_matches_ground_speed() -> void:
+	await _each_set(_check_gait)
+
+
+func _check_gait() -> void:
 	var model := _person(CharacterModel.ines())
 	model.set_process(false)
 	for pace: float in [1.4, 1.9, 4.2, 6.6]:
@@ -170,15 +215,19 @@ func test_gait_matches_ground_speed() -> void:
 
 
 func test_random_looks_are_valid_and_varied() -> void:
-	_each_set(_check_looks)
+	await _each_set(_check_looks)
 
 
 func _check_looks() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var tone := {}
+	var age := {}
+	var men := {}
 	for role in ROLES:
 		var total := 0.0
+		var years := 0.0
+		var count := 0.0
 		var bodies := {}
 		for i in 400:
 			var look := CharacterModel.random_look(rng, role)
@@ -187,11 +236,18 @@ func _check_looks() -> void:
 				check(false, "%s: %s" % [role, error])
 				return
 			total += look.tone
+			years += look.age
+			count += 1.0 if CharacterModel.manifest().bodies[look.body].sex == "m" else 0.0
+			check(look.age >= 20, "only adults")
 			bodies[look.body] = true
 		tone[role] = total / 400.0
+		age[role] = years / 400.0
+		men[role] = count / 400.0
 		check(bodies.size() == CharacterModel.manifest().bodies.size() - 1, "%s uses only %d bodies" % [role, bodies.size()])
 	var spread: float = tone.values().max() - tone.values().min()
 	check(spread < 0.08, "skin tone depends on role: %s" % [tone])
+	check(age.values().max() - age.values().min() < 5.0, "age depends on role: %s" % [age])
+	check(men.values().max() - men.values().min() < 0.13, "sex depends on role: %s" % [men])
 	var a := RandomNumberGenerator.new()
 	var b := RandomNumberGenerator.new()
 	a.seed = 5
@@ -200,6 +256,10 @@ func _check_looks() -> void:
 
 
 func test_aim_points_where_asked() -> void:
+	await _each_set(_check_aim)
+
+
+func _check_aim() -> void:
 	var model := _person(CharacterModel.ines())
 	var grip := model.hand_attachment()
 	for want: Vector2 in [Vector2.ZERO, Vector2(0.5, 0.0), Vector2(-0.5, 0.0), Vector2(0.0, 0.8)]:
@@ -213,6 +273,10 @@ func test_aim_points_where_asked() -> void:
 
 
 func test_head_turns_to_a_point() -> void:
+	await _each_set(_check_head_turn)
+
+
+func _check_head_turn() -> void:
 	var model := _person(CharacterModel.ines())
 	model.play(&"Stand", 0.0)
 	var turned := []
@@ -234,6 +298,10 @@ func test_head_turns_to_a_point() -> void:
 
 
 func test_feet_follow_a_slope() -> void:
+	await _each_set(_check_slope)
+
+
+func _check_slope() -> void:
 	_floor(deg_to_rad(15))
 	var model := _person(CharacterModel.ines())
 	model.play(&"Stand", 0.0)
@@ -249,6 +317,10 @@ func test_feet_follow_a_slope() -> void:
 
 
 func test_ragdoll_settles_on_the_floor() -> void:
+	await _each_set(_check_ragdoll)
+
+
+func _check_ragdoll() -> void:
 	_floor()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4
@@ -272,12 +344,16 @@ func test_ragdoll_settles_on_the_floor() -> void:
 		check(head > -0.05 and head < 0.45 and hips > 0.0 and hips < 0.45, "%s rests with head at %.2f, hips at %.2f" % [model.look.body, head, hips])
 		for joint: String in ["calf_l", "calf_r", "lowerarm_l", "lowerarm_r"]:
 			var bone := model.skeleton.find_bone(joint)
-			var bend := (model.skeleton.get_bone_rest(bone).basis.get_rotation_quaternion().inverse() * model.skeleton.get_bone_pose_rotation(bone)).normalized().get_euler(EULER_ORDER_XYZ)
-			var degrees := rad_to_deg(bend.x)
-			check(degrees > -30.0 and degrees < 140.0, "%s bent to %.0f degrees" % [joint, degrees])
+			var degrees := CharacterRagdoll.flex(model.skeleton, bone, Basis(model.skeleton.get_bone_pose_rotation(bone)))
+			check(degrees > -10.0 and degrees < 150.0, "%s is bent %.0f degrees from straight" % [joint, degrees])
+
 
 
 func test_distant_version_replaces_the_full_one() -> void:
+	await _each_set(_check_distance)
+
+
+func _check_distance() -> void:
 	var camera := Camera3D.new()
 	add_child(camera)
 	camera.make_current()

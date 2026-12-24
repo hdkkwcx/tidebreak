@@ -141,6 +141,46 @@ def even_rim(piece, rounds=10):
     return piece
 
 
+def above_hem(piece, height, room=0.012):
+    """Lifts cloth that sags below the lower open edge, which would otherwise fold over it in points."""
+    e, count = piece.edges()
+    rim = np.unique(e[count == 1])
+    rim = rim[piece.verts[rim, 1] < height]
+    rest = np.setdiff1d(np.arange(len(piece.verts)), rim)
+    gap = np.linalg.norm(piece.verts[rest][:, None, [0, 2]] - piece.verts[rim][None][:, :, [0, 2]], axis=2)
+    floor = piece.verts[rim[gap.argmin(1)], 1] + room
+    near = piece.verts[rest, 1] < floor
+    piece.verts[rest[near], 1] = floor[near]
+    return piece
+
+
+def press_under(piece, cover, body_tree, gap=0.006, skin=0.003):
+    """Presses cloth in beneath a finished over-layer, but never into the skin."""
+    where, normal = nearest(cover, piece.verts)
+    off = piece.verts - where
+    height = (off * normal).sum(1)
+    beside = np.linalg.norm(off - normal * height[:, None], axis=1)
+    push = np.where((beside < 0.012) & (np.abs(height) < 0.04), np.maximum(height + gap, 0), 0)
+    push = np.maximum(push, piece.smooth(push, 3))
+    at, out = nearest(body_tree, piece.verts)
+    room = np.maximum(((piece.verts - at) * out).sum(1) - skin, 0)
+    piece.verts -= out * np.minimum(push, room)[:, None]
+    piece.normals = None
+    return piece
+
+
+def drop_covered(piece, cover, inside=0.02):
+    """Removes the faces that lie under an over-layer, further than `inside` from its edge."""
+    e, count = cover.edges()
+    rim = cover.verts[np.unique(e[count == 1])]
+    where, normal = nearest(bvh(cover), piece.verts)
+    height = ((piece.verts - where) * normal).sum(1)
+    beside = np.linalg.norm(piece.verts - where - normal * height[:, None], axis=1)
+    edge = np.linalg.norm(where[:, None] - rim[None], axis=2).min(1)
+    covered = (beside < 0.006) & (np.abs(height) < 0.05) & (edge > inside)
+    return piece.keep_faces(~covered[piece.corners].all(1))
+
+
 class Wardrobe:
     """Loads each source garment once and fits it to any body."""
 
@@ -394,7 +434,7 @@ def constable_cap(body, skull):
     ring = skull.ring(HAT_LINE[0] + 0.034, HAT_LINE[1], 0.013)
     middle = ring.mean(0)
     rows = []
-    for size, up in ((1.0, 0.0), (1.08, 0.018), (1.14, 0.042), (1.145, 0.058), (1.06, 0.071), (0.72, 0.080), (0.3, 0.084), (0.01, 0.084)):
+    for size, up in ((1.0, 0.0), (1.08, 0.015), (1.14, 0.033), (1.145, 0.045), (1.06, 0.056), (0.72, 0.063), (0.3, 0.066), (0.01, 0.066)):
         level = middle + (ring - middle) * size
         level[:, 1] = ring[:, 1].mean() + (ring[:, 1] - ring[:, 1].mean() + 0.012 * np.cos(skull.turn) * min(up / 0.04, 1)) * min(size, 1) + up
         rows.append(level)
@@ -414,18 +454,101 @@ def vest(body, tee, body_tree, out, cut):
     round_neck = np.hypot(centre[:, 0], (centre[:, 2] - neck[2])) < cut
     vee = (centre[:, 2] > neck[2]) & (np.abs(centre[:, 0]) < np.clip((centre[:, 1] - (neck[1] - 0.22)) * 0.36, 0, 1))
     keep = (arm[p.corners].mean(1) < 0.55) & ~(round_neck & (centre[:, 1] > neck[1] - 0.08)) & ~vee
+    keep &= centre[:, 1] > p.verts[:, 1].min() + 0.022  # drop the shirt's own turned-in hem, leaving a clean edge to even out
     p = even_rim(p.keep_faces(keep), 14)
     p.verts = p.smooth(p.verts, 6, 0.5)
     e, count = p.edges()
     edge = np.zeros(len(p.verts))
     edge[e[count == 1].ravel()] = 1
     lie = 1 - 0.7 * np.clip(p.smooth(edge, 3) * 1.6, 0, 1)  # edges lie close to the shirt instead of standing up
+    lie *= 1 - 0.45 * np.clip((p.verts[:, 1] - (neck[1] - 0.15)) / 0.08, 0, 1)  # and so do the shoulder straps
     p.verts += p.compute_normals() * (out * lie)[:, None]
     clearance(p, body_tree, (out + 0.006) * lie)
     p.verts = p.smooth(p.verts, 2, 0.4)
     even_rim(p, 16)
     p.weights = p.smooth(p.weights, 4)
     return paint(p)
+
+
+def collar(body, body_tree, head):
+    """A buttoned shirt collar built around the neck: a stand, and a leaf folded over it that ends in two points."""
+    neck = body.neck
+    skins = [body_tree, bvh(head)]
+    count = 96
+    turn = np.linspace(0, 2 * np.pi, count, endpoint=False)  # 0 is the front
+    out = np.stack([np.sin(turn), np.zeros(count), np.cos(turn)], 1)
+    back = (1 - np.cos(turn)) / 2
+    base = neck[1] - 0.026 + 0.036 * back
+
+    def ring(height):
+        reach = np.zeros(count)
+        for i in range(count):
+            for tree in skins:
+                start = np.array([0, height[i], neck[2]]) + out[i] * 0.10
+                hit = tree.ray_cast(Vector(start), Vector(-out[i]))
+                if hit[0] is not None:
+                    reach[i] = max(reach[i], 0.10 - hit[3])
+        for _ in range(60):  # bridges hollows, as a stiff band does
+            reach = np.maximum(reach, (np.roll(reach, 1) + np.roll(reach, -1)) / 2 * 0.9995)
+        for _ in range(6):
+            reach = reach * 0.5 + (np.roll(reach, 1) + np.roll(reach, -1)) / 4
+        return reach
+
+    tall = 0.034
+    top = ring(base + tall) + 0.007
+    low = np.minimum(np.maximum(ring(base + tall * 0.5) + 0.007, top), top + 0.010)
+    at = lambda reach, height: np.stack([out[:, 0] * reach, height, neck[2] + out[:, 2] * reach], 1)
+    stand = grid([at(low + 0.001, base - 0.012), at(low, base + tall * 0.4), at(top, base + tall), at(top - 0.003, base + tall),
+                  at(top - 0.003, base + tall * 0.4)], (1, 1))
+    # The leaf: columns run from one point round the back to the other.
+    columns, rows = 72, 9
+    across = np.linspace(0, 1, columns)
+    leaf = []
+    for r in range(rows):
+        down = r / (rows - 1)
+        opening = np.radians(3 + 27 * down)
+        a = opening + (2 * np.pi - 2 * opening) * across
+        away = np.minimum(a, 2 * np.pi - a)
+        drop = 0.040 + 0.030 * np.exp(-((away - opening) / 0.45) ** 2)
+        wrap = lambda values: np.interp(a, np.append(turn, 2 * np.pi), np.append(values, values[0]))
+        fold = np.sin(min(down * 5, 1) * np.pi / 2)
+        reach = wrap(top) + 0.0045 * fold + 0.022 * down
+        height = wrap(base) + tall + 0.0025 * np.sin(min(down * 5, 1) * np.pi) - drop * down
+        leaf.append(np.stack([np.sin(a) * reach, height, neck[2] + np.cos(a) * reach], 1))
+    leaf = np.array(leaf)
+    # Lift it off the shoulders, up and outwards there and straight out over the chest. Pushing along the skin's normals
+    # crumples it in the crook of the neck.
+    lift = leaf - [0, 0, neck[2]]
+    lift[:, :, 1] = 0
+    lift /= np.linalg.norm(lift, axis=2, keepdims=True)
+    lift[:, :, 1] = 2.0 * smoothstep(0.75, 0.2, lift[:, :, 2])
+    lift /= np.linalg.norm(lift, axis=2, keepdims=True)
+    need = np.zeros(leaf.shape[:2])
+    for r, c in np.ndindex(need.shape):
+        while need[r, c] < 0.05:
+            p = leaf[r, c] + lift[r, c] * need[r, c]
+            where, normal, _, far = body_tree.find_nearest(Vector(p))
+            if far >= 0.0165 and np.dot(p - np.array(where), np.array(normal)) > 0:
+                break
+            need[r, c] += 0.001
+    need[need >= 0.05] = 0  # over the open pit of the neck there is nothing to clear
+    need[0] = 0
+    need = np.maximum.accumulate(need, 0)
+    for _ in range(12):
+        near = np.pad(need, ((0, 0), (1, 1)), mode="edge")
+        need = np.maximum(need, (near[:, :-2] + near[:, 2:]) / 2 * 0.98)
+    for _ in range(6):
+        near = np.pad(need, ((0, 0), (1, 1)), mode="edge")
+        need = need * 0.5 + (near[:, :-2] + near[:, 2:]) / 4
+    leaf = grid(leaf + lift * need[:, :, None], (1, 1), closed=False)
+    pieces = []
+    for p in (stand, leaf):
+        face_outward(p, np.array([0, neck[1] - 0.02, neck[2]]))
+        p.weights = nearest_weights(body, p.verts)
+        p.weights = p.smooth(p.weights, 8)
+        pieces.append(paint(p))
+    pieces[1] = hem(pieces[1], 0.0025, 0.012)
+    return Piece.join(pieces)
 
 
 def strap(body, surface, plane_point, plane_normal, half_width, lift, thickness=0.004, count=72, closed=True, span=None):

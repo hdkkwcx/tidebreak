@@ -1,8 +1,9 @@
 extends Node3D
 ## Shows characters for review. Open directly, or capture with options:
-## --show=lead|roles|crowd|layers|slope|ragdoll|far --clip=Walk --time=0.4 --turn=180 --cam=x,y,z --look=x,y,z --fov=40 --seed=1 --set=ubc
+## --show=lead|roles|faces|crowd|layers|slope|ragdoll|far --clip=Walk --time=0.4 --turn=180 --cam=x,y,z --look=x,y,z --fov=40 --seed=1 --set=makehuman
+## --show=crowd --count=60 --range=mixed|near|far prints what the people cost. Run it with --disable-vsync.
 
-var _options := {"show": "roles", "clip": "", "time": "0.4", "turn": "0", "cam": "", "look": "", "fov": "32", "seed": "1", "count": "8", "set": ""}
+var _options := {"show": "roles", "clip": "", "time": "0.4", "turn": "0", "cam": "", "look": "", "fov": "32", "seed": "1", "count": "8", "set": "", "range": "mixed"}
 var _models: Array[CharacterModel] = []
 var _camera := Camera3D.new()
 
@@ -18,6 +19,13 @@ func _ready() -> void:
 		"lead":
 			_place(CharacterModel.ines(), Vector3.ZERO)
 			_frame(Vector3(0, 1.15, 4.2), Vector3(0, 0.92, 0))
+		"faces":
+			# Ines first, then townspeople as they come, close enough to compare.
+			for i in int(_options.count):
+				var model := _place(CharacterModel.ines() if i == 0 else _look(CharacterLooks.ROLES[i % 6]), Vector3((i % 7) * 0.62 - 1.86, 0, 0))
+				model.position.y = 1.56 - model.eye_height() - (i / 7) * 0.62
+				model.position.z = (i / 7) * 0.7
+			_frame(Vector3(0, 1.27, 6.5), Vector3(0, 1.24, 0))
 		"crowd":
 			_crowd(int(_options.count))
 		"layers":
@@ -44,24 +52,13 @@ func _ready() -> void:
 
 
 func _use_set(set_name: String) -> void:
-	CharacterModel.use_set(CharacterModel.UNIVERSAL if set_name == "ubc" else CharacterModel.GENERATED)
+	CharacterModel.use_set(CharacterModel.GENERATED if set_name == "makehuman" else CharacterModel.UNIVERSAL)
 
 
-## The same person for a seed in every set: body, clothes and skin tone carry over, and hair takes the nearest style.
 func _look(role: StringName, index := -1) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([int(_options.seed), role, _models.size() if index < 0 else index])
-	_use_set("")
-	var look := CharacterModel.random_look(rng, role)
-	var styles: Array = CharacterModel.manifest().bodies[look.body].hair
-	_use_set(_options.set)
-	if _options.set == "ubc" and look.hair != "":
-		var near := {"long01": "long", "bob01": "long", "bob02": "long", "ponytail01": "knot", "braid01": "knot", "afro01": "buns", "short01": "parted", "short02": "parted"}
-		var own: Array = CharacterModel.manifest().bodies[look.body].hair
-		look.hair = near.get(look.hair, "buzzed")
-		if not look.hair in own:
-			look.hair = own[styles.find(look.hair) % own.size()]
-	return look
+	return CharacterModel.random_look(rng, role)
 
 
 func _place(look: Dictionary, at: Vector3) -> CharacterModel:
@@ -168,9 +165,12 @@ func _crowd(count: int) -> void:
 	var looks: Array[Dictionary] = []
 	for i in count:
 		looks.append(_look(CharacterLooks.ROLES[i % 6], i))
+	# Near: everyone within 16 m, so in full detail and animated every frame. Far: everyone beyond 34 m, so merged.
+	var gap: Vector2 = {"near": Vector2(0.8, 1.2), "far": Vector2(2.6, 5.0)}.get(_options.range, Vector2(1.7, 7.0))
+	var start := -28.0 if _options.range == "far" else 0.0
 	for i in count:
 		var row := i / 10
-		var model := _place(looks[i], Vector3((i % 10) * 1.7 - 7.6 + (row % 2) * 0.8, 0, -row * 7.0))
+		var model := _place(looks[i], Vector3((i % 10 - 4.5 + (row % 2) * 0.5) * gap.x, 0, start - row * gap.y))
 		model.play([&"Walk", &"Walk", &"Stand", &"Idle_Talking", &"Jog_Fwd", &"Idle_TalkingPhone"][i % 6], 0.0)
 	_frame(Vector3(0, 2.2, 8.5), Vector3(0, 0.9, -6))
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
@@ -181,7 +181,8 @@ func _crowd(count: int) -> void:
 		await get_tree().process_frame
 		cpu += RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()) / 200.0
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()) / 200.0
-	print("%d people: render cpu %.2f ms, gpu %.2f ms, script and animation %.2f ms, draw calls %d, triangles %d" % [count, cpu, gpu,
+	var full := _models.filter(func(model: CharacterModel) -> bool: return model._full[0].visible).size()
+	print("%d people, %d in full detail: render cpu %.2f ms, gpu %.2f ms, script and animation %.2f ms, draw calls %d, triangles %d" % [count, full, cpu, gpu,
 		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 

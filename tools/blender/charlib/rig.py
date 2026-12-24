@@ -281,6 +281,41 @@ def close_stance(source, tracks, width=0.58, stride=0.32):
     tracks.update(new)
 
 
+# Degrees to raise the gaze by. The library is posed for a fighter who watches the floor; these bring the eyes level, or in
+# a run and a crouch a little below. Clips that start from another are raised by the same amount, so nothing jumps.
+GAZE = {"Idle": 12.7, "Stand": 12.7, "Idle_Talking": 12.7, "Idle_TalkingPhone": 12, "Idle_FoldArms": 10.5, "Idle_Torch": 12.7, "Idle_Lantern": 12.7,
+        "Idle_No": 12.7, "Yes": 12.7, "Interact": 12.7, "PickUp_Table": 8, "Consume": 10, "Idle_Rail": 20, "Idle_Rail_Call": 20, "Walk": 14.5,
+        "Walk_Formal": 13, "Walk_Carry": -22, "Jog_Fwd": 17, "Sprint": 18, "Crouch_Idle": 34, "Crouch_Fwd": 33, "Pistol_Idle": 18.3, "Pistol_Aim_Neutral": 18.3,
+        "Pistol_Shoot": 18.3, "Pistol_Reload": 14, "Punch_Jab": 16, "Punch_Cross": 18, "Punch_Enter": 16, "Push": 12, "Sitting_Idle": 10,
+        "Sitting_Talking": 12, "Jump": 20, "Jump_Land": 14, "Jump_Start": 14, "Hit_Chest": 12.7, "Hit_Head": 12.7, "Dance": 10}
+
+
+# Degrees to straighten the upper back by in everyday clips, which the library hunches like a boxer's.
+UPRIGHT = {"Idle": 7, "Stand": 9, "Idle_Talking": 7, "Idle_TalkingPhone": 7, "Idle_FoldArms": 7, "Walk": 8, "Walk_Formal": 7, "Interact": 7,
+           "Idle_No": 7, "Yes": 7}
+
+
+def raise_gaze(source, tracks, degrees, back=0):
+    """Tips neck and head back about the axis through the ears, keeping every other movement of the clip.
+
+    `back` straightens the spine as well. The head ends up at the same angle either way."""
+    end = max(float(t[-1]) for t, _, _ in tracks.values())
+    times = np.linspace(0, end, max(2, int(round(end * 30)) + 1))
+    rot, _ = pose_at(source, tracks, times)
+    ears = np.einsum("nij,j->ni", np.einsum("nij,kj->nik", rot["Head"], source.rot["Head"]), np.array([1.0, 0, 0]))
+    turned = {}
+    chain = ("spine_02", "spine_03", "neck_01", "Head") if back else ("neck_01", "Head")
+    for bone, angle in (("spine_02", back * 0.5), ("spine_03", back), ("neck_01", max(degrees * 0.45, back)), ("Head", degrees)):
+        half = -np.radians(angle) / 2
+        lift = quat_matrix(np.concatenate([ears * np.sin(half), np.full((len(times), 1), np.cos(half))], 1))
+        turned[bone] = lift @ rot[bone]
+    for bone in chain:
+        above = source.parent[bone]
+        q = np.array([matrix_quat(m) for m in np.einsum("nji,njk->nik", turned[above] if above in chain else rot[above], turned[bone])])
+        q[1:] *= np.cumprod(np.where((q[1:] * q[:-1]).sum(1) < 0, -1, 1))[:, None]
+        tracks[(bone, "rotation")] = (times, q, "LINEAR")
+
+
 def add_everyday_clips(source, clips):
     """The library stands and walks like a fighter. Townspeople need closer feet and open hands."""
     for name in list(clips):
@@ -293,6 +328,10 @@ def add_everyday_clips(source, clips):
             close_stance(source, clips[name])
         elif short in ("Walk", "Walk_Formal"):
             open_hands(clips, clips[name], 0.55)
+    for name, tracks in clips.items():
+        degrees = GAZE.get(name.replace("_Loop", ""))
+        if degrees:
+            raise_gaze(source, tracks, degrees, UPRIGHT.get(name.replace("_Loop", ""), 0))
 
 
 def gait_speeds(source, path):

@@ -36,9 +36,13 @@ City, vehicles, characters and audio. Merge each one only after reading its repo
 - Health, weapons and hit resolution (`src/combat`), witness-based heat (`src/police/heat.gd`), saves (`src/economy/profile.gd`),
   mission runner with checkpoints (`src/missions/mission.gd`).
 
-## Waiting on the user
-- Universal Base Characters zip (Quaternius) is in Downloads, which macOS will not let the terminal read. It needs moving into this folder.
-  Then: unpack in scratch, check the licence, and hand it to the characters branch for Ines, constables and pedestrians.
+## Characters: choice for the user
+- The user's Universal Base Characters pack (CC0, two stylised bodies, no clothes) is being dressed and tested as one body set.
+- A MakeHuman-based CC0 set (dressed, varied, more realistic) is the other. Matching captures will let the user choose.
+
+## Playable now
+- `godot --path . res://scenes/sandbox.tscn`: traffic, pedestrians, combat, heat, constables, arrest and hospital.
+- Story and missions are written (`docs/STORY.md`, `src/missions/story.gd`) and tested as logic only; they are not in the game scene yet.
 
 ## Next
 - Weather effects, police AI, enemy AI, menus and phone. Traffic, signals, day cycle, pedestrians, population streaming and the HUD are done and tested.

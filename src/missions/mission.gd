@@ -7,6 +7,7 @@ extends Node
 ##   wait    seconds: float
 ##   flag    flag: StringName, count: int (optional) - finished by calling raise_flag
 ##   escape  finished when heat is back to 0
+##   use     at: Vector3, radius: float, seconds: float - hold interact at a spot
 ## Optional on any step: checkpoint: bool, limit: float (seconds), lines: Array of [speaker, text]
 
 signal step_started(index: int, step: Dictionary)
@@ -23,9 +24,10 @@ var index := -1
 var checkpoint := 0
 var running := false
 var step_time := 0.0
+var use_time := 0.0
 
-## Set by the game: () -> Dictionary with position: Vector3, in_car: bool, heat: int.
-var read_state := func() -> Dictionary: return {"position": Vector3.ZERO, "in_car": false, "heat": 0}
+## Set by the game: () -> Dictionary with position: Vector3, in_car: bool, heat: int, using: bool.
+var read_state := func() -> Dictionary: return {"position": Vector3.ZERO, "in_car": false, "heat": 0, "using": false}
 
 var _flags: Dictionary[StringName, int] = {}
 
@@ -68,6 +70,7 @@ func advance(delta: float) -> void:
 	if not running:
 		return
 	step_time += delta
+	_track_use(delta)
 	var step := steps[index]
 	if _is_done(step):
 		if index + 1 >= steps.size():
@@ -82,6 +85,7 @@ func advance(delta: float) -> void:
 func _enter(next: int) -> void:
 	index = next
 	step_time = 0.0
+	use_time = 0.0
 	_flags.clear()
 	var step := steps[index]
 	if step.get("checkpoint", false):
@@ -89,6 +93,15 @@ func _enter(next: int) -> void:
 	step_started.emit(index, step)
 	for line: Array in step.get("lines", []):
 		line_spoken.emit(line[0], line[1])
+
+
+func _track_use(delta: float) -> void:
+	var step := steps[index]
+	if step.kind != "use":
+		return
+	var state: Dictionary = read_state.call()
+	var there: bool = state.position.distance_to(step.at) <= step.radius and not state.in_car
+	use_time = use_time + delta if there and state.get("using", false) else 0.0
 
 
 func _is_done(step: Dictionary) -> bool:
@@ -104,5 +117,7 @@ func _is_done(step: Dictionary) -> bool:
 			return _flags.get(step.flag, 0) >= step.get("count", 1)
 		"escape":
 			return state.heat == 0
+		"use":
+			return use_time >= step.seconds
 	push_error("Mission %s: unknown step kind '%s'" % [id, step.kind])
 	return false

@@ -13,6 +13,11 @@ const RUN := 5.9
 const ARREST_RANGE := 1.7
 const ARREST_TIME := 1.6
 const FIRE_RANGE := 32.0
+const SHOT_DAMAGE := 9.0
+const MAX_SHOOTERS := 3  # at once, so a crowd is dangerous but not instantly fatal
+const TURN_TIME := 2.6  # seconds before letting someone else shoot
+
+static var _shooters: Array[Constable] = []
 
 var heat: Heat
 var suspect: Node3D
@@ -27,6 +32,7 @@ var _sees := false
 var _look_wait := 0.0
 var _aim := 0.0
 var _burst_wait := 0.0
+var _turn := 0.0
 var _goal := Vector3.INF
 
 
@@ -43,7 +49,8 @@ func _ready() -> void:
 	add_child(collider)
 	add_child(health)
 	health.died.connect(_on_died)
-	weapon.reserve = 60
+	weapon.reserve = 600
+	weapon.damage = SHOT_DAMAGE
 	if model:
 		add_child(model)
 
@@ -122,8 +129,13 @@ func _chase(delta: float) -> void:
 
 
 func _shoot(delta: float, distance: float) -> void:
+	if not _take_turn(delta):
+		_aim = 0.0
+		_show("Pistol_Idle")
+		return
 	_aim += delta
 	if weapon.loaded == 0:
+		_end_turn()
 		weapon.start_reload()
 		_show("Pistol_Reload")
 		return
@@ -143,7 +155,37 @@ func _shoot(delta: float, distance: float) -> void:
 	_show("Pistol_Shoot", 0.05)
 
 
+## Shooters take turns. Returns whether this one may fire now.
+func _take_turn(delta: float) -> bool:
+	if _shooters.has(self):
+		_turn -= delta
+		if _turn > 0.0:
+			return true
+		_end_turn()
+		return false
+	for i in range(_shooters.size() - 1, -1, -1):
+		if not is_instance_valid(_shooters[i]):
+			_shooters.remove_at(i)
+	_turn -= delta
+	if _shooters.size() >= MAX_SHOOTERS or _turn > 0.0:
+		return false
+	_shooters.append(self)
+	_turn = TURN_TIME
+	return true
+
+
+func _end_turn() -> void:
+	if _shooters.has(self):
+		_shooters.erase(self)
+		_turn = rng.randf_range(0.6, 1.8)
+
+
+func _exit_tree() -> void:
+	_end_turn()
+
+
 func _reset_aim(also_hold := true) -> void:
+	_end_turn()
 	_aim = 0.0
 	if also_hold:
 		hold = 0.0
@@ -195,6 +237,7 @@ func _face(way: Vector3, delta: float) -> void:
 
 func _on_died(info: DamageInfo) -> void:
 	mood = Mood.DOWN
+	_end_turn()
 	collision_layer = 0
 	velocity = Vector3.ZERO
 	if is_in_group("police"):

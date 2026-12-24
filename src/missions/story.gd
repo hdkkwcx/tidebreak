@@ -1,12 +1,15 @@
 class_name Story
 extends RefCounted
 ## The eight story missions, written against named places so they work with any city layout.
-## "place" and "offset" (local to the place) become "at" when a mission is built.
+## "place" and "offset" (along the pavement, local to the place) become "at" when a mission is built.
 
 const ORDER: Array[StringName] = [
 	&"slack_water", &"dead_reckoning", &"shift_change", &"high_line",
 	&"pressure_drop", &"ground_swell", &"lee_shore", &"tidebreak",
 ]
+
+## Places are marked at a building's front door, facing the road. People stand on the pavement in front of it.
+const STAND := Vector3(0, 0, -2.2)
 
 const MISSIONS: Dictionary[StringName, Dictionary] = {
 	&"slack_water": {
@@ -16,7 +19,7 @@ const MISSIONS: Dictionary[StringName, Dictionary] = {
 				"lines": [["Teodor", "The Trust sent another letter. I used it to light the stove."]]},
 			{"goal": "Drive to the ferry terminal", "kind": "reach", "place": &"ferry_terminal", "radius": 14.0, "by_car": true, "checkpoint": true,
 				"lines": [["Ines", "One bill, one job. Then I'm back under a diesel where I belong."]]},
-			{"goal": "Load Sloane's crates", "kind": "use", "place": &"ferry_terminal", "offset": Vector3(0, 0, -6), "radius": 4.0, "seconds": 3.0,
+			{"goal": "Load Sloane's crates", "kind": "use", "place": &"ferry_terminal", "offset": Vector3(6, 0, 0), "radius": 4.0, "seconds": 3.0,
 				"lines": [["Sloane", "Marine parts, Miss Varga. Heavy, dull and slightly late."]]},
 			{"goal": "Get the crates to the garage before the tide turns", "kind": "reach", "place": &"garage", "radius": 12.0, "by_car": true,
 				"checkpoint": true, "limit": 210.0, "lines": [["Sloane", "The water turns soon. So does my buyer."]]},
@@ -40,7 +43,7 @@ const MISSIONS: Dictionary[StringName, Dictionary] = {
 			{"goal": "Pick up work clothes", "kind": "use", "place": &"clothes_shop", "radius": 4.0, "seconds": 1.0,
 				"lines": [["Oduya", "Hi-vis and a bored face. Nobody has ever questioned a bored face."]]},
 			{"goal": "Reach the terminal office before the shift ends", "kind": "reach", "place": &"ferry_terminal", "radius": 8.0, "limit": 240.0, "checkpoint": true},
-			{"goal": "Photograph the Trust's ledger", "kind": "use", "place": &"ferry_terminal", "offset": Vector3(5, 0, -3), "radius": 3.0, "seconds": 4.0,
+			{"goal": "Photograph the Trust's ledger", "kind": "use", "place": &"ferry_terminal", "offset": Vector3(-6, 0, 0), "radius": 3.0, "seconds": 4.0,
 				"lines": [["Ines", "Eleven yards bought. Every one of them on the same line across the map."]]},
 			{"goal": "Fight off the Trust's dock guards", "kind": "flag", "flag": &"guard_down", "count": 3, "guards": 3, "checkpoint": true},
 			{"goal": "Get back to the boatyard", "kind": "reach", "place": &"boatyard", "radius": 10.0},
@@ -61,10 +64,10 @@ const MISSIONS: Dictionary[StringName, Dictionary] = {
 		"title": "Pressure Drop", "reward": 2000, "start": &"safehouse",
 		"steps": [
 			{"goal": "Drive to the power station", "kind": "reach", "place": &"power_station", "radius": 18.0, "by_car": true},
-			{"goal": "Vent the first line", "kind": "use", "place": &"power_station", "offset": Vector3(-7, 0, -5), "radius": 3.0, "seconds": 3.0, "checkpoint": true,
+			{"goal": "Vent the first line", "kind": "use", "place": &"power_station", "offset": Vector3(-7, 0, 0), "radius": 3.0, "seconds": 3.0, "checkpoint": true,
 				"lines": [["Oduya", "Two valves. Do them in the wrong order and we'll be scenery."]]},
-			{"goal": "Vent the second line before the pressure climbs", "kind": "use", "place": &"power_station", "offset": Vector3(8, 0, -5), "radius": 3.0, "seconds": 3.0, "limit": 40.0},
-			{"goal": "Take the conduit plans", "kind": "use", "place": &"power_station", "offset": Vector3(0, 0, -9), "radius": 3.0, "seconds": 2.0,
+			{"goal": "Vent the second line before the pressure climbs", "kind": "use", "place": &"power_station", "offset": Vector3(8, 0, 0), "radius": 3.0, "seconds": 3.0, "limit": 40.0},
+			{"goal": "Take the conduit plans", "kind": "use", "place": &"power_station", "offset": Vector3.ZERO, "radius": 3.0, "seconds": 2.0,
 				"lines": [["Ines", "The old conduit runs right under our slip. He doesn't want the yard. He wants what's below it."]]},
 			{"goal": "Hold off the station guards", "kind": "flag", "flag": &"guard_down", "count": 5, "guards": 5, "checkpoint": true},
 		],
@@ -77,7 +80,7 @@ const MISSIONS: Dictionary[StringName, Dictionary] = {
 			{"goal": "Survive the ambush", "kind": "flag", "flag": &"guard_down", "count": 6, "guards": 6, "checkpoint": true},
 			{"goal": "Get to the boatyard before the fire spreads", "kind": "reach", "place": &"boatyard", "radius": 12.0, "limit": 170.0, "checkpoint": true,
 				"lines": [["Oduya", "Ines, there's smoke over the slip. Drive."]]},
-			{"goal": "Get Teodor out", "kind": "use", "place": &"boatyard", "offset": Vector3(0, 0, -5), "radius": 3.5, "seconds": 3.0},
+			{"goal": "Get Teodor out", "kind": "use", "place": &"boatyard", "offset": Vector3(5, 0, 0), "radius": 3.5, "seconds": 3.0},
 			{"goal": "Take Teodor to the hospital", "kind": "reach", "place": &"hospital", "radius": 12.0, "by_car": true, "limit": 200.0, "checkpoint": true,
 				"lines": [["Teodor", "I signed things I shouldn't have. I thought I could row us out of it."]]},
 		],
@@ -88,7 +91,7 @@ const MISSIONS: Dictionary[StringName, Dictionary] = {
 			{"goal": "Drive out to the lighthouse", "kind": "reach", "place": &"lighthouse", "radius": 16.0, "by_car": true,
 				"lines": [["Lind", "Wren keeps his real ledger where the signal's bad and the view's good."]]},
 			{"goal": "Clear the lighthouse", "kind": "flag", "flag": &"guard_down", "count": 6, "guards": 6, "checkpoint": true},
-			{"goal": "Break open the keeper's safe", "kind": "use", "place": &"lighthouse", "offset": Vector3(0, 0, -4), "radius": 3.0, "seconds": 5.0,
+			{"goal": "Break open the keeper's safe", "kind": "use", "place": &"lighthouse", "offset": Vector3(4, 0, 0), "radius": 3.0, "seconds": 5.0,
 				"lines": [["Ines", "Every bribe, every yard, in his own neat handwriting."]]},
 			{"goal": "Lose the constables on the coast road", "kind": "escape", "heat": 3, "checkpoint": true},
 			{"goal": "Hide the ledger at the safehouse", "kind": "use", "place": &"safehouse", "radius": 4.0, "seconds": 1.0},
@@ -102,7 +105,7 @@ const MISSIONS: Dictionary[StringName, Dictionary] = {
 			{"goal": "Break through to the ferry terminal", "kind": "reach", "place": &"ferry_terminal", "radius": 14.0, "heat": 4, "limit": 300.0, "checkpoint": true,
 				"lines": [["Oduya", "Every blue light in the city just turned toward you."]]},
 			{"goal": "Deal with Wren's guards", "kind": "flag", "flag": &"guard_down", "count": 8, "guards": 8, "checkpoint": true},
-			{"goal": "Hand over the ledger", "kind": "use", "place": &"ferry_terminal", "offset": Vector3(0, 0, -8), "radius": 3.5, "seconds": 2.0,
+			{"goal": "Hand over the ledger", "kind": "use", "place": &"ferry_terminal", "offset": Vector3(3, 0, 0), "radius": 3.5, "seconds": 2.0,
 				"lines": [["Wren", "You could have been comfortable, Miss Varga."], ["Ines", "I've got an engine to finish."]]},
 			{"goal": "Go home", "kind": "reach", "place": &"boatyard", "radius": 10.0, "clears_heat": true, "checkpoint": true},
 		],
@@ -130,6 +133,6 @@ static func build(id: StringName, places: Dictionary[StringName, Transform3D]) -
 			if not places.has(step.place):
 				push_error("Mission %s needs a place called %s" % [id, step.place])
 				return null
-			step.at = places[step.place] * (step.get("offset", Vector3.ZERO) as Vector3)
+			step.at = places[step.place] * (STAND + (step.get("offset", Vector3.ZERO) as Vector3))
 		mission.steps.append(step)
 	return mission

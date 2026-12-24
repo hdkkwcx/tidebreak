@@ -47,7 +47,7 @@ func _ready() -> void:
 	game.population.make_car = func() -> Car: return Car.create(CarSpec.random(_rng).id)
 
 	var home := city.map.places[&"boatyard"]
-	var start := saved.position if saved and saved.position != Vector3.ZERO else home * Vector3(0, 0, -3)
+	var start := saved.position if saved and saved.position != Vector3.ZERO else home * Story.STAND
 	game.player.position = start + Vector3.UP * 0.2
 	game.player.rotation.y = home.basis.get_euler().y
 	city.night = day.night

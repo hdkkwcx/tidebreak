@@ -143,8 +143,9 @@ func _recover(place: StringName, text: String) -> void:
 		constable.queue_free()
 	constables.clear()
 	var spot: Transform3D = places.get(place, Transform3D.IDENTITY)
-	prepare_ground.call(spot.origin)
-	player.place(Transform3D(Basis(Vector3.UP, spot.basis.get_euler().y), spot.origin + Vector3.UP * 0.2))
+	var at := spot * Story.STAND
+	prepare_ground.call(at)
+	player.place(Transform3D(Basis(Vector3.UP, spot.basis.get_euler().y), at + Vector3.UP * 0.2))
 	player.health.revive()
 	player.wake()
 	hud.say(text, 5.0)

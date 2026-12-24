@@ -63,6 +63,25 @@ func test_high_heat_shoots_after_a_warning_beat() -> void:
 	check(hurt > 0.0 and hurt < 260.0, "dealt %.0f to a still target in 6 s" % hurt)
 
 
+func test_a_surrounded_player_has_time_to_react() -> void:
+	var first := _scene(3, Vector3(0, 0, -12))
+	var suspect := first.suspect as Suspect
+	for i in 7:
+		var other := Constable.new()
+		other.heat = first.heat
+		other.suspect = suspect
+		other.rng.seed = i
+		other.position = suspect.position + Vector3.FORWARD.rotated(Vector3.UP, i * 0.8) * 12.0 + Vector3.UP * 0.05
+		add_child(other)
+	var ticks := 0
+	while suspect.hurt < 100.0 and ticks < TICKS * 30:
+		await physics_frames(1)
+		ticks += 1
+	var seconds := float(ticks) / TICKS
+	print("     eight shooters take %.1f s to down a player standing still" % seconds)
+	check(seconds > 3.0 and seconds < 20.0, "it took %.1f s" % seconds)
+
+
 func test_goes_round_a_wall_to_the_last_sighting() -> void:
 	var constable := _scene(1, Vector3(0, 0, -24))
 	_box(Vector3(0, 2, -10), Vector3(9, 4, 0.6))

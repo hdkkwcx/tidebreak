@@ -1,6 +1,6 @@
 class_name Wardrobe
 extends Shop
-## Selvedge: outfits for Ines. The profile keeps which she owns and which she wears; the pieces are listed here.
+## Mira Voss Clothing: outfits for Ines. The profile keeps which she owns and which she wears; the pieces are listed here.
 
 const OUTFITS := {
 	&"yard": {"title": "Yard jacket", "detail": "Her own. Oil on one cuff, tool roll across the back.", "price": 0},

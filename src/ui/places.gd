@@ -9,15 +9,16 @@ const DISTRICTS := {
 const LETTERING := {
 	&"harbour": Vector2(330, 700), &"terraces": Vector2(-70, 70), &"exchange": Vector2(440, 330), &"ashworks": Vector2(-640, 250), &"northshore": Vector2(80, -640),
 }
+## Titles match the signs over the doors.
 ## id: [title, mark, kind for the legend]
 const TITLES := {
-	&"boatyard": ["Varga boatyard", &"anchor", "Boatyard"],
+	&"boatyard": ["Tidebreak Boatyard", &"anchor", "Boatyard"],
 	&"safehouse": ["Safehouse", &"house", "Safehouse"],
 	&"police_station": ["Constabulary", &"shield", "Constabulary"],
-	&"hospital": ["Saint Brannock's", &"cross", "Hospital"],
-	&"garage": ["Tidewrack Garage", &"spanner", "Garage"],
-	&"gun_shop": ["Fathom Arms", &"round", "Gun shop"],
-	&"clothes_shop": ["Selvedge", &"hanger", "Clothes shop"],
+	&"hospital": ["St. Elmo Hospital", &"cross", "Hospital"],
+	&"garage": ["Coldwell Motor Works", &"spanner", "Garage"],
+	&"gun_shop": ["Keel Street Arms", &"round", "Gun shop"],
+	&"clothes_shop": ["Mira Voss Clothing", &"hanger", "Clothes shop"],
 	&"ferry_terminal": ["Ferry terminal", &"ferry", "Ferry terminal"],
 	&"cable_car_base": ["Lower cable car station", &"cable", "Cable car"],
 	&"cable_car_top": ["Upper cable car station", &"cable", "Cable car"],

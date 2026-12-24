@@ -15,13 +15,22 @@ const vec3 LAND = vec3(0.128, 0.158, 0.142);
 const vec3 HIGH = vec3(0.225, 0.232, 0.196);
 const vec3 LINE = vec3(0.72, 0.80, 0.74);
 
-// Smooth between grid points, so contours stay round when zoomed in.
+// Smooth between grid points (a cubic spline in four samples), so shores and contours stay round when zoomed in.
 float height_at(vec2 world) {
 	vec2 p = (world + 1024.0) / 4.0;
 	vec2 cell = floor(p);
 	vec2 f = p - cell;
-	f = f * f * (3.0 - 2.0 * f);
-	return texture(heights, (cell + f + 0.5) / 513.0).r;
+	vec2 g = 1.0 - f;
+	vec2 w0 = g * g * g / 6.0;
+	vec2 w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0;
+	vec2 w3 = f * f * f / 6.0;
+	vec2 w2 = 1.0 - w0 - w1 - w3;
+	vec2 low = w0 + w1;
+	vec2 high = w2 + w3;
+	vec2 a = (cell - 0.5 + w1 / low) / 513.0;
+	vec2 b = (cell + 1.5 + w3 / high) / 513.0;
+	return low.y * (low.x * texture(heights, a).r + high.x * texture(heights, vec2(b.x, a.y)).r)
+		+ high.y * (low.x * texture(heights, vec2(a.x, b.y)).r + high.x * texture(heights, b).r);
 }
 
 float line_at(float value, float every, float width) {
@@ -49,6 +58,7 @@ void fragment() {
 		land *= 1.0 + clamp((east + south) * 0.035, -0.28, 0.28);
 		float fine = smoothstep(0.25, 0.7, scale);
 		land = mix(land, LINE, line_at(h, 10.0, 0.6) * 0.10 * fine + line_at(h, 50.0, 0.9) * 0.16);
+		sea = mix(sea, DEEP, smoothstep(880.0, 1015.0, max(abs(world.x), abs(world.y))));
 		colour = mix(sea, land, shore);
 		float edge = 1.0 - smoothstep(0.6, 1.7, abs(h) / max(fwidth(h), 0.00001));
 		colour = mix(colour, LINE, edge * 0.75);

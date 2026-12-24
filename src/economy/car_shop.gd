@@ -1,6 +1,6 @@
 class_name CarShop
 extends Shop
-## Tidewrack Garage: repairs, paint, tyres, and room for four cars.
+## Coldwell Motor Works: repairs, paint, tyres, and room for four cars.
 
 const ROOM := 4
 const RESPRAY_PRICE := 300

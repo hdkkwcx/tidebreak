@@ -22,6 +22,7 @@ var _ground := ColorRect.new()
 var _blocks := MeshInstance2D.new()
 var _casing := MeshInstance2D.new()
 var _roads := MeshInstance2D.new()
+var _course_edge := MeshInstance2D.new()
 var _course := MeshInstance2D.new()
 var _drawn_course := -1
 
@@ -35,13 +36,16 @@ func _init() -> void:
 	_blocks.material = _shader(BLOCK, Color(0.70, 0.76, 0.68, 0.17))
 	_casing.material = _shader(LINE, Color(0.03, 0.075, 0.08, 0.85))
 	_casing.material.set_shader_parameter("grow", 1.5)
-	_roads.material = _shader(LINE, Color(0.73, 0.79, 0.73, 0.92))
+	_roads.material = _shader(LINE, Color(0.62, 0.69, 0.64))
+	_course_edge.material = _shader(LINE, UiStyle.DEEP)
+	_course_edge.material.set_shader_parameter("grow", 2.2)
 	_course.material = _shader(LINE, UiStyle.BUFF)
-	_course.material.set_shader_parameter("along", true)
-	_course.material.set_shader_parameter("least", 2.6)
+	for layer: MeshInstance2D in [_course_edge, _course]:
+		layer.material.set_shader_parameter("along", true)
+		layer.material.set_shader_parameter("least", 2.6)
 	_course.material.set_shader_parameter("dash", 13.0)
 	add_child(_ground)
-	for layer: MeshInstance2D in [_blocks, _casing, _roads, _course]:
+	for layer: MeshInstance2D in [_blocks, _casing, _roads, _course_edge, _course]:
 		add_child(layer)
 	add_child(marks)
 
@@ -65,7 +69,7 @@ func refresh() -> void:
 	var middle := size * 0.5
 	var placed := Transform2D(turn, Vector2.ONE * zoom, 0.0, middle) * Transform2D(0.0, -middle_at)
 	var on_canvas := get_global_transform() * middle
-	for layer: MeshInstance2D in [_blocks, _casing, _roads, _course]:
+	for layer: MeshInstance2D in [_blocks, _casing, _roads, _course_edge, _course]:
 		layer.transform = placed
 		layer.material.set_shader_parameter("scale", zoom)
 		layer.material.set_shader_parameter("middle", on_canvas)
@@ -73,11 +77,14 @@ func refresh() -> void:
 	for pair: Array in [["centre", middle_at], ["extent", size], ["turn", turn], ["scale", zoom], ["radius", radius]]:
 		_ground.material.set_shader_parameter(pair[0], pair[1])
 	_course.visible = course != null and course.is_set()
+	_course_edge.visible = _course.visible
 	if _course.visible:
 		if _drawn_course != course.plotted:
 			_drawn_course = course.plotted
 			_course.mesh = _course_mesh(course.points)
+			_course_edge.mesh = _course.mesh
 		_course.material.set_shader_parameter("from", course.travelled)
+		_course_edge.material.set_shader_parameter("from", course.travelled)
 		_course.material.set_shader_parameter("tint", course.tint)
 	marks.queue_redraw()
 

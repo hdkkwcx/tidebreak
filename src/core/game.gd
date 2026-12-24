@@ -75,7 +75,7 @@ func _physics_process(delta: float) -> void:
 	if player.health.dead:
 		_down += delta
 		if _down > 3.0:
-			_recover(&"hospital", "Patched up at Saint Brannock's. The bill came out of your pocket.")
+			_recover(&"hospital", "Patched up at St. Elmo. The bill came out of your pocket.")
 		return
 	_wait -= delta
 	if _wait <= 0.0:

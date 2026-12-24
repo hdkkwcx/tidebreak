@@ -1,6 +1,6 @@
 class_name ArmsShop
 extends Shop
-## Fathom Arms: weapons, ammunition for those Ines owns, and a vest.
+## Keel Street Arms: weapons, ammunition for those Ines owns, and a vest.
 
 const STOCK: Array[StringName] = [&"wrench", &"pistol", &"shotgun", &"smg", &"rifle"]
 const ABOUT := {

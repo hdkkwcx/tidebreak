@@ -246,7 +246,7 @@ static func cap_text(action: StringName, on_pad := pad) -> String:
 			var code: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
 			if event.physical_keycode != KEY_NONE and DisplayServer.get_name() != "headless":
 				code = DisplayServer.keyboard_get_label_from_physical(code)
-			return {"Escape": "Esc", "Enter": "Enter"}.get(OS.get_keycode_string(code), OS.get_keycode_string(code))
+			return {"Escape": "Esc", "Minus": "-", "Equal": "+"}.get(OS.get_keycode_string(code), OS.get_keycode_string(code))
 		if not on_pad and event is InputEventMouseButton:
 			return {MOUSE_BUTTON_LEFT: "Left click", MOUSE_BUTTON_RIGHT: "Right click", MOUSE_BUTTON_WHEEL_DOWN: "Wheel down", MOUSE_BUTTON_WHEEL_UP: "Wheel up"}.get(event.button_index, "Mouse")
 	return "-"

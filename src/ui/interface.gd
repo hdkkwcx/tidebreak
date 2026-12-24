@@ -12,15 +12,22 @@ var course := Course.new()
 var waypoint := Vector3.INF
 var shake := ScreenShake.new()
 var shop_screen := ShopScreen.new()
+var map_screen := MapScreen.new()
+var phone := Phone.new()  # phone.jobs lists side work, see Phone
+var photo := PhotoMode.new()
 ## False while the title is up.
 var enabled := true
-## Where Ines stands to be served. Replace this once shops have a counter indoors.
-var counter_at := func(place: StringName) -> Vector3: return game.places[place] * Story.STAND
+## Where Ines stands to be served: the counter of a room she can enter, or else the pavement outside.
+var counter_at := func(place: StringName) -> Vector3:
+	var rooms: Variant = game.map.get("interiors") if game.map else null
+	return rooms[place].counter.origin if rooms is Dictionary and rooms.has(place) else game.places[place] * Story.STAND
 
 var _scan := 0.0
 var _car_near: Car
 var _radio_hint := 0.0
 var _mission: Mission
+var _rung := {}  # messages already announced
+var _quiet := -8.0
 var _hud_wanted := true
 
 
@@ -33,6 +40,21 @@ func _ready() -> void:
 	shake.game = game
 	add_child(shake)
 	add_child(shop_screen)
+	map_screen.game = game
+	add_child(map_screen)
+	phone.game = game
+	add_child(phone)
+	photo.game = game
+	add_child(photo)
+	phone.wants_camera.connect(func() -> void:
+		phone.close()
+		photo.open())
+	game.menu.wants_phone.connect(func() -> void:
+		game.menu.close()
+		phone.open())
+	game.menu.wants_map.connect(func() -> void:
+		game.menu.close()
+		map_screen.open())
 	restore()
 	shop_screen.closed.connect(save_game)
 	game.menu.facts = func() -> Array: return [["Marks", UiStyle.grouped(game.profile.money)],
@@ -126,7 +148,10 @@ func shop_here() -> StringName:
 		var reach := GARAGE_REACH if place == &"garage" and player.car else COUNTER_REACH
 		if player.car and place != &"garage":
 			continue
-		if counter_at.call(place).distance_to(player.global_position) < reach and not _wanted_by_story():
+		var away: float = counter_at.call(place).distance_to(player.global_position)
+		if player.car:  # by car, the kerb outside will do
+			away = minf(away, (game.places[place] * Story.STAND).distance_to(player.global_position))
+		if away < reach and not _wanted_by_story():
 			return place
 	return &""
 
@@ -152,7 +177,8 @@ func make_shop(place: StringName) -> Shop:
 			garage.car = game.player.car
 			var nearest := CAR_AT_GARAGE
 			for node in get_tree().get_nodes_in_group("cars"):
-				var away: float = (node as Node3D).global_position.distance_to(counter_at.call(place))
+				var at := (node as Node3D).global_position
+				var away: float = minf(at.distance_to(counter_at.call(place)), at.distance_to(game.places[place] * Story.STAND))
 				if garage.car == null and away < nearest and (node as Car).driver == null and not (node as Car).engine_on:
 					nearest = away
 					garage.car = node
@@ -162,14 +188,25 @@ func make_shop(place: StringName) -> Shop:
 	return shop
 
 
-## Opens a screen by name, for captures and tests.
+## Opens a screen by name, for captures and tests. map:lighthouse:0.5 sets a waypoint and the zoom first.
 func show_screen(what: String) -> void:
 	var parts := what.split(":")
 	match parts[0]:
+		"waypoint": set_waypoint(game.places[StringName(parts[1])].origin)
 		"pause": game.menu.open()
 		"settings", "keys":
 			game.menu.open()
 			game.menu.call("show_" + parts[0])
+		"phone":
+			phone.open()
+			if parts.size() > 1:
+				phone.callv("show_" + parts[1], [StringName(parts[2])] if parts.size() > 2 else [])
+		"photo": photo.open()
+		"map":
+			if parts.size() > 1:
+				set_waypoint(game.places[StringName(parts[1])].origin)
+			map_screen.open()
+			map_screen._zoom = float(parts[2]) if parts.size() > 2 else map_screen._zoom
 		"shop": open_shop(StringName(parts[1]))
 		_: push_error("No screen called " + what)
 
@@ -183,7 +220,15 @@ func open_shop(place: StringName) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not enabled or not Screen.showing.is_empty():
 		return
-	if event.is_action_pressed("interact"):
+	if event.is_action_pressed("map"):
+		get_viewport().set_input_as_handled()
+		AudioDirector.play_ui(&"ui_open")
+		map_screen.open()
+	elif event.is_action_pressed("phone") and game.director._failed_for < 0.0:  # after a failure this button gives up the job
+		get_viewport().set_input_as_handled()
+		AudioDirector.play_ui(&"ui_phone")
+		phone.open()
+	elif event.is_action_pressed("interact"):
 		var place := shop_here()
 		if place != &"":
 			get_viewport().set_input_as_handled()
@@ -250,6 +295,21 @@ func _process(delta: float) -> void:
 		_car_near = game.player.nearest_car() if game.player.car == null and not game.player.health.dead else null
 	hud.prompts.clear()
 	_prompt(hud)
+	_ring(delta)
+
+
+## Tells her about messages as they arrive, once things have gone quiet.
+func _ring(delta: float) -> void:
+	_quiet = 0.0 if game.hud._card_left > 0.0 or game.heat.level > 0 or game.director.mission else _quiet + delta
+	if _quiet < 4.0:
+		return
+	for entry in Messages.unread(game.profile):
+		if not _rung.has(entry.id):
+			_rung[entry.id] = true
+			_quiet = -4.0
+			game.hud.note("Message from %s" % Messages.CONTACTS[entry.with].name, entry.lines[0][1])
+			AudioDirector.play_ui(&"ui_notify")
+			return
 
 
 func _prompt(hud: Hud) -> void:

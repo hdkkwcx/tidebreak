@@ -48,6 +48,7 @@ class Chunk:
 	var faces := PackedVector3Array()
 	var rooms: Array[Dictionary] = []
 	var words: Array[Array] = []
+	var movers: Array[Array] = []
 	var spots: Array[DailyLife.Spot] = []
 	var lamps: Array[Transform3D] = []
 	var signals: Array[Array] = []  # [junction, road, transform]
@@ -444,6 +445,7 @@ func _drop(chunk: Chunk) -> void:
 	chunk.placed = {}
 	chunk.rooms = []
 	chunk.words = []
+	chunk.movers = []
 	chunk.spots = []
 	if chunk.near:
 		chunk.near.queue_free()
@@ -914,6 +916,7 @@ func _build_near(chunk: Chunk) -> void:
 	chunk.props = parts.props
 	chunk.rooms = parts.rooms
 	chunk.words = parts.words
+	chunk.movers = parts.movers
 	chunk.spots = parts.spots
 	chunk.lamps.append_array(parts.lamps)
 	for room in chunk.rooms:
@@ -1206,7 +1209,7 @@ func _plan_steps(chunk: Chunk) -> void:
 					node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			elif prop == &"shrub":
 				node.visibility_range_end = 220.0
-			if prop == &"tuft":
+			if prop == &"tuft" or prop == &"wheat":
 				node.visibility_range_end = 130.0
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			chunk.near.add_child(node))
@@ -1214,6 +1217,8 @@ func _plan_steps(chunk: Chunk) -> void:
 		chunk.steps.append_array(Interiors.attach_steps(room, chunk.near))
 	for sign: Array in chunk.words:
 		chunk.steps.append(_add_words.bind(chunk, sign))
+	for mover: Array in chunk.movers:
+		chunk.steps.append(func() -> void: chunk.near.add_child(WindRotor.create(materials.building, mover[1])))
 	if not chunk.signals.is_empty():
 		chunk.steps.append(_add_lenses.bind(chunk))
 	chunk.steps.append(func() -> void:

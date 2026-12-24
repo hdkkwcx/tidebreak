@@ -29,6 +29,7 @@ func build() -> void:
 		if SkelmarMap.CANAL[i].y > CanalQuay.FROM and SkelmarMap.CANAL[i - 1].y < CanalQuay.UNTIL:
 			_reserve((a + b) * 0.5, (b - a).normalized(), Vector2(a.distance_to(b) * 0.5 + 4.0, 29.0))
 	SkelmarSites.plan(_map, self)
+	PowerLine.plan(_map, self)
 	for r in _map.graph.roads.size():
 		if _map.graph.roads[r].raised:
 			continue
@@ -54,10 +55,10 @@ func _reserve_decks() -> void:
 
 ## A second row behind the street fronts: workshops, back houses, stores. It fills the blocks as it does in any old town.
 func _yards() -> void:
-	const BEHIND := {&"landfall": &"shed", &"cut": &"warehouse", &"court": &"tenement", &"southside": &"tenement", &"mercery": &"block"}
+	const BEHIND := {&"landfall": &"shed", &"cut": &"warehouse", &"court": &"tenement", &"southside": &"tenement", &"mercery": &"block", &"acre": &"shed"}
 	for i in _map.lots.size():
 		var lot := _map.lots[i]
-		if not BEHIND.has(lot.district) or lot.place != &"" or lot.style == &"office" or _random.randf() < 0.4:
+		if not BEHIND.has(lot.district) or lot.place != &"" or lot.style == &"office" or (lot.district != &"acre" and _random.randf() < 0.4):
 			continue
 		var style: StringName = BEHIND[lot.district]
 		if style == &"tenement" and _random.randf() < 0.3 or style == &"warehouse" and _random.randf() < 0.45:
@@ -92,6 +93,8 @@ func _add(r: int, front: Transform3D, width: float, depth: float, floors: int, s
 		_towers += 1
 		floors = TALLEST if _towers == 9 else floors
 	super(r, front, width, depth, floors, style, place)
+	if style == &"house":
+		Gardens.plan(_map, self, _map.lots[-1])
 
 
 func _style(district: StringName, kind: StringName, at: Vector2) -> StringName:

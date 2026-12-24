@@ -31,6 +31,10 @@ func _skelmar() -> void:
 		styles[lot.style] = styles.get(lot.style, 0) + 1
 	print("SKELMAR %d ms, %.2f km2 of land, %.1f km of road in %d pieces, steepest %.0f%%, %d buildings %s" % [took, land * 16.0 / 1e6, length / 1000.0, map.graph.roads.size(),
 		steepest * 100.0, map.lots.size(), styles])
+	if "--sites" in OS.get_cmdline_user_args():
+		for site in map.sites:
+			print("SITE %-16s front %s yaw %.0f" % [site.id, site.front.origin.round(), rad_to_deg(site.front.basis.get_euler().y)])
+		print("GARDENS %d, PYLONS %d" % [map.gardens.size(), map.pylons.size()])
 	var picture := Image.create_empty(map.samples, map.samples, false, Image.FORMAT_RGB8)
 	for z in map.samples:
 		for x in map.samples:

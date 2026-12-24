@@ -3,6 +3,9 @@ extends City
 ## Draws the second island. It shares materials, props and water with Port Maren's city, and is made in a thread while the game runs.
 
 
+var _pylons: ArrayMesh
+
+
 ## Everything that takes time. Safe in a thread, as long as `beside` stays in the scene.
 static func plan(beside: City, with_seed: int) -> SkelmarCity:
 	var city := SkelmarCity.new()
@@ -45,7 +48,11 @@ func _plant(chunk: Chunk) -> void:
 			&"court": chance = 0.5
 			&"southside": chance = 0.3
 			&"hollin": chance = 0.45
-			&"acre": chance = 0.05  # hedges and orchards are planted with the fields
+			&"acre":
+				var field := Fields.at(p)
+				chance = 0.05 if int(field.x) == Fields.PASTURE and field.y > 4.0 else 0.0
+				if chance == 0.0:
+					continue  # hedges and orchards are planted with the fields
 			&"saltmarsh": chance = 0.02
 			&"glassback":
 				chance = 0.75
@@ -58,6 +65,9 @@ func _plant(chunk: Chunk) -> void:
 			chunk.trees.get_or_add(prop, []).append(at)
 		elif roll < chance * 2.2 + 0.02:
 			chunk.trees.get_or_add(&"shrub", []).append(at)
+	var orchard := Fields.orchard(map, chunk.origin, random)
+	if not orchard.is_empty():
+		chunk.trees.get_or_add(&"fig", []).append_array(orchard)
 	_plant_streets(chunk, random)
 
 
@@ -74,7 +84,28 @@ func _build_more(chunk: Chunk, parts: CityParts, _solid: MeshBatch) -> void:
 			LandfallSites.hotel_sign(parts, building)
 		elif Interiors.SAME_AS.has(building.lot.place):
 			_name_over_door(parts, building)
+		elif building.lot.style == &"house":
+			Gardens.draw(parts, map as SkelmarMap, building)
 	CanalQuay.draw(parts, map, chunk)
+	Fields.draw(parts, map, chunk)
+	PowerLine.obstacles(map as SkelmarMap, parts, chunk)
+
+
+func prepare() -> void:
+	super()
+	var batch := MeshBatch.new()
+	PowerLine.draw(map as SkelmarMap, batch)
+	_pylons = ArrayMesh.new()
+	batch.add_to(_pylons, materials.building)
+
+
+func _open_up() -> void:
+	super()
+	_opening.append(func() -> void:
+		var node := MeshInstance3D.new()
+		node.mesh = _pylons
+		add_child(node)
+		_pylons = null)
 
 
 ## Rooms on this island share the look of those in Port Maren, but not their names.

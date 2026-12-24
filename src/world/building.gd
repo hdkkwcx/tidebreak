@@ -309,6 +309,9 @@ func _tower() -> void:
 
 func _shed() -> void:
 	var w := lot.width * 0.5
+	if lot.district == &"acre":
+		_barn(w)
+		return
 	_paint(_pick(SHEET), 8, Color(0.42, 0.42, 0.42), 11, Color(0.35, 0.37, 0.36), Color(0.62, 0.62, 0.60) if _random.randf() < 0.6 else Color(0.8, 0.8, 0.8), 8 if _random.randf() < 0.6 else 9)
 	plinth_height = 1.1
 	use = 1.0
@@ -325,6 +328,24 @@ func _shed() -> void:
 		extras.append("tanks")
 	if _random.randf() < 0.35:
 		extras.append("stack")
+
+
+func _barn(w: float) -> void:
+	var stone := _random.randf() < 0.35
+	_paint(_pick(SANDSTONE) if stone else _pick([Color(0.46, 0.20, 0.15), Color(0.34, 0.27, 0.21), Color(0.24, 0.25, 0.24), Color(0.62, 0.60, 0.54)]), 3 if stone else 8, Color(0.80, 0.78, 0.72), 11,
+			Color(0.26, 0.20, 0.15), Color(0.7, 0.68, 0.66), 7 if stone else 9)
+	plinth_height = 0.4
+	use = 1.0
+	var body := _mass(-w, w, 0.0, lot.depth, 0.0, 1, _random.randf_range(4.0, 5.2))
+	body.bay = 5.0
+	body.ground = &"roller"
+	body.front = [&"blank"]
+	body.back = [&"blank"]
+	body.sides = [&"blank", &"window_small"]
+	body.roof = &"gable"
+	body.pitch = _random.randf_range(0.55, 0.8)
+	if _random.randf() < 0.45:
+		extras.append("tanks")
 
 
 func _villa() -> void:

@@ -58,6 +58,7 @@ func _init(materials: CityMaterials) -> void:
 	_parasol()
 	_palm()
 	_shrub()
+	_wheat()
 	_tuft()
 
 
@@ -442,6 +443,17 @@ func _tuft() -> void:
 			_leaves.normals[k] = (Vector3.UP + out * 0.25).normalized()
 			_leaves.uv2s.append(Vector2(_leaves.points[k].y, clampf(0.45 + _leaves.points[k].y * 1.6, 0.0, 1.0)))
 	_finish(&"tuft")
+
+
+## A few ears that stand up out of a row of ripe corn.
+func _wheat() -> void:
+	_start()
+	for i in 7:
+		var out := Vector3(cos(i * 2.399), 0, sin(i * 2.399))
+		var root := out * 0.62 * sqrt((i + 1.0) / 7.0) + Vector3.UP * 0.4
+		var lean := Basis(Vector3(out.z, 0, -out.x), 0.22)
+		_solid.column(Transform3D(lean, root), 0.02, 0.045, 0.0, _random.randf_range(0.38, 0.6), 3, MeshBatch.tint(Color(0.86, 0.62, 0.26) * _random.randf_range(0.8, 1.1), 11), true)
+	_finish(&"wheat")
 
 
 func _shrub() -> void:

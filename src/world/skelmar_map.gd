@@ -15,11 +15,15 @@ const CANAL: Array[Vector2] = [Vector2(-1330, -1330), Vector2(-1090, -960), Vect
 const CANAL_HALF := 12.0
 const CANAL_BED := -4.6
 ## [middle, width, height] of the mountains.
+const AIRSTRIP := Rect2(1325, -325, 90, 320)
 const PEAKS: Array[Array] = [[Vector2(240, -1160), Vector2(230, 170), 205.0], [Vector2(-170, -1090), Vector2(170, 150), 120.0], [Vector2(640, -1190), Vector2(190, 150), 150.0],
 	[Vector2(930, -960), Vector2(170, 160), 105.0], [Vector2(420, -980), Vector2(150, 90), 70.0]]
 const RESERVOIR := Vector2(690, -960)
 const RESERVOIR_LEVEL := 78.0
 const DISTRICTS_HERE: Array[StringName] = [&"landfall", &"cut", &"mercery", &"court", &"southside", &"hollin", &"acre", &"saltmarsh", &"glassback"]
+
+var gardens: Dictionary[int, float] = {}  # number of a house -> depth of the garden behind it
+var pylons: Array[Transform3D] = []
 
 
 static func at(p: Vector2) -> Vector2:
@@ -41,6 +45,7 @@ static func plan(with_seed: int) -> SkelmarMap:
 	SkelmarStreets.new(map).build()
 	map.shape()
 	map.settle(SkelmarLots.new(map))
+	Gardens.park(map)
 	Crossing.join_east(map)
 	return map
 
@@ -118,6 +123,7 @@ func natural_height(x: float, z: float) -> float:
 	land = lerpf(land, QUAY_HEIGHT, basin)
 	var flat := smoothstep(70.0, 0.0, _outside(p, Rect2(-560, -130, 590, 560)))
 	land = lerpf(land, 5.0, flat * (1.0 - basin))
+	land = lerpf(land, 11.0, smoothstep(150.0, 0.0, _outside(p, AIRSTRIP)))
 	land += detail * 0.4 * (1.0 - flat) * (1.0 - basin) * (1.0 - marsh)
 	return maxf(land, minf(inland * 0.05, 0.35))
 
@@ -161,7 +167,7 @@ func cover(x: float, z: float, h: float) -> Color:
 			ash = 0.35
 			lush = 0.4
 		&"cut":
-			paved = maxf(smoothstep(60.0, 30.0, clear), smoothstep(60.0, 40.0, canal_distance(p)))
+			paved = maxf(smoothstep(60.0, 30.0, clear), smoothstep(60.0, 40.0, canal_distance(p))) * smoothstep(720.0, 640.0, p.y)
 			ash = 0.4
 		&"mercery":
 			paved = smoothstep(70.0, 50.0, clear)
@@ -175,7 +181,9 @@ func cover(x: float, z: float, h: float) -> Color:
 		&"hollin":
 			lush = 0.85
 		&"acre":
-			lush = 0.74
+			var field := Fields.cover(p)
+			lush = field.x
+			ash = field.y * smoothstep(5.0, 9.0, clear)
 		&"saltmarsh":
 			lush = 0.52
 		&"glassback":

@@ -123,7 +123,7 @@ func _look(delta: float) -> void:
 	if _look_wait > 0.0:
 		return
 	_look_wait = 0.2
-	sees = heat.level > 0 and can_see(suspect.global_position, SIGHT)
+	sees = heat.level > 0 and can_see(suspect.global_position + Vector3.UP * (Constable.showing(suspect) * 0.9 - 1.0), SIGHT)
 	if sees:
 		_search_at = Vector3.INF
 		heat.spotted(suspect.global_position)

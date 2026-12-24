@@ -15,6 +15,7 @@ var heat := Heat.new()
 var population := Population.new()
 var hud := Hud.new()
 var director := MissionDirector.new()
+var jobs := SideJobs.new()
 var menu := Menu.new()
 var audio := GameAudio.new()
 var interface := Interface.new()  # map, phone, shops, waypoint and what the profile keeps
@@ -59,6 +60,8 @@ func _ready() -> void:
 	add_child(hud)
 	director.game = self
 	add_child(director)
+	jobs.game = self
+	add_child(jobs)
 	menu.settings = Settings.restore()
 	menu.quit_to_desktop.connect(func() -> void:
 		interface.save_game()

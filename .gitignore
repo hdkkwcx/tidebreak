@@ -5,6 +5,6 @@ captures/
 *.blend1
 *.tmp
 # Restored by tools/fetch_polyhaven.py
-assets/textures/
-assets/models/
-assets/hdri/
+assets/textures
+assets/models
+assets/hdri

@@ -31,4 +31,4 @@ lead (Ines Varga), story, look and music.
 
 ## Next
 - Review the test block visually, then model the first original car and dress the characters in Blender.
-- Fix the shared interfaces (world, traffic, damage, missions) before splitting work across subagents.
+- Contracts are in `docs/INTERFACES.md`. City, vehicles, characters and audio are being built in parallel worktrees, then merged and checked together.

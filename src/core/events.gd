@@ -1,0 +1,13 @@
+extends Node
+## Game-wide signals. Systems talk through these instead of holding references to each other.
+
+@warning_ignore_start("unused_signal")
+signal crime_committed(kind: StringName, position: Vector3, severity: float)
+signal noise_made(position: Vector3, radius: float, source: Node)
+signal character_died(victim: Node3D, attacker: Node3D)
+signal heat_changed(level: int)
+signal money_changed(amount: int)
+signal district_entered(id: StringName)
+signal time_changed(hour: float)
+signal weather_changed(kind: StringName)
+signal message(text: String, seconds: float)

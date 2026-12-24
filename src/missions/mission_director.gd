@@ -54,9 +54,14 @@ static func _cheapen(again: Mission) -> void:
 			step.bonus = int(step.bonus * REPLAY_SHARE)
 
 
-## Takes up the story job the profile was saved in, from its last checkpoint. False if there is none.
+## Takes up the job the profile was saved in: a story job from its last checkpoint, a side job from where she was. False if there is none.
 func resume() -> bool:
 	var job := game.profile.job
+	if job.get("side", false):
+		if mission or job.step >= job.steps.size():
+			return false
+		_put_back(job)
+		return game.jobs.resume(job)
 	if mission or not Story.MISSIONS.has(job.get("id", &"")) or (game.profile.finished.has(job.id) and not job.get("replay", false)):
 		return false
 	var next := Story.build(job.id, game.places)
@@ -67,16 +72,21 @@ func resume() -> bool:
 		job.step = 0
 	if job.get("replay", false):
 		_cheapen(next)
+	_put_back(job)
+	run(next, job.step)
+	_checkpoint_at = job.at
+	_checkpoint_boat = job.car if game.player.car is Boat else {}
+	return true
+
+
+## Ines and the car she had, as a saved job left them.
+func _put_back(job: Dictionary) -> void:
 	game.prepare_ground.call(job.at.origin)
 	game.player.place((job.at as Transform3D).translated(Vector3.UP * 0.1))
 	if not job.car.is_empty():
 		_ride = _make_car(job.car)
 		if job.car.driven:
 			game.player.enter_car(_ride)
-	run(next, job.step)
-	_checkpoint_at = job.at
-	_checkpoint_boat = job.car if game.player.car is Boat else {}
-	return true
 
 
 ## Runs any mission in the world: a story mission or a side job.
@@ -98,7 +108,7 @@ func run(next: Mission, from := 0) -> void:
 	_keep_job()
 
 
-## Saves the story job at its checkpoint, so that quitting does not lose it. Side jobs are made afresh and not kept.
+## Saves the story job at its checkpoint, so that quitting does not lose it. SideJobs.note() does the same for side jobs.
 func _keep_job() -> void:
 	if mission == null or not Story.MISSIONS.has(mission.id):
 		return
@@ -245,6 +255,8 @@ func _on_step(index: int, step: Dictionary) -> void:
 		_spawn_guards(step.guards, step.get("armed", &"pistol"))
 		if game.player.ready_a_tool():
 			Events.message.emit("The wrench is in your hand. For next time: Keel Street Arms, on the map, sells guns.", 7.0)
+	if mission == game.jobs.current:
+		game.interface.save_game()
 
 
 func _hand_over(weapon: StringName) -> void:
@@ -444,7 +456,7 @@ func _on_success(id: StringName, reward: int) -> void:
 	_clear_scene()
 	if Story.MISSIONS.has(id):
 		game.profile.finish(id)
-		game.profile.job = {}
+	game.profile.job = {}
 	game.profile.earn(reward)
 	AudioDirector.play_ui(&"ui_mission_complete")
 	game.profile.position = game.player.global_position

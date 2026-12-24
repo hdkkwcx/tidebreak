@@ -33,8 +33,35 @@ func _arrive(game: Game, seconds := 90) -> float:
 	return INF
 
 
-## Has a saloon driven to each spot in Port Maren, {name: position}, through its traffic.
-func _deliver_to(pick: Callable) -> void:
+## Places out over the water, where no car can come.
+func _is_afloat(place: StringName) -> bool:
+	return place == &"race_skerries" or Berths.LANDINGS.any(func(id: StringName) -> bool: return place == StringName(id + "_jetty"))
+
+
+## A stop outside every named place.
+func _places(game: Game) -> Dictionary:
+	var spots := {}
+	for place in game.places:
+		if not _is_afloat(place):
+			spots[place] = game.places[place] * Story.STAND
+	return spots
+
+
+## A spread of streets.
+func _streets(game: Game) -> Dictionary:
+	var spots := {}
+	for i in 9:
+		var id := (i * 37 + 5) % game.graph.roads.size()
+		var line := game.graph.roads[id].points
+		var middle := line.size() / 2
+		var aside := (line[middle] - line[middle - 1]).normalized().cross(Vector3.UP) * (game.map.info[id].half_width + 1.0)
+		spots["road %d" % id] = line[middle] + aside
+	return spots
+
+
+## Has a saloon driven to each spot in Port Maren, {name: position}, through its traffic. The spots are shared out between
+## files that run side by side: this one takes every `of`th, starting from `part`.
+func _deliver_to(pick: Callable, part := 0, of := 1) -> void:
 	_clean()
 	var world: PortMaren = load("res://scenes/port_maren.tscn").instantiate()
 	_world = world
@@ -44,7 +71,11 @@ func _deliver_to(pick: Callable) -> void:
 	game.population.max_people = 0
 	await physics_frames(20)
 	var kept := _keep(game, &"saloon")
-	var spots: Dictionary = pick.call(game)
+	var every: Dictionary = pick.call(game)
+	var spots := {}
+	for i in every.size():
+		if i % of == part:
+			spots[every.keys()[i]] = every.values()[i]
 	var times: Array[float] = []
 	for name in spots:
 		var at: Vector3 = spots[name]

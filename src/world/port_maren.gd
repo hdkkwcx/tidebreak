@@ -166,14 +166,17 @@ func _park_near(here: Vector3) -> void:
 		elif car.driver == null and car.global_position.distance_to(here) > PARKED_RANGE * 1.3:
 			_parked.erase(spot)
 			car.queue_free()
-	var kept: Dictionary = game.profile.job.get("car", {})  # the car of a job in hand comes back where it stood
+	var kept: Array[Vector3] = []  # the cars of a job in hand come back where they stood
+	for which: String in ["car", "target"]:
+		if game.profile.job.get(which, {}).has("at"):
+			kept.append(game.profile.job[which].at.origin)
 	for i in city.map.parking.size():
 		if _parked.size() >= MAX_PARKED:
 			return
 		var spot := city.map.parking[i]
 		if _parked.has(i) or spot.origin.distance_to(here) > PARKED_RANGE or not city.is_loaded(spot.origin):
 			continue
-		if kept.has("at") and spot.origin.distance_to(kept.at.origin) < 6.0:
+		if kept.any(func(at: Vector3) -> bool: return spot.origin.distance_to(at) < 6.0):
 			continue
 		# Appear out of sight, except when the game has only just started.
 		if is_inside_tree() and Engine.get_process_frames() > 30 and game.population._in_view(spot.origin):

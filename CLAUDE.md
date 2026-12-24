@@ -4,11 +4,11 @@ An original open-world action game for macOS, made with Godot 4.8 and typed GDSc
 in Port Maren, a harbour city on a volcanic island.
 
 Read `progress.md` first: state of play, next work list, weak points, capture options. `docs/INTERFACES.md` says how the systems connect,
-`docs/STORY.md` holds the story, `docs/SECOND_ISLAND.md` the plan for a bigger island, `docs/CREDITS.md` the asset licences.
+`docs/STORY.md` holds the story, `docs/SKELMAR.md` the approved plan for the second island (details in `docs/SECOND_ISLAND.md`), `docs/CREDITS.md` the asset licences.
 
 ## Commands (from the repository root)
 - Play: `godot --path .` (add `-- --play` to skip the title)
-- Test everything: `tests/run.sh` (a few minutes; parts can run side by side, each with its own log). Some files only: `tests/run.sh captures/tests.log test_story,test_menu`
+- Test everything: `tests/parallel.sh` (about 2 minutes, eight files at a time), or `tests/run.sh` in one process. Some files only: `tests/run.sh captures/tests.log test_story,test_menu`
 - After adding a `class_name` or an asset: `godot --headless --path . --import`
 - Picture of the game: `godot --path . res://scenes/capture.tscn -- --scene=res://scenes/port_maren.tscn --out=captures/x.png --frames=600 --hour=10`
 - Frame times: `godot --path . res://scenes/bench.tscn -- --seconds=60 --hour=11`

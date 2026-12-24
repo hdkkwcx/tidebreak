@@ -5,6 +5,7 @@ extends Node
 
 const KINDS: Array[StringName] = [&"fare", &"parcels", &"recovery", &"run", &"clearance"]
 const REFRESH := 240.0
+const TIME_TO_LOOK := 15.0  # a loaded game leaves at least this much of a time limit
 
 const RIDERS: Array[String] = ["Odile", "Bastien", "Marta", "Yusuf", "Pell", "Ingrid", "Tomas", "Wren"]
 const RIDER_LINES: Array[String] = [
@@ -16,6 +17,7 @@ const RIDER_LINES: Array[String] = [
 
 var game: Game
 var offers: Array[Dictionary] = []
+var current: Mission  # the job in hand, from taking it until it is paid or given up
 var rng := RandomNumberGenerator.new()
 
 var _waiting: Array[Mission] = []  # in the same order as the offers
@@ -23,6 +25,7 @@ var _age := INF
 var _rider: CharacterModel
 var _target: Car
 var _worth := 0
+var _rider_seed := 0
 
 
 func _ready() -> void:
@@ -67,10 +70,83 @@ func _begin(mission: Mission) -> void:
 	_waiting.remove_at(place)  # the director owns it now
 	offers.remove_at(place)
 	_clear_props()
-	mission.step_started.connect(_on_step.bind(mission))
-	mission.succeeded.connect(func(_id: StringName, _pay: int) -> void: _finish())
-	mission.tree_exiting.connect(_clear_props)
+	_rider_seed = rng.randi()
+	_worth = mission.reward
+	_take_on(mission)
 	game.director.run(mission)
+
+
+func _take_on(mission: Mission) -> void:
+	current = mission
+	mission.step_started.connect(_on_step)
+	mission.succeeded.connect(func(_id: StringName, _pay: int) -> void: _finish())
+	mission.tree_exiting.connect(func() -> void:
+		_clear_props()
+		if current == mission:
+			current = null)
+
+
+## Writes the job in hand into the profile, so that quitting does not lose it. Called whenever the game is saved.
+func note() -> void:
+	if current == null or game.director.mission != current:
+		return
+	var director := game.director
+	var before: Dictionary = game.profile.job if game.profile.job.get("side", false) else {}
+	# As with story jobs, a chase cannot be shaken off by quitting: she goes back to where she last stood in peace.
+	if current.running and game.heat.level > 0 and not before.is_empty():
+		return
+	var job := {"side": true, "id": current.id, "title": current.title, "reward": _worth, "steps": current.steps.duplicate(true), "rider_seed": _rider_seed,
+		"checkpoint": current.checkpoint, "checkpoint_at": director._checkpoint_at, "step": current.checkpoint, "at": director._checkpoint_at, "car": {}, "time": 0.0}
+	if current.running:
+		var step := current.current()
+		job.step = current.index
+		job.time = current.step_time
+		job.car = director._note_car()
+		if step.has("guards"):  # the fight starts again where it began, with those still standing
+			var left: int = step.count - current._flags.get(step.flag, 0)
+			job.steps[current.index].merge({"guards": left, "count": left}, true)
+		else:
+			var player := game.player
+			var at := game.interface._where_to_wake() if player.swimming else player.global_position
+			job.at = Transform3D(Basis(Vector3.UP, player.global_rotation.y), at)
+		if is_instance_valid(_target) and not _target.wrecked:
+			job.target = CarShop.describe(_target)
+			job.target.at = Transform3D(Basis(Vector3.UP, _target.global_rotation.y), _target.global_position)
+			job.target.mine = not job.car.is_empty() and director._ride == _target
+	game.profile.job = job
+
+
+## Takes up the side job the profile was saved in. The director has put Ines, and the car she had, back in their places.
+func resume(job: Dictionary) -> bool:
+	var mission := Mission.new()
+	mission.id = job.id
+	mission.title = job.title
+	mission.reward = job.reward
+	mission.steps.assign(job.steps)
+	_clear_props()
+	_worth = job.reward
+	_rider_seed = job.rider_seed
+	var director := game.director
+	if job.has("target"):
+		if job.target.mine and is_instance_valid(director._ride):
+			_target = director._ride
+		else:
+			game.prepare_ground.call(job.target.at.origin)
+			_target = CarShop.bring_out(job.target, (job.target.at as Transform3D).translated(Vector3.UP * 0.2), game)
+	var from: int = job.step
+	if mission.steps[from].has("aboard"):
+		if job.car.is_empty():  # no car to sit in: the fare begins again
+			from = 0
+		else:
+			_seat_rider(director._ride)
+	_take_on(mission)
+	director.run(mission, from)
+	if from == job.step:
+		mission.step_time = minf(job.time, maxf(mission.current().get("limit", INF) - TIME_TO_LOOK, 0.0))
+	mission.checkpoint = job.checkpoint
+	director._checkpoint_at = job.checkpoint_at
+	note()
+	return true
 
 
 func build(kind: StringName) -> Mission:
@@ -138,29 +214,42 @@ func build(kind: StringName) -> Mission:
 	return mission
 
 
-func _on_step(_index: int, step: Dictionary, mission: Mission) -> void:
+func _on_step(_index: int, step: Dictionary) -> void:
 	if step.has("rider"):
-		_rider = CharacterModel.create(CharacterModel.random_look(rng, &"civilian"))
-		game.add_child(_rider)
+		_make_rider()
 		_rider.global_transform = step.rider
 		_rider.move(0.0)
 	elif step.has("aboard") and is_instance_valid(_rider) and game.player.car:
-		# They sit beside her for the ride.
-		var car := game.player.car
-		_rider.reparent(car, false)
-		var seat := car.global_transform.affine_inverse() * car.seat_transform()
-		seat.origin.x = -seat.origin.x
-		_rider.transform = seat
-		_rider.play(&"Sitting_Idle" if _rider.has_clip(&"Sitting_Idle") else &"Driving", 0.0)
-		AudioDirector.play_at(&"car_door_close", car.global_position)
-	elif step.has("target") and not is_instance_valid(_target):
+		if not _rider.get_parent() is Car:
+			_seat_rider(game.player.car)
+	elif step.has("target") and (not is_instance_valid(_target) or _target.wrecked):
 		_target = Car.create([&"coupe", &"saloon", &"pickup", &"sports"][rng.randi() % 4])
 		_target.handbrake = true
 		game.prepare_ground.call(step.target.origin)
 		game.add_child(_target)
 		_target.global_transform = (step.target as Transform3D).translated(Vector3.UP * 0.35)
 		_target.reset_physics_interpolation()
-		_worth = mission.reward
+
+
+func _make_rider() -> void:
+	if is_instance_valid(_rider):  # from a try that failed
+		_rider.queue_free()
+	var looks := RandomNumberGenerator.new()
+	looks.seed = _rider_seed
+	_rider = CharacterModel.create(CharacterModel.random_look(looks, &"civilian"))
+	game.add_child(_rider)
+
+
+## They sit beside her for the ride.
+func _seat_rider(car: Car) -> void:
+	if not is_instance_valid(_rider):
+		_make_rider()
+	_rider.reparent(car, false)
+	var seat := car.global_transform.affine_inverse() * car.seat_transform()
+	seat.origin.x = -seat.origin.x
+	_rider.transform = seat
+	_rider.play(&"Sitting_Idle" if _rider.has_clip(&"Sitting_Idle") else &"Driving", 0.0)
+	AudioDirector.play_at(&"car_door_close", car.global_position)
 
 
 func _physics_process(_delta: float) -> void:
@@ -183,6 +272,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _finish() -> void:
+	current = null
 	_age = REFRESH - 8.0  # new work comes in shortly
 	if is_instance_valid(_target) and game.player.car == _target:
 		game.player.leave_car()

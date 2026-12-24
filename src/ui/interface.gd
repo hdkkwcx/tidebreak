@@ -140,6 +140,7 @@ func _collect() -> void:
 	profile.armour = game.player.health.armour
 	game.delivery.note_all()
 	game.moorings.note_all()
+	game.jobs.note()
 
 
 ## Saves money, belongings and place. Not in the middle of a job or a chase, so neither can be escaped by quitting.

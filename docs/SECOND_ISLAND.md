@@ -1,6 +1,6 @@
 # Plan: a second island and a great bridge
 
-Status: a proposal to approve or change. Nothing here is built.
+Status: approved on 24 Dec 2026 with the changes in `SKELMAR.md`, which goes first where the two differ.
 
 **In short:** a new island called Skelmar lies east of Port Maren, about four times its size. A 1.5 km bridge joins the two, high enough for ships to
 pass under. You drive across without a loading screen. Nothing in Port Maren moves, and your save goes on working.

@@ -26,7 +26,7 @@ var hour := 8.0
 var weather := &"clear"
 var seconds_played := 0.0
 ## The story job in hand, as it stood at its last checkpoint: {id, step, at: Transform3D, car}. Empty when there is none.
-## `car` is what MissionDirector._note_car() writes, or empty.
+## `car` is what MissionDirector._note_car() writes, or empty. A side job has `side` set and all its steps with it, see SideJobs.note().
 var job := {}
 
 ## Called before saving, so the game can write down what Ines carries at that moment.

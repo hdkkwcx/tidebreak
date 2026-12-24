@@ -1,20 +1,10 @@
 extends DeliveryCase
-## Cars sent for from every named place in Port Maren.
-
-
-## Places out over the water, where no car can come.
-func _is_afloat(place: StringName) -> bool:
-	return place == &"race_skerries" or Berths.LANDINGS.any(func(id: StringName) -> bool: return place == StringName(id + "_jetty"))
+## Cars sent for from every named place in Port Maren, part 1 of 3.
 
 
 func test_cars_find_their_way_to_every_place() -> void:
 	save = "user://test_delivery_places.save"
-	await _deliver_to(func(game: Game) -> Dictionary:
-		var spots := {}
-		for place in game.places:
-			if not _is_afloat(place):
-				spots[place] = game.places[place] * Story.STAND
-		return spots)
+	await _deliver_to(_places, 0, 3)
 
 
 func test_no_car_is_promised_out_on_the_water() -> void:

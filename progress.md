@@ -15,15 +15,21 @@ Agreed with the user on 24 Dec 2026. Status: parts 2, 3 and 5 done; part 4 has t
   - Knocks and crunches for crashes, CC0: in Downloads since 24 Dec 2026, `100-CC0-wood-metal-SFX.zip`. Not used yet.
 - Play the three changed jobs (phone, Work, Finished jobs) and say how they feel: "High Line", "Shift Change", "Lee Shore".
 - Try the guns and the wrench: how the reloads, the camera kick and the hit reactions feel.
-- **Read the plan for the bigger island:** `docs/SECOND_ISLAND.md`. Four decisions are listed at its end.
 - Try what part 5 added: buy a boat at the boatyard, race for Quill (flags on the map), look for the old letter boxes, and walk into St. Elmo Hospital, the
   Pilot's Rest (open 17:00 to 05:00) and the lighthouse keeper's room.
 - **Say whether the letters may stand as they are.** They give Ines a mother, Judit, and a father, Tomas Reil, whose end is left open. `docs/STORY.md` has the outline.
 - Listen to the two new boat sounds, `boat_wash` and `boat_slap`. They are synthesised, like the rest.
 
-### Next, for Claude
-- **Save side jobs when the player quits.** Story jobs survive quitting (`Profile.job`, `director.resume()`), but a side job in hand is lost. Save it the same way,
-  with her place, her car and what is left to do, and take it up on loading. The user asked for this on 24 Dec 2026. Not started.
+### Now: Skelmar, the second island
+**Approved by the user on 24 Dec 2026:** `docs/SKELMAR.md` is the plan to follow. It takes the place of `docs/SECOND_ISLAND.md` where the two differ; that
+file still holds the details of the districts, the bridge, the story and the limits. The user asked for all seven stages without waiting for approval between them.
+1. [x] Side jobs survive quitting: `SideJobs.note()` and `resume()`, with her place, her car, the passenger or the fetched car, the time and the toughs left.
+2. [ ] An overpass in the test block, then two regions and a bare bridge.
+3. [ ] The real bridge.
+4. [ ] Landfall and The Cut, with daily life.
+5. [ ] Court Hill, business district, trams, high school, public buildings, then Long Acre and its suburb.
+6. [ ] Saltmarsh and The Glassback.
+7. [ ] Chapter two, races, masts, rooms, balance, full play-through.
 
 ### How each part is finished
 - Each part gets its own branch and joins `main` only when every test passes, frame times hold (about 7 to 8 ms now) and I have looked at pictures of it.
@@ -110,13 +116,6 @@ Done on 24 Dec 2026:
   The graphics chip switches between two speeds from run to run, so the figures only say that the branch is not slower.
 - Found on the way: the lighthouse terrace had no steps, so nobody could walk up to the new door.
 
-### Part 6: A much bigger second island (plan only)
-The plan is in `docs/SECOND_ISLAND.md`, with a sketch to scale. **It waits for your yes, and for four decisions listed at its end.** Nothing of it is built.
-- If parts 2 to 5 are done and there is still time, I write a separate plan for you to approve. I build none of it before that.
-- **Idea:** a new island several times the size of this one, joined to Port Maren by a huge bridge you can drive over and sail under.
-- **The plan will settle:** where the bridge lands, the new island's districts and character, what there is to do there, and how the story opens the bridge.
-- **The hard part:** ground, sea, maps and swimming limits are all built for one 2 km square. The plan will say how to extend them while keeping frame times and your save, and will split the work into stages you can play.
-
 ### Left out
 - Item 1, driving and shooting feel, waits for your notes from playing. Part 3 changes how shooting looks and sounds, not its numbers.
 
@@ -126,7 +125,6 @@ Steps 1 to 4 from the user's first play (24 Dec 2026) are done. Ask the user how
   versions. Do not change them without asking. Steps now play when a foot lands (`CharacterModel.LANDINGS`): 1.6 a second at a jog, where it was 3.9.
 - Wood, metal and water steps are heard in the game for the first time.
 - Ringing Oduya near the safehouse, the "Hold E" bar, and story jobs that survive quitting.
-- Side jobs are still lost on quitting: see "Next, for Claude" at the top.
 
 Done after the user finished the story (24 Dec 2026), and not yet judged in play:
 - Nothing stands on a road or junction any more: `RoadBuilder.is_off_road()` checks the whole footprint before `City._furnish()` places a thing.
@@ -163,8 +161,8 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 ## Commands
 - Restore assets: `python3 tools/fetch_polyhaven.py`, then `godot --headless --path . --import`
 - Tests: `tests/run.sh [log file] [test_hud,test_menu]`; the second argument runs only those files.
-  The city delivery tests made the whole run a few minutes long. Files share no saves, so parts can run side by side, each with its own log
-  (eight parts: about 2 minutes)
+  `tests/parallel.sh` does the same with each file in its own process, eight at a time (about 2 minutes). Files share no saves; keep it that way, and
+  split a file that takes over a minute, as `DeliveryCase` does
 - Chase, stealth and boat escape, many times over: `res://scenes/chase_probe.tscn`, `sneak_probe.tscn` and `sail_probe.tscn` (options at the top of each script)
 - Start a story job at a step for a picture: `--show=job:lee_shore:3` with the capture scene
 - Weapons: `blender -b --python-exit-code 1 -P tools/blender/build_weapons.py -- [pistol]`, then import

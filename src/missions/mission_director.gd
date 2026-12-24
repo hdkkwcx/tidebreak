@@ -28,9 +28,14 @@ func offered() -> StringName:
 
 
 func start(id: StringName) -> void:
-	mission = Story.build(id, game.places)
-	if mission == null:
+	run(Story.build(id, game.places))
+
+
+## Runs any mission in the world: a story mission or a side job.
+func run(next: Mission) -> void:
+	if next == null:
 		return
+	mission = next
 	mission.read_state = _state
 	mission.step_started.connect(_on_step)
 	mission.line_spoken.connect(func(speaker: String, text: String) -> void: _lines.append([speaker, text]))
@@ -57,6 +62,7 @@ func _state() -> Dictionary:
 	var player := game.player
 	return {
 		"position": player.global_position, "in_car": player.car != null, "heat": game.heat.level,
+		"speed": player.car.linear_velocity.length() if player.car else 0.0,
 		"using": Input.is_action_pressed("interact") and not player.health.dead,
 	}
 
@@ -191,7 +197,8 @@ func _retry() -> void:
 
 func _on_success(id: StringName, reward: int) -> void:
 	_clear_guards()
-	game.profile.finish(id)
+	if Story.MISSIONS.has(id):
+		game.profile.finish(id)
 	game.profile.earn(reward)
 	AudioDirector.play_ui(&"ui_mission_complete")
 	game.profile.position = game.player.global_position

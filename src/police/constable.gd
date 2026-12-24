@@ -63,6 +63,12 @@ func take_damage(info: DamageInfo) -> void:
 		model.flinch(info.direction)
 
 
+## How much of someone stands above the ground: less when they crouch.
+static func showing(person: Node3D) -> float:
+	var tall: Variant = person.get("height")
+	return tall if tall is float else 1.78
+
+
 func can_see(at: Vector3, reach: float) -> bool:
 	if mood == Mood.DOWN:
 		return false
@@ -83,7 +89,7 @@ func _physics_process(delta: float) -> void:
 	_look_wait -= delta
 	if _look_wait <= 0.0:  # looking costs a ray, so do it a few times a second
 		_look_wait = 0.15
-		_sees = suspect != null and heat.level > 0 and can_see(suspect.global_position, SIGHT)
+		_sees = suspect != null and heat.level > 0 and can_see(suspect.global_position + Vector3.UP * (showing(suspect) * 0.9 - 1.0), SIGHT)
 	if heat.level == 0:
 		mood = Mood.PATROL
 		_goal = Vector3.INF
@@ -156,7 +162,7 @@ func _shoot(delta: float, distance: float) -> void:
 		return
 	_burst_wait = rng.randf_range(0.28, 0.85)
 	var from := global_position + Vector3.UP * 1.45 - global_basis.z * 0.45
-	var at := suspect.global_position + Vector3.UP * 1.1
+	var at := suspect.global_position + Vector3.UP * showing(suspect) * 0.65
 	var pace: Vector3 = suspect.get("velocity") if suspect.get("velocity") != null else Vector3.ZERO
 	# Further away and faster targets are harder to hit.
 	var miss := 0.012 + distance * 0.0007 + pace.length() * 0.004

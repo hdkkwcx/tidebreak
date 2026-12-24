@@ -10,6 +10,13 @@ var fullscreen := false
 var volume := 0.8
 var look_speed := 1.0
 var invert_look := false
+## Level of each audio bus under `volume`, 0 to 1.
+var music := 1.0
+var effects := 1.0
+var ambience := 1.0
+var interface := 1.0
+var subtitles := 1  # small, medium, large
+var shake := true
 
 
 static func restore(path := PATH) -> Settings:
@@ -21,6 +28,10 @@ static func restore(path := PATH) -> Settings:
 		settings.volume = clampf(float(file.get_value("audio", "volume", 0.8)), 0.0, 1.0)
 		settings.look_speed = clampf(float(file.get_value("input", "look_speed", 1.0)), 0.2, 3.0)
 		settings.invert_look = bool(file.get_value("input", "invert_look", false))
+		for bus: String in ["music", "effects", "ambience", "interface"]:
+			settings.set(bus, clampf(float(file.get_value("audio", bus, 1.0)), 0.0, 1.0))
+		settings.subtitles = clampi(int(file.get_value("video", "subtitles", 1)), 0, 2)
+		settings.shake = bool(file.get_value("video", "shake", true))
 	return settings
 
 
@@ -31,6 +42,10 @@ func save(path := PATH) -> Error:
 	file.set_value("audio", "volume", volume)
 	file.set_value("input", "look_speed", look_speed)
 	file.set_value("input", "invert_look", invert_look)
+	for bus: String in ["music", "effects", "ambience", "interface"]:
+		file.set_value("audio", bus, get(bus))
+	file.set_value("video", "subtitles", subtitles)
+	file.set_value("video", "shake", shake)
 	return file.save(path)
 
 
@@ -43,7 +58,11 @@ func apply(viewport: Viewport, environment: Environment = null) -> void:
 		environment.ssil_enabled = quality >= 3
 		environment.volumetric_fog_enabled = quality >= 2
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
+	for bus: String in ["music", "effects", "ambience", "interface"]:
+		AudioDirector.set_bus_level(bus.capitalize(), get(bus))
+	Hud.subtitle_size = Menu.SIZES[subtitles]
+	ScreenShake.enabled = shake
 	CameraRig.look_scale = look_speed
 	CameraRig.look_invert = invert_look
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" and fullscreen != (DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)

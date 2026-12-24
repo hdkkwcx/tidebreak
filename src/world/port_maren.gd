@@ -36,6 +36,7 @@ func _ready() -> void:
 			day.hour = float(argument.trim_prefix("--hour="))
 	add_child(day)
 
+	game.map = city.map
 	game.graph = city.map.graph
 	game.footpaths = city.map.footpaths
 	game.places = city.map.places
@@ -64,6 +65,24 @@ func _ready() -> void:
 	_park_near(start)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if TitleScreen.wanted(self):
+		add_child(TitleScreen.over(self))
+
+
+## Puts Ines where a saved game left her, or outside the boatyard for a new one, and hands the view back to her.
+func enter(profile: Profile) -> void:
+	var home := city.map.places[&"boatyard"]
+	var start := profile.position if profile.position != Vector3.ZERO else home * Story.STAND
+	day.hour = profile.hour if profile.position != Vector3.ZERO else START_HOUR
+	game.profile = profile
+	city.load_around(start)
+	game.player.place(Transform3D(Basis(Vector3.UP, home.basis.get_euler().y), start + Vector3.UP * 0.2))
+	game.player.rig.yaw = game.player.rotation.y
+	game.player.rig.camera.make_current()
+	game.interface.restore()
+	city.focus = game.player
+	game.population.focus = game.player
+	_park_near(start)
 
 
 func _process(delta: float) -> void:

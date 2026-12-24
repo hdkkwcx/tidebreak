@@ -33,6 +33,8 @@ func _ready() -> void:
 	hud.weapon = Weapon.make(&"pistol")
 	hud.weapon.reserve = 48
 	hud.money = 12480
+	hud.kicker = "Slack Water"
+	hud.prompts = [[&"enter_vehicle", "Get in"]]
 	hud.goal = "Bring the van down to the boatyard slip"
 	hud.goal_at = Vector3(-90, 0, -300)
 	add_child(hud)

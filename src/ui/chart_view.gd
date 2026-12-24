@@ -1,0 +1,173 @@
+class_name ChartView
+extends Control
+## The chart of Port Maren: water, land, buildings, roads and a plotted course. The minimap and the full map both use it.
+## Set `middle_at` (world x and z), `turn` and `zoom`, then call `refresh()`. Draw anything else on `marks`.
+
+const GROUND := preload("res://src/ui/chart_ground.gdshader")
+const LINE := preload("res://src/ui/chart_line.gdshader")
+const BLOCK := preload("res://src/ui/chart_block.gdshader")
+const DISC := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+
+var middle_at := Vector2.ZERO
+var turn := 0.0
+var zoom := 0.6  # pixels per metre
+var radius := 0.0  # above 0 cuts the chart to a circle
+var course: Course
+
+var marks := Control.new()
+
+static var _meshes := {}  # built once for each city: graph instance id -> [roads, blocks, heights]
+
+var _ground := ColorRect.new()
+var _blocks := MeshInstance2D.new()
+var _casing := MeshInstance2D.new()
+var _roads := MeshInstance2D.new()
+var _course := MeshInstance2D.new()
+var _drawn_course := -1
+
+
+func _init() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+	for layer: Control in [_ground, marks]:
+		layer.mouse_filter = MOUSE_FILTER_IGNORE
+		layer.set_anchors_preset(PRESET_FULL_RECT)
+	_ground.material = _shader(GROUND)
+	_blocks.material = _shader(BLOCK, Color(0.70, 0.76, 0.68, 0.17))
+	_casing.material = _shader(LINE, Color(0.03, 0.075, 0.08, 0.85))
+	_casing.material.set_shader_parameter("grow", 1.5)
+	_roads.material = _shader(LINE, Color(0.73, 0.79, 0.73, 0.92))
+	_course.material = _shader(LINE, UiStyle.BUFF)
+	_course.material.set_shader_parameter("along", true)
+	_course.material.set_shader_parameter("least", 2.6)
+	_course.material.set_shader_parameter("dash", 13.0)
+	add_child(_ground)
+	for layer: MeshInstance2D in [_blocks, _casing, _roads, _course]:
+		add_child(layer)
+	add_child(marks)
+
+
+func show_city(graph: RoadGraph, map: WorldMap = null) -> void:
+	if graph == null:
+		return
+	var key := graph.get_instance_id()
+	if not _meshes.has(key):
+		_meshes.clear()
+		_meshes[key] = [_ribbons(graph), _footprints(map) if map else null, _heights(map) if map else null]
+	var made: Array = _meshes[key]
+	_casing.mesh = made[0]
+	_roads.mesh = made[0]
+	_blocks.mesh = made[1]
+	_ground.material.set_shader_parameter("has_heights", made[2] != null)
+	_ground.material.set_shader_parameter("heights", made[2])
+
+
+func refresh() -> void:
+	var middle := size * 0.5
+	var placed := Transform2D(turn, Vector2.ONE * zoom, 0.0, middle) * Transform2D(0.0, -middle_at)
+	var on_canvas := get_global_transform() * middle
+	for layer: MeshInstance2D in [_blocks, _casing, _roads, _course]:
+		layer.transform = placed
+		layer.material.set_shader_parameter("scale", zoom)
+		layer.material.set_shader_parameter("middle", on_canvas)
+		layer.material.set_shader_parameter("radius", radius)
+	for pair: Array in [["centre", middle_at], ["extent", size], ["turn", turn], ["scale", zoom], ["radius", radius]]:
+		_ground.material.set_shader_parameter(pair[0], pair[1])
+	_course.visible = course != null and course.is_set()
+	if _course.visible:
+		if _drawn_course != course.plotted:
+			_drawn_course = course.plotted
+			_course.mesh = _course_mesh(course.points)
+		_course.material.set_shader_parameter("from", course.travelled)
+		_course.material.set_shader_parameter("tint", course.tint)
+	marks.queue_redraw()
+
+
+## Where a world position falls in this control.
+func to_view(at: Vector3) -> Vector2:
+	return size * 0.5 + (Vector2(at.x, at.z) - middle_at).rotated(turn) * zoom
+
+
+func to_world(point: Vector2) -> Vector2:
+	return middle_at + ((point - size * 0.5) / zoom).rotated(-turn)
+
+
+static func _shader(shader: Shader, tint := Color.WHITE) -> ShaderMaterial:
+	var made := ShaderMaterial.new()
+	made.shader = shader
+	if shader != GROUND:
+		made.set_shader_parameter("tint", tint)
+	return made
+
+
+static func _packed(side: Vector2, half_width: float) -> Color:
+	return Color(side.x * 0.35 + 0.5, side.y * 0.35 + 0.5, clampf(half_width / 16.0, 0.0, 1.0))
+
+
+static func _ribbons(graph: RoadGraph) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var widest: Dictionary[int, float] = {}
+	for road in graph.roads:
+		var half_width := road.lanes * road.lane_width
+		_ribbon(tool, road.points, half_width, false)
+		for end: int in [road.a, road.b]:
+			widest[end] = maxf(widest.get(end, 0.0), half_width)
+	for junction in widest:
+		var at := graph.junctions[junction]
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			tool.set_color(_packed(DISC[i], widest[junction]))
+			tool.set_uv(DISC[i])
+			tool.add_vertex(Vector3(at.x, at.z, 0))
+	return tool.commit()
+
+
+static func _course_mesh(points: PackedVector3Array) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_ribbon(tool, points, 0.5, true)
+	return tool.commit()
+
+
+static func _ribbon(tool: SurfaceTool, points: PackedVector3Array, half_width: float, measured: bool) -> void:
+	var flat := PackedVector2Array()
+	for p in points:
+		var q := Vector2(p.x, p.z)
+		if flat.is_empty() or flat[-1].distance_squared_to(q) > 0.01:
+			flat.append(q)
+	if flat.size() < 2:
+		return
+	var sides := PackedVector2Array()
+	for i in flat.size():
+		var before := (flat[i] - flat[maxi(i - 1, 0)]).normalized()
+		var after := (flat[mini(i + 1, flat.size() - 1)] - flat[i]).normalized()
+		var way := (before + after).normalized() if (before + after).length() > 0.2 else after
+		sides.append(way.orthogonal() * minf(1.0 / maxf(way.dot(after if after != Vector2.ZERO else before), 0.5), 1.4))
+	var gone := 0.0
+	for i in range(1, flat.size()):
+		var next := gone + flat[i].distance_to(flat[i - 1])
+		for corner: Array in [[i - 1, -1.0, gone], [i, -1.0, next], [i, 1.0, next], [i - 1, -1.0, gone], [i, 1.0, next], [i - 1, 1.0, gone]]:
+			tool.set_color(_packed(sides[corner[0]] * corner[1], half_width))
+			tool.set_uv(Vector2(corner[2] if measured else 0.0, corner[1]))
+			tool.add_vertex(Vector3(flat[corner[0]].x, flat[corner[0]].y, 0))
+		gone = next
+
+
+static func _footprints(map: WorldMap) -> ArrayMesh:
+	if map.lots.is_empty():
+		return null
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for lot in map.lots:
+		var inset := 0.6
+		var corners: Array[Vector3] = []
+		for local: Vector3 in [Vector3(-lot.width * 0.5 + inset, 0, inset), Vector3(lot.width * 0.5 - inset, 0, inset), Vector3(lot.width * 0.5 - inset, 0, lot.depth - inset), Vector3(-lot.width * 0.5 + inset, 0, lot.depth - inset)]:
+			corners.append(lot.transform * local)
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			tool.add_vertex(Vector3(corners[i].x, corners[i].z, 0))
+	return tool.commit()
+
+
+static func _heights(map: WorldMap) -> ImageTexture:
+	var image := Image.create_from_data(WorldMap.SIDE, WorldMap.SIDE, false, Image.FORMAT_RF, map.ground_bytes())
+	image.convert(Image.FORMAT_RH)
+	return ImageTexture.create_from_image(image)

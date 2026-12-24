@@ -7,6 +7,7 @@ const DISPATCH_RING := Vector2(38.0, 85.0)
 
 signal defeated
 
+var map: WorldMap  # none on the test block
 var graph: RoadGraph
 var footpaths: Array[PackedVector3Array] = []
 var places: Dictionary[StringName, Transform3D] = {}
@@ -19,6 +20,7 @@ var hud := Hud.new()
 var director := MissionDirector.new()
 var menu := Menu.new()
 var audio := GameAudio.new()
+var interface := Interface.new()  # map, phone, shops, waypoint and what the profile keeps
 var constables: Array[Constable] = []
 
 ## Set by the city: makes sure the ground exists before someone is moved there.
@@ -44,6 +46,8 @@ func _ready() -> void:
 	add_child(population)
 	heat.find_witnesses = population.witnesses
 	hud.graph = graph
+	hud.map = map
+	hud.places = places
 	hud.player = player
 	hud.health = player.health
 	hud.heat = heat
@@ -57,6 +61,8 @@ func _ready() -> void:
 	add_child(ShotEffects.new())
 	audio.game = self
 	add_child(audio)
+	interface.game = self
+	add_child(interface)
 	Events.character_died.connect(_on_death)
 	player.entered_car.connect(_on_entered)
 	player.shot.connect(_on_shot)

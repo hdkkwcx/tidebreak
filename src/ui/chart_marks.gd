@@ -1,0 +1,34 @@
+class_name ChartMarks
+extends RefCounted
+## Small line symbols for places, drawn in a square from -1 to 1.
+
+const LINES := {
+	&"anchor": [[Vector2(0, -0.55), Vector2(0, 0.8)], [Vector2(-0.4, -0.25), Vector2(0.4, -0.25)],
+		[Vector2(-0.75, 0.2), Vector2(-0.55, 0.62), Vector2(0, 0.82), Vector2(0.55, 0.62), Vector2(0.75, 0.2)]],
+	&"house": [[Vector2(-0.8, 0.0), Vector2(0, -0.75), Vector2(0.8, 0.0)], [Vector2(-0.55, -0.1), Vector2(-0.55, 0.75), Vector2(0.55, 0.75), Vector2(0.55, -0.1)]],
+	&"shield": [[Vector2(-0.65, -0.65), Vector2(0.65, -0.65), Vector2(0.65, 0.1), Vector2(0, 0.85), Vector2(-0.65, 0.1), Vector2(-0.65, -0.65)], [Vector2(-0.65, -0.2), Vector2(0.65, -0.2)]],
+	&"cross": [[Vector2(-0.24, -0.75), Vector2(0.24, -0.75), Vector2(0.24, -0.24), Vector2(0.75, -0.24), Vector2(0.75, 0.24), Vector2(0.24, 0.24), Vector2(0.24, 0.75),
+		Vector2(-0.24, 0.75), Vector2(-0.24, 0.24), Vector2(-0.75, 0.24), Vector2(-0.75, -0.24), Vector2(-0.24, -0.24), Vector2(-0.24, -0.75)]],
+	&"spanner": [[Vector2(-0.7, 0.7), Vector2(0.3, -0.3)], [Vector2(0.72, -0.62), Vector2(0.5, -0.3), Vector2(0.3, -0.3), Vector2(0.3, -0.5), Vector2(0.62, -0.72)]],
+	&"round": [[Vector2(-0.28, 0.75), Vector2(-0.28, -0.2), Vector2(0, -0.8), Vector2(0.28, -0.2), Vector2(0.28, 0.75), Vector2(-0.28, 0.75)], [Vector2(-0.28, 0.4), Vector2(0.28, 0.4)]],
+	&"hanger": [[Vector2(-0.12, -0.62), Vector2(0.05, -0.75), Vector2(0.18, -0.55), Vector2(0, -0.3), Vector2(0.85, 0.4), Vector2(-0.85, 0.4), Vector2(0, -0.3)]],
+	&"ferry": [[Vector2(-0.85, 0.15), Vector2(0.85, 0.15), Vector2(0.55, 0.65), Vector2(-0.55, 0.65), Vector2(-0.85, 0.15)], [Vector2(-0.45, 0.15), Vector2(-0.45, -0.3), Vector2(0.4, -0.3), Vector2(0.4, 0.15)],
+		[Vector2(0.1, -0.3), Vector2(0.1, -0.75)]],
+	&"cable": [[Vector2(-0.85, -0.4), Vector2(0.85, -0.75)], [Vector2(0, -0.58), Vector2(0, -0.15)], [Vector2(-0.45, -0.15), Vector2(0.45, -0.15), Vector2(0.45, 0.65), Vector2(-0.45, 0.65), Vector2(-0.45, -0.15)]],
+	&"steam": [[Vector2(-0.6, 0.75), Vector2(-0.3, -0.05), Vector2(0.3, -0.05), Vector2(0.6, 0.75), Vector2(-0.6, 0.75)], [Vector2(-0.2, -0.3), Vector2(-0.35, -0.55), Vector2(-0.1, -0.8)], [Vector2(0.2, -0.3), Vector2(0.05, -0.55), Vector2(0.3, -0.8)]],
+	&"light": [[Vector2(-0.2, 0.8), Vector2(-0.12, -0.2), Vector2(0.12, -0.2), Vector2(0.2, 0.8), Vector2(-0.2, 0.8)], [Vector2(-0.3, -0.42), Vector2(-0.85, -0.65)], [Vector2(0.3, -0.42), Vector2(0.85, -0.65)], [Vector2(0, -0.45), Vector2(0, -0.85)]],
+	&"dot": [],
+}
+
+
+static func draw(on: CanvasItem, kind: StringName, at: Vector2, size: float, tint := UiStyle.INK) -> void:
+	on.draw_circle(at, size * 1.55, Color(UiStyle.DEEP, 0.92), true, -1.0, true)
+	on.draw_circle(at, size * 1.55, Color(tint, 0.85), false, 1.5, true)
+	var lines: Array = LINES.get(kind, [])
+	if lines.is_empty():
+		on.draw_circle(at, size * 0.4, tint, true, -1.0, true)
+	for line: Array in lines:
+		var points := PackedVector2Array()
+		for p: Vector2 in line:
+			points.append(at + p * size)
+		on.draw_polyline(points, tint, maxf(size * 0.17, 1.6), true)

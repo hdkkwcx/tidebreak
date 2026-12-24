@@ -55,6 +55,17 @@ func cooling() -> float:
 	return 0.0 if level == 0 else clampf(unseen_for / COOL_TIME[level], 0.0, 1.0)
 
 
+## Used by missions: the constabulary already knows, so no witness is needed.
+func raise_to(target: int, position: Vector3) -> void:
+	if target <= level:
+		return
+	points = maxf(points, THRESHOLDS[target - 1])
+	last_seen = position
+	unseen_for = 0.0
+	_set_level(target)
+	search_moved.emit(last_seen, search_radius())
+
+
 func clear() -> void:
 	_calls.clear()
 	points = 0.0

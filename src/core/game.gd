@@ -5,6 +5,8 @@ extends Node3D
 const OFFICERS: Array[int] = [0, 2, 4, 6, 8, 10]
 const DISPATCH_RING := Vector2(38.0, 85.0)
 
+signal defeated
+
 var graph: RoadGraph
 var footpaths: Array[PackedVector3Array] = []
 var places: Dictionary[StringName, Transform3D] = {}
@@ -14,6 +16,7 @@ var profile := Profile.new()
 var heat := Heat.new()
 var population := Population.new()
 var hud := Hud.new()
+var director := MissionDirector.new()
 var constables: Array[Constable] = []
 
 ## Set by the game's models: () -> Node3D
@@ -38,6 +41,8 @@ func _ready() -> void:
 	hud.heat = heat
 	hud.money = profile.money
 	add_child(hud)
+	director.game = self
+	add_child(director)
 	Events.character_died.connect(_on_death)
 	player.entered_car.connect(_on_entered)
 	player.shot.connect(_on_shot)
@@ -87,6 +92,8 @@ func _dispatch() -> void:
 
 func _on_shot(traces: Array[Dictionary]) -> void:
 	for trace in traces:
+		if trace.collider is Guard:
+			return  # nobody rings the constables over hired guards
 		if trace.collider is Constable:
 			Events.crime_committed.emit(&"assaulting_constable", trace.to, 5.0)
 			return
@@ -96,7 +103,7 @@ func _on_shot(traces: Array[Dictionary]) -> void:
 
 
 func _on_death(victim: Node3D, attacker: Node3D) -> void:
-	if attacker == player and victim != player:
+	if attacker == player and victim != player and not victim is Guard:
 		Events.crime_committed.emit(&"killing", victim.global_position, 12.0 if victim is Constable else 6.0)
 
 
@@ -129,3 +136,4 @@ func _recover(place: StringName, text: String) -> void:
 	player.wake()
 	player.reset_physics_interpolation()
 	hud.say(text, 5.0)
+	defeated.emit()

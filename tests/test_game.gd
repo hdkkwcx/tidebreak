@@ -44,7 +44,7 @@ func test_heat_brings_constables_and_defeat_recovers() -> void:
 	game.player.take_damage(DamageInfo.make(1000.0, &"fall", Vector3.ZERO, Vector3.DOWN))
 	await physics_frames(int(TICKS * 3.3))
 	check(not game.player.health.dead and game.heat.level == 0, "did not recover")
-	check(game.player.global_position.distance_to(Vector3(-60, 0, 0)) < 3.0, "woke at %s" % game.player.global_position)
+	check(game.player.global_position.distance_to(game.places[&"hospital"].origin) < 3.0, "woke at %s" % game.player.global_position)
 	check(game.profile.money == before - before / 10, "fined %d" % (before - game.profile.money))
 
 
@@ -66,3 +66,54 @@ func test_car_hurts_a_pedestrian_and_counts_against_the_driver() -> void:
 	Input.action_release("accelerate")
 	check(victim.health.dead, "health %.0f" % victim.health.current)
 	check(killings[0] == 1, "%d killings recorded" % killings[0])
+
+
+func test_first_mission_plays_in_the_world_and_saves() -> void:
+	var game: Game = (await _start()).game
+	var director := game.director
+	director.save_path = "user://test_director.save"
+	check(director.offered() == &"slack_water", "offered %s" % director.offered())
+	director.start(&"slack_water")
+	var car := game.player.nearest_car()
+	var before := game.profile.money
+	for i in 40:
+		if director.mission == null:
+			break
+		var step := director.mission.current()
+		if step.get("by_car", false):
+			if game.player.car == null:
+				game.player.enter_car(car)
+			car.global_position = step.at + Vector3.UP * 0.4
+			car.linear_velocity = Vector3.ZERO
+		else:
+			if game.player.car:
+				game.player.leave_car()
+			game.player.global_position = step.at + Vector3.UP * 0.1
+		Input.action_press("interact")
+		await physics_frames(TICKS / 2)
+	Input.action_release("interact")
+	check(director.mission == null and game.profile.finished == [&"slack_water"], "finished %s" % [game.profile.finished])
+	check(game.profile.money == before + 600, "paid %d" % (game.profile.money - before))
+	var saved := Profile.restore(director.save_path)
+	check(saved != null and saved.finished == [&"slack_water"], "not saved")
+	for suffix: String in ["", ".bak", ".tmp"]:
+		DirAccess.remove_absolute(director.save_path + suffix)
+
+
+func test_guards_count_and_defeat_returns_to_the_checkpoint() -> void:
+	var game: Game = (await _start()).game
+	var director := game.director
+	director.start(&"shift_change")
+	director.mission.begin(3)
+	var place := game.player.global_position
+	check(director.guards.size() == 3, "%d guards" % director.guards.size())
+	director.guards[0].take_damage(DamageInfo.make(500.0, &"bullet", place, Vector3.FORWARD, game.player))
+	await physics_frames(5)
+	check(game.heat.level == 0, "a guard's death raised heat")
+	game.player.take_damage(DamageInfo.make(1000.0, &"bullet", place, Vector3.FORWARD))
+	await physics_frames(int(TICKS * 3.3))
+	check(not director.mission.running and director.guards.is_empty(), "defeat did not end the attempt")
+	director._retry()
+	await physics_frames(10)
+	check(director.mission.index == 3 and director.guards.size() == 3, "retry at step %d" % director.mission.index)
+	check(game.player.global_position.distance_to(place) < 2.0, "retried %.1f m away" % game.player.global_position.distance_to(place))

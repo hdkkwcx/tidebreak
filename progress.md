@@ -42,7 +42,8 @@ City, vehicles, characters and audio. Merge each one only after reading its repo
 
 ## Playable now
 - `godot --path . res://scenes/sandbox.tscn`: traffic, pedestrians, combat, heat, constables, arrest and hospital.
-- Story and missions are written (`docs/STORY.md`, `src/missions/story.gd`) and tested as logic only; they are not in the game scene yet.
+- Story and missions are written (`docs/STORY.md`, `src/missions/story.gd`) and run in the sandbox through `src/missions/mission_director.gd`.
+  Only mission 1 and one guard fight have been tested in the world; the rest are tested as logic and need the real city.
 
 ## Next
 - Weather effects, police AI, enemy AI, menus and phone. Traffic, signals, day cycle, pedestrians, population streaming and the HUD are done and tested.

@@ -197,7 +197,8 @@ func _on_died(info: DamageInfo) -> void:
 	mood = Mood.DOWN
 	collision_layer = 0
 	velocity = Vector3.ZERO
-	remove_from_group("police")
+	if is_in_group("police"):
+		remove_from_group("police")
 	Events.character_died.emit(self, info.attacker)
 	_show("Death01", 0.1)
 

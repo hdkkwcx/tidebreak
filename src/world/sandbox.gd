@@ -31,7 +31,10 @@ func _ready() -> void:
 			game.footpaths.append(PackedVector3Array([centre + Vector3(-c, 0.05, -c), centre + Vector3(c, 0.05, -c),
 					centre + Vector3(c, 0.05, c), centre + Vector3(-c, 0.05, c), centre + Vector3(-c, 0.05, -c)]))
 	game.graph = graph
-	game.places = {&"hospital": Transform3D(Basis.IDENTITY, Vector3(-60, 0.1, 0)), &"police_station": Transform3D(Basis.IDENTITY, Vector3(140, 0.1, 40))}
+	for spot: Array in [[&"boatyard", 43, 15], [&"ferry_terminal", 143, 15], [&"garage", -43, 60], [&"clothes_shop", 43, 115],
+			[&"safehouse", -57, 15], [&"cable_car_base", 57, -85], [&"cable_car_top", 57, -130], [&"power_station", 143, -85],
+			[&"lighthouse", -143, -85], [&"hospital", -57, 0], [&"police_station", 143, 40], [&"gun_shop", -43, -60]]:
+		game.places[spot[0]] = Transform3D(Basis.IDENTITY, Vector3(spot[1], 0.1, spot[2]))
 	player = game.player
 	player.position = Vector3(43, 0.1, 30)
 	add_child(game)

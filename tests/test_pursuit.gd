@@ -111,3 +111,108 @@ func test_traffic_makes_way() -> void:
 		await physics_frames(1)
 		most = maxf(most, civilian._yield)
 	check(most > 0.6, "pulled over by %.2f" % most)
+
+
+func _dispatch(graph: RoadGraph, runner: Runner, level: int) -> Dispatch:
+	var heat := Heat.new()
+	add_child(heat)
+	heat.level = level
+	heat.last_seen = runner.global_position
+	var dispatch := Dispatch.new()
+	dispatch.graph = graph
+	dispatch.heat = heat
+	dispatch.player = runner
+	dispatch._rng.seed = 3
+	add_child(dispatch)
+	return dispatch
+
+
+func test_dispatch_sends_cars_whose_crews_get_out() -> void:
+	var graph := _loop()
+	var runner := _runner(Vector3(118, 0, -112))
+	var dispatch := _dispatch(graph, runner, 2)
+	var out := 0
+	for i in TICKS * 40:
+		await physics_frames(1)
+		dispatch.heat.last_seen = runner.global_position
+		out = maxi(out, dispatch.on_duty())
+		if out >= 2:
+			break
+	check(not dispatch.cars.is_empty(), "no patrol car came")
+	check(dispatch.patrols() <= Dispatch.CARS[2], "%d cars at heat 2" % dispatch.patrols())
+	check(out >= 2, "%d officers got out" % out)
+	dispatch.stand_down()
+	await physics_frames(2)
+	check(get_tree().get_nodes_in_group("police").is_empty(), "officers stayed after standing down")
+
+
+func test_road_block_goes_up_ahead_of_a_fast_car() -> void:
+	var graph := _loop()
+	var runner := _runner(Vector3(1.7, 0, 0))
+	var car := Car.create(&"saloon")
+	car.transform = Transform3D(Basis.IDENTITY, Vector3(1.7, 0.3, 40))
+	add_child(car)
+	car.linear_velocity = Vector3(0, 0, -20)
+	runner.car = car
+	await physics_frames(2)
+	var dispatch := _dispatch(graph, runner, 4)
+	dispatch.set_physics_process(false)
+	var up := false
+	for i in 40:
+		up = up or dispatch._block_road()
+		if up:
+			break
+	check(up and dispatch.cars.size() == 2, "%d cars in the block" % dispatch.cars.size())
+	if not up:
+		return
+	await physics_frames(TICKS)
+	var gap := dispatch.cars[0].global_position.distance_to(dispatch.cars[1].global_position)
+	check(gap > 4.0 and gap < 7.5, "cars %.1f m apart" % gap)
+	for patrol in dispatch.cars:
+		check(patrol.global_position.z < car.global_position.z - 60.0, "the block is not ahead")
+		check(patrol.linear_velocity.length() < 0.5, "a blocking car is moving")
+
+
+func test_stopped_car_can_be_arrested_but_a_moving_one_cannot() -> void:
+	_loop()
+	var runner := _runner(Vector3.ZERO)
+	var car := Car.create(&"saloon")
+	car.position = Vector3(0, 0.3, 0)
+	car.handbrake = true
+	add_child(car)
+	runner.car = car
+	var heat := Heat.new()
+	add_child(heat)
+	heat.level = 1
+	var officer := Constable.new()
+	officer.heat = heat
+	officer.suspect = runner
+	officer.position = Vector3(6, 0.1, 0)
+	var arrests := [0]
+	officer.arrested.connect(func() -> void: arrests[0] += 1)
+	add_child(officer)
+	await physics_frames(TICKS * 5)
+	check(arrests[0] > 0, "no arrest, %.1f m from the car" % officer.global_position.distance_to(car.global_position))
+
+
+func test_taking_a_car_turns_its_driver_out() -> void:
+	var graph := _loop()
+	var runner := _runner(Vector3(60, 0, 0))
+	var population := Population.new()
+	population.graph = graph
+	population.focus = runner
+	population.max_people = 0
+	population.make_car = func() -> Car: return Car.create(&"hatch")
+	population.make_look = func() -> CharacterModel: return CharacterModel.create(CharacterModel.random_look(population.rng, &"civilian"))
+	add_child(population)
+	await physics_frames(TICKS)
+	check(not population.cars.is_empty(), "no traffic")
+	if population.cars.is_empty():
+		return
+	var car := population.cars[0]
+	check(Occupant.of(car) != null, "nobody at the wheel")
+	runner.position = car.position  # whoever takes the car stands beside it
+	population.turn_out(car, Occupant.remove(car))
+	await physics_frames(TICKS)
+	check(Occupant.of(car) == null and population.people.size() == 1, "the driver did not get out")
+	check(population.people[0].mood == Pedestrian.Mood.FLEE, "the driver did not run")

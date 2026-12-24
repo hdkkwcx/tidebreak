@@ -34,6 +34,9 @@ var _stuck := 0.0
 var _back := 0.0
 var _tries := 0  # times stuck in the same spot; each one backs out further
 var _swerve := 0.0
+var _detour := PackedVector3Array()  # points that lead round something solid
+var _detour_left := 0.0
+var _done := false
 var _siren: AudioStreamPlayer3D
 
 
@@ -59,6 +62,14 @@ func _physics_process(delta: float) -> void:
 		_car.engine_on = false
 		queue_free()
 		return
+	if _done:
+		if heat.level == 0:
+			_hold()
+			return
+		_done = false
+		_car.beacons = true
+		active.append(self)
+		_siren = AudioDirector.play_on(&"siren", _car)
 	_look(delta)
 	var at := _car.global_position
 	var goal := _goal()
@@ -95,6 +106,14 @@ func _physics_process(delta: float) -> void:
 			_search_at = _somewhere_near(heat.last_seen)
 		target = _ahead(5.0 + maxf(_car.speed, 0.0) * 0.55)
 		limit = minf(limit, _bend_speed())
+	_detour_left -= delta
+	if _detour_left <= 0.0:
+		_detour.clear()
+	elif not _detour.is_empty():
+		target = _detour[0]
+		limit = 6.0
+		if Vector2(target.x - at.x, target.z - at.z).length() < 3.0:
+			_detour.remove_at(0)
 	_steer_to(target, limit, delta)
 	_check_stuck(delta)
 
@@ -108,6 +127,11 @@ func _look(delta: float) -> void:
 	if sees:
 		_search_at = Vector3.INF
 		heat.spotted(suspect.global_position)
+
+
+## Boxed in for good; someone else had better take the call.
+func is_jammed() -> bool:
+	return _tries >= 4 and not sees
 
 
 func can_see(at: Vector3, reach: float) -> bool:
@@ -318,3 +342,26 @@ func _reverse(delta: float) -> void:
 	if _back <= 0.0:
 		_car.brake = 0.0
 		_plan_wait = 0.0
+		if _tries >= 2:
+			_go_round()
+
+
+## Repeated knocks mean something wide is in the way: go well out to one side, then past it. Sides alternate, wider each time.
+func _go_round() -> void:
+	var at := _car.global_position
+	var way := _goal() - at
+	way.y = 0.0
+	way = way.normalized()
+	var out := way.cross(Vector3.UP) * (1.0 if _tries % 2 == 0 else -1.0) * (5.0 + 1.5 * _tries)
+	_detour = PackedVector3Array([at + out + way * 3.0, at + out + way * 16.0])
+	_detour_left = 9.0
+
+
+## The hunt is over: siren and beacons off, park here.
+func stand_down() -> void:
+	if _done:
+		return
+	_done = true
+	_car.beacons = false
+	active.erase(self)
+	AudioDirector.stop_on(_siren)

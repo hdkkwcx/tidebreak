@@ -175,10 +175,10 @@ func _swim(delta: float) -> void:
 	var pace := SWIM_FAST if Input.is_action_pressed("sprint") else SWIM
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var way := wish.limit_length(1.0) * pace
-	var out := Vector2(global_position.x, global_position.z).length()
-	if out > CURRENT_RANGE:
-		way -= Vector3(global_position.x, 0, global_position.z).normalized() * minf((out - CURRENT_RANGE) * 0.12, 6.0)
-		if out < CURRENT_RANGE + 1.0:
+	var back := Sea.adrift(global_position.x, global_position.z, CURRENT_RANGE)
+	if back != Vector3.ZERO:
+		way += back.normalized() * minf(back.length() * 0.12, 6.0)
+		if back.length() < 1.0:
 			Events.message.emit("The current out here is too strong to swim against.", 3.0)
 	flat = flat.move_toward(way, 5.0 * delta)
 	if _air_time > 0.3 and velocity.y < -3.0:

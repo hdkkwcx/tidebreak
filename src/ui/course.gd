@@ -126,7 +126,12 @@ static func route_points(graph: RoadGraph, from: Vector3, to: Vector3) -> Packed
 static func nearest_on_road(graph: RoadGraph, at: Vector3) -> Dictionary:
 	var best := {"road": -1, "along": 0.0, "at": at, "away": INF}
 	var flat := Vector2(at.x, at.z)
-	for r in graph.roads.size():
+	var reach := maxf(graph.nearest_road(at).distance + 40.0, 200.0)  # what is nearest in plan is never much further than what is nearest
+	var near := graph.roads_near(at, reach)
+	var levels := false  # height only matters where one road passes over another
+	for r in near:
+		levels = levels or graph.roads[r].raised
+	for r in near:
 		var line := graph.roads[r].points
 		var gone := 0.0
 		for i in range(1, line.size()):
@@ -134,6 +139,8 @@ static func nearest_on_road(graph: RoadGraph, at: Vector3) -> Dictionary:
 			var b := Vector2(line[i].x, line[i].z)
 			var on := Geometry2D.get_closest_point_to_segment(flat, a, b)
 			var away := on.distance_to(flat)
+			if levels:  # not the bridge overhead, for someone in the street below it
+				away += maxf(absf(lerpf(line[i - 1].y, line[i].y, a.distance_to(on) / maxf(a.distance_to(b), 0.001)) - at.y) - 2.5, 0.0) * 4.0
 			if away < best.away:
 				var share := a.distance_to(on) / maxf(a.distance_to(b), 0.001)
 				best = {"road": r, "along": gone + a.distance_to(on), "at": line[i - 1].lerp(line[i], share), "away": away}

@@ -11,12 +11,28 @@ class Road:
 	var speed_limit := 13.9  # m/s
 	var district: StringName
 	var length := 0.0
+	var raised := false  # carried over the ground, or through it: its height is its own, not that of the land
+
+	func copy() -> Road:
+		var out := Road.new()
+		for field: String in ["a", "b", "points", "lanes", "lane_width", "speed_limit", "district", "length", "raised"]:
+			out.set(field, get(field))
+		return out
+
+const CELL := 128.0  # of the index by which roads are found
 
 var junctions: PackedVector3Array = []
 var signalled: Dictionary[int, bool] = {}
 var roads: Array[Road] = []
 var links: Dictionary[int, PackedInt32Array] = {}  # junction -> road indices
 var crossing: Dictionary[int, Array] = {}  # junction -> the TrafficDrivers with the right to cross it now
+
+var _cells: Dictionary[Vector2i, PackedInt32Array] = {}  # roads that pass through each cell
+var _indexed := 0  # how many roads the index holds
+var _bounds := Rect2i()
+var _star: AStar3D
+var _star_roads := 0
+var _lock := Mutex.new()  # maps are planned on other threads
 
 
 func add_junction(at: Vector3, signals := false) -> int:
@@ -58,12 +74,55 @@ func lane_transform(road_id: int, from_a: bool, lane: int, distance: float) -> T
 
 ## Shortest route by road length, as junction ids. Empty if there is none.
 func route(from: int, to: int) -> PackedInt32Array:
-	var star := AStar3D.new()
-	for i in junctions.size():
-		star.add_point(i, junctions[i])
-	for road in roads:
-		star.connect_points(road.a, road.b)
-	return PackedInt32Array(Array(star.get_id_path(from, to)))
+	if _star == null or _star_roads != roads.size() or _star.get_point_count() != junctions.size():
+		_star = AStar3D.new()
+		for i in junctions.size():
+			_star.add_point(i, junctions[i])
+		for road in roads:
+			_star.connect_points(road.a, road.b)
+		_star_roads = roads.size()
+	return PackedInt32Array(Array(_star.get_id_path(from, to)))
+
+
+## Roads that may come within a distance of a point, without looking at the rest. Some of them may be a little further off.
+func roads_near(at: Vector3, reach: float) -> PackedInt32Array:
+	_index()
+	var seen := {}
+	var from := _cell(at - Vector3(reach, 0, reach))
+	var to := _cell(at + Vector3(reach, 0, reach))
+	for x in range(maxi(from.x, _bounds.position.x), mini(to.x, _bounds.end.x) + 1):
+		for z in range(maxi(from.y, _bounds.position.y), mini(to.y, _bounds.end.y) + 1):
+			for id in _cells.get(Vector2i(x, z), PackedInt32Array()):
+				seen[id] = true
+	var out := PackedInt32Array(seen.keys())
+	out.sort()
+	return out
+
+
+static func _cell(at: Vector3) -> Vector2i:
+	return Vector2i(floori(at.x / CELL), floori(at.z / CELL))
+
+
+## Takes in the roads added since the last time.
+func _index() -> void:
+	if _indexed == roads.size():
+		return
+	_lock.lock()
+	for id in range(_indexed, roads.size()):
+		var points := roads[id].points
+		for i in range(1, points.size()):
+			var low := _cell(points[i - 1].min(points[i]))
+			var high := _cell(points[i - 1].max(points[i]))
+			for x in range(low.x, high.x + 1):
+				for z in range(low.y, high.y + 1):
+					var key := Vector2i(x, z)
+					var list: PackedInt32Array = _cells.get(key, PackedInt32Array())
+					if list.is_empty() or list[-1] != id:
+						list.append(id)
+						_cells[key] = list
+			_bounds = Rect2i(low, high - low) if _bounds == Rect2i() and _cells.size() < 3 else _bounds.expand(low).expand(high)
+	_indexed = roads.size()
+	_lock.unlock()
 
 
 func nearest_junction(at: Vector3) -> int:
@@ -97,16 +156,20 @@ func road_joining(from: int, to: int) -> int:
 ## The road closest to a point: its id, how far along it from end a, and the distance away.
 func nearest_road(at: Vector3) -> Dictionary:
 	var best := {"road": -1, "along": 0.0, "distance": INF}
-	for id in roads.size():
-		var points := roads[id].points
-		# No point on the road is further from its first point than its length, so most roads need no closer look.
-		if points[0].distance_to(at) - roads[id].length > best.distance:
-			continue
-		var along := 0.0
-		for i in range(1, points.size()):
-			var near := Geometry3D.get_closest_point_to_segment(at, points[i - 1], points[i])
-			var distance := near.distance_to(at)
-			if distance < best.distance:
-				best = {"road": id, "along": along + points[i - 1].distance_to(near), "distance": distance}
-			along += points[i - 1].distance_to(points[i])
+	if roads.is_empty():
+		return best
+	var reach := CELL * 0.5
+	while true:
+		for id in roads_near(at, reach):
+			var points := roads[id].points
+			var along := 0.0
+			for i in range(1, points.size()):
+				var near := Geometry3D.get_closest_point_to_segment(at, points[i - 1], points[i])
+				var distance := near.distance_to(at)
+				if distance < best.distance:
+					best = {"road": id, "along": along + points[i - 1].distance_to(near), "distance": distance}
+				along += points[i - 1].distance_to(points[i])
+		if best.distance <= reach or reach > 40000.0:
+			return best
+		reach = minf(best.distance, reach * 4.0) if best.road >= 0 else reach * 4.0
 	return best

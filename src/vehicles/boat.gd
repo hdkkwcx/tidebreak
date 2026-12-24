@@ -232,10 +232,10 @@ func _slap(hard: float) -> void:
 
 
 func _drift_back(state: PhysicsDirectBodyState3D) -> void:
-	var from := Vector3(state.transform.origin.x, 0, state.transform.origin.z)
-	var out := from.length() - CURRENT_RANGE
+	var back := Sea.adrift(state.transform.origin.x, state.transform.origin.z, CURRENT_RANGE)
+	var out := back.length()
 	if out > 0.0:
-		state.apply_central_force(-from.normalized() * mass * minf(out * 0.12, 9.0))
+		state.apply_central_force(back.normalized() * mass * minf(out * 0.12, 9.0))
 		if driver and driver.is_in_group("player") and out < 1.0:
 			Events.message.emit("The current out here is too strong, even for a boat.", 3.0)
 

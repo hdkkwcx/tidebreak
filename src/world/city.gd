@@ -1,18 +1,25 @@
 class_name City
 extends Node3D
-## Draws Port Maren. Ground, roads, water and simple buildings are always there; detailed buildings, props and
-## collision stream in around `focus` (or the active camera when focus is null).
+## Draws one island. Simple buildings are always there; detailed buildings, props and collision stream in around `focus`
+## (or the active camera when focus is null). So does the ground with its roads: all of it while the viewer is on a map that
+## is not `partial`, what lies within BASE_DISTANCE on one that is, and a coarse outline of the rest.
 ## Worker threads build the data, and the main thread attaches a little of it each frame.
 
 signal chunk_ready(key: Vector2i)
 
-const CHUNK := 128.0
-const PER_SIDE := 16
+const CHUNK := WorldMap.CHUNK
+const PER_SIDE := 16  # chunks along a side of Port Maren
 const LOAD_DISTANCE := 250.0
 const KEEP_DISTANCE := 310.0
 const FRAME_BUDGET_USEC := 1500
 const MAX_JOBS := 4
 const LIGHTS := 24
+const BASE_DISTANCE := 1000.0
+const BASE_KEEP := 1250.0
+const APPROACH := 900.0  # a map that is not partial has all its ground from this far outside its edge
+const BASE_JOBS := 3
+const BLOCK := 4  # chunks along a side of one piece of the outline
+const COARSE := 16.0  # metres between the points of the outline
 
 class Chunk:
 	var key: Vector2i
@@ -22,6 +29,11 @@ class Chunk:
 	var ground_faces := PackedVector3Array()
 	var ground: MeshInstance3D
 	var far: Array[Node3D] = []
+	var trees_far: Array[Node3D] = []
+	var based := false  # the ground is there, or being made
+	var base_job := -1
+	var base: Dictionary = {}
+	var sea := false  # nothing but deep water
 	var job := -1
 	var built := false
 	var steps: Array[Callable] = []
@@ -39,8 +51,14 @@ class Chunk:
 	var signals: Array[Array] = []  # [junction, road, transform]
 	var lenses: MultiMesh
 
-@export var city_seed := 7
+	func ground_ready() -> bool:
+		return based and base_job < 0
 
+@export var city_seed := 7
+@export var partial := false
+@export var has_landmarks := true
+
+var sister: City  # one that is there already, to share materials, props and water with
 var map: WorldMap
 var focus: Node3D
 var materials: CityMaterials
@@ -62,6 +80,12 @@ var _light_timer := 0.0
 var _signal_timer := 0.0
 var _clock := 0.0
 var _water: MeshInstance3D
+var _live: Dictionary[Vector2i, Chunk] = {}  # those with details, or getting them
+var _basing: Array[Chunk] = []  # those whose ground is being made
+var _outline: Dictionary[Vector2i, MeshInstance3D] = {}
+var _cover: ImageTexture
+var _cover_age := -1.0  # seconds since the growth map changed, or below 0 if it is up to date
+var _sweep := 0.0
 var _growth: Image  # r how much grass grows, g (metres to the kerb + 8) / 16, b lushness; one pixel per ground sample
 
 
@@ -73,26 +97,26 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if map == null:
 		map = WorldMap.create(city_seed)
-	materials = CityMaterials.new()
-	materials.night = night
-	materials.paint_signs(self)
-	var rooms: Array[Projection] = []
-	var halves := PackedVector3Array()
-	for place in map.interiors:
-		rooms.append(Projection((map.interiors[place].bounds as Transform3D).affine_inverse()))
-		halves.append(map.interiors[place].size * 0.5)
-	materials.building.set_shader_parameter("rooms", rooms)
-	materials.building.set_shader_parameter("room_half", halves)
-	materials.building.set_shader_parameter("room_count", rooms.size())
-	if Building.kit == null:
-		Building.kit = FacadeKit.new()
-	props = StreetKit.new(materials)
-	_roads = RoadBuilder.new(map)
-	_build_base()
+	if sister:
+		materials = sister.materials
+		props = sister.props
+	else:
+		materials = CityMaterials.new()
+		materials.night = night
+		materials.paint_signs(self)
+		if Building.kit == null:
+			Building.kit = FacadeKit.new()
+		props = StreetKit.new(materials)
+	materials.add_rooms(map.interiors)
+	if _roads == null:
+		prepare()
+	if partial:
+		_show_outline()
+	else:
+		_build_base()
 	_build_water()
-	landmarks = Landmarks.new(self)
-	add_child(landmarks)
-	landmarks.night = night
+	if has_landmarks:
+		_build_landmarks()
 	for i in LIGHTS:
 		var light := SpotLight3D.new()
 		light.light_color = Color(1.0, 0.68, 0.38)
@@ -112,10 +136,36 @@ func _ready() -> void:
 		load_around(focus.global_position)
 
 
+## What has to be known before anything is drawn. A second island calls this from a thread, before it joins the scene.
+func prepare() -> void:
+	_roads = RoadBuilder.new(map)
+	_growth = Image.create_empty(map.samples, map.samples, false, Image.FORMAT_RGB8)
+	for x in map.chunks():
+		for z in map.chunks():
+			var chunk := Chunk.new()
+			chunk.key = Vector2i(x, z)
+			chunk.origin = Vector3(x * CHUNK + map.low.x, 0, z * CHUNK + map.low.y)
+			_chunks[chunk.key] = chunk
+	for lot in map.lots:
+		if lot.style != &"landmark":
+			var middle := lot.transform * Vector3(0, 0, lot.depth * 0.5)
+			_chunks[map.chunk_of(middle)].buildings.append(Building.new(lot, map.seed))
+
+
+## The one-off structures of this island. Port Maren's, unless a child class has others.
+func _build_landmarks() -> void:
+	landmarks = Landmarks.new(self)
+	add_child(landmarks)
+	landmarks.night = night
+
+
 func _exit_tree() -> void:
 	if Sea.map == map:
 		Sea.map = null
 	for chunk: Chunk in _chunks.values():
+		if chunk.base_job >= 0:
+			WorkerThreadPool.wait_for_task_completion(chunk.base_job)
+			chunk.base_job = -1
 		if chunk.job >= 0:
 			WorkerThreadPool.wait_for_task_completion(chunk.job)
 			chunk.job = -1
@@ -123,14 +173,15 @@ func _exit_tree() -> void:
 
 ## True once the detailed chunk under a point has its collision.
 func is_loaded(at: Vector3) -> bool:
-	return _chunks[chunk_of(at)].ready
+	return map.covers(at.x, at.z) and _chunks[map.chunk_of(at)].ready
 
 
 ## Loads everything near a point before returning. Use it when starting, teleporting or loading a save.
 func load_around(at: Vector3, distance := 90.0) -> void:
 	var wanted: Array[Chunk] = []
-	for chunk: Chunk in _chunks.values():
-		if _distance(chunk, at) <= distance and not chunk.ready:
+	for chunk in _around(at, distance):
+		if not chunk.ready:
+			_need_base(chunk)
 			if chunk.job < 0 and not chunk.built:
 				_start(chunk)
 			wanted.append(chunk)
@@ -145,16 +196,21 @@ func load_around(at: Vector3, distance := 90.0) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	materials.water.set_shader_parameter("clock", Sea.clock)
-	BoatWake.look().set_shader_parameter("clock", Sea.clock)
+	if sister == null:
+		materials.water.set_shader_parameter("clock", Sea.clock)
+		BoatWake.look().set_shader_parameter("clock", Sea.clock)
 	var viewer: Node3D = focus if is_instance_valid(focus) else get_viewport().get_camera_3d()
 	if viewer:
 		_stream(viewer.global_position)
-		_water.position = Vector3(snappedf(viewer.global_position.x, 2.5), 0, snappedf(viewer.global_position.z, 2.5))
+		_stream_base(viewer.global_position, delta)
+		if _water:
+			_water.position = Vector3(snappedf(viewer.global_position.x, 2.5), 0, snappedf(viewer.global_position.z, 2.5))
 		_light_timer -= delta
 		if _light_timer <= 0.0:
 			_light_timer = 0.25
 			_place_lights(viewer.global_position)
+			if sister == null:
+				materials.show_rooms(viewer.global_position)
 	_signal_timer -= delta
 	if _signal_timer <= 0.0:
 		_signal_timer = 0.2
@@ -162,7 +218,8 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	Sea.clock += delta
+	if sister == null:
+		Sea.clock += delta
 
 
 func _distance(chunk: Chunk, at: Vector3) -> float:
@@ -170,11 +227,30 @@ func _distance(chunk: Chunk, at: Vector3) -> float:
 	return Vector2(maxf(maxf(low.x - at.x, at.x - low.x - CHUNK), 0.0), maxf(maxf(low.z - at.z, at.z - low.z - CHUNK), 0.0)).length()
 
 
+## Metres from a point to the edge of this map's square, 0 inside it.
+func apart(at: Vector3) -> float:
+	var wide := map.extent()
+	return Vector2(maxf(maxf(map.low.x - at.x, at.x - map.low.x - wide), 0.0), maxf(maxf(map.low.y - at.z, at.z - map.low.y - wide), 0.0)).length()
+
+
+## The chunks within a distance of a point.
+func _around(at: Vector3, distance: float) -> Array[Chunk]:
+	var out: Array[Chunk] = []
+	if apart(at) > distance:
+		return out
+	var from := map.chunk_of(at - Vector3(distance, 0, distance))
+	var to := map.chunk_of(at + Vector3(distance, 0, distance))
+	for x in range(from.x, to.x + 1):
+		for z in range(from.y, to.y + 1):
+			var chunk := _chunks[Vector2i(x, z)]
+			if _distance(chunk, at) <= distance:
+				out.append(chunk)
+	return out
+
+
 func _stream(at: Vector3) -> void:
 	var jobs := 0
-	var waiting: Array[Chunk] = []
-	for chunk: Chunk in _chunks.values():
-		var distance := _distance(chunk, at)
+	for chunk: Chunk in _live.values():
 		if chunk.job >= 0:
 			if WorkerThreadPool.is_task_completed(chunk.job):
 				WorkerThreadPool.wait_for_task_completion(chunk.job)
@@ -182,19 +258,22 @@ func _stream(at: Vector3) -> void:
 				_plan_steps(chunk)
 			else:
 				jobs += 1
-		elif distance > KEEP_DISTANCE and (chunk.near or chunk.built):
+		elif _distance(chunk, at) > KEEP_DISTANCE:
 			_drop(chunk)
-		elif distance <= LOAD_DISTANCE and not chunk.built:
-			waiting.append(chunk)
-	waiting.sort_custom(func(a: Chunk, b: Chunk) -> bool: return _distance(a, at) < _distance(b, at))
-	for chunk in waiting:
-		if jobs >= MAX_JOBS:
-			break
-		_start(chunk)
-		jobs += 1
+	if jobs < MAX_JOBS:
+		var waiting: Array[Chunk] = []
+		for chunk in _around(at, LOAD_DISTANCE):
+			if not chunk.built and chunk.ground_ready():
+				waiting.append(chunk)
+		waiting.sort_custom(func(a: Chunk, b: Chunk) -> bool: return _distance(a, at) < _distance(b, at))
+		for chunk in waiting:
+			if jobs >= MAX_JOBS:
+				break
+			_start(chunk)
+			jobs += 1
 	var start := Time.get_ticks_usec()
 	var attaching: Array[Chunk] = []
-	for chunk: Chunk in _chunks.values():
+	for chunk: Chunk in _live.values():
 		if not chunk.steps.is_empty():
 			attaching.append(chunk)
 	attaching.sort_custom(func(a: Chunk, b: Chunk) -> bool: return _distance(a, at) < _distance(b, at))
@@ -205,12 +284,85 @@ func _stream(at: Vector3) -> void:
 			(chunk.steps.pop_front() as Callable).call()
 
 
+## Brings the ground of the chunks that should have it, nearest first, and takes it from those left far behind.
+func _stream_base(at: Vector3, delta: float) -> void:
+	if not _basing.is_empty() and WorkerThreadPool.is_task_completed(_basing[0].base_job):
+		_finish_base(_basing.pop_front())  # one a frame is enough
+	if _cover_age >= 0.0:
+		_cover_age += delta
+		if _cover_age > 1.0 and _cover:
+			_cover.update(_growth)
+			_cover_age = -1.0
+	_sweep -= delta
+	if _sweep > 0.0:
+		return
+	_sweep = 0.15
+	var gap := apart(at)
+	if not partial and gap <= 0.0 and _outline.is_empty():
+		return  # it is all there
+	var dropped := 0
+	var waiting: Array[Chunk] = []
+	for chunk: Chunk in _chunks.values():
+		var wanted := gap < APPROACH if not partial else _distance(chunk, at) < BASE_DISTANCE
+		if wanted:
+			if not chunk.based:
+				waiting.append(chunk)
+		elif chunk.based and chunk.base_job < 0 and not chunk.built and dropped < 12 and (gap > APPROACH + 200.0 if not partial else _distance(chunk, at) > BASE_KEEP):
+			if _outline.is_empty():
+				_show_outline()
+			_drop_base(chunk)
+			dropped += 1
+	waiting.sort_custom(func(a: Chunk, b: Chunk) -> bool: return _distance(a, at) < _distance(b, at))
+	for chunk in waiting:
+		if _basing.size() >= BASE_JOBS:
+			break
+		chunk.based = true
+		chunk.base_job = WorkerThreadPool.add_task(func() -> void: chunk.base = _base_data(chunk), false, "city ground")
+		_basing.append(chunk)
+
+
+func _finish_base(chunk: Chunk) -> void:
+	if chunk.base_job >= 0:
+		WorkerThreadPool.wait_for_task_completion(chunk.base_job)
+		chunk.base_job = -1
+	_attach_base(chunk, chunk.base)
+	chunk.base = {}
+	_cover_age = maxf(_cover_age, 0.0)
+	_check_outline(chunk.key / BLOCK)
+
+
+## Makes sure the ground of a chunk is there before going on.
+func _need_base(chunk: Chunk) -> void:
+	if chunk.based and chunk.base_job < 0:
+		return
+	if not chunk.based:
+		chunk.based = true
+		chunk.base = _base_data(chunk)
+	_basing.erase(chunk)
+	_finish_base(chunk)
+
+
+func _drop_base(chunk: Chunk) -> void:
+	chunk.based = false
+	chunk.ground_faces = PackedVector3Array()
+	if chunk.ground:
+		chunk.ground.queue_free()
+		chunk.ground = null
+	for node in chunk.trees_far:
+		node.queue_free()
+		chunk.far.erase(node)
+	chunk.trees_far.clear()
+	_check_outline(chunk.key / BLOCK)
+
+
 func _start(chunk: Chunk) -> void:
 	chunk.built = true
+	_live[chunk.key] = chunk
 	chunk.job = WorkerThreadPool.add_task(_build_near.bind(chunk), false, "city chunk")
 
 
 func _drop(chunk: Chunk) -> void:
+	_live.erase(chunk.key)
 	chunk.steps.clear()
 	chunk.built = false
 	chunk.ready = false
@@ -230,49 +382,140 @@ func _drop(chunk: Chunk) -> void:
 # --- Always-present geometry -------------------------------------------------------------------------------------
 
 func _build_base() -> void:
-	var list: Array[Chunk] = []
-	for x in PER_SIDE:
-		for z in PER_SIDE:
-			var chunk := Chunk.new()
-			chunk.key = Vector2i(x, z)
-			chunk.origin = Vector3(x * CHUNK - WorldMap.HALF, 0, z * CHUNK - WorldMap.HALF)
-			_chunks[chunk.key] = chunk
-			list.append(chunk)
-	for lot in map.lots:
-		if lot.style != &"landmark":
-			var middle := lot.transform * Vector3(0, 0, lot.depth * 0.5)
-			_chunks[chunk_of(middle)].buildings.append(Building.new(lot, map.seed))
+	var list: Array[Chunk] = _chunks.values()
 	var results: Array[Dictionary] = []
 	results.resize(list.size())
-	_growth = Image.create_empty(WorldMap.SIDE, WorldMap.SIDE, false, Image.FORMAT_RGB8)
-	var task := WorkerThreadPool.add_group_task(func(i: int) -> void: results[i] = _base_data(list[i]), list.size())
+	var task := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		results[i] = _base_data(list[i])
+		results[i].far = _far_data(list[i]), list.size())
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	for i in list.size():
-		var chunk := list[i]
-		var data := results[i]
-		if data.is_empty():
+		list[i].based = true
+		_attach_far(list[i], results[i].far)
+		_attach_base(list[i], results[i])
+
+
+## The ground, and the trees on it as they look from afar.
+func _attach_base(chunk: Chunk, data: Dictionary) -> void:
+	if not data.has("ground"):
+		return
+	_growth.blit_rect(data.growth, Rect2i(Vector2i.ZERO, data.growth.get_size()), chunk.key * int(CHUNK / WorldMap.CELL))
+	var ground := MeshInstance3D.new()
+	ground.mesh = data.ground
+	ground.position = chunk.origin
+	add_child(ground)
+	chunk.ground = ground
+	for prop: StringName in chunk.trees:
+		var name := StringName(prop + "_far")
+		if props.meshes.has(name):
+			var trees := _scatter(name, _buffer(chunk.trees[prop], chunk.origin, 0.25))
+			trees.position = chunk.origin
+			trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			trees.visible = not chunk.ready
+			add_child(trees)
+			chunk.far.append(trees)
+			chunk.trees_far.append(trees)
+
+
+func _attach_far(chunk: Chunk, mesh: ArrayMesh) -> void:
+	if mesh.get_surface_count() == 0:
+		return
+	var far := MeshInstance3D.new()
+	far.mesh = mesh
+	far.position = chunk.origin
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(far)
+	chunk.far.append(far)
+
+
+## A chunk's buildings as they look from afar.
+func _far_data(chunk: Chunk) -> ArrayMesh:
+	var far := MeshBatch.new()
+	for building in chunk.buildings:
+		building.draw_far(far, chunk.origin)
+	var mesh := ArrayMesh.new()
+	far.add_to(mesh, materials.skyline)
+	return mesh
+
+
+# --- The outline of what is far away -----------------------------------------------------------------------------
+
+## One coarse sheet of ground for each block of chunks, and on a partial map the buildings that stand on it.
+func _show_outline() -> void:
+	var blocks := ceili(float(map.chunks()) / BLOCK)
+	var meshes: Array[ArrayMesh] = []
+	meshes.resize(blocks * blocks)
+	var task := WorkerThreadPool.add_group_task(func(i: int) -> void: meshes[i] = _outline_mesh(Vector2i(i % blocks, i / blocks)), meshes.size())
+	var list: Array[Chunk] = _chunks.values()
+	var far: Array[ArrayMesh] = []
+	far.resize(list.size())
+	if partial:
+		var second := WorkerThreadPool.add_group_task(func(i: int) -> void: far[i] = _far_data(list[i]), list.size())
+		WorkerThreadPool.wait_for_group_task_completion(second)
+		for i in list.size():
+			_attach_far(list[i], far[i])
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	for i in meshes.size():
+		if meshes[i] == null:
 			continue
-		_growth.blit_rect(data.growth, Rect2i(Vector2i.ZERO, data.growth.get_size()), chunk.key * int(CHUNK / WorldMap.CELL))
-		var ground := MeshInstance3D.new()
-		ground.mesh = data.ground
-		ground.position = chunk.origin
-		add_child(ground)
-		chunk.ground = ground
-		if (data.far as ArrayMesh).get_surface_count() > 0:
-			var far := MeshInstance3D.new()
-			far.mesh = data.far
-			far.position = chunk.origin
-			far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(far)
-			chunk.far.append(far)
-		for prop: StringName in chunk.trees:
-			var name := StringName(prop + "_far")
-			if props.meshes.has(name):
-				var trees := _scatter(name, _buffer(chunk.trees[prop], chunk.origin, 0.25))
-				trees.position = chunk.origin
-				trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				add_child(trees)
-				chunk.far.append(trees)
+		var node := MeshInstance3D.new()
+		node.mesh = meshes[i]
+		node.position = Vector3(map.low.x + (i % blocks) * BLOCK * CHUNK, 0, map.low.y + (i / blocks) * BLOCK * CHUNK)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		_outline[Vector2i(i % blocks, i / blocks)] = node
+		_check_outline(Vector2i(i % blocks, i / blocks))
+
+
+## Shown until every chunk on it has its own ground.
+func _check_outline(block: Vector2i) -> void:
+	if not _outline.has(block):
+		return
+	var whole := true
+	for x in BLOCK:
+		for z in BLOCK:
+			var chunk: Chunk = _chunks.get(block * BLOCK + Vector2i(x, z))
+			whole = whole and (chunk == null or chunk.ground_ready())
+	_outline[block].visible = not whole
+
+
+func _outline_mesh(block: Vector2i) -> ArrayMesh:
+	var count := int(BLOCK * CHUNK / COARSE) + 1
+	var corner := Vector2(map.low.x + block.x * BLOCK * CHUNK, map.low.y + block.y * BLOCK * CHUNK)
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colours := PackedColorArray()
+	var highest := -INF
+	for iz in count:
+		for ix in count:
+			var x := corner.x + ix * COARSE
+			var z := corner.y + iz * COARSE
+			var h := map.height(x, z)
+			highest = maxf(highest, h)
+			colours.append(_ground_cover(x, z, h))
+			normals.append(map.normal(x, z))
+			# Below everything round it, so that it never shows through the real ground.
+			for gz: float in [-12.0, -6.0, 0.0, 6.0, 12.0]:
+				for gx: float in [-12.0, -6.0, 0.0, 6.0, 12.0]:
+					h = minf(h, map.height(x + gx, z + gz))
+			points.append(Vector3(ix * COARSE, h - 0.6, iz * COARSE))
+	if highest < -22.0:
+		return null
+	var indices := PackedInt32Array()
+	for iz in count - 1:
+		for ix in count - 1:
+			var i := iz * count + ix
+			indices.append_array([i, i + 1, i + count, i + 1, i + count + 1, i + count])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colours
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(0, materials.terrain)
+	return mesh
 
 
 func _base_data(chunk: Chunk) -> Dictionary:
@@ -297,7 +540,8 @@ func _base_data(chunk: Chunk) -> Dictionary:
 			grows *= smoothstep(0.72, 0.84, normals[-1].y) * smoothstep(1.6, 2.4, h)
 			growth.append_array([int(grows * 255.0), int(clampf((map.road_clearance(x, z) + 8.0) / 16.0, 0.0, 1.0) * 255.0), int(cover.b * 255.0)])
 	var out := {}
-	if highest < -22.0:
+	chunk.sea = highest < -22.0
+	if chunk.sea:
 		return out
 	var indices := PackedInt32Array()
 	for iz in side - 1:
@@ -331,13 +575,8 @@ func _base_data(chunk: Chunk) -> Dictionary:
 	chunk.ground_faces = faces
 	out["ground"] = mesh
 	out["growth"] = Image.create_from_data(side, side, false, Image.FORMAT_RGB8, growth)
-	var far := MeshBatch.new()
-	for building in chunk.buildings:
-		building.draw_far(far, chunk.origin)
-	var far_mesh := ArrayMesh.new()
-	far.add_to(far_mesh, materials.skyline)
-	out["far"] = far_mesh
-	_plant(chunk)
+	if chunk.trees.is_empty():
+		_plant(chunk)
 	return out
 
 
@@ -494,15 +733,22 @@ func _plant(chunk: Chunk) -> void:
 
 
 func _build_water() -> void:
-	var image := Image.create_from_data(WorldMap.SIDE, WorldMap.SIDE, false, Image.FORMAT_RF, map.ground_bytes())
+	var image := Image.create_from_data(map.samples, map.samples, false, Image.FORMAT_RF, map.ground_bytes())
 	var levels := ImageTexture.create_from_image(image)
+	_cover = ImageTexture.create_from_image(_growth)
+	if DisplayServer.get_name() != "headless":
+		add_child(Meadow.new(self, levels, _growth, _cover))
+	if sister:
+		for look: ShaderMaterial in [materials.water, BoatWake.look()]:
+			look.set_shader_parameter("ground_two", levels)
+			look.set_shader_parameter("middle_two", map.low + Vector2.ONE * map.extent() * 0.5)
+			look.set_shader_parameter("half_two", (map.extent() + WorldMap.CELL) * 0.5)
+		return
 	Sea.map = map
 	for look: ShaderMaterial in [materials.water, BoatWake.look()]:
 		look.set_shader_parameter("ground", levels)
-		look.set_shader_parameter("half_size", WorldMap.HALF + WorldMap.CELL * 0.5)
+		look.set_shader_parameter("half_size", (map.extent() + WorldMap.CELL) * 0.5)
 	BoatWake.look().set_shader_parameter("noise_map", materials.water.get_shader_parameter("noise_map"))
-	if DisplayServer.get_name() != "headless":
-		add_child(Meadow.new(self, levels, _growth))
 	# Rings of quads that grow with distance, following the viewer in whole steps.
 	var points := PackedVector3Array()
 	var indices := PackedInt32Array()
@@ -564,6 +810,9 @@ func _build_near(chunk: Chunk) -> void:
 	for piece: Array in _roads.by_chunk.get(chunk.key, []):
 		dressing.street(piece[0], piece[1], piece[2])
 	dressing.ground(CHUNK)
+	for piece: Array in _roads.by_chunk.get(chunk.key, []):
+		if map.graph.roads[(piece[0] as RoadBuilder.Strip).road].raised:
+			Viaduct.draw(solid, parts.faces, parts.boxes, map, piece[0], piece[1], piece[2], chunk.origin)
 	chunk.boxes = parts.boxes
 	chunk.hulls = parts.hulls
 	chunk.faces = parts.faces
@@ -575,7 +824,7 @@ func _build_near(chunk: Chunk) -> void:
 		room.mesh = furniture
 	_grass(chunk)
 	for line in map.stairs:
-		if chunk_of((line[0] + line[1]) * 0.5) == chunk.key:
+		if map.chunk_of((line[0] + line[1]) * 0.5) == chunk.key:
 			_stairs(chunk, solid, line)
 	_furnish(chunk)
 	var mesh := ArrayMesh.new()
@@ -887,7 +1136,7 @@ func _place_lights(at: Vector3) -> void:
 			light.visible = false
 		return
 	var near: Array[Transform3D] = []
-	for chunk: Chunk in _chunks.values():
+	for chunk: Chunk in _live.values():
 		if chunk.ready and _distance(chunk, at) < 90.0:
 			near.append_array(chunk.lamps)
 	near.sort_custom(func(a: Transform3D, b: Transform3D) -> bool: return a.origin.distance_squared_to(at) < b.origin.distance_squared_to(at))
@@ -948,7 +1197,7 @@ func _add_lenses(chunk: Chunk) -> void:
 
 func _show_signals() -> void:
 	const LIT := [Color(1.0, 0.09, 0.05), Color(1.0, 0.5, 0.06), Color(0.1, 0.9, 0.42)]
-	for chunk: Chunk in _chunks.values():
+	for chunk: Chunk in _live.values():
 		if chunk.lenses == null:
 			continue
 		for i in chunk.signals.size():

@@ -11,6 +11,9 @@ class RoadInfo:
 	var pavement := 2.4  # width each side, 0 for a gravel verge
 	var parking := false
 	var trims: Array[float] = [0.0, 0.0]  # where the junction surface ends, from a and from b
+	## For a raised road: metres above the sea it runs at, and over what distance from each end it gets there. NAN: straight from end to end.
+	var deck := NAN
+	var ramp := 60.0
 
 	## Centre line to the outer edge of the pavement or verge.
 	func reach() -> float:
@@ -38,9 +41,10 @@ class Lot:
 	var place: StringName  # empty for ordinary buildings
 	var footing: float  # lowest ground under the lot
 
-const HALF := 1024.0
+const HALF := 1024.0  # Port Maren reaches this far from the middle of the world
 const CELL := 4.0
-const SIDE := 513  # height samples per side
+const SIDE := 513  # height samples per side of Port Maren
+const CHUNK := 128.0
 const STEP := 4.0  # road sample spacing
 const BAY := Vector2(40, 600)
 const BAY_RADIUS := 272.0
@@ -60,6 +64,8 @@ const KINDS := {
 }
 
 var seed: int
+var low := Vector2(-HALF, -HALF)  # the corner of the square this map covers
+var samples := SIDE  # height samples per side
 var graph := RoadGraph.new()
 var info: Array[RoadInfo] = []
 var arms: Dictionary[int, Array] = {}  # junction -> Array[Arm] sorted by angle
@@ -71,6 +77,8 @@ var lots: Array[Lot] = []
 var interiors: Dictionary[StringName, Dictionary] = {}  # place -> marked spots of a room Ines can enter, see Interiors.plan
 
 var names: Dictionary[String, int] = {}  # plan name -> junction, such as "K1" or "2:40" (ring 2, bearing 40)
+
+var fixed: Dictionary[int, float] = {}  # junction -> height, for those that raised roads hold up or carry down
 
 var _lot_plan: LotPlan
 var _ground := PackedFloat32Array()
@@ -87,13 +95,41 @@ static func create(seed: int) -> WorldMap:
 	map._set_noise(map._hill_noise, seed + 11, 0.006, 4)
 	map._set_noise(map._detail_noise, seed + 23, 0.03, 3)
 	StreetPlan.new(map).build()
-	map._measure_junctions()
-	map._grade_roads()
-	map._shape_ground()
+	map.shape()
 	map._lot_plan = LotPlan.new(map)
 	map._lot_plan.build()
 	map.interiors = Interiors.plan(map)
 	return map
+
+
+## Lays a road along points in plan. With a deck it is raised, see RoadInfo.
+func add_road(kind: StringName, a: int, b: int, points: PackedVector3Array, deck := NAN, ramp := 60.0, raised := false) -> int:
+	var values: Array = KINDS[kind]
+	var road := RoadGraph.Road.new()
+	road.a = a
+	road.b = b
+	road.points = points
+	road.lanes = values[0]
+	road.lane_width = values[1]
+	road.speed_limit = values[4]
+	road.district = district_at(points[(points.size() - 1) / 2])
+	road.raised = raised or not is_nan(deck)
+	var facts := RoadInfo.new()
+	facts.kind = kind
+	facts.pavement = values[2]
+	facts.parking = values[3]
+	facts.half_width = road.lanes * road.lane_width + (2.3 if facts.parking else 0.35)
+	facts.deck = deck
+	facts.ramp = ramp
+	info.append(facts)
+	return graph.add_road(road)
+
+
+## Turns the roads laid down in plan into roads with heights, and the ground that goes with them.
+func shape() -> void:
+	_measure_junctions()
+	_grade_roads()
+	_shape_ground()
 
 
 ## Ground level. Exact road level inside a road corridor; pavements stand PAVEMENT_RISE above it.
@@ -108,6 +144,24 @@ func position_on_ground(x: float, z: float) -> Vector3:
 ## Height samples as raw 32-bit floats, for the water shader.
 func ground_bytes() -> PackedByteArray:
 	return _ground.to_byte_array()
+
+
+## Metres from edge to edge.
+func extent() -> float:
+	return (samples - 1) * CELL
+
+
+func covers(x: float, z: float) -> bool:
+	return x >= low.x and z >= low.y and x <= low.x + extent() and z <= low.y + extent()
+
+
+func chunks() -> int:
+	return int(extent() / CHUNK)
+
+
+func chunk_of(at: Vector3) -> Vector2i:
+	var last := chunks() - 1
+	return Vector2i(clampi(floori((at.x - low.x) / CHUNK), 0, last), clampi(floori((at.z - low.y) / CHUNK), 0, last))
 
 
 ## True where a building, a landmark or steps stand within margin of a point.
@@ -250,12 +304,12 @@ func level_strip(from: Vector3, to: Vector3, width: float) -> void:
 	var a := Vector2(from.x, from.z)
 	var b := Vector2(to.x, to.z)
 	var reach := width + 7.0
-	for gz in range(int((minf(a.y, b.y) - reach + HALF) / CELL), int((maxf(a.y, b.y) + reach + HALF) / CELL) + 2):
-		for gx in range(int((minf(a.x, b.x) - reach + HALF) / CELL), int((maxf(a.x, b.x) + reach + HALF) / CELL) + 2):
-			var p := Vector2(gx * CELL - HALF, gz * CELL - HALF)
+	for gz in range(int((minf(a.y, b.y) - reach - low.y) / CELL), int((maxf(a.y, b.y) + reach - low.y) / CELL) + 2):
+		for gx in range(int((minf(a.x, b.x) - reach - low.x) / CELL), int((maxf(a.x, b.x) + reach - low.x) / CELL) + 2):
+			var p := Vector2(gx * CELL + low.x, gz * CELL + low.y)
 			var t := clampf((p - a).dot(b - a) / a.distance_squared_to(b), 0.0, 1.0)
 			var d := p.distance_to(a.lerp(b, t))
-			var at := gz * SIDE + gx
+			var at := gz * samples + gx
 			if d < reach:
 				_ground[at] = lerpf(_ground[at], lerpf(from.y, to.y, t), smoothstep(reach, width, d) * smoothstep(3.0, 6.0, _edge[at]))
 
@@ -265,11 +319,11 @@ func level_area(front: Transform3D, width: float, depth: float) -> void:
 	var into := front.affine_inverse()
 	var reach := maxf(width, depth) + 20.0
 	var middle := front * Vector3(0, 0, depth * 0.5)
-	for gz in range(int((middle.z - reach + HALF) / CELL), int((middle.z + reach + HALF) / CELL) + 1):
-		for gx in range(int((middle.x - reach + HALF) / CELL), int((middle.x + reach + HALF) / CELL) + 1):
-			var local := into * Vector3(gx * CELL - HALF, front.origin.y, gz * CELL - HALF)
+	for gz in range(int((middle.z - reach - low.y) / CELL), int((middle.z + reach - low.y) / CELL) + 1):
+		for gx in range(int((middle.x - reach - low.x) / CELL), int((middle.x + reach - low.x) / CELL) + 1):
+			var local := into * Vector3(gx * CELL + low.x, front.origin.y, gz * CELL + low.y)
 			var d := Vector2(maxf(absf(local.x) - width * 0.5, 0.0), maxf(absf(local.z - depth * 0.5) - depth * 0.5, 0.0)).length()
-			var at := gz * SIDE + gx
+			var at := gz * samples + gx
 			if d < 18.0:
 				_ground[at] = lerpf(_ground[at], front.origin.y - PAVEMENT_RISE, smoothstep(18.0, 3.0, d) * smoothstep(4.0, 9.0, _edge[at]))
 
@@ -283,17 +337,17 @@ func _set_noise(noise: FastNoiseLite, seed: int, frequency: float, octaves: int)
 
 func _sample(grid: PackedFloat32Array, x: float, z: float) -> float:
 	# Matches the triangles of the ground mesh, whose diagonal joins (1, 0) and (0, 1).
-	var gx := clampf((x + HALF) / CELL, 0.0, SIDE - 1.001)
-	var gz := clampf((z + HALF) / CELL, 0.0, SIDE - 1.001)
+	var gx := clampf((x - low.x) / CELL, 0.0, samples - 1.001)
+	var gz := clampf((z - low.y) / CELL, 0.0, samples - 1.001)
 	var ix := int(gx)
 	var iz := int(gz)
 	var fx := gx - ix
 	var fz := gz - iz
-	var i := iz * SIDE + ix
+	var i := iz * samples + ix
 	if fx + fz <= 1.0:
-		return grid[i] + (grid[i + 1] - grid[i]) * fx + (grid[i + SIDE] - grid[i]) * fz
-	var far := grid[i + SIDE + 1]
-	return far + (grid[i + SIDE] - far) * (1.0 - fx) + (grid[i + 1] - far) * (1.0 - fz)
+		return grid[i] + (grid[i + 1] - grid[i]) * fx + (grid[i + samples] - grid[i]) * fz
+	var far := grid[i + samples + 1]
+	return far + (grid[i + samples] - far) * (1.0 - fx) + (grid[i + 1] - far) * (1.0 - fz)
 
 
 func _measure_junctions() -> void:
@@ -332,8 +386,9 @@ func _measure_junctions() -> void:
 ## than MAX_GRADE along any route. Roads therefore cut into hills instead of standing on banks.
 func _grade_roads() -> void:
 	var level := PackedFloat32Array()
-	for at in graph.junctions:
-		level.append(maxf(natural_height(at.x, at.z), QUAY_HEIGHT))
+	for j in graph.junctions.size():
+		var at := graph.junctions[j]
+		level.append(fixed.get(j, maxf(natural_height(at.x, at.z), QUAY_HEIGHT)))
 	var lines: Array[PackedFloat32Array] = []
 	var rises: Array[PackedFloat32Array] = []
 	for r in graph.roads.size():
@@ -356,6 +411,8 @@ func _grade_roads() -> void:
 		moved = false
 		for r in graph.roads.size():
 			var road := graph.roads[r]
+			if road.raised:
+				continue
 			var line := lines[r]
 			var rise := rises[r]
 			var last := line.size() - 1
@@ -377,6 +434,9 @@ func _grade_roads() -> void:
 	for r in graph.roads.size():
 		var road := graph.roads[r]
 		var last := road.points.size() - 1
+		if road.raised:
+			_grade_deck(r)
+			continue
 		var line := lines[r]
 		line[0] = graph.junctions[road.a].y
 		line[last] = graph.junctions[road.b].y
@@ -395,18 +455,43 @@ func _grade_roads() -> void:
 				road.length += road.points[i].distance_to(road.points[i - 1])
 
 
+## A raised road leaves its junctions level, and climbs or dives to its own height whatever the land does.
+func _grade_deck(r: int) -> void:
+	var road := graph.roads[r]
+	var facts := info[r]
+	var from := graph.junctions[road.a].y
+	var to := graph.junctions[road.b].y
+	var whole := 0.0
+	for i in range(1, road.points.size()):
+		whole += Vector2(road.points[i].x - road.points[i - 1].x, road.points[i].z - road.points[i - 1].z).length()
+	var level_a := facts.trims[0] + 3.0
+	var level_b := whole - facts.trims[1] - 3.0
+	var gone := 0.0
+	road.length = 0.0
+	for i in road.points.size():
+		if i > 0:
+			gone += Vector2(road.points[i].x - road.points[i - 1].x, road.points[i].z - road.points[i - 1].z).length()
+		var y := lerpf(from, to, smoothstep(level_a, level_b, gone))
+		if not is_nan(facts.deck):
+			y = lerpf(from, facts.deck, smoothstep(level_a, level_a + facts.ramp, gone))
+			y = lerpf(y, to, smoothstep(level_b - facts.ramp, level_b, gone))
+		road.points[i].y = y
+		if i > 0:
+			road.length += road.points[i].distance_to(road.points[i - 1])
+
+
 func _shape_ground() -> void:
-	_ground.resize(SIDE * SIDE)
-	_edge.resize(SIDE * SIDE)
+	_ground.resize(samples * samples)
+	_edge.resize(samples * samples)
 	_edge.fill(99.0)
 	var rows: Array[PackedFloat32Array] = []
-	rows.resize(SIDE)
+	rows.resize(samples)
 	var task := WorkerThreadPool.add_group_task(func(row: int) -> void:
 		var line := PackedFloat32Array()
-		line.resize(SIDE)
-		for i in SIDE:
-			line[i] = natural_height(i * CELL - HALF, row * CELL - HALF)
-		rows[row] = line, SIDE)
+		line.resize(samples)
+		for i in samples:
+			line[i] = natural_height(i * CELL + low.x, row * CELL + low.y)
+		rows[row] = line, samples)
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	var marks: Array[Dictionary] = []
 	marks.resize(graph.roads.size())
@@ -415,9 +500,9 @@ func _shape_ground() -> void:
 	var weights := PackedFloat32Array()
 	var totals := PackedFloat32Array()
 	var tight := PackedFloat32Array()  # how quickly the ground returns to its own shape
-	weights.resize(SIDE * SIDE)
-	totals.resize(SIDE * SIDE)
-	tight.resize(SIDE * SIDE)
+	weights.resize(samples * samples)
+	totals.resize(samples * samples)
+	tight.resize(samples * samples)
 	for r in marks.size():
 		var open := info[r].kind == &"coast"
 		for i: int in marks[r]:
@@ -429,9 +514,9 @@ func _shape_ground() -> void:
 			if mark.x < _edge[i]:
 				_edge[i] = mark.x
 				tight[i] = 1.0 if open else 0.0
-	for row in SIDE:
-		for i in SIDE:
-			var at := row * SIDE + i
+	for row in samples:
+		for i in samples:
+			var at := row * samples + i
 			var own := rows[row][i]
 			if weights[at] > 0.0:
 				var keep := smoothstep(4.0, 22.0, _edge[at]) if tight[at] > 0.5 else smoothstep(15.0, 38.0, _edge[at])
@@ -444,6 +529,8 @@ func _shape_ground() -> void:
 ## Grid index -> (metres outside the corridor, road height there) for the ground near a road.
 func _road_reach(r: int) -> Dictionary:
 	var out := {}
+	if graph.roads[r].raised:
+		return out
 	var points := graph.roads[r].points
 	var width := info[r].reach()
 	var reach := width + 40.0
@@ -458,14 +545,14 @@ func _road_reach(r: int) -> Dictionary:
 		var bz := points[j].z - az
 		var bh := points[j].y - ah
 		var square := bx * bx + bz * bz
-		var x0 := maxi(ceili((minf(ax, ax + bx) - reach + HALF) / CELL), 0)
-		var x1 := mini(floori((maxf(ax, ax + bx) + reach + HALF) / CELL), SIDE - 1)
-		var z0 := maxi(ceili((minf(az, az + bz) - reach + HALF) / CELL), 0)
-		var z1 := mini(floori((maxf(az, az + bz) + reach + HALF) / CELL), SIDE - 1)
+		var x0 := maxi(ceili((minf(ax, ax + bx) - reach - low.x) / CELL), 0)
+		var x1 := mini(floori((maxf(ax, ax + bx) + reach - low.x) / CELL), samples - 1)
+		var z0 := maxi(ceili((minf(az, az + bz) - reach - low.y) / CELL), 0)
+		var z1 := mini(floori((maxf(az, az + bz) + reach - low.y) / CELL), samples - 1)
 		for gz in range(z0, z1 + 1):
-			var pz := gz * CELL - HALF - az
+			var pz := gz * CELL + low.y - az
 			for gx in range(x0, x1 + 1):
-				var px := gx * CELL - HALF - ax
+				var px := gx * CELL + low.x - ax
 				var t := clampf((px * bx + pz * bz) / square, 0.0, 1.0)
 				var dx := px - bx * t
 				var dz := pz - bz * t
@@ -473,7 +560,7 @@ func _road_reach(r: int) -> Dictionary:
 				if d > reach:
 					continue
 				d -= width
-				var at := gz * SIDE + gx
+				var at := gz * samples + gx
 				var old: Variant = out.get(at)
 				if old == null or d < (old as Vector2).x:
 					out[at] = Vector2(d, ah + bh * t)

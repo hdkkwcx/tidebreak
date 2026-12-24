@@ -2,6 +2,9 @@ shader_type canvas_item;
 // Land, contour lines and water depth, worked out from the city's height grid at whatever zoom is shown.
 
 uniform sampler2D heights : filter_linear, repeat_disable;
+uniform sampler2D heights_two : filter_linear, repeat_disable;  // the second island's
+uniform vec3 square = vec3(-1024.0, -1024.0, 513.0);  // the corner a height grid starts from, and its points per side
+uniform vec3 square_two = vec3(0.0);
 uniform bool has_heights = false;
 uniform vec2 centre;  // world x and z in the middle of the view
 uniform vec2 extent;  // size of the view in pixels
@@ -16,8 +19,8 @@ const vec3 HIGH = vec3(0.225, 0.232, 0.196);
 const vec3 LINE = vec3(0.72, 0.80, 0.74);
 
 // Smooth between grid points (a cubic spline in four samples), so shores and contours stay round when zoomed in.
-float height_at(vec2 world) {
-	vec2 p = (world + 1024.0) / 4.0;
+float smooth_height(sampler2D from, vec3 grid, vec2 world) {
+	vec2 p = (world - grid.xy) / 4.0;
 	vec2 cell = floor(p);
 	vec2 f = p - cell;
 	vec2 g = 1.0 - f;
@@ -27,10 +30,23 @@ float height_at(vec2 world) {
 	vec2 w2 = 1.0 - w0 - w1 - w3;
 	vec2 low = w0 + w1;
 	vec2 high = w2 + w3;
-	vec2 a = (cell - 0.5 + w1 / low) / 513.0;
-	vec2 b = (cell + 1.5 + w3 / high) / 513.0;
-	return low.y * (low.x * texture(heights, a).r + high.x * texture(heights, vec2(b.x, a.y)).r)
-		+ high.y * (low.x * texture(heights, vec2(a.x, b.y)).r + high.x * texture(heights, b).r);
+	vec2 a = (cell - 0.5 + w1 / low) / grid.z;
+	vec2 b = (cell + 1.5 + w3 / high) / grid.z;
+	return low.y * (low.x * texture(from, a).r + high.x * texture(from, vec2(b.x, a.y)).r)
+		+ high.y * (low.x * texture(from, vec2(a.x, b.y)).r + high.x * texture(from, b).r);
+}
+
+// Metres from the edge of a grid's square, negative outside it.
+float inside(vec3 grid, vec2 world) {
+	vec2 half_side = vec2((grid.z - 1.0) * 2.0);
+	vec2 off = half_side - abs(world - grid.xy - half_side);
+	return min(off.x, off.y);
+}
+
+float height_at(vec2 world) {
+	if (inside(square, world) > 0.0) { return smooth_height(heights, square, world); }
+	if (square_two.z > 0.0 && inside(square_two, world) > 0.0) { return smooth_height(heights_two, square_two, world); }
+	return -34.0;
 }
 
 float line_at(float value, float every, float width) {
@@ -58,12 +74,13 @@ void fragment() {
 		land *= 1.0 + clamp((east + south) * 0.035, -0.28, 0.28);
 		float fine = smoothstep(0.25, 0.7, scale);
 		land = mix(land, LINE, line_at(h, 10.0, 0.6) * 0.10 * fine + line_at(h, 50.0, 0.9) * 0.16);
-		sea = mix(sea, DEEP, smoothstep(880.0, 1015.0, max(abs(world.x), abs(world.y))));
+		float edge_of_map = inside(square, world);
+		if (square_two.z > 0.0) { edge_of_map = max(edge_of_map, inside(square_two, world)); }
+		sea = mix(sea, DEEP, smoothstep(144.0, 9.0, edge_of_map));
 		colour = mix(sea, land, shore);
 		float edge = 1.0 - smoothstep(0.6, 1.7, abs(h) / max(fwidth(h), 0.00001));
 		colour = mix(colour, LINE, edge * 0.75);
-		vec2 out_there = abs(world) - 1022.0;
-		colour = mix(colour, DEEP, step(0.0, max(out_there.x, out_there.y)));
+		colour = mix(colour, DEEP, step(edge_of_map, 2.0));
 	}
 	COLOR = vec4(colour, 1.0);
 	if (radius > 0.0) {

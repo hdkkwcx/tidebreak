@@ -11,10 +11,9 @@ var _growth: Image
 var _wait := 0.0
 
 
-func _init(city: City, ground: Texture2D, growth: Image) -> void:
+func _init(city: City, ground: Texture2D, growth: Image, cover: Texture2D) -> void:
 	_city = city
 	_growth = growth
-	var cover := ImageTexture.create_from_image(growth)
 	var built := ImageTexture.create_from_image(_footprints())
 	_add(FINE, 124, 0.0, 0.011, 0.27, 8, 3, cover, built, ground)
 	_add(COARSE, 150, 25.0, 0.024, 0.36, 9, 2, cover, built, ground)
@@ -24,7 +23,7 @@ func _add(spacing: float, side: int, inner: float, blade: float, tall: float, bl
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/meadow.gdshader")
 	for pair: Array in [["ground", ground], ["cover", cover], ["built", built], ["noise_map", _city.materials.terrain.get_shader_parameter("noise_map")],
-			["spacing", spacing], ["side", side], ["inner", inner], ["blade", blade], ["tall", tall]]:
+			["corner", _city.map.low], ["samples", float(_city.map.samples)], ["spacing", spacing], ["side", side], ["inner", inner], ["blade", blade], ["tall", tall]]:
 		material.set_shader_parameter(pair[0], pair[1])
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
@@ -39,7 +38,8 @@ func _add(spacing: float, side: int, inner: float, blade: float, tall: float, bl
 	node.material_override = material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	node.custom_aabb = AABB(Vector3(-1024, -10, -1024), Vector3(2048, 260, 2048))
+	var wide := _city.map.extent()
+	node.custom_aabb = AABB(Vector3(_city.map.low.x, -10, _city.map.low.y), Vector3(wide, 460, wide))
 	add_child(node)
 	_patches.append(node)
 
@@ -91,15 +91,16 @@ func _clump(blades: int, joints: int) -> ArrayMesh:
 
 ## White where something stands, one pixel to the metre.
 func _footprints() -> Image:
-	var size := int(WorldMap.HALF * 2.0)
+	var size := int(_city.map.extent())
+	var low := _city.map.low
 	var out := PackedByteArray()
 	out.resize(size * size)
 	var fill := func(centre: Vector2, x: Vector2, half: Vector2) -> void:
 		var reach := absf(x.x) * half.x + absf(x.y) * half.y
 		var deep := absf(x.y) * half.x + absf(x.x) * half.y
-		for py in range(maxi(int(centre.y - deep + WorldMap.HALF), 0), mini(int(centre.y + deep + WorldMap.HALF) + 1, size)):
-			for px in range(maxi(int(centre.x - reach + WorldMap.HALF), 0), mini(int(centre.x + reach + WorldMap.HALF) + 1, size)):
-				var d := Vector2(px + 0.5 - WorldMap.HALF, py + 0.5 - WorldMap.HALF) - centre
+		for py in range(maxi(int(centre.y - deep - low.y), 0), mini(int(centre.y + deep - low.y) + 1, size)):
+			for px in range(maxi(int(centre.x - reach - low.x), 0), mini(int(centre.x + reach - low.x) + 1, size)):
+				var d := Vector2(px + 0.5 + low.x, py + 0.5 + low.y) - centre
 				if absf(d.dot(x)) <= half.x and absf(d.dot(x.orthogonal())) <= half.y:
 					out[py * size + px] = 255
 	for lot in _city.map.lots:
@@ -110,7 +111,7 @@ func _footprints() -> Image:
 		var middle := (line[0] + line[1]) * 0.5
 		fill.call(Vector2(middle.x, middle.z), run.normalized().orthogonal(), Vector2(2.3, run.length() * 0.5))
 	var square := WorldMap.polar(464.0, 68.0)
-	for turn in 4:
+	for turn in 4 if _city.map.covers(square.x, square.y) else 0:
 		fill.call(square, Vector2.from_angle(turn * PI / 8.0), Vector2(23.6, 23.6))
 	return Image.create_from_data(size, size, false, Image.FORMAT_R8, out)
 
@@ -120,6 +121,10 @@ func _process(delta: float) -> void:
 	if camera == null:
 		return
 	var eye := camera.global_position
+	if _city.apart(eye) > 80.0:
+		_patches[0].visible = false
+		_patches[1].visible = false
+		return
 	for patch in _patches:
 		(patch.material_override as ShaderMaterial).set_shader_parameter("eye", eye)
 	_wait -= delta
@@ -132,8 +137,8 @@ func _process(delta: float) -> void:
 	if eye.y - _city.map.height(eye.x, eye.z) < 70.0:
 		for z in range(-80, 81, 8):
 			for x in range(-80, 81, 8):
-				var px := clampi(int((eye.x + x + WorldMap.HALF) / WorldMap.CELL), 0, WorldMap.SIDE - 1)
-				var pz := clampi(int((eye.z + z + WorldMap.HALF) / WorldMap.CELL), 0, WorldMap.SIDE - 1)
+				var px := clampi(int((eye.x + x - _city.map.low.x) / WorldMap.CELL), 0, _city.map.samples - 1)
+				var pz := clampi(int((eye.z + z - _city.map.low.y) / WorldMap.CELL), 0, _city.map.samples - 1)
 				if _growth.get_pixel(px, pz).r > 0.05:
 					far = true
 					near = near or maxi(absi(x), absi(z)) <= 32

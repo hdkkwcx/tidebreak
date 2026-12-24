@@ -19,6 +19,7 @@ const SHEET := Vector2i(2048, 3072)
 const COLUMNS := 2
 const ROWS := 32
 const SIGNS_HIGH := 2048
+const MOST_ROOMS := 8  # as many as building.gdshader holds
 const POSTER := Vector2i(256, 341)
 
 var building := ShaderMaterial.new()
@@ -32,6 +33,8 @@ var glow := ShaderMaterial.new()
 var water := ShaderMaterial.new()
 var furniture := ShaderMaterial.new()
 var clear := StandardMaterial3D.new()  # panes with a real room behind them
+
+var _rooms: Array[Array] = []  # [middle, into the room, half its size]
 
 var night := 0.0:
 	set(value):
@@ -83,6 +86,26 @@ static func poster_cell(index: int) -> Rect2:
 
 
 ## Paints the sign sheet once. Needs a renderer; the city still works without one.
+## Rooms people can walk into, which rain must not wet. The shader only has space for the nearest.
+func add_rooms(interiors: Dictionary) -> void:
+	for place: StringName in interiors:
+		_rooms.append([(interiors[place].bounds as Transform3D).origin, Projection((interiors[place].bounds as Transform3D).affine_inverse()), interiors[place].size * 0.5])
+	show_rooms(Vector3.ZERO)
+
+
+func show_rooms(near: Vector3) -> void:
+	if _rooms.size() > MOST_ROOMS:
+		_rooms.sort_custom(func(a: Array, b: Array) -> bool: return near.distance_squared_to(a[0]) < near.distance_squared_to(b[0]))
+	var rooms: Array[Projection] = []
+	var halves := PackedVector3Array()
+	for room: Array in _rooms.slice(0, MOST_ROOMS):
+		rooms.append(room[1])
+		halves.append(room[2])
+	building.set_shader_parameter("rooms", rooms)
+	building.set_shader_parameter("room_half", halves)
+	building.set_shader_parameter("room_count", rooms.size())
+
+
 func paint_signs(host: Node) -> void:
 	if DisplayServer.get_name() == "headless":
 		return

@@ -43,7 +43,7 @@ func _init(from: WorldMap) -> void:
 				by_chunk.get_or_add(strip.chunks[first], []).append([strip, first, i + 1])
 				first = i + 1
 	for j in map.graph.junctions.size():
-		var key := City.chunk_of(map.graph.junctions[j])
+		var key := map.chunk_of(map.graph.junctions[j])
 		var list: PackedInt32Array = junctions_by_chunk.get(key, PackedInt32Array())
 		list.append(j)
 		junctions_by_chunk[key] = list
@@ -80,7 +80,7 @@ func _strip(r: int) -> Strip:
 		ahead.y = 0.0
 		strip.right.append(ahead.cross(Vector3.UP).normalized())
 	for i in strip.centre.size() - 1:
-		strip.chunks.append(City.chunk_of((strip.centre[i] + strip.centre[i + 1]) * 0.5))
+		strip.chunks.append(map.chunk_of((strip.centre[i] + strip.centre[i + 1]) * 0.5))
 	return strip
 
 
@@ -99,7 +99,7 @@ func _ring(j: int, origin: Vector3) -> PackedVector3Array:
 ## True where cars drive. A negative margin forgives things that just touch the kerb.
 func is_tarmac(at: Vector3, margin := 0.0) -> bool:
 	var p := Vector2(at.x, at.z)
-	var here := City.chunk_of(at)
+	var here := map.chunk_of(at)
 	for x in range(here.x - 1, here.x + 2):
 		for y in range(here.y - 1, here.y + 2):
 			var key := Vector2i(x, y)

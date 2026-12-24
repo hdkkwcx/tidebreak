@@ -70,7 +70,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var target := goal
 	var limit := TOP_SPEED
-	if sees and apart < CLOSE:
+	if sees and apart < CLOSE and absf(goal.y - at.y) < 2.5 + apart * 0.12:  # not through the parapet, at someone on another level
 		if fleeing:
 			# Aim where they will be, a little to one side to turn them rather than run up the bumper.
 			var lead := clampf(apart / maxf(_car.speed, 8.0), 0.0, 0.8)

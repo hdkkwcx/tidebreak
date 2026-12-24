@@ -58,7 +58,17 @@ func _place_chart() -> void:
 
 ## The least zoom shows the whole island.
 func _furthest() -> float:
-	return minf(root.size.y - FRAME * 2.0, root.size.x) / 2090.0
+	var all := _bounds()
+	return minf((root.size.y - FRAME * 2.0) / (all.size.y + 42.0), root.size.x / (all.size.x + 42.0))
+
+
+## Everything there is to see: the squares of all islands together.
+func _bounds() -> Rect2:
+	var all := Rect2(-1024, -1024, 2048, 2048)
+	if game.map is Atlas:
+		for region in (game.map as Atlas).regions:
+			all = all.merge(Rect2(region.map.low, Vector2.ONE * region.map.extent()))
+	return all
 
 
 func _process(delta: float) -> void:
@@ -72,7 +82,8 @@ func _process(delta: float) -> void:
 	var closer := Input.get_axis("map_wider", "map_closer")
 	if closer != 0.0:
 		_zoom_by(exp(closer * 1.8 * delta), root.size * 0.5)
-	_aim = _aim.clamp(Vector2(-1000, -1000), Vector2(1000, 1000))
+	var all := _bounds().grow(-24.0)
+	_aim = _aim.clamp(all.position, all.end)
 	_place_chart()
 
 

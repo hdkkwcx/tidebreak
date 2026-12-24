@@ -13,7 +13,8 @@ uniform int side = 120;
 uniform float inner = 0.0;  // the finer patch covers everything nearer than this
 uniform float blade = 0.011;  // half width in metres
 uniform float tall = 0.3;
-const float HALF = 1024.0;
+uniform vec2 corner = vec2(-1024.0);  // of the map
+uniform float samples = 513.0;  // along a side of it
 const float CELL = 4.0;
 
 varying float up;
@@ -27,7 +28,7 @@ float hash21(vec2 p) {
 
 // The same two triangles per cell as the ground mesh.
 float level(vec2 at) {
-	vec2 g = clamp((at + HALF) / CELL, vec2(0.0), vec2(511.99));
+	vec2 g = clamp((at - corner) / CELL, vec2(0.0), vec2(samples - 1.01));
 	ivec2 i = ivec2(g);
 	vec2 f = g - vec2(i);
 	float b = texelFetch(ground, i + ivec2(1, 0), 0).r;
@@ -47,8 +48,8 @@ void vertex() {
 	vec2 at = (cell + vec2(one, two)) * spacing;
 	float reach = float(side) * spacing * 0.5;
 	float away = length(at - eye.xz);
-	vec4 here = textureLod(cover, ((at + HALF) / CELL + 0.5) / 513.0, 0.0);
-	float grows = here.r * smoothstep(0.52, 0.56, here.g) * (1.0 - smoothstep(0.2, 0.6, textureLod(built, at / (HALF * 2.0) + 0.5, 0.0).r));
+	vec4 here = textureLod(cover, ((at - corner) / CELL + 0.5) / samples, 0.0);
+	float grows = here.r * smoothstep(0.52, 0.56, here.g) * (1.0 - smoothstep(0.2, 0.6, textureLod(built, (at - corner) / ((samples - 1.0) * CELL), 0.0).r));
 	float patches = textureLod(noise_map, at * 0.03, 0.0).r;
 	// Thick where it is lush, thin and gappy where the soil is poor.
 	grows *= smoothstep(0.12, 0.5, patches + here.b * 0.45 - 0.1);

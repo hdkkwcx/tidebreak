@@ -16,13 +16,13 @@ lead (Ines Varga), story, look and music.
 - [ ] 4 Living world: traffic, pedestrians, day/night done; weather, clouds and stars to do
 - [ ] 5 Action: melee, firearms, damage, enemy AI done; cover to do
 - [ ] 6 Heat: witnesses, search, foot constables, arrest done; police cars to do
-- [ ] 7 Story and economy: all 8 missions run in the city (automated); side jobs, shops, garage to do
-- [ ] 8 Presentation: HUD, minimap, pause menu, radio done; title screen, full map, phone to do
+- [ ] 7 Story and economy: all 8 missions run in the city (automated); shops, garage, saved belongings done; side jobs to do
+- [x] 8 Presentation: HUD, minimap, title, menus, settings, full map, phone, photo mode, radio
 - [ ] 9 Polish: performance, balance, full playthrough, macOS build
 
 ## Commands
 - Restore assets: `python3 tools/fetch_polyhaven.py`, then `godot --headless --path . --import`
-- Tests: `tests/run.sh [log file]`
+- Tests: `tests/run.sh [log file] [test_hud,test_menu]`; the second argument runs only those files
 - Screenshot: `godot --path . res://scenes/capture.tscn -- --scene=res://scenes/test_block.tscn --out=captures/block.png`
 - Play the test block: `godot --path . res://scenes/test_block.tscn`
 
@@ -42,6 +42,10 @@ lead (Ines Varga), story, look and music.
 
 ## Capture options
 `scenes/capture.tscn -- --scene=... --out=... --frames=N --hour=H --at=<place> --yaw=D --pitch=D --weapon=<id> --press=aim,fire`
+
+`--show=` opens a screen: `pause`, `settings`, `keys`, `map`, `map:lighthouse:0.5` (waypoint and zoom), `phone`, `phone:thread:sloane`, `photo`,
+`shop:garage`, `waypoint:hospital`. `car:coupe` puts Ines at the wheel first; join steps with a plus: `--show=car:coupe+shop:garage`.
+`--title` shows the title. `scenes/hud_preview.tscn` shows the HUD with sample values.
 
 ## Stopped here (usage limit, 24 Dec 2026)
 - `integration` is ahead of `main` by the pursuit driver (`src/police/pursuit_driver.gd`, tests in `tests/test_pursuit.gd`).

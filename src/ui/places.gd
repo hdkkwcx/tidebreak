@@ -1,0 +1,39 @@
+class_name Places
+extends RefCounted
+## What the map, phone and notices call each place and district, and which mark stands for it on the chart.
+
+const DISTRICTS := {
+	&"harbour": "Harbour", &"terraces": "The Terraces", &"exchange": "The Exchange", &"ashworks": "Ashworks", &"northshore": "Northshore",
+}
+## Middle of each district's lettering on the map, in x and z.
+const LETTERING := {
+	&"harbour": Vector2(330, 700), &"terraces": Vector2(-70, 70), &"exchange": Vector2(440, 330), &"ashworks": Vector2(-640, 250), &"northshore": Vector2(80, -640),
+}
+## Titles match the signs over the doors.
+## id: [title, mark, kind for the legend]
+const TITLES := {
+	&"boatyard": ["Tidebreak Boatyard", &"anchor", "Boatyard"],
+	&"safehouse": ["Safehouse", &"house", "Safehouse"],
+	&"police_station": ["Constabulary", &"shield", "Constabulary"],
+	&"hospital": ["St. Elmo Hospital", &"cross", "Hospital"],
+	&"garage": ["Coldwell Motor Works", &"spanner", "Garage"],
+	&"gun_shop": ["Keel Street Arms", &"round", "Gun shop"],
+	&"clothes_shop": ["Mira Voss Clothing", &"hanger", "Clothes shop"],
+	&"ferry_terminal": ["Ferry terminal", &"ferry", "Ferry terminal"],
+	&"cable_car_base": ["Lower cable car station", &"cable", "Cable car"],
+	&"cable_car_top": ["Upper cable car station", &"cable", "Cable car"],
+	&"power_station": ["Power station", &"steam", "Power station"],
+	&"lighthouse": ["Lighthouse", &"light", "Lighthouse"],
+}
+
+
+static func title(id: StringName) -> String:
+	return TITLES[id][0] if TITLES.has(id) else String(id).capitalize()
+
+
+static func mark(id: StringName) -> StringName:
+	return TITLES[id][1] if TITLES.has(id) else &"dot"
+
+
+static func district(id: StringName) -> String:
+	return DISTRICTS.get(id, String(id).capitalize())

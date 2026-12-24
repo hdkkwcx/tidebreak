@@ -1,0 +1,257 @@
+class_name Phone
+extends SheetScreen
+## Ines's handset: messages, contacts, notes on the job in hand, work on offer, and the camera.
+##
+## Side jobs are read from `game.jobs.offers` each time. Other work can be offered by putting dictionaries in `jobs`:
+##   id: StringName, title: String, summary: String, pay: int, start: Callable
+##   at: Vector3 (optional) lets her set a course there; ready: Callable -> bool (optional) greys a job out while it returns false.
+
+signal wants_camera
+
+const SIZE := Vector2(540, 880)
+
+var jobs: Array[Dictionary] = []
+var game: Game
+
+var _case := Control.new()
+
+
+func _init() -> void:
+	super()
+	_shade.color = Color(UiStyle.DEEP, 0.18)
+	var glass := StyleBoxFlat.new()
+	glass.bg_color = Color(0.028, 0.082, 0.096)
+	glass.set_corner_radius_all(22)
+	glass.content_margin_left = 26
+	glass.content_margin_right = 26
+	glass.content_margin_top = 66
+	glass.content_margin_bottom = 26
+	_sheet.add_theme_stylebox_override("panel", glass)
+	_sheet.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_sheet.custom_minimum_size = SIZE
+	_sheet.offset_left = -SIZE.x - 120
+	_sheet.offset_right = -120
+	_sheet.offset_top = -SIZE.y * 0.5 - 16
+	_sheet.offset_bottom = SIZE.y * 0.5 - 16
+	_case.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_case.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_case.draw.connect(_draw_case)
+	root.add_child(_case)
+	root.move_child(_case, 1)
+	var strip := Control.new()
+	strip.set_anchors_preset(Control.PRESET_FULL_RECT)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.draw.connect(_draw_strip.bind(strip))
+	root.add_child(strip)
+	column.add_theme_constant_override("separation", 6)
+	hints = [[&"ui_accept", "Select"], [&"ui_cancel", "Back"]]
+
+
+func open() -> void:
+	super()
+	show_home()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_front() and event.is_action_pressed("phone") and not event.is_action_pressed("ui_up"):
+		get_viewport().set_input_as_handled()
+		leave()
+	else:
+		super(event)
+
+
+## A rubber-cased handset with a wrist cord, made to be dropped on a deck.
+func _draw_case() -> void:
+	var glass := Rect2(_sheet.position, _sheet.size)
+	var shell := StyleBoxFlat.new()
+	shell.bg_color = Color(0.05, 0.055, 0.058)
+	shell.set_corner_radius_all(40)
+	shell.border_color = Color(0.13, 0.145, 0.15)
+	shell.set_border_width_all(3)
+	shell.shadow_color = Color(0, 0, 0, 0.45)
+	shell.shadow_size = 26
+	_case.draw_style_box(shell, glass.grow(22))
+	var bumper := StyleBoxFlat.new()
+	bumper.bg_color = Color(0.72, 0.33, 0.18)
+	bumper.set_corner_radius_all(9)
+	for corner: Vector2 in [glass.position + Vector2(-30, 60), glass.position + Vector2(glass.size.x + 18, 60), glass.position + Vector2(-30, glass.size.y - 200), glass.position + Vector2(glass.size.x + 18, glass.size.y - 200)]:
+		_case.draw_style_box(bumper, Rect2(corner, Vector2(12, 140)))
+	var ring := Vector2(glass.end.x - 60, glass.position.y - 34)
+	var cord := PackedVector2Array()
+	for i in 33:
+		var t := i / 32.0
+		cord.append(ring + Vector2(sin(t * PI) * 86.0 + t * 70.0, -t * 250.0 + sin(t * PI * 2.0) * 16.0))
+	_case.draw_polyline(cord, Color(0.03, 0.06, 0.065), 11.0, true)
+	_case.draw_polyline(cord, Color(0.2, 0.46, 0.45), 6.0, true)
+	_case.draw_circle(ring, 13.0, Color(0.5, 0.53, 0.54), false, 5.0, true)
+
+
+func _draw_strip(on: Control) -> void:
+	var at := _sheet.position + Vector2(28, 42)
+	UiStyle.write(on, UiStyle.figures(), at, UiStyle.clock(game.profile.hour), 24, UiStyle.INK)
+	UiStyle.write(on, UiStyle.figures(), at + Vector2(_sheet.size.x - 56, 0), "Tide " + Tide.describe(game.profile.hour), 22, UiStyle.DIM, 1.0)
+
+
+func _list_row(title: String, detail: String, right: String, action: Callable, live := true) -> ShopRow:
+	var row := ShopRow.new()
+	row.entry = {"id": &"", "title": title, "detail": detail, "price": 0, "state": &"owned" if live else &"none", "why": right}
+	row.pressed.connect(func() -> void:
+		AudioDirector.play_ui(&"ui_confirm")
+		action.call())
+	column.add_child(row)
+	return row
+
+
+func show_home() -> void:
+	page("Handset")
+	var fresh := Messages.unread(game.profile).size()
+	_list_row("Messages", "%d conversations" % _talked_to().size(), "%d new" % fresh if fresh > 0 else "", show_messages).grab_focus()
+	_list_row("Contacts", "%d numbers" % Messages.contacts(game.profile.finished).size(), "", show_contacts)
+	var mission := game.director.mission
+	_list_row("Notes", mission.title if mission else "Nothing in hand", "", show_notes)
+	_list_row("Work", "%d on offer" % _offers().size(), "", show_jobs)
+	_list_row("Camera", "Stop the world and look at it", "", func() -> void: wants_camera.emit())
+	gap(2)
+	var tide := TidePlot.new()
+	tide.custom_minimum_size = Vector2(0, 246)
+	tide.hour = game.profile.hour
+	column.add_child(tide)
+
+
+# ---- messages --------------------------------------------------------------------------------------------------------
+
+func _talked_to() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for entry in Messages.received(game.profile.finished):
+		out.erase(entry.with)
+		out.push_front(entry.with)  # the latest first
+	return out
+
+
+func show_messages() -> void:
+	page("Messages", "", show_home)
+	var unread := Messages.unread(game.profile)
+	var first: Button
+	for id in _talked_to():
+		var lines := Messages.received(game.profile.finished).filter(func(entry: Dictionary) -> bool: return entry.with == id)
+		var count := unread.filter(func(entry: Dictionary) -> bool: return entry.with == id).size()
+		var last: String = lines[-1].lines[-1][1]
+		var row := _list_row(Messages.CONTACTS[id].name, last if last.length() < 41 else last.left(39).strip_edges() + "...", "%d new" % count if count > 0 else "", show_thread.bind(id))
+		first = first if first else row
+	first.grab_focus()
+
+
+func show_thread(id: StringName) -> void:
+	page(Messages.CONTACTS[id].name, "", show_messages)
+	for entry in Messages.received(game.profile.finished):
+		if entry.with != id:
+			continue
+		if entry.after != &"":
+			var when := words("After %s" % Story.MISSIONS[entry.after].title, 20)
+			when.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		for line: Array in entry.lines:
+			column.add_child(Bubble.of(line[0], line[1]))
+		if not game.profile.read.has(entry.id):
+			game.profile.read.append(entry.id)
+	gap(4)
+	button("Ring %s" % Messages.CONTACTS[id].name, _ring.bind(id), 25).grab_focus()
+
+
+func show_contacts() -> void:
+	page("Contacts", "", show_home)
+	var first: Button
+	for id in Messages.contacts(game.profile.finished):
+		var row := _list_row(Messages.CONTACTS[id].name, Messages.CONTACTS[id].about, "Ring", _ring.bind(id))
+		first = first if first else row
+	first.grab_focus()
+
+
+func _ring(id: StringName) -> void:
+	AudioDirector.play_ui(&"ui_phone")
+	var line := Messages.call_line(id, game.profile.finished)
+	leave()
+	Events.message.emit(line, 6.0)
+
+
+# ---- work ------------------------------------------------------------------------------------------------------------
+
+## Notes on the job in hand: what is done, and what comes next.
+func show_notes() -> void:
+	page("Notes", "", show_home)
+	var mission := game.director.mission
+	if mission == null:
+		words("No job in hand. Look under Work.", 23)
+	else:
+		words(mission.title, 27, UiStyle.INK)
+		for i in mini(mission.index + 1, mission.steps.size()):
+			var done := i < mission.index
+			words(("Done   " if done else "Now   ") + mission.steps[i].goal, 23, UiStyle.DIM if done else UiStyle.INK)
+		gap(8)
+		words("Pays %s marks" % UiStyle.grouped(mission.reward), 23, UiStyle.BUFF)
+	gap(8)
+	var back := button("Back", go_back, 25)
+	if mission:
+		button("Give up this job", show_give_up, 25)
+	back.grab_focus()
+
+
+func show_give_up() -> void:
+	page("Give it up?", game.director.mission.title, show_notes)
+	words("The job ends here and pays nothing. You can take it again from the start." if Story.MISSIONS.has(game.director.mission.id) else "The job ends here and pays nothing.", 23)
+	gap(8)
+	var keep := button("Keep at it", show_notes, 25)
+	button("Give up", func() -> void:
+		game.director.abandon()
+		leave(), 25)
+	keep.grab_focus()
+
+
+## Story work first, then side jobs as they are offered now.
+func _offers() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var story := game.director.offered()
+	if story != &"":
+		var source := Story.MISSIONS[story]
+		out.append({"id": story, "title": source.title, "pay": source.reward, "story": true,
+			"summary": "%s. Starts at %s." % [source.steps[0].goal, Places.title(source.start)],
+			"at": game.places[source.start].origin if game.places.has(source.start) else Vector3.INF})
+	out.append_array(game.jobs.offers)
+	out.append_array(jobs)
+	return out
+
+
+func show_jobs() -> void:
+	page("Work", "", show_home)
+	var first: Button
+	if game.director.mission:
+		words("Finish the job in hand first.", 23)
+	for job in _offers():
+		var live: bool = game.director.mission == null and (not job.has("ready") or job.ready.call())
+		var row := _list_row(job.title, "Story" if job.get("story", false) else "Side job", UiStyle.grouped(job.pay), show_job.bind(job), live)
+		first = first if first else row
+	if first == null:
+		words("Nothing going. Try again when the tide turns.", 23)
+		first = button("Back", go_back, 25)
+	first.grab_focus()
+
+
+func show_job(job: Dictionary) -> void:
+	page(job.title, "Story" if job.get("story", false) else "Side job", show_jobs)
+	words(job.summary, 24, UiStyle.INK)
+	words("Pays %s marks" % UiStyle.grouped(job.pay), 24, UiStyle.BUFF)
+	gap(12)
+	var first: Button
+	if job.has("start") and game.director.mission == null and (not job.has("ready") or job.ready.call()):
+		first = button("Take the job", _take.bind(job), 28)
+	if job.get("at", Vector3.INF).is_finite():
+		var course := button("Set a course there", func() -> void:
+			game.interface.set_waypoint(job.at)
+			leave(), 28)
+		first = first if first else course
+	var back := button("Back", go_back, 25)
+	(first if first else back).grab_focus()
+
+
+func _take(job: Dictionary) -> void:
+	await leave()
+	job.start.call()

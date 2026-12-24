@@ -1,0 +1,349 @@
+class_name Interface
+extends Node
+## Joins the screens to the game: opens the map, phone and shops, steers the course, fills in the HUD and keeps the profile.
+
+const SHOPS: Array[StringName] = [&"gun_shop", &"clothes_shop", &"garage"]
+const COUNTER_REACH := 2.6
+const GARAGE_REACH := 9.0  # for someone who drives up
+const CAR_AT_GARAGE := 11.0
+
+var game: Game
+var course := Course.new()
+var waypoint := Vector3.INF
+var shake := ScreenShake.new()
+var shop_screen := ShopScreen.new()
+var map_screen := MapScreen.new()
+var phone := Phone.new()  # phone.jobs lists side work, see Phone
+var photo := PhotoMode.new()
+## False while the title is up.
+var enabled := true
+## Where Ines stands to be served: the counter of a room she can enter, or else the pavement outside.
+var counter_at := func(place: StringName) -> Vector3:
+	var rooms: Variant = game.map.get("interiors") if game.map else null
+	return rooms[place].counter.origin if rooms is Dictionary and rooms.has(place) else game.places[place] * Story.STAND
+
+var _scan := 0.0
+var _car_near: Car
+var _radio_hint := 0.0
+var _mission: Mission
+var _rung := {}  # messages already announced
+var _quiet := -8.0
+var _hud_wanted := true
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	UiStyle.pad = false
+	course.graph = game.graph
+	course.arrived.connect(_on_arrived)
+	game.hud.course = course
+	shake.game = game
+	add_child(shake)
+	add_child(shop_screen)
+	map_screen.game = game
+	add_child(map_screen)
+	phone.game = game
+	add_child(phone)
+	photo.game = game
+	add_child(photo)
+	phone.wants_camera.connect(func() -> void:
+		phone.close()
+		photo.open())
+	game.hud.patrols = game.dispatch.cars
+	game.menu.can_quit_to_title = get_tree().current_scene is PortMaren
+	game.menu.quit_to_title.connect(func() -> void:
+		save_game()
+		game.menu.close()
+		get_tree().reload_current_scene())
+	game.menu.wants_phone.connect(func() -> void:
+		game.menu.close()
+		phone.open())
+	game.menu.wants_map.connect(func() -> void:
+		game.menu.close()
+		map_screen.open())
+	restore()
+	shop_screen.closed.connect(save_game)
+	game.menu.facts = func() -> Array: return [["Marks", UiStyle.grouped(game.profile.money)],
+		["Story", "%d of %d" % [game.profile.finished.size(), Story.ORDER.size()]], ["Played", _played(game.profile.seconds_played)]]
+	game.menu.hour = func() -> float: return game.profile.hour
+	game.player.entered_car.connect(func(_car: Car) -> void: _radio_hint = 7.0)
+	get_viewport().gui_focus_changed.connect(_on_focus)
+
+
+func _exit_tree() -> void:
+	UiStyle.pad = false
+
+
+static func _played(seconds: float) -> String:
+	return "%d h %02d min" % [int(seconds) / 3600, int(seconds) / 60 % 60]
+
+
+func _on_focus(_control: Control) -> void:
+	if not Screen.showing.is_empty() and Screen.showing[-1].visible:
+		AudioDirector.play_ui(&"ui_move")
+
+
+func _input(event: InputEvent) -> void:
+	var was := UiStyle.pad
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.4):
+		UiStyle.pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		UiStyle.pad = false
+	if was != UiStyle.pad:
+		for screen in Screen.showing:
+			screen.set_hints(screen.hints)
+
+
+# ---- profile ---------------------------------------------------------------------------------------------------------
+
+## Gives Ines what her profile says she has. Called at the start and after a game is loaded from the title.
+func restore() -> void:
+	var profile := game.profile
+	var player := game.player
+	profile.collect = _collect
+	player.weapons.assign([Weapon.make(&"fists")])
+	player.held = 0
+	for id in profile.weapons:
+		if id == &"fists":
+			continue
+		var weapon := Weapon.make(id)
+		weapon.loaded = profile.weapons[id].loaded
+		weapon.reserve = profile.weapons[id].reserve
+		player.weapons.append(weapon)
+	player.health.armour = profile.armour
+	var outfit := Wardrobe.worn(profile)
+	if outfit != &"yard" or player.get_meta(&"outfit", &"yard") != outfit:
+		player.dress(Wardrobe.look(outfit))
+	player.set_meta(&"outfit", outfit)
+	game.hud.money = profile.money
+	game.hud._shown_money = profile.money
+	clear_waypoint()
+
+
+func _collect() -> void:
+	var profile := game.profile
+	profile.weapons.clear()
+	for weapon in game.player.weapons:
+		if weapon.id != &"fists":
+			profile.weapons[weapon.id] = {"loaded": weapon.loaded, "reserve": weapon.reserve}
+	profile.armour = game.player.health.armour
+
+
+## Saves money, belongings and place. Not in the middle of a job or a chase, so neither can be escaped by quitting.
+func save_game() -> bool:
+	if game.player.health.dead:
+		return false
+	if game.heat.level == 0 and game.director.mission == null:
+		game.profile.position = game.player.global_position
+	var error := game.profile.save(game.director.save_path)
+	if error != OK:
+		push_error("Could not save: %s" % error_string(error))
+	return error == OK
+
+
+# ---- shops -----------------------------------------------------------------------------------------------------------
+
+## The shop Ines could be served in now, or an empty name.
+func shop_here() -> StringName:
+	var player := game.player
+	if player.health.dead or game.heat.level > 0 or _is_job_car(player.car):
+		return &""
+	for place in SHOPS:
+		if not game.places.has(place):
+			continue
+		var reach := GARAGE_REACH if place == &"garage" and player.car else COUNTER_REACH
+		if player.car and place != &"garage":
+			continue
+		var away: float = counter_at.call(place).distance_to(player.global_position)
+		if player.car:  # by car, the kerb outside will do
+			away = minf(away, (game.places[place] * Story.STAND).distance_to(player.global_position))
+		if away < reach and not _wanted_by_story():
+			return place
+	return &""
+
+
+## A car she is bringing back for a side job is not hers to store or respray.
+func _is_job_car(car: Car) -> bool:
+	return car != null and is_instance_valid(game.jobs._target) and car == game.jobs._target
+
+
+## Interact belongs to the story wherever a job is offered, or asks for something to be done on the spot.
+func _wanted_by_story() -> bool:
+	var director := game.director
+	if director._failed_for >= 0.0 or not Hud.split_goal(game.hud.goal).prompts.is_empty():
+		return true
+	var step := director.mission.current() if director.mission else {}
+	return step.get("kind", "") == "use" and step.at.distance_to(game.player.global_position) < step.radius + 1.0
+
+
+func make_shop(place: StringName) -> Shop:
+	var shop: Shop
+	match place:
+		&"gun_shop": shop = ArmsShop.new()
+		&"clothes_shop": shop = Wardrobe.new()
+		_:
+			var garage := CarShop.new()
+			garage.garage_at = game.places[place]
+			garage.graph = game.graph
+			garage.car = game.player.car
+			var nearest := CAR_AT_GARAGE
+			for node in get_tree().get_nodes_in_group("cars"):
+				var at := (node as Node3D).global_position
+				var away: float = minf(at.distance_to(counter_at.call(place)), at.distance_to(game.places[place] * Story.STAND))
+				if garage.car == null and away < nearest and not _is_job_car(node as Car) and (node as Car).driver == null and not (node as Car).engine_on:
+					nearest = away
+					garage.car = node
+			shop = garage
+	shop.profile = game.profile
+	shop.player = game.player
+	return shop
+
+
+## Opens a screen by name, for captures and tests. map:lighthouse:0.5 sets a waypoint and the zoom first.
+func show_screen(what: String) -> void:
+	var parts := what.split(":")
+	match parts[0]:
+		"waypoint": set_waypoint(game.places[StringName(parts[1])].origin)
+		"pause": game.menu.open()
+		"settings", "keys":
+			game.menu.open()
+			game.menu.call("show_" + parts[0])
+		"phone":
+			phone.open()
+			if parts.size() > 1:
+				phone.callv("show_" + parts[1], [StringName(parts[2])] if parts.size() > 2 else [])
+		"photo": photo.open()
+		"map":
+			if parts.size() > 1:
+				set_waypoint(game.places[StringName(parts[1])].origin)
+			map_screen.open()
+			map_screen._zoom = float(parts[2]) if parts.size() > 2 else map_screen._zoom
+		"shop":
+			open_shop(StringName(parts[1]))
+			if parts.size() > 2:
+				shop_screen._list(StringName(parts[2]))
+		_: push_error("No screen called " + what)
+
+
+func open_shop(place: StringName) -> void:
+	if place == &"garage" and game.player.car:
+		game.player.car.linear_velocity = Vector3.ZERO
+	shop_screen.show_shop(make_shop(place))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not enabled or not Screen.showing.is_empty():
+		return
+	if event.is_action_pressed("map"):
+		get_viewport().set_input_as_handled()
+		AudioDirector.play_ui(&"ui_open")
+		map_screen.open()
+	elif event.is_action_pressed("phone") and game.director._failed_for < 0.0:  # after a failure this button gives up the job
+		get_viewport().set_input_as_handled()
+		AudioDirector.play_ui(&"ui_phone")
+		phone.open()
+	elif event.is_action_pressed("interact"):
+		var place := shop_here()
+		if place != &"":
+			get_viewport().set_input_as_handled()
+			AudioDirector.play_ui(&"ui_open")
+			open_shop(place)
+
+
+# ---- waypoint --------------------------------------------------------------------------------------------------------
+
+## Marks a place to go to and plots a course there along the roads.
+func set_waypoint(at: Vector3) -> void:
+	waypoint = at
+	AudioDirector.play_ui(&"ui_waypoint")
+	_steer()
+
+
+func clear_waypoint() -> void:
+	waypoint = Vector3.INF
+	_steer()
+
+
+## The course leads to the waypoint if there is one, and otherwise to the objective.
+func _steer() -> void:
+	var wanted := waypoint
+	if not wanted.is_finite() and Hud.split_goal(game.hud.goal).text != "":
+		wanted = game.hud.goal_at
+	game.hud.waypoint = waypoint
+	if not wanted.is_finite():
+		if course.is_set():
+			course.clear()
+	elif not course.is_set() or course.target.distance_to(wanted) > 12.0:
+		if Course._flat(wanted, game.player.global_position) > Course.ARRIVAL:
+			course.tint = UiStyle.BUFF if waypoint.is_finite() else UiStyle.TEAL
+			course.set_target(wanted, game.player.global_position)
+		elif waypoint.is_finite():
+			_on_arrived()
+
+
+func _on_arrived() -> void:
+	if waypoint.is_finite():
+		waypoint = Vector3.INF
+		game.hud.waypoint = waypoint
+		game.hud.note("Waypoint", "You have arrived")
+		AudioDirector.play_ui(&"ui_notify")
+
+
+# ---- each frame ------------------------------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	var hidden := not enabled or Screen.showing.any(func(screen: Screen) -> bool: return screen.hides_hud)
+	game.hud.visible = _hud_wanted and not hidden
+	if get_tree().paused:
+		return
+	var hud := game.hud
+	hud.hour = game.profile.hour
+	hud.kicker = game.director.mission.title if game.director.mission else ""
+	_follow_mission()
+	_steer()
+	course.advance(delta, game.player.global_position)
+	_radio_hint -= delta
+	_scan -= delta
+	if _scan <= 0.0:
+		_scan = 0.15
+		_car_near = game.player.nearest_car() if game.player.car == null and not game.player.health.dead else null
+	hud.prompts.clear()
+	_prompt(hud)
+	_ring(delta)
+
+
+## Tells her about messages as they arrive, once things have gone quiet.
+func _ring(delta: float) -> void:
+	_quiet = 0.0 if game.hud._card_left > 0.0 or game.heat.level > 0 or game.director.mission else _quiet + delta
+	if _quiet < 4.0:
+		return
+	for entry in Messages.unread(game.profile):
+		if not _rung.has(entry.id):
+			_rung[entry.id] = true
+			_quiet = -4.0
+			game.hud.note("Message from %s" % Messages.CONTACTS[entry.with].name, entry.lines[0][1])
+			AudioDirector.play_ui(&"ui_notify")
+			return
+
+
+func _prompt(hud: Hud) -> void:
+	var shop := shop_here()
+	if shop != &"":
+		hud.prompts.append([&"interact", "Shop at %s" % Places.title(shop) if shop != &"garage" else Places.title(shop)])
+	if game.player.cover and not game.player.aiming:
+		hud.prompts.append([&"cover", "Leave cover"])
+	elif is_instance_valid(_car_near) and game.player.car == null:
+		hud.prompts.append([&"enter_vehicle", "Get in"])
+	elif game.player.car and _radio_hint > 0.0:
+		hud.prompts.append([&"radio_next", "Radio"])
+
+
+## Announces the end of a mission, which otherwise only shows as money.
+func _follow_mission() -> void:
+	if game.director.mission == _mission:
+		return
+	_mission = game.director.mission
+	if _mission:
+		var title := _mission.title
+		_mission.succeeded.connect(func(_id: StringName, reward: int) -> void:
+			game.hud.announce("Job done", title, "%s marks" % UiStyle.grouped(reward)))

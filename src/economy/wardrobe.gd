@@ -1,0 +1,63 @@
+class_name Wardrobe
+extends Shop
+## Mira Voss Clothing: outfits for Ines. The profile keeps which she owns and which she wears; the pieces are listed here.
+
+const OUTFITS := {
+	&"yard": {"title": "Yard jacket", "detail": "Her own. Oil on one cuff, tool roll across the back.", "price": 0},
+	&"deck": {"title": "Deck day", "detail": "Navy sweater, faded jeans, tall boots.", "price": 180, "pattern": 0.0,
+		"pieces": {"sweater": [Color("24374a")], "jeans": [Color("566a80")], "boots_tall": [Color("3a271c")]}},
+	&"slipway": {"title": "Slipway", "detail": "Dungarees over a mustard tee, canvas trainers.", "price": 240, "pattern": 0.0,
+		"pieces": {"dungarees": [Color("2f4a52"), Color("c0912f"), Color("9a9ea1")], "trainers": [Color("d6d3cc"), Color("c9c7c2")]}},
+	&"terrace": {"title": "Terrace shirt", "detail": "Striped shirt and dark jeans, for days with no engine in them.", "price": 320, "pattern": 1.0,
+		"pieces": {"shirt": [Color("a34f3d"), Color("e2ddd3"), Color("37536b")], "jeans": [Color("222c3b")], "trainers": [Color("6c3a34"), Color("c9c7c2")]}},
+	&"night": {"title": "Night shift", "detail": "Hi-vis, hard hat and a bored face. The face is not included.", "price": 260, "pattern": 1.0,
+		"pieces": {"workshirt": [Color("3f4248")], "worktrousers_tucked": [Color("2c2e33")], "boots_tall": [Color("1c1917")],
+			"hivis": [Color("e8621c"), Color.BLACK, Color("d5d9db")], "hat_hardhat": [Color("e4ddc9")]}},
+	&"lamp": {"title": "Lamp Room", "detail": "Black tee, black jeans. Suits a jazz bar, or a dark quay.", "price": 210, "pattern": 0.0,
+		"pieces": {"tee": [Color("191b1f")], "jeans": [Color("17181b")], "trainers": [Color("33363c"), Color("c9c7c2")]}},
+	&"swell": {"title": "Ground swell", "detail": "The yard jacket's cut in rust and cream, over jeans.", "price": 480, "pattern": 1.0,
+		"pieces": {"ines_jacket": [Color("a14b2c"), Color("e2d6bd"), Color("2b3a40")], "jeans": [Color("2b2d31")], "boots_tall": [Color("1c1917")]}},
+	&"cold": {"title": "Cold snap", "detail": "Oatmeal sweater, moss trousers, and a knitted hat.", "price": 290, "pattern": 0.0,
+		"pieces": {"sweater": [Color("c9bfa8")], "worktrousers_tucked": [Color("3b4438")], "boots_tall": [Color("5a3b26")], "hat_beanie": [Color("3f8583")]}},
+}
+
+
+## Ines in an outfit. Anything unknown gives her working clothes.
+static func look(id: StringName) -> Dictionary:
+	var out := CharacterModel.ines()
+	var outfit: Dictionary = OUTFITS.get(id, {})
+	if outfit.has("pieces"):
+		out.outfit = outfit.pieces
+		out.pattern = outfit.pattern
+	return out
+
+
+static func worn(profile: Profile) -> StringName:
+	var id := StringName(profile.outfit.get("id", &"yard"))
+	return id if OUTFITS.has(id) else &"yard"
+
+
+func title() -> String:
+	return Places.title(&"clothes_shop")
+
+
+func items() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: StringName in OUTFITS:
+		var state := &"buy"
+		var why := ""
+		if worn(profile) == id:
+			state = &"using"
+			why = "Wearing"
+		elif id == &"yard" or profile.wardrobe.has(id):
+			state = &"owned"
+			why = "Put on"
+		out.append(_row(id, OUTFITS[id].title, OUTFITS[id].detail, OUTFITS[id].price, state, why))
+	return out
+
+
+func _hand_over(id: StringName, _entry: Dictionary) -> void:
+	if id != &"yard" and not profile.wardrobe.has(id):
+		profile.wardrobe.append(id)
+	profile.outfit = {"id": id}
+	player.dress(look(id))

@@ -6,6 +6,8 @@ const KEYS := {
 	"sprint": [KEY_SHIFT], "jump": [KEY_SPACE], "crouch": [KEY_C], "interact": [KEY_E],
 	"enter_vehicle": [KEY_F], "handbrake": [KEY_SPACE], "reload": [KEY_R], "cover": [KEY_Q],
 	"phone": [KEY_T], "map": [KEY_M], "pause": [KEY_ESCAPE], "radio_next": [KEY_X],
+	"map_next": [KEY_TAB], "map_closer": [KEY_EQUAL, KEY_KP_ADD], "map_wider": [KEY_MINUS, KEY_KP_SUBTRACT],
+	"photo_left": [KEY_Q], "photo_right": [KEY_E], "photo_rise": [KEY_SPACE], "photo_sink": [KEY_C], "photo_take": [KEY_ENTER, KEY_KP_ENTER],
 }
 const MOUSE := {
 	"fire": MOUSE_BUTTON_LEFT, "aim": MOUSE_BUTTON_RIGHT,
@@ -17,6 +19,9 @@ const PAD_BUTTONS := {
 	"reload": JOY_BUTTON_X, "cover": JOY_BUTTON_RIGHT_SHOULDER, "phone": JOY_BUTTON_DPAD_UP,
 	"map": JOY_BUTTON_BACK, "pause": JOY_BUTTON_START, "radio_next": JOY_BUTTON_DPAD_RIGHT,
 	"weapon_next": JOY_BUTTON_DPAD_DOWN, "weapon_previous": JOY_BUTTON_DPAD_LEFT,
+	"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B,  # the engine binds these to keys only
+	"map_next": JOY_BUTTON_X, "photo_left": JOY_BUTTON_LEFT_SHOULDER, "photo_right": JOY_BUTTON_RIGHT_SHOULDER,
+	"photo_rise": JOY_BUTTON_DPAD_UP, "photo_sink": JOY_BUTTON_DPAD_DOWN, "photo_take": JOY_BUTTON_A,
 }
 const PAD_AXES := {
 	"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0],
@@ -25,6 +30,7 @@ const PAD_AXES := {
 	"look_up": [JOY_AXIS_RIGHT_Y, -1.0], "look_down": [JOY_AXIS_RIGHT_Y, 1.0],
 	"accelerate": [JOY_AXIS_TRIGGER_RIGHT, 1.0], "brake": [JOY_AXIS_TRIGGER_LEFT, 1.0],
 	"fire": [JOY_AXIS_TRIGGER_RIGHT, 1.0], "aim": [JOY_AXIS_TRIGGER_LEFT, 1.0],
+	"map_closer": [JOY_AXIS_TRIGGER_RIGHT, 1.0], "map_wider": [JOY_AXIS_TRIGGER_LEFT, 1.0],
 }
 const DRIVE_KEYS := {"accelerate": [KEY_W], "brake": [KEY_S]}
 

@@ -25,7 +25,6 @@ func _ready() -> void:
 	player.exited_car.connect(_on_exited)
 	Events.noise_made.connect(_on_noise)
 	Events.heat_changed.connect(_on_heat)
-	AudioDirector.station_changed.connect(_on_station)
 	AudioDirector.set_score(true)
 	for car: Car in get_tree().get_nodes_in_group("cars"):
 		equip(car)
@@ -128,7 +127,3 @@ func _on_heat(level: int) -> void:
 		AudioDirector.play_ui(&"ui_heat_clear")
 	_heat = level
 
-
-func _on_station(_station: StringName, title: String, piece: String) -> void:
-	if not title.is_empty():
-		Events.message.emit("%s: %s" % [title, piece], 3.0)

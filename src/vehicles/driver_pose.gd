@@ -26,7 +26,7 @@ static func seat_in(which: Car, person: Node3D) -> DriverPose:
 
 func _process_modification_with_delta(_delta: float) -> void:
 	var skeleton := get_skeleton()
-	if not skeleton or not is_instance_valid(car):
+	if not skeleton or not is_instance_valid(car) or not car.is_inside_tree():
 		return
 	var to_rig := skeleton.global_transform.affine_inverse() * car.global_transform
 	var spec := car.spec

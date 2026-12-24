@@ -6,12 +6,20 @@ const VERSION := 1
 
 var money := 250
 var weapons: Dictionary[StringName, Dictionary] = {}
-var cars: Array[StringName] = []
+## Cars left at the garage: {type, paint: Color, health: 0 to 1, tyres}. Older saves kept only the types, in `cars`.
+var garage: Array[Dictionary] = []
 var finished: Array[StringName] = []
+## {"id": which outfit from Wardrobe}. Empty means her working clothes.
 var outfit := {}
+var wardrobe: Array[StringName] = []  # outfits bought
+var armour := 0.0
+var read: Array[StringName] = []  # messages already opened on the phone
 var position := Vector3.ZERO
 var hour := 8.0
 var seconds_played := 0.0
+
+## Called before saving, so the game can write down what Ines carries at that moment.
+var collect := func() -> void: pass
 
 
 func earn(amount: int) -> void:
@@ -34,9 +42,11 @@ func finish(mission: StringName) -> void:
 
 ## Writes to a temporary file first and keeps the previous save as a backup.
 func save(path: String) -> Error:
+	collect.call()
 	var data := {
-		"version": VERSION, "money": money, "weapons": weapons, "cars": cars, "finished": finished, "outfit": outfit,
+		"version": VERSION, "money": money, "weapons": weapons, "cars": [], "finished": finished, "outfit": outfit,
 		"position": position, "hour": hour, "seconds_played": seconds_played,
+		"garage": garage, "wardrobe": wardrobe, "armour": armour, "read": read,
 	}
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
@@ -63,9 +73,14 @@ static func restore(path: String) -> Profile:
 		var profile := Profile.new()
 		profile.money = data.money
 		profile.weapons.assign(data.weapons)
-		profile.cars.assign(data.cars)
+		profile.garage.assign(data.get("garage", []))
+		for type: StringName in data.cars:
+			profile.garage.append({"type": type, "paint": Color.TRANSPARENT, "health": 1.0, "tyres": &"harbour"})
 		profile.finished.assign(data.finished)
 		profile.outfit = data.outfit
+		profile.wardrobe.assign(data.get("wardrobe", []))
+		profile.armour = data.get("armour", 0.0)
+		profile.read.assign(data.get("read", []))
 		profile.position = data.position
 		profile.hour = data.hour
 		profile.seconds_played = data.seconds_played

@@ -8,6 +8,8 @@ config/description="An original open-world action game set in the harbour city o
 config/version="0.1.0"
 run/main_scene="res://scenes/port_maren.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
+boot_splash/bg_color=Color(0.02, 0.055, 0.066, 1)
+boot_splash/show_image=false
 
 [autoload]
 

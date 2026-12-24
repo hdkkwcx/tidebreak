@@ -365,6 +365,22 @@ func take_damage(info: DamageInfo) -> void:
 		_model.flinch(info.direction)
 
 
+## Changes her clothes. A look comes from CharacterModel or Wardrobe.
+func dress(look: Dictionary) -> void:
+	remove_child(_model)
+	_model.queue_free()
+	_model = CharacterModel.create(look)
+	_model.always_near = true
+	add_child(_model)
+	_in_hand = null
+	_show_weapon()
+	if car:
+		_model.play(&"Driving", 0.0)
+		car.driver = self  # seats the new model at the wheel
+	else:
+		_model.move(0.0)
+
+
 ## Clears any one-off animation, so she stands up after a defeat.
 func wake() -> void:
 	_action = 0.0

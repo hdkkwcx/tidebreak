@@ -4,6 +4,7 @@ extends Node3D
 
 signal defeated
 
+var map: WorldMap  # none on the test block
 var graph: RoadGraph
 var footpaths: Array[PackedVector3Array] = []
 var places: Dictionary[StringName, Transform3D] = {}
@@ -17,9 +18,11 @@ var director := MissionDirector.new()
 var jobs := SideJobs.new()
 var menu := Menu.new()
 var audio := GameAudio.new()
+var interface := Interface.new()  # map, phone, shops, waypoint and what the profile keeps
 var dispatch := Dispatch.new()
 
 ## Set by the city: makes sure the ground exists before someone is moved there.
+var floor_at := func(_at: Vector3) -> float: return -40.0  ## Ground level, set by the city.
 var prepare_ground := func(_at: Vector3) -> void: pass
 
 var make_uniform := func() -> CharacterModel: return CharacterModel.create(CharacterModel.random_look(_rng, &"constable"))
@@ -49,6 +52,8 @@ func _ready() -> void:
 	dispatch.arrested.connect(_on_arrested)
 	add_child(dispatch)
 	hud.graph = graph
+	hud.map = map
+	hud.places = places
 	hud.player = player
 	hud.health = player.health
 	hud.heat = heat
@@ -59,11 +64,15 @@ func _ready() -> void:
 	jobs.game = self
 	add_child(jobs)
 	menu.settings = Settings.restore()
-	menu.quit_to_desktop.connect(func() -> void: get_tree().quit())
+	menu.quit_to_desktop.connect(func() -> void:
+		interface.save_game()
+		get_tree().quit())
 	add_child(menu)
 	add_child(ShotEffects.new())
 	audio.game = self
 	add_child(audio)
+	interface.game = self
+	add_child(interface)
 	Events.character_died.connect(_on_death)
 	player.entered_car.connect(_on_entered)
 	player.shot.connect(_on_shot)
@@ -77,7 +86,7 @@ func _physics_process(delta: float) -> void:
 	if player.health.dead:
 		_down += delta
 		if _down > 3.0:
-			_recover(&"hospital", "Patched up at Saint Brannock's. The bill came out of your pocket.")
+			_recover(&"hospital", "Patched up at St. Elmo Hospital. The bill came out of your pocket.")
 		return
 
 
@@ -85,7 +94,7 @@ func _physics_process(delta: float) -> void:
 func _keep_in_world() -> void:
 	if player.car and player.car.flooded > 5.5 and player.car.global_position.y < -1.6:
 		player.leave_car()
-	if player.global_position.y > -45.0 or player.health.dead or graph == null or graph.junctions.is_empty():
+	if player.global_position.y > floor_at.call(player.global_position) - 5.0 or player.health.dead or graph == null or graph.junctions.is_empty():
 		return
 	push_warning("Fell out of the world at %s" % player.global_position)
 	if player.car:

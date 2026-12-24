@@ -17,9 +17,11 @@ func _pose(options: Dictionary) -> void:
 		player.rig.pitch = deg_to_rad(float(options.pitch))
 	if options.heat != "":
 		(player.get_parent() as Game).heat.raise_to(int(options.heat), player.global_position)
-	if options.move != "":  # dx,dy,dz from where she starts
-		var by := options.move.split_floats(",") as PackedFloat64Array
-		player.place(Transform3D(Basis.IDENTITY, player.global_position + Vector3(by[0], by[1], by[2])))
+	if options.put != "":  # a world position, x,y,z
+		var to: PackedStringArray = options.put.split(",")
+		var spot := Vector3(float(to[0]), float(to[1]), float(to[2]))
+		(player.get_parent() as Game).prepare_ground.call(spot)
+		player.place(Transform3D(Basis.IDENTITY, spot))
 	if options.drive != "":
 		var car := Car.create(StringName(options.drive))
 		car.transform = player.global_transform.translated_local(Vector3(0, 0.4, -5)).rotated_local(Vector3.UP, PI / 2.0)
@@ -27,10 +29,35 @@ func _pose(options: Dictionary) -> void:
 		player.enter_car(car)
 	for action: String in options.press.split(",", false):
 		Input.action_press(action)
+	if options.show != "" and player.get_parent() is Game:
+		_open.call_deferred(player.get_parent(), options.show)
+
+
+## Opens a screen of the interface once the streets have settled: --show=map, phone, pause, settings, shop:garage and so on.
+## car:coupe puts her at the wheel first, and steps are joined with a plus: --show=car:coupe+shop:garage
+func _open(game: Game, what: String) -> void:
+	for i in 40:
+		await get_tree().process_frame
+	game.profile.money = maxi(game.profile.money, 6200)  # enough to show prices as they usually look
+	for step in what.split("+"):
+		if step.begins_with("car:"):
+			_drive(game, StringName(step.trim_prefix("car:")))
+		else:
+			game.interface.show_screen(step)
+
+
+## Puts Ines at the wheel on the nearest road.
+func _drive(game: Game, type: StringName) -> void:
+	var car := Car.create(type)
+	var near := Course.nearest_on_road(game.graph, game.player.global_position)
+	car.transform = game.graph.lane_transform(near.road, true, 0, near.along).translated(Vector3.UP * 0.4)
+	game.add_child(car)
+	game.player.enter_car(car)
+	game.player.rig.yaw = car.rotation.y
 
 
 func _ready() -> void:
-	var options := {"scene": "", "out": "captures/capture.png", "frames": "180", "yaw": "", "pitch": "", "weapon": "", "press": "", "heat": "", "drive": "", "move": ""}
+	var options := {"scene": "", "out": "captures/capture.png", "frames": "180", "yaw": "", "pitch": "", "weapon": "", "press": "", "show": "", "heat": "", "drive": "", "put": ""}
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		if pair.size() == 2:

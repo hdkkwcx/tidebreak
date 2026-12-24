@@ -10,3 +10,6 @@ assets/models
 assets/hdri
 # Agent worktrees
 .claude/worktrees/
+# Source downloads, unpacked outside the repo
+/*.zip
+__pycache__/

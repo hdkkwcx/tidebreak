@@ -36,6 +36,10 @@ City, vehicles, characters and audio. Merge each one only after reading its repo
 - Health, weapons and hit resolution (`src/combat`), witness-based heat (`src/police/heat.gd`), saves (`src/economy/profile.gd`),
   mission runner with checkpoints (`src/missions/mission.gd`).
 
+## Waiting on the user
+- Universal Base Characters zip (Quaternius) is in Downloads, which macOS will not let the terminal read. It needs moving into this folder.
+  Then: unpack in scratch, check the licence, and hand it to the characters branch for Ines, constables and pedestrians.
+
 ## Next
-- Traffic manager (spawning and recycling), pedestrian AI, weather effects, HUD and minimap. Traffic drivers, signals and the day cycle are done and tested.
+- Weather effects, police AI, enemy AI, menus and phone. Traffic, signals, day cycle, pedestrians, population streaming and the HUD are done and tested.
 - Then merge the four branches, build the main game scene and write the 8 missions against real places.

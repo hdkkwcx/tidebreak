@@ -11,40 +11,34 @@ lead (Ines Varga), story, look and music.
 
 ## Milestones
 - [x] 1 Foundation
-- [ ] 2 Core feel: movement, camera, first car (working and tested; needs an original car model, character look and hands-on tuning)
-- [ ] 3 City: roads, districts, terrain, water, streaming
-- [ ] 4 Living world: traffic, pedestrians, day/night, weather
-- [ ] 5 Action: melee, firearms, cover, damage, enemy AI
-- [ ] 6 Heat system: witnesses, search, pursuit, arrest
-- [ ] 7 Story and economy: 8 missions, side jobs, shops, garage, saves
-- [ ] 8 Presentation: HUD, maps, phone, menus, gamepad, radio
+- [x] 2 Core feel (measured and tested; nobody has yet played it by hand)
+- [x] 3 City: roads, districts, terrain, water, streaming
+- [ ] 4 Living world: traffic, pedestrians, day/night done; weather, clouds and stars to do
+- [ ] 5 Action: melee, firearms, damage, enemy AI done; cover to do
+- [ ] 6 Heat: witnesses, search, foot constables, arrest done; police cars to do
+- [ ] 7 Story and economy: all 8 missions run in the city (automated); side jobs, shops, garage to do
+- [ ] 8 Presentation: HUD, minimap, pause menu, radio done; title screen, full map, phone to do
 - [ ] 9 Polish: performance, balance, full playthrough, macOS build
 
 ## Commands
 - Restore assets: `python3 tools/fetch_polyhaven.py`, then `godot --headless --path . --import`
-- Tests: `godot --headless --path . res://tests/runner.tscn`
+- Tests: `tests/run.sh [log file]`
 - Screenshot: `godot --path . res://scenes/capture.tscn -- --scene=res://scenes/test_block.tscn --out=captures/block.png`
 - Play the test block: `godot --path . res://scenes/test_block.tscn`
 
 ## Measured
 - Car: 0-100 km/h in 8.7 s, 100-0 in 31.0 m. Test block: 5.4 ms median frame.
 
-## In parallel worktrees (branches `worktree-agent-*`)
-City, vehicles, characters and audio. Merge each one only after reading its report, running all tests and looking at its captures.
+## State of play
+- `main` holds the whole game: `godot --path .` starts it in Port Maren. New work is joined and tested on the `integration` branch first.
+- The city, vehicles, audio and characters branches are merged. Characters use the user's Universal Base Characters pack (CC0).
+- All 85 tests pass with no script or engine errors. Always run `tests/run.sh`: the plain runner cannot see script errors.
+- In the city: about 7.5 ms median per frame, with 26 cars and 60 people near the player.
 
-## Done on main, not yet wired into play
-- Health, weapons and hit resolution (`src/combat`), witness-based heat (`src/police/heat.gd`), saves (`src/economy/profile.gd`),
-  mission runner with checkpoints (`src/missions/mission.gd`).
+## Known weak points
+- All audio is synthesised and nobody has listened to it. Driving and shooting have only been measured, not felt by a player.
+- Shade is dim and flat. No clouds or stars. Shops cannot be entered. Distant towers look striped; grass is flat close up.
+- The steering wheel does not turn. The reload animation ignores each weapon's reload time.
 
-## Characters: choice for the user
-- The user's Universal Base Characters pack (CC0, two stylised bodies, no clothes) is being dressed and tested as one body set.
-- A MakeHuman-based CC0 set (dressed, varied, more realistic) is the other. Matching captures will let the user choose.
-
-## Playable now
-- `godot --path . res://scenes/sandbox.tscn`: traffic, pedestrians, combat, heat, constables, arrest and hospital.
-- Story and missions are written (`docs/STORY.md`, `src/missions/story.gd`) and run in the sandbox through `src/missions/mission_director.gd`.
-  Only mission 1 and one guard fight have been tested in the world; the rest are tested as logic and need the real city.
-
-## Next
-- Weather effects, police AI, enemy AI, menus and phone. Traffic, signals, day cycle, pedestrians, population streaming and the HUD are done and tested.
-- Then merge the four branches, build the main game scene and write the 8 missions against real places.
+## Capture options
+`scenes/capture.tscn -- --scene=... --out=... --frames=N --hour=H --at=<place> --yaw=D --pitch=D --weapon=<id> --press=aim,fire`

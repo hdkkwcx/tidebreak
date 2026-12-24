@@ -14,25 +14,34 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   `footpaths: Array[PackedVector3Array]`, `parking: Array[Transform3D]`. Same seed, same city. No scene nodes in this class.
 - Required places: `boatyard`, `safehouse`, `police_station`, `hospital`, `garage`, `gun_shop`, `clothes_shop`, `ferry_terminal`,
   `cable_car_base`, `cable_car_top`, `power_station`, `lighthouse`.
-- `City` (`src/world/city.gd`, a Node3D): `map: WorldMap`, `focus: Node3D`; streams chunks around `focus`.
+- `City` (`src/world/city.gd`, a Node3D): `map`, `focus` (set it only once that node is in the tree), `night` 0 to 1,
+  `load_around(at, distance)` before moving someone far, `is_loaded(at)`, `signal_state(junction, road)`: 0 stop, 1 prepare, 2 go.
+- A place marks a building's front door, facing the road (-Z). People stand at `place * Story.STAND`, on the pavement.
+- `PortMaren` (`scenes/port_maren.tscn`) is the main scene. It joins `City`, `DayCycle` and `Game`.
+- `Game` (`src/core/game.gd`) owns `player`, `heat`, `population`, `hud`, `menu`, `audio`, `director` (missions) and `profile` (the save).
 
 ## Physics layers
 1 world, 2 characters, 3 vehicles, 4 props, 5 hitboxes, 6 triggers.
 
 ## Vehicles
 - `Car` (`src/vehicles/car.gd`) owns the simulation. Drivers write `throttle`, `brake`, `steer`, `handbrake`.
-- Models: `assets/vehicles/<id>.glb`, forward -Z, origin on the ground at the centre. Nodes: `Body`, `Glass`, `Interior`, `Wheel`
-  (one wheel centred on its axle along X), `LightsFront`, `LightsRear`. The paint material is named `Paint`.
-- `CarSpec` (`src/vehicles/car_spec.gd`, a Resource): id, display name, model, wheel positions and radius, handling values, price, traffic weight.
+- `Car.create(type, colour)`; types hatch, saloon, coupe, sports, pickup, van, taxi, patrol. `CarSpec.random(rng)`, `CarSpec.named(id)`.
+- A person driving is `driver`. A `TrafficDriver` instead sets `engine_on`, so its car can still be taken. `is_running()` covers both.
+- Also `health`, `wrecked`, `beacons`, `indicator`, `is_reversing()`, `wheel_slide(i)`; signals `impact`, `damaged`, `caught_fire`, `exploded`.
+- Cars do not collide with people. `Population._run_over` finds those struck and `VehicleDamage.run_over` hurts them.
 
 ## Characters
-- `CharacterModel` (`src/player/character_model.gd`, a Node3D): `static func create(look: Dictionary) -> CharacterModel`,
-  `play(clip, blend, rate)`, `has_clip(clip)`, `skeleton`, `hand_attachment()`. Faces -Z. Clip names drop the `_Loop` suffix.
+- `CharacterModel.create(look)` with `ines()` or `random_look(rng, role)`; roles civilian, office, dockworker, shopkeeper, constable, gang.
+  Faces -Z. `move(pace, crouching)` picks and paces the gait. `aim(on, pitch)`, `fire()`, `reload()`, `flinch(way)` layer over it.
+  `play(clip)`, `restart(clip)`, `go_limp(velocity, blow, at)`, `stand_up()`, `look_toward(point)`, `hand_attachment()`.
+- `WeaponModel.give(person, weapon_id)` puts a weapon in the hand.
+- Move the player with `player.place(transform)`, never by setting her position: a solid body moved in one tick flings what it touches.
 - Anything that can be hurt has `take_damage(info: DamageInfo) -> void`.
 
 ## Audio
-- `AudioDirector` (autoload, `src/audio/audio_director.gd`): `play_at(id, position, volume_db)`, `play_ui(id)`, `set_radio(station)`,
-  `next_station()`. `EngineSound` is a node added to a `Car` that follows `rpm`, `throttle` and `skid`.
+- `AudioDirector` (autoload): `play_at(id, position, volume_db)`, `play_step(surface, position, effort)`, `play_on(id, parent)`, `stop_on(player)`,
+  `play_ui(id)`, `set_radio(station)`, `next_station()`, `stations()`, `now_playing()`, `set_score(on)`, signal `station_changed`.
+  Sound ids are in `assets/audio/bank.json`. `GameAudio` (`src/audio/game_audio.gd`) connects play to sound.
 
 ## Events
 Game-wide signals live in the `Events` autoload (`src/core/events.gd`).
@@ -40,4 +49,4 @@ Game-wide signals live in the `Events` autoload (`src/core/events.gd`).
 ## Working in a separate worktree
 Poly Haven assets are not in Git. From a worktree, link them, then import:
 `ln -s /Users/golden/gta/assets/textures assets/textures; ln -s /Users/golden/gta/assets/models assets/models; godot --headless --path . --import`
-Do not commit the links. Run the tests, look at real screenshots of your work, and commit on your own branch only.
+Do not commit the links. Run `tests/run.sh`, which also fails on script and engine errors, look at real screenshots of your work, and commit on your own branch only.

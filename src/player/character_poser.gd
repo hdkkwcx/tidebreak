@@ -9,6 +9,13 @@ const REACH_DOWN := 0.5
 const UPPER: Array[StringName] = [&"spine_01", &"spine_02", &"spine_03", &"neck_01", &"Head",
 	&"clavicle_l", &"upperarm_l", &"lowerarm_l", &"hand_l", &"clavicle_r", &"upperarm_r", &"lowerarm_r", &"hand_r"]
 
+## Gaits during which a long gun is carried in both hands.
+const CARRIED: Array[StringName] = [&"Stand", &"Walk", &"Jog_Fwd", &"Sprint", &"Crouch_Idle", &"Crouch_Fwd", &"Jump_Land"]
+const HEAD_FROM := 1.46  # metres above the feet
+const LEGS_TO := 0.86
+const TWIST := 0.42  # radians the right shoulder is drawn back behind a long gun
+const SHELLS := 4  # loaded one by one in a reload, whatever the count
+
 var aiming := false
 var aim_pitch := 0.0
 var aim_yaw := 0.0
@@ -28,6 +35,10 @@ var _overlay_time := 0.0
 var _overlay_rate := 1.0
 var _lean := Vector3.ZERO  # axis times angle, in skeleton space
 var _lean_speed := Vector3.ZERO
+var _nod := Vector3.ZERO  # the head by itself
+var _nod_speed := Vector3.ZERO
+var _buckle := 0.0  # metres the hips sink when a leg is hit
+var _buckle_speed := 0.0
 var _legs: Array[Leg] = []
 var _drop := 0.0
 var _feet_weight := 0.0
@@ -40,6 +51,16 @@ static var _upper: PackedInt32Array
 static var _tracks := {}  # clip -> track index for each bone, -1 if none
 static var _held := {}  # clip -> pose of every upper bone at its first frame
 static var _aim_turn := Quaternion.IDENTITY
+
+
+var _both := 0.0  # how far both hands hold a long gun
+var _raised := 0.0  # 0 carried low, 1 at the shoulder
+var _kick := 0.0
+var _held_gun: WeaponModel
+var _reload := -1.0  # share of a long gun's reload done, or below 0
+var _reload_rate := 1.0
+var _shells_in := 0
+var _arms: Array[PackedInt32Array] = []  # right, then left: upper arm, forearm, hand
 
 
 class Leg:
@@ -66,6 +87,8 @@ func setup(model: CharacterModel) -> void:
 		leg.calf = _bones.find_bone("calf_" + side)
 		leg.foot = _bones.find_bone("foot_" + side)
 		_legs.append(leg)
+	for side: String in ["r", "l"]:
+		_arms.append(PackedInt32Array([_bones.find_bone("upperarm_" + side), _bones.find_bone("lowerarm_" + side), _bones.find_bone("hand_" + side)]))
 	if _upper.is_empty():
 		for bone in UPPER:
 			_upper.append(_bones.find_bone(bone))
@@ -91,9 +114,18 @@ func overlay(clip: StringName, seconds := 0.0) -> void:
 	_overlay_time = 0.0
 
 
-func push(direction: Vector3, strength: float) -> void:
+func push(direction: Vector3, strength: float, at := Vector3.INF) -> void:
+	if at.is_finite():
+		if at.y > HEAD_FROM:
+			_nod_speed += Vector3.UP.cross(direction.slide(Vector3.UP)) * 27.0 * strength
+			strength *= 0.55
+		elif at.y < LEGS_TO:
+			_buckle_speed += 2.3 * strength
+			strength *= 0.35
+		# Off to one side, it spins the shoulders.
+		_lean_speed.y += clampf(at.z * direction.x - at.x * direction.z, -0.25, 0.25) * 85.0 * strength
 	# A blow travelling along d tips the chest about the horizontal axis square to d.
-	_lean_speed += Vector3.UP.cross(direction.slide(Vector3.UP)) * 7.0 * strength + Vector3.UP * randf_range(-2.0, 2.0) * strength
+	_lean_speed += Vector3.UP.cross(direction.slide(Vector3.UP)) * 9.0 * strength + Vector3.UP * randf_range(-2.0, 2.0) * strength
 
 
 func _physics_process(_delta: float) -> void:
@@ -122,6 +154,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	elapsed = 0.0
 	_ground(step)
 	_aim(step)
+	_shoulder(step)
 	_flinch(step)
 	_turn_head(step)
 
@@ -143,10 +176,10 @@ func _ground(step: float) -> void:
 		lowest = minf(lowest, leg.rise)
 		moved = moved or absf(leg.rise) > 0.003 or leg.normal.y < 0.9995
 	_drop = lerpf(_drop, lowest, ease_in)
-	if not moved and absf(_drop) < 0.003:
+	if not moved and absf(_drop) < 0.003 and _buckle < 0.003:
 		return
 	var scale_up := _bones.global_basis.get_scale().y
-	_bones.set_bone_pose_position(_pelvis, _bones.get_bone_pose_position(_pelvis) + _to_parent(_pelvis, Vector3.UP * _drop * _feet_weight / scale_up))
+	_bones.set_bone_pose_position(_pelvis, _bones.get_bone_pose_position(_pelvis) + _to_parent(_pelvis, Vector3.UP * (_drop - _buckle) * _feet_weight / scale_up))
 	for leg in _legs:
 		var foot := _bones.get_bone_global_pose(leg.foot)
 		var goal := leg.ankle + Vector3.UP * leg.rise * _feet_weight / scale_up
@@ -256,20 +289,173 @@ func _pose(clip: StringName) -> Array[Quaternion]:
 	return _held[clip]
 
 
+# ---- Long guns -------------------------------------------------------------------------------------------------------
+
+func recoil(strength: float) -> void:
+	_kick = minf(_kick + strength, 2.0)
+
+
+func reload_long(seconds: float) -> void:
+	_reload = 0.0
+	_reload_rate = 1.0 / maxf(seconds, 0.1)
+	_shells_in = 0
+
+
+## Puts the gun at the shoulder or across the body, then brings both hands to it.
+func _shoulder(step: float) -> void:
+	var gun := _model.weapon
+	if gun != _held_gun:
+		_held_gun = gun
+		_reload = -1.0
+		_kick = 0.0
+	if gun == null or not gun.is_long():
+		_both = 0.0
+		_raised = 0.0
+		return
+	_kick *= exp(-13.0 * step)
+	_both = move_toward(_both, 1.0 if aiming or _model.current_clip() in CARRIED else 0.0, step * 5.0)
+	_raised = move_toward(_raised, 1.0 if aiming else 0.0, step * 5.0)
+	if _reload >= 0.0:
+		_reload += step * _reload_rate
+		if _reload >= 1.0:
+			_reload = -1.0
+			gun.set_magazine(gun.id != &"shotgun")
+			gun.rack(0.0)
+	if _both <= 0.0:
+		return
+	var up := smoothstep(0.0, 1.0, _raised) * _both
+	# Side on behind the gun, with the cheek down to the stock and the eyes still on the target.
+	_rotate_bone(_spine[1], Vector3(0.0, -TWIST * up, 0.0))
+	_rotate_bone(_neck, Vector3(0.05, TWIST * 0.9, 0.10) * up)
+	var at := _gun_transform(gun, smoothstep(0.0, 1.0, _raised))
+	var fingers := _pose(&"Pistol_Aim_Neutral")
+	for i in range(UPPER.size(), _upper.size()):
+		_bones.set_bone_pose_rotation(_upper[i], _bones.get_bone_pose_rotation(_upper[i]).slerp(fingers[i], _both))
+	_reach(_arms[0], at * _model.hand_attachment().transform.affine_inverse(), Vector3(-0.75, -0.75, -0.25), _both)
+	# The left palm faces up under the gun, fingers round to its right side.
+	var palm := Vector3(0.42, 0.90, 0.0).normalized()
+	var along := Vector3(0.72, 0.0, -0.69).slide(palm).normalized()
+	var point := gun.hold
+	if _reload >= 0.0:
+		point = _loading_hand(gun, at)
+	_reach(_arms[1], at * Transform3D(Basis(palm, along, palm.cross(along)), point - along * 0.085 - palm * 0.024), Vector3(0.55, -0.85, 0.0), _both)
+
+
+## Where the gun is, in the space of the skeleton, which faces +Z with her right hand toward -X.
+func _gun_transform(gun: WeaponModel, up: float) -> Transform3D:
+	var chest := _bones.get_bone_global_pose(_spine[2])
+	var turn := (chest.basis * _bones.get_bone_global_rest(_spine[2]).basis.inverse()).orthonormalized()
+	# Carried guns turn with the chest but follow little of its lean, or a runner's would point at her own knees.
+	var facing := Quaternion(Vector3.UP, atan2(turn.z.x, turn.z.z))
+	var steady := Basis(facing.slerp(turn.get_rotation_quaternion(), 0.3))
+	var low := Transform3D(steady * Basis.looking_at(Vector3(0.66, -0.40, 0.62)), chest.origin + steady * Vector3(-0.13, -0.03, 0.25))
+	var way := Vector3(sin(aim_yaw) * cos(aim_pitch), sin(aim_pitch), cos(aim_yaw) * cos(aim_pitch))
+	var level := Basis.looking_at(way)
+	var pocket := _bones.get_bone_global_pose(_arms[0][0]).origin + level * Vector3(-0.045, 0.045, -0.075)
+	var raised := Transform3D(level, pocket - level * gun.butt())
+	var at := Transform3D(Basis(low.basis.get_rotation_quaternion().slerp(level.get_rotation_quaternion(), up)), low.origin.lerp(raised.origin, up))
+	if _reload >= 0.0:  # rolled over so that the hand gets at its underside
+		var over := smoothstep(0.0, 0.12, _reload) * smoothstep(1.0, 0.88, _reload)
+		at.basis = at.basis * Basis(Vector3.BACK, -0.45 * over) * Basis(Vector3.RIGHT, 0.22 * over * up)
+		at.origin += Vector3(0.0, -0.05 * up, 0.0) * over
+	at.basis = at.basis * Basis(Vector3.RIGHT, 0.035 * _kick)
+	at.origin += at.basis.z * 0.026 * _kick
+	return at
+
+
+## Path of the left hand through a reload, in the space of the gun. Carries the magazine or the shells along.
+func _loading_hand(gun: WeaponModel, at: Transform3D) -> Vector3:
+	var hip := _bones.get_bone_global_pose(_pelvis).origin + Vector3(0.17, 0.06, 0.12)
+	var belt := at.affine_inverse() * hip
+	var well := gun.mark(&"Load") + Vector3(0.0, -0.045, 0.0)
+	if gun.id == &"shotgun":
+		return _feed_shells(gun, belt, well)
+	var below := well + Vector3(0.0, -0.15, 0.02)
+	var point := _along(_reload, [0.0, gun.hold, 0.12, well, 0.24, below, 0.42, belt, 0.52, belt, 0.70, below, 0.80, well, 0.92, gun.hold, 1.0, gun.hold])
+	var carries := _reload > 0.12 and _reload < 0.80
+	gun.set_magazine(true, point - well if carries else Vector3.ZERO)
+	if _reload > 0.80:
+		gun.rack(sin(clampf((_reload - 0.82) / 0.12, 0.0, 1.0) * PI))
+	return point
+
+
+func _feed_shells(gun: WeaponModel, belt: Vector3, well: Vector3) -> Vector3:
+	var loading := (_reload - 0.06) / 0.78
+	if loading < 0.0:
+		return gun.hold.lerp(belt, smoothstep(0.0, 1.0, _reload / 0.06))
+	if loading >= 1.0:
+		gun.set_magazine(false)
+		if _shells_in == SHELLS:
+			_shells_in += 1
+			AudioDirector.play_at(&"shotgun_pump", gun.global_position)
+		gun.rack(sin(clampf((_reload - 0.87) / 0.11, 0.0, 1.0) * PI))
+		return well.lerp(gun.hold, smoothstep(0.84, 0.88, _reload))
+	var turn := loading * SHELLS
+	var share := fposmod(turn, 1.0)
+	var inside := well + Vector3(0.0, 0.03, -0.05)
+	var point := _along(share, [0.0, belt, 0.55, well, 0.75, inside, 1.0, belt])
+	gun.set_magazine(share < 0.72, point + Vector3(0.0, 0.028, 0.0))
+	if share > 0.6 and _shells_in <= int(turn):
+		_shells_in = int(turn) + 1
+		AudioDirector.play_at(&"shotgun_shell", gun.global_position)
+	return point
+
+
+## Eases through a list of moments and points.
+static func _along(now: float, stops: Array) -> Vector3:
+	for i in range(2, stops.size(), 2):
+		if now <= stops[i]:
+			return (stops[i - 1] as Vector3).lerp(stops[i + 1], smoothstep(stops[i - 2], stops[i], now))
+	return stops[-1]
+
+
+## Two-bone reach that puts a hand at a goal, with the elbow toward `pole`.
+func _reach(arm: PackedInt32Array, goal: Transform3D, pole: Vector3, weight: float) -> void:
+	var before: Array[Quaternion] = []
+	for bone in arm:
+		before.append(_bones.get_bone_pose_rotation(bone))
+	var shoulder := _bones.get_bone_global_pose(arm[0])
+	var elbow := _bones.get_bone_global_pose(arm[1]).origin
+	var wrist := _bones.get_bone_global_pose(arm[2]).origin
+	var upper := shoulder.origin.distance_to(elbow)
+	var lower := elbow.distance_to(wrist)
+	var way := goal.origin - shoulder.origin
+	var distance := clampf(way.length(), absf(upper - lower) + 0.02, upper + lower - 0.002)
+	var along := way.normalized()
+	var out := pole.slide(along).normalized()
+	var angle := acos(clampf((upper * upper + distance * distance - lower * lower) / (2.0 * upper * distance), -1.0, 1.0))
+	var bend := shoulder.origin + (along * cos(angle) + out * sin(angle)) * upper
+	_set_global_rotation(arm[0], Quaternion((elbow - shoulder.origin).normalized(), (bend - shoulder.origin).normalized()) * shoulder.basis.get_rotation_quaternion())
+	var fore := _bones.get_bone_global_pose(arm[1])
+	wrist = _bones.get_bone_global_pose(arm[2]).origin
+	_set_global_rotation(arm[1], Quaternion((wrist - fore.origin).normalized(), (shoulder.origin + along * distance - fore.origin).normalized()) * fore.basis.get_rotation_quaternion())
+	_set_global_rotation(arm[2], goal.basis.get_rotation_quaternion())
+	if weight < 1.0:
+		for i in arm.size():
+			_bones.set_bone_pose_rotation(arm[i], before[i].slerp(_bones.get_bone_pose_rotation(arm[i]), weight))
+
+
 # ---- Flinching and looking -------------------------------------------------------------------------------------------
 
 func _flinch(step: float) -> void:
-	if _lean.length_squared() + _lean_speed.length_squared() < 0.0001:
+	if _lean.length_squared() + _lean_speed.length_squared() + _nod.length_squared() + _nod_speed.length_squared() + _buckle + absf(_buckle_speed) < 0.0001:
+		_buckle = 0.0
 		return
 	var left := minf(step, 0.1)
 	while left > 0.0:  # a stiff spring needs short steps
 		var h := minf(left, 0.008)
 		_lean_speed += (-_lean * 190.0 - _lean_speed * 17.0) * h
 		_lean += _lean_speed * h
+		_nod_speed += (-_nod * 230.0 - _nod_speed * 16.0) * h
+		_nod += _nod_speed * h
+		_buckle_speed += (-_buckle * 70.0 - _buckle_speed * 13.0) * h
+		_buckle = clampf(_buckle + _buckle_speed * h, 0.0, 0.2)
 		left -= h
 	_lean = _lean.limit_length(0.7)
 	for part: Array in [[_spine[1], 0.45], [_spine[2], 0.4], [_neck, -0.25]]:
 		_rotate_bone(part[0], _lean * float(part[1]))
+	_rotate_bone(_neck, _nod.limit_length(0.8) * 0.5)
+	_rotate_bone(_head, _nod.limit_length(0.8) * 0.5)
 
 
 func _turn_head(step: float) -> void:

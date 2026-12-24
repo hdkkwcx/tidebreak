@@ -369,7 +369,7 @@ func take_damage(info: DamageInfo) -> void:
 		_model.aim(false)
 		_model.go_limp(velocity, info.direction * minf(info.amount, 60.0), info.position)
 	else:
-		_model.flinch(info.direction)
+		_model.flinch(info.direction, clampf(info.amount / 24.0, 0.6, 1.6), info.position)
 
 
 ## Changes her clothes. A look comes from CharacterModel or Wardrobe.
@@ -421,6 +421,8 @@ func _fight() -> void:
 	if not tool.is_melee() and tool.loaded == 0:
 		if tool.start_reload():
 			_model.reload(tool.reload_time)
+		elif Input.is_action_just_pressed("fire") and not tool.is_reloading():
+			AudioDirector.play_at(&"gun_empty", global_position + Vector3.UP * 1.3)
 		return
 	if not tool.try_fire():
 		return
@@ -438,10 +440,13 @@ func _fight() -> void:
 	rig.kick(tool.recoil)
 	Events.noise_made.emit(global_position, tool.noise, self)
 	if tool.is_melee():
-		_act("Punch_Cross" if _rng.randf() < 0.4 else "Punch_Jab", 0.4)
+		if tool.id == &"wrench":
+			_act("TreeChopping", 0.5, 1.9)
+		else:
+			_act("Punch_Cross" if _rng.randf() < 0.4 else "Punch_Jab", 0.4)
 	else:
-		_model.fire()
-		Events.shot_fired.emit(_in_hand.muzzle() if _in_hand else from, traces)
+		_model.fire(tool.loaded == 0)
+		Events.shot_fired.emit(_in_hand.muzzle() if _in_hand else from, traces, tool.id)
 		Events.crime_committed.emit(&"gunfire", global_position, 1.5)
 	shot.emit(traces)
 
@@ -451,11 +456,13 @@ func _show_weapon() -> void:
 	var wanted: StringName = weapon().id if car == null else &"fists"
 	if wanted != (_in_hand.id if _in_hand else &"fists"):
 		_in_hand = WeaponModel.give(_model, wanted)
+		if _in_hand and _in_hand.id != &"wrench":
+			AudioDirector.play_at(&"gun_draw", global_position + Vector3.UP * 1.2)
 
 
-func _act(clip: StringName, seconds: float) -> void:
+func _act(clip: StringName, seconds: float, rate := 1.0) -> void:
 	_action = seconds
-	_model.restart(clip, 0.06)
+	_model.restart(clip, 0.06, rate)
 
 
 func nearest_car() -> Car:

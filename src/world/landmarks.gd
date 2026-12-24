@@ -94,6 +94,8 @@ func _place(solid: MeshBatch, glass: MeshBatch, glow: MeshBatch, boxes: Array[Ar
 		var body := StaticBody3D.new()
 		body.collision_mask = 0
 		body.set_meta(&"underfoot", underfoot)  # what her steps sound like on it
+		if underfoot != &"stone":
+			body.set_meta(&"struck", underfoot)
 		for box: Array in boxes:
 			var shape := BoxShape3D.new()
 			shape.size = box[1]
@@ -133,6 +135,7 @@ func _scatter(prop: StringName, places: Array, vary := 0.0, painted := false) ->
 		var size: Vector3 = _city.props.solid_size[prop]
 		var body := StaticBody3D.new()
 		body.collision_mask = 0
+		body.set_meta(&"struck", PropKit.MADE_OF.get(prop, &"metal"))
 		for at: Transform3D in places:
 			var shape := BoxShape3D.new()
 			shape.size = size

@@ -72,6 +72,7 @@ func _ready() -> void:
 		get_tree().quit())
 	add_child(menu)
 	var shots := ShotEffects.new()
+	shots.surface_at = func(at: Vector3) -> StringName: return audio.surface_at.call(at)
 	add_child(shots)
 	var warm_up := WarmUp.new()
 	warm_up.shots = shots

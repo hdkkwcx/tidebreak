@@ -20,6 +20,9 @@ var camera := Camera3D.new()
 var _distance := 3.4
 var _focus := Vector3.ZERO
 var _since_look := 10.0
+var _climb := Vector2.ZERO  # recoil still to come, yaw and pitch
+var _punch := 0.0
+var _punch_side := 1.0
 var _probe := SphereShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
 
@@ -52,14 +55,28 @@ func _look(amount: Vector2) -> void:
 	_since_look = 0.0
 
 
+## A shot: the aim climbs over the next few frames, and the view itself is knocked back and settles again.
 func kick(amount: float) -> void:
-	pitch = clampf(pitch + amount, -1.25, 0.85)
-	yaw += randf_range(-0.4, 0.4) * amount
+	_climb += Vector2(randf_range(-0.4, 0.4), 1.0) * amount
+	_punch = minf(_punch + amount * 22.0, 1.3)
+	_punch_side = -_punch_side
+
+
+func _recoil(delta: float) -> void:
+	var share := 1.0 - exp(-38.0 * delta)
+	yaw += _climb.x * share
+	pitch = clampf(pitch + _climb.y * share, -1.25, 0.85)
+	_climb -= _climb * share
+	_punch *= exp(-11.0 * delta)
+	# Along and about the line of sight only, so the crosshair stays true.
+	camera.position.z = _punch * 0.055
+	camera.rotation.z = _punch * 0.011 * _punch_side
 
 
 func _process(delta: float) -> void:
 	if target == null:
 		return
+	_recoil(delta)
 	_since_look += delta
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if stick.length_squared() > 0.0:

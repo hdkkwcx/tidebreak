@@ -205,7 +205,7 @@ func _shoot(delta: float) -> void:
 	var traces := Ballistics.fire(_gun, _boat.get_world_3d().direct_space_state, from, aim, _boat, rng, 1.0, [_boat.get_rid()])
 	gunner.fire()
 	Events.noise_made.emit(from, _gun.noise, _boat)
-	Events.shot_fired.emit(_in_hand.muzzle() if _in_hand else from, traces)
+	Events.shot_fired.emit(_in_hand.muzzle() if _in_hand else from, traces, _gun.id)
 
 
 ## Drifting or swimming beside a launch for a few seconds ends in handcuffs.

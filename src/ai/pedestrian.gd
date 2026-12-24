@@ -50,7 +50,7 @@ func _ready() -> void:
 func take_damage(info: DamageInfo) -> void:
 	health.take_damage(info)
 	if model and mood != Mood.DOWN:
-		model.flinch(info.direction)
+		model.flinch(info.direction, clampf(info.amount / 24.0, 0.6, 1.6), info.position)
 	if mood != Mood.DOWN:
 		flee(info.attacker.global_position if info.attacker else info.position)
 

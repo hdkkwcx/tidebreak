@@ -19,11 +19,12 @@ static func fire(weapon: Weapon, space: PhysicsDirectSpaceState3D, from: Vector3
 		var way := (forward + (across * cos(angle) + up * sin(angle)) * radius).normalized()
 		var query := PhysicsRayQueryParameters3D.create(from, from + way * weapon.reach, MASK, exclude)
 		var hit := space.intersect_ray(query)
-		var trace := {"from": from, "to": query.to, "hit": not hit.is_empty(), "normal": Vector3.UP, "collider": null}
+		var trace := {"from": from, "to": query.to, "hit": not hit.is_empty(), "normal": Vector3.UP, "collider": null, "shape": -1}
 		if trace.hit:
 			trace.to = hit.position
 			trace.normal = hit.normal
 			trace.collider = hit.collider
+			trace.shape = hit.shape
 			var amount := weapon.damage_at(from.distance_to(hit.position))
 			var kind := &"blunt" if weapon.is_melee() else &"bullet"
 			if hit.collider.has_method("take_damage"):

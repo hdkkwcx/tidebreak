@@ -4,11 +4,12 @@ Read this first when resuming. Tidebreak is an original open-world action game: 
 lead (Ines Varga), story, look and music.
 
 ## Current work list: parts 2 to 5, then a plan for a bigger island
-Agreed with the user on 24 Dec 2026. Status: part 2 done; part 3 next, on branch `weapons-up-close`.
+Agreed with the user on 24 Dec 2026. Status: parts 2 and 3 done; part 4 next, on branch `better-sound`.
 
 ### Waiting for the user
 - Download the firearm sound library (link below) to the Downloads folder, after checking that its page says CC0.
 - Play the three changed jobs (phone, Work, Finished jobs) and say how they feel: "High Line", "Shift Change", "Lee Shore".
+- Try the guns and the wrench: how the reloads, the camera kick and the hit reactions feel.
 - Listen to the two new boat sounds, `boat_wash` and `boat_slap`. They are synthesised, like the rest.
 
 ### How each part is finished
@@ -48,6 +49,17 @@ Done on 24 Dec 2026. What was built, and what the automatic players found:
 - Impact: better flash and smoke, ejected cases, camera kick, a hit mark, controller rumble, and enemies who react to where they are hit.
 - Different marks and sounds for stone, metal, wood, earth and water. Sounds for reloads, empty guns, falling cases and ricochets already exist, but the game never plays them.
 - Damage and fire rate stay as they are, so the fights stay balanced.
+
+Done on 24 Dec 2026:
+- **Models:** `tools/blender/build_weapons.py` builds all five. The slide, pump or bolt works with every shot, the pistol locks open when empty, and a reload
+  carries the magazine, or four shells one by one, between belt and gun.
+- **Holding:** both hands on long guns, at the shoulder or across the body. The wrench is swung down like a tool instead of punched with.
+- **Impact:** flash with a tongue of flame, a little smoke, cases that bounce and ring, a camera knocked back along its own line so the crosshair stays true,
+  controller rumble (off together with screen shake), and people who react by where they are hit. The hit mark was there already and stays.
+- **Surfaces:** stone, metal, wood, earth, sea and people each have their own debris, mark and sound; ricochets off slanted hits, and other people's near misses
+  are heard to pass. The sounds that had never been played are now in use.
+- The gunner on a police launch used to fire without a sound. Every gun now sounds through `Events.shot_fired`.
+- Damage, spread and rate of fire are unchanged.
 
 ### Part 4: Better sound
 - Guns first, then engines, crashes and doors, using CC0 recordings listed in `docs/CREDITS.md`. Your chosen footsteps stay untouched.
@@ -119,6 +131,7 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
   (four parts: about 2 minutes)
 - Chase, stealth and boat escape, many times over: `res://scenes/chase_probe.tscn`, `sneak_probe.tscn` and `sail_probe.tscn` (options at the top of each script)
 - Start a story job at a step for a picture: `--show=job:lee_shore:3` with the capture scene
+- Weapons: `blender -b --python-exit-code 1 -P tools/blender/build_weapons.py -- [pistol]`, then import
 - Boats: `blender -b --python-exit-code 1 -P tools/blender/build_boats.py -- [tern|warden]`, then import
 - Dock fight, many times over: `godot --headless --fixed-fps 60 --path . res://scenes/fight_probe.tscn -- --tool=wrench --armed=wrench --times=10`
 - Screenshot: `godot --path . res://scenes/capture.tscn -- --scene=res://scenes/test_block.tscn --out=captures/block.png`

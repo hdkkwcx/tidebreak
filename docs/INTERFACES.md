@@ -57,7 +57,12 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   `play(clip)`, `restart(clip)`, `go_limp(velocity, blow, at)`, `stand_up()`, `look_toward(point)`, `hand_attachment()`.
 - `Cast.create(who)` makes someone from the story, always with the same face. `Guard` attacks on sight. `Sentry` walks `rounds`, fills `notice` from 0 to 1
   and emits `alarmed`; `watched` says which places are his business.
-- `WeaponModel.give(person, weapon_id)` puts a weapon in the hand.
+- `WeaponModel.give(person, weapon_id)` puts a weapon in the hand and sets `person.weapon`. `person.fire(last)` and `person.reload(seconds)` then move its
+  slide, pump and magazine, throw the case and make the sounds of handling it. `CharacterPoser` holds long guns (`is_long()`) in both hands, at the
+  shoulder when aiming and across the body otherwise. Reading a bone from the skeleton misses this: follow it with a `BoneAttachment3D`.
+- `flinch(way, strength, at)` reacts by where the blow landed: head, shoulder, chest or leg.
+- Whoever fires emits `Events.shot_fired(muzzle, traces, weapon_id)`. `ShotEffects` and `GameAudio` do the rest. A body tells bullets what it is made of
+  with the meta `struck` (stone, metal, wood or dirt; or a Dictionary by shape index); without it, walls are stone and flat ground is asked of the city.
 - Move the player with `player.place(transform)`, never by setting her position: a solid body moved in one tick flings what it touches.
 - Anything that can be hurt has `take_damage(info: DamageInfo) -> void`.
 

@@ -33,7 +33,4 @@ func _draw_all() -> void:
 	add_child(foam)
 	VehicleFx.explosion(self, global_position)
 	if shots:
-		shots._flash(global_position)
-		shots._puff(global_position, Vector3.UP, false)
-		shots._puff(global_position, Vector3.UP, true)
-		shots._trace(global_position, Vector3(0, 0, -6))
+		shots.rehearse(global_position)

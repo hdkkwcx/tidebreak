@@ -14,4 +14,8 @@ signal message(text: String, seconds: float)
 
 ## A gun went off. Traces come from Ballistics.fire.
 @warning_ignore("unused_signal")
-signal shot_fired(muzzle: Vector3, traces: Array[Dictionary])
+signal shot_fired(muzzle: Vector3, traces: Array[Dictionary], weapon: StringName)
+
+## Something small flew off a weapon: a case, a shell or an empty magazine.
+@warning_ignore("unused_signal")
+signal case_thrown(kind: StringName, from: Transform3D, velocity: Vector3)

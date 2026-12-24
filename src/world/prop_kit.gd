@@ -13,6 +13,14 @@ var solid_size: Dictionary[StringName, Vector3] = {
 	&"palm": Vector3(0.45, 6.0, 0.45), &"barrier": Vector3(4.0, 0.9, 0.4), &"cabinet": Vector3(1.0, 1.35, 0.45),
 }
 
+## What a bullet finds in each of them. Metal if it is not here.
+const MADE_OF := {
+	&"bench": &"wood", &"crate": &"wood", &"kiosk": &"wood", &"barrels": &"wood", &"fig": &"wood", &"parasol": &"wood", &"palm": &"wood", &"stall": &"wood",
+	&"bistro": &"wood", &"board": &"wood", &"produce": &"wood", &"lobster": &"wood", &"surfboards": &"wood", &"pallets": &"wood", &"pallet_lean": &"wood",
+	&"rowboat": &"wood", &"pole": &"wood", &"nets": &"wood",
+	&"bollard": &"stone", &"planter": &"stone", &"barrier": &"stone", &"pots": &"stone", &"boulder": &"stone",
+}
+
 var _materials: CityMaterials
 var _random := RandomNumberGenerator.new()
 var _solid: MeshBatch

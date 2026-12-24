@@ -26,6 +26,8 @@ var look := {}
 var skeleton: Skeleton3D
 var poser: CharacterPoser
 var ragdoll: CharacterRagdoll
+## What the right hand holds. WeaponModel.give sets it.
+var weapon: WeaponModel
 ## Keeps full detail and full animation rate at any distance. Set for the player.
 var always_near := false
 
@@ -204,17 +206,33 @@ func aim(on: bool, pitch := 0.0, yaw := 0.0) -> void:
 	poser.wake()
 
 
-func fire() -> void:
-	poser.overlay(&"Pistol_Shoot")
+## Shows a shot. `last` is true when it empties the weapon.
+func fire(last := false) -> void:
+	if weapon:
+		weapon.fired(last)
+	if weapon and weapon.is_long():
+		poser.recoil(1.6 if weapon.id == &"shotgun" else 0.55)
+	else:
+		poser.overlay(&"Pistol_Shoot")
 
 
 func reload(seconds := 0.0) -> void:
+	if weapon and weapon.is_long():
+		poser.reload_long(seconds)
+		if weapon.id != &"shotgun":  # its shells are heard one by one
+			AudioDirector.play_at(&"rifle_reload", weapon.global_position, 0.0, 2.2 / maxf(seconds, 0.5))
+		return
 	poser.overlay(&"Pistol_Reload", seconds)
+	if weapon:
+		weapon.swap_magazine(seconds)
+		AudioDirector.play_at(&"pistol_reload", weapon.global_position)
 
 
 ## Rocks the body away from a blow. Direction is the way the blow travels, in world space; strength 1 is a bullet.
-func flinch(direction: Vector3, strength := 1.0) -> void:
-	poser.push(_rig.global_basis.orthonormalized().inverse() * direction, strength)
+## With the place it landed, a shoulder is thrown back, a head snaps and a leg gives way.
+func flinch(direction: Vector3, strength := 1.0, at := Vector3.INF) -> void:
+	var into := _rig.global_basis.orthonormalized().inverse()
+	poser.push(into * direction, strength, into * (at - _rig.global_position) / _rig.scale.y if at.is_finite() else Vector3.INF)
 
 
 func look_toward(point: Vector3) -> void:

@@ -28,7 +28,7 @@ func _ready() -> void:
 	player.shot.connect(_on_shot)
 	player.entered_car.connect(_on_entered)
 	player.exited_car.connect(_on_exited)
-	Events.noise_made.connect(_on_noise)
+	Events.shot_fired.connect(_on_gun)
 	Events.heat_changed.connect(_on_heat)
 	AudioDirector.set_score(true)
 	for car: Car in get_tree().get_nodes_in_group("cars"):
@@ -85,29 +85,18 @@ func _steps(delta: float) -> void:
 		AudioDirector.play_step(surface_at.call(at), at, 0.25 if player.crouching else clampf(pace / 6.9, 0.3, 1.0), pace > RUNNING, wet)
 
 
+## Her fists and hand tools. Guns come through _on_gun, whoever fires them, and ShotEffects sees to where the bullets land.
 func _on_shot(traces: Array[Dictionary]) -> void:
-	var weapon := game.player.weapon()
-	var at := game.player.global_position + Vector3.UP * 1.4
-	if weapon.is_melee():
-		AudioDirector.play_at(&"swing", at)
-	else:
-		AudioDirector.play_at(SHOTS.get(weapon.id, &"pistol_shot"), at)
-	for i in mini(traces.size(), 3):  # a few pellets are enough to hear
-		var trace := traces[i]
-		if not trace.hit:
-			continue
-		if trace.collider is CharacterBody3D:
-			AudioDirector.play_at(&"punch_light" if weapon.is_melee() else &"bullet_body", trace.to)
-		elif trace.collider is Car:
-			AudioDirector.play_at(&"impact_light" if weapon.is_melee() else &"bullet_metal", trace.to)
-		else:
-			AudioDirector.play_at(&"impact_light" if weapon.is_melee() else &"bullet_stone", trace.to)
+	if not game.player.weapon().is_melee():
+		return
+	AudioDirector.play_at(&"swing", game.player.global_position + Vector3.UP * 1.4)
+	for trace in traces:
+		if trace.hit:
+			AudioDirector.play_at(&"punch_light" if trace.collider is CharacterBody3D else &"impact_light", trace.to)
 
 
-## Other people's guns. The player's own shots come with their hits, through _on_shot.
-func _on_noise(at: Vector3, _radius: float, source: Node) -> void:
-	if source is Constable:
-		AudioDirector.play_at(SHOTS.get((source as Constable).weapon.id, &"pistol_shot"), at + Vector3.UP * 1.4)
+func _on_gun(muzzle: Vector3, _traces: Array[Dictionary], weapon: StringName) -> void:
+	AudioDirector.play_at(SHOTS.get(weapon, &"pistol_shot"), muzzle)
 
 
 func _on_entered(car: Car) -> void:

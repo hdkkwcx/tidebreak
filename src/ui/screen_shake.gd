@@ -9,12 +9,15 @@ const SETTLE := 2.4  # strength lost each second
 
 var game: Game
 var strength := 0.0
+var _pad := -1  # the controller last used, or -1 while she plays with keys and mouse
 
 var _time := 0.0
 
 
 func _ready() -> void:
 	game.player.health.hurt.connect(func(info: DamageInfo) -> void: add(clampf(info.amount / 60.0, 0.15, 0.6)))
+	game.player.shot.connect(_on_shot)
+	game.player.health.hurt.connect(func(info: DamageInfo) -> void: rumble(0.4, clampf(info.amount / 30.0, 0.3, 1.0), 0.2))
 	game.player.entered_car.connect(func(car: Car) -> void: car.impact.connect(_on_impact))
 	game.player.exited_car.connect(func(car: Car) -> void:
 		if car.impact.is_connected(_on_impact):
@@ -24,8 +27,32 @@ func _ready() -> void:
 			add(clampf(1.2 - at.distance_to(game.player.global_position) / 60.0, 0.0, 1.0)))
 
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion and absf(event.axis_value) > 0.4:
+		_pad = event.device
+	elif event is InputEventKey or event is InputEventMouseButton:
+		_pad = -1
+
+
+## Shakes the controller: `light` is the quick motor, `heavy` the slow one.
+func rumble(light: float, heavy: float, seconds: float) -> void:
+	if enabled and _pad >= 0:
+		Input.start_joy_vibration(_pad, clampf(light, 0.0, 1.0), clampf(heavy, 0.0, 1.0), seconds)
+
+
+func _on_shot(traces: Array[Dictionary]) -> void:
+	var weapon := game.player.weapon()
+	if weapon.is_melee():
+		if traces.any(func(trace: Dictionary) -> bool: return trace.hit):
+			rumble(0.3, 0.7, 0.12)
+	else:
+		rumble(0.35 + weapon.recoil * 8.0, weapon.recoil * 18.0, 0.07 + weapon.recoil * 2.2)
+
+
 func _on_impact(force: float, _at: Vector3) -> void:
 	add(clampf((force - 1.5) / 14.0, 0.0, 0.8))
+	if force > 1.5:
+		rumble(0.2, clampf(force / 12.0, 0.2, 1.0), 0.18)
 
 
 func add(amount: float) -> void:

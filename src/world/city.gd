@@ -593,7 +593,7 @@ func _build_near(chunk: Chunk) -> void:
 			var size: Vector3 = props.solid_size[prop]
 			for at: Transform3D in chunk.props[prop]:
 				var local := Transform3D(at.basis.orthonormalized(), at.origin - chunk.origin)
-				chunk.boxes.append([local * Transform3D(Basis.IDENTITY, Vector3(0, size.y * 0.5, 0)), size])
+				chunk.boxes.append([local * Transform3D(Basis.IDENTITY, Vector3(0, size.y * 0.5, 0)), size, PropKit.MADE_OF.get(prop, &"metal")])
 
 
 ## Tufts of coarse grass on open ground, only in detailed chunks.
@@ -849,10 +849,15 @@ func _plan_steps(chunk: Chunk) -> void:
 		_shape(chunk.body, ground, Transform3D.IDENTITY)
 		chunk.faces = PackedVector3Array())
 	chunk.steps.append(func() -> void:
-		for box: Array in chunk.boxes:
+		var struck := {}  # what a bullet finds, by shape; the ground is shape 0 and walls go unmentioned
+		for i in chunk.boxes.size():
+			var box: Array = chunk.boxes[i]
 			var shape := BoxShape3D.new()
 			shape.size = (box[1] as Vector3).max(Vector3.ONE * 0.05)
-			_shape(chunk.body, shape, box[0]))
+			_shape(chunk.body, shape, box[0])
+			if box.size() > 2:
+				struck[i + 1] = box[2]
+		chunk.body.set_meta(&"struck", struck))
 	chunk.steps.append(func() -> void:
 		for hull in chunk.hulls:
 			var shape := ConvexPolygonShape3D.new()

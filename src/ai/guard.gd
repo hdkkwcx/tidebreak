@@ -55,7 +55,10 @@ func _chase(delta: float) -> void:
 	if offset.length() < STRIKE_RANGE and _rest <= 0.0:
 		_swing = WIND_UP
 		if model:
-			model.restart(&"Punch_Cross", 0.12)
+			if weapon.id == &"wrench":
+				model.restart(&"TreeChopping", 0.12, 0.36 / WIND_UP)  # comes down just as the blow lands
+			else:
+				model.restart(&"Punch_Cross", 0.12)
 
 
 func _strike() -> void:

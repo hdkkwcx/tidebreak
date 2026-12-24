@@ -62,7 +62,7 @@ func _ready() -> void:
 func take_damage(info: DamageInfo) -> void:
 	health.take_damage(info)
 	if model and mood != Mood.DOWN:
-		model.flinch(info.direction)
+		model.flinch(info.direction, clampf(info.amount / 24.0, 0.6, 1.6), info.position)
 
 
 ## How much of someone stands above the ground: less when they crouch.
@@ -172,8 +172,8 @@ func _shoot(delta: float, distance: float) -> void:
 	var traces := Ballistics.fire(weapon, get_world_3d().direct_space_state, from, aim, self, rng, 1.0, [get_rid()])
 	Events.noise_made.emit(global_position, weapon.noise, self)
 	if model:
-		model.fire()
-	Events.shot_fired.emit(_in_hand.muzzle() if _in_hand else from, traces)
+		model.fire(weapon.loaded == 0)
+	Events.shot_fired.emit(_in_hand.muzzle() if _in_hand else from, traces, weapon.id)
 
 
 ## Shooters take turns. Returns whether this one may fire now.

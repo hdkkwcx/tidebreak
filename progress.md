@@ -3,6 +3,31 @@
 Read this first when resuming. Tidebreak is an original open-world action game: its own city (Port Maren),
 lead (Ines Varga), story, look and music.
 
+## Next work list (from the user's first play, 24 Dec 2026)
+Step 1, `CLAUDE.md`, is done. The user approved steps 2 to 4.
+
+**Step 2: footsteps on road, pavement and quay.** The user finds these three strange. They like the "slippery surface" steps, probably sand or
+grass, so leave those two alone.
+- [ ] Quay: `PortMaren._surface()` guesses from map position, so paved quays and yards count as grass or sand, and shop floors as stone.
+  Use the ground really under her feet. `City` knows the paved share of the ground (`paved`, near `city.gd:391`).
+- [ ] Road (`step_tarmac` in `tools/audio/effects_foot.py`): mostly gritty grains, close to gravel. Make it a duller, softer shoe on asphalt.
+- [ ] Pavement (`step_stone`): ringing tones at 780 to 980 Hz sound glassy. Make it a short, dry tap.
+- [ ] Running: `_step()` always plays heel and toe 70 to 105 ms apart. Give running its own version with one firm hit.
+- [ ] Timing: `GameAudio._steps()` plays by distance covered. Play when a foot lands.
+- [ ] Wet versions of these three for rain (`Weather.wetness`); steps ignore rain today.
+- [ ] Use `step_wood`, `step_metal` and `step_water` where they belong; they exist but never play.
+
+**Step 3: the Oduya call and mission clarity.**
+- [ ] "Ring Oduya from the safehouse" (last step of `dead_reckoning` in `story.gd`) only accepts holding E at the door. `Phone._ring()` does
+  nothing for missions, which left the user stuck. Ringing her near the safehouse must finish it too.
+- [ ] Her line plays when the step begins; play it after the call.
+- [ ] Show "Hold E" and a progress bar on every `use` step, and fix wording that misleads in the other missions.
+- [ ] Save the mission and its checkpoint. Quitting in the middle loses the mission today.
+
+**Step 4: check and rebuild.**
+- [ ] Before rebuilding, give the user a short before-and-after audio file of road, pavement and quay, walking and running, and wait for approval.
+- [ ] Add tests for the ground type, the phone call and the saved checkpoint. Run everything, then rebuild `build/Tidebreak.app`.
+
 ## Decisions
 - Godot 4.8, typed GDScript, Forward+, Jolt physics at 120 Hz with physics interpolation.
 - Cars use a custom raycast suspension on `RigidBody3D`, not `VehicleBody3D`.
@@ -13,7 +38,7 @@ lead (Ines Varga), story, look and music.
 
 ## Milestones
 - [x] 1 Foundation
-- [x] 2 Core feel (measured and tested; nobody has yet played it by hand)
+- [x] 2 Core feel (measured and tested)
 - [x] 3 City: roads, districts, terrain, water, streaming
 - [x] 4 Living world: traffic, pedestrians, day and night, weather, walk-in rooms
 - [x] 5 Action: melee, firearms, damage, cover, climbing, swimming, enemy AI
@@ -40,7 +65,7 @@ lead (Ines Varga), story, look and music.
 ## Known weak points
 - All audio is synthesised and nobody has listened to it. Driving and shooting have only been measured, not felt by a player.
 - Only the three shops, the boatyard and the safehouse can be entered.
-- Nobody has played the game by hand yet, and nobody has listened to the sound, which is all synthesised.
+- The user has played about 30 minutes, into the second mission. Later missions have only been played automatically.
 - One slow launch (about 6 minutes) was seen once during development and never explained.
 
 ## Capture options

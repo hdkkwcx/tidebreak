@@ -39,6 +39,11 @@ def render(id):
     return f"{path_of(id):44} {len(x) / dsp.SR:6.2f} s, {len(clashes)} clashes" + "".join("\n    " + c for c in clashes)
 
 
+def title_of(compose):
+    words = compose.__name__.split("_")
+    return " ".join(w if w in ("on", "at", "and") else w.capitalize() for w in words)
+
+
 def files():
     return [(path_of(id), group == "score") for id, (group, _) in PIECES.items()]
 
@@ -52,7 +57,7 @@ def describe():
         for p in s["pieces"]:
             file = path_of(f"music_{s['id']}_{p.__name__}")
             if (OUT / file).exists():
-                pieces.append(dict(title=p.__name__.replace("_", " ").title(), file=file, seconds=round(sf.info(OUT / file).duration, 3)))
+                pieces.append(dict(title=title_of(p), file=file, seconds=round(sf.info(OUT / file).duration, 3)))
         if pieces:
             found.append(dict(id=s["id"], name=s["name"], about=s["about"], offset=s["offset"], pieces=pieces))
     out = dict(stations=found)

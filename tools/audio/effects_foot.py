@@ -98,12 +98,12 @@ def cloth(r, seconds):
     return bp(noise(r, seconds), 900, 5200, 1) * env
 
 
-@sound("cloth", "foley", 4, volume=-14)
+@sound("cloth", "foley", 4, volume=-8)
 def _(r, i):
     return fade(cloth(r, 0.35), 0.02, 0.08)
 
 
-@sound("jump", "foley", 3, volume=-12)
+@sound("jump", "foley", 3, volume=-7)
 def _(r, i):
     out = cloth(r, 0.32) * 0.6
     add(out, _contact(r, "tarmac", 0.5), 0.01)

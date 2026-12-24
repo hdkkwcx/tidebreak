@@ -204,7 +204,7 @@ def _(r, i):
     return fade(x, .005, .15)
 
 
-@sound("gear_shift", "foley", 4, level=-24, volume=-12, reach=25)
+@sound("gear_shift", "foley", 4, level=-24, volume=-7, reach=25)
 def _(r, i):
     out = silence(.2)
     add(out, clack(r, 640, .1, .035, 1.0), 0, .7)

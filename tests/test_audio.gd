@@ -219,6 +219,10 @@ func test_radio_and_score() -> void:
 	var now := AudioDirector.now_playing()
 	check(AudioDirector._radio.playing and not now.is_empty(), "radio is not playing")
 	check(absf(AudioDirector._radio.get_playback_position() - now.position) < 0.5, "radio is out of step with its broadcast")
+	var title: String = now.title
+	AudioDirector._radio_clock += AudioDirector._radio.stream.get_length() - now.position - 0.02
+	AudioDirector._next_piece()  # as if the piece had just ended
+	check(AudioDirector.now_playing().title != title, "the same piece came round again")
 	AudioDirector.set_radio(&"")
 	AudioDirector.set_score(true)
 	Events.heat_changed.emit(0)
@@ -272,6 +276,14 @@ func test_engine_sweeps_idle_to_redline() -> void:
 		check(sound._gain > 0.8, "%s gain is %.2f" % [character, sound._gain])
 		for layer: Dictionary in sound._engine:
 			check(sound._voices.is_stream_playing(layer.voice), "%s lost a layer" % character)
+		var voices := sound._voices
+		get_tree().paused = true
+		await get_tree().create_timer(0.15).timeout
+		get_tree().paused = false
+		await get_tree().create_timer(0.15).timeout
+		check(sound._voices == voices, "%s restarted after a pause" % character)
+		sound.horn(true)
+		sound.horn(false)
 		car.driver = null
 		car.speed = 0.0
 		await get_tree().create_timer(1.6).timeout

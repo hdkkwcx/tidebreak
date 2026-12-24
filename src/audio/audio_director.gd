@@ -102,7 +102,7 @@ func _ready() -> void:
 		add_child(player)
 		_interface.append(player)
 	_radio.bus = &"Music"
-	_radio.finished.connect(_tune_in)
+	_radio.finished.connect(_next_piece)
 	add_child(_radio)
 	_score.bus = &"Music"
 	add_child(_score)
@@ -395,7 +395,7 @@ func _mix_beds(delta: float) -> void:
 			_beds[id] = player
 	for id: StringName in _beds:
 		var player: AudioStreamPlayer = _beds[id]
-		var target := db_to_linear(levels[id]) if levels.has(id) else 0.0
+		var target := db_to_linear(levels[id] + float(sound_info(id).volume)) if levels.has(id) else 0.0
 		var gain := lerpf(player.get_meta(&"gain"), target, 1.0 - exp(-delta / 1.4))
 		player.set_meta(&"gain", gain)
 		player.volume_db = linear_to_db(maxf(gain, 0.0001))
@@ -494,6 +494,14 @@ func _tune_in() -> void:
 	_radio.stream = load(FOLDER + now.file)
 	_radio.play(now.position)
 	station_changed.emit(station, now.name, now.title)
+
+
+func _next_piece() -> void:
+	# The broadcast clock may be a few milliseconds behind the audio; never replay the last moment of a piece.
+	var now := now_playing()
+	if not now.is_empty() and _radio.stream.get_length() - now.position < 1.0:
+		_radio_clock += _radio.stream.get_length() - now.position + 0.001
+	_tune_in()
 
 
 func _mix_radio(delta: float) -> void:

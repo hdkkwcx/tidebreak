@@ -86,9 +86,9 @@ func _enter_tree() -> void:
 
 ## Horn ids are horn_small, horn_large and horn_truck.
 func horn(on: bool, id := &"horn_small") -> void:
-	if on and _horn == null:
+	if on and not is_instance_valid(_horn):
 		_horn = AudioDirector.play_on(id, car)
-	elif not on and _horn:
+	elif not on and is_instance_valid(_horn):
 		AudioDirector.stop_on(_horn, 0.05)
 		_horn = null
 

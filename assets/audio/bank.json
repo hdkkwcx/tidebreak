@@ -3,7 +3,7 @@
 		"amb_coast": {
 			"level": -26,
 			"bus": "Ambience",
-			"volume": 0,
+			"volume": -4,
 			"unit": 1.0,
 			"reach": 0,
 			"voices": 1,
@@ -18,7 +18,7 @@
 		"amb_harbour": {
 			"level": -26,
 			"bus": "Ambience",
-			"volume": 0,
+			"volume": -4,
 			"unit": 1.0,
 			"reach": 0,
 			"voices": 1,
@@ -33,7 +33,7 @@
 		"amb_industry": {
 			"level": -26,
 			"bus": "Ambience",
-			"volume": 0,
+			"volume": -4,
 			"unit": 1.0,
 			"reach": 0,
 			"voices": 1,
@@ -48,7 +48,7 @@
 		"amb_night": {
 			"level": -26,
 			"bus": "Ambience",
-			"volume": 0,
+			"volume": -4,
 			"unit": 1.0,
 			"reach": 0,
 			"voices": 1,
@@ -63,7 +63,7 @@
 		"amb_rain": {
 			"level": -26,
 			"bus": "Ambience",
-			"volume": 0,
+			"volume": -4,
 			"unit": 1.0,
 			"reach": 0,
 			"voices": 1,
@@ -78,7 +78,7 @@
 		"amb_rain_heavy": {
 			"level": -26,
 			"bus": "Ambience",
-			"volume": 0,
+			"volume": -4,
 			"unit": 1.0,
 			"reach": 0,
 			"voices": 1,
@@ -93,7 +93,7 @@
 		"amb_streets": {
 			"level": -26,
 			"bus": "Ambience",
-			"volume": 0,
+			"volume": -4,
 			"unit": 1.0,
 			"reach": 0,
 			"voices": 1,
@@ -108,7 +108,7 @@
 		"amb_wind": {
 			"level": -26,
 			"bus": "Ambience",
-			"volume": 0,
+			"volume": -4,
 			"unit": 1.0,
 			"reach": 0,
 			"voices": 1,
@@ -321,7 +321,7 @@
 		"car_door_close": {
 			"level": -17,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 6.0,
 			"reach": 80,
 			"voices": 4,
@@ -339,7 +339,7 @@
 		"car_door_open": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 5.0,
 			"reach": 60,
 			"voices": 4,
@@ -387,7 +387,7 @@
 		"cloth": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -14,
+			"volume": -8,
 			"unit": 4.0,
 			"reach": 45,
 			"voices": 4,
@@ -405,7 +405,7 @@
 		"door_close": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 4.0,
 			"reach": 45,
 			"voices": 4,
@@ -422,7 +422,7 @@
 		"door_locked": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 4.0,
 			"reach": 45,
 			"voices": 4,
@@ -438,7 +438,7 @@
 		"door_metal": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 4.0,
 			"reach": 45,
 			"voices": 4,
@@ -455,7 +455,7 @@
 		"door_open": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 4.0,
 			"reach": 45,
 			"voices": 4,
@@ -652,7 +652,7 @@
 		"engine_diesel_start": {
 			"level": -18,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 6.0,
 			"reach": 70,
 			"voices": 4,
@@ -847,7 +847,7 @@
 		"engine_electric_start": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 4.0,
 			"reach": 40,
 			"voices": 4,
@@ -1042,7 +1042,7 @@
 		"engine_four_start": {
 			"level": -18,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 6.0,
 			"reach": 70,
 			"voices": 4,
@@ -1237,7 +1237,7 @@
 		"engine_six_start": {
 			"level": -18,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 6.0,
 			"reach": 70,
 			"voices": 4,
@@ -1252,7 +1252,7 @@
 		"engine_stop": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 4.0,
 			"reach": 50,
 			"voices": 4,
@@ -1338,7 +1338,7 @@
 		"gear_shift": {
 			"level": -24,
 			"bus": "Effects",
-			"volume": -12,
+			"volume": -7,
 			"unit": 4.0,
 			"reach": 25,
 			"voices": 4,
@@ -1444,7 +1444,7 @@
 		"horn_large": {
 			"level": -16,
 			"bus": "Effects",
-			"volume": 0,
+			"volume": -3,
 			"unit": 12.0,
 			"reach": 320,
 			"voices": 4,
@@ -1459,7 +1459,7 @@
 		"horn_small": {
 			"level": -16,
 			"bus": "Effects",
-			"volume": 0,
+			"volume": -3,
 			"unit": 12.0,
 			"reach": 320,
 			"voices": 4,
@@ -1474,7 +1474,7 @@
 		"horn_truck": {
 			"level": -16,
 			"bus": "Effects",
-			"volume": 0,
+			"volume": -3,
 			"unit": 16.0,
 			"reach": 320,
 			"voices": 4,
@@ -1582,7 +1582,7 @@
 		"jump": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -12,
+			"volume": -7,
 			"unit": 4.0,
 			"reach": 45,
 			"voices": 4,
@@ -1599,7 +1599,7 @@
 		"land": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 4.0,
 			"reach": 45,
 			"voices": 4,
@@ -1616,7 +1616,7 @@
 		"pistol_reload": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 4.0,
 			"reach": 45,
 			"voices": 4,
@@ -1763,7 +1763,7 @@
 		"rifle_reload": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 4.0,
 			"reach": 45,
 			"voices": 4,
@@ -1817,7 +1817,7 @@
 		"scrape_body": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 4.0,
 			"reach": 45,
 			"voices": 4,
@@ -1848,7 +1848,7 @@
 		"shell_drop": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -16,
+			"volume": -9,
 			"unit": 4.0,
 			"reach": 18,
 			"voices": 4,
@@ -1868,7 +1868,7 @@
 		"shotgun_pump": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 4.0,
 			"reach": 45,
 			"voices": 4,
@@ -1885,7 +1885,7 @@
 		"shotgun_shell": {
 			"level": -22,
 			"bus": "Effects",
-			"volume": -6,
+			"volume": -1,
 			"unit": 4.0,
 			"reach": 45,
 			"voices": 4,
@@ -1941,7 +1941,7 @@
 		"siren": {
 			"level": -14,
 			"bus": "Effects",
-			"volume": 0,
+			"volume": -3,
 			"unit": 18.0,
 			"reach": 550,
 			"voices": 4,
@@ -1956,7 +1956,7 @@
 		"siren_close": {
 			"level": -14,
 			"bus": "Effects",
-			"volume": 0,
+			"volume": -3,
 			"unit": 18.0,
 			"reach": 550,
 			"voices": 4,
@@ -2020,7 +2020,7 @@
 		"step_grass": {
 			"level": -26,
 			"bus": "Effects",
-			"volume": -8,
+			"volume": 4,
 			"unit": 3.0,
 			"reach": 35,
 			"voices": 6,
@@ -2042,7 +2042,7 @@
 		"step_metal": {
 			"level": -26,
 			"bus": "Effects",
-			"volume": -8,
+			"volume": 4,
 			"unit": 3.0,
 			"reach": 35,
 			"voices": 6,
@@ -2064,7 +2064,7 @@
 		"step_sand": {
 			"level": -26,
 			"bus": "Effects",
-			"volume": -8,
+			"volume": 4,
 			"unit": 3.0,
 			"reach": 35,
 			"voices": 6,
@@ -2086,7 +2086,7 @@
 		"step_stone": {
 			"level": -26,
 			"bus": "Effects",
-			"volume": -8,
+			"volume": 4,
 			"unit": 3.0,
 			"reach": 35,
 			"voices": 6,
@@ -2108,7 +2108,7 @@
 		"step_tarmac": {
 			"level": -26,
 			"bus": "Effects",
-			"volume": -8,
+			"volume": 4,
 			"unit": 3.0,
 			"reach": 35,
 			"voices": 6,
@@ -2130,7 +2130,7 @@
 		"step_water": {
 			"level": -26,
 			"bus": "Effects",
-			"volume": -8,
+			"volume": 4,
 			"unit": 3.0,
 			"reach": 35,
 			"voices": 6,
@@ -2152,7 +2152,7 @@
 		"step_wood": {
 			"level": -26,
 			"bus": "Effects",
-			"volume": -8,
+			"volume": 4,
 			"unit": 3.0,
 			"reach": 35,
 			"voices": 6,
@@ -2725,12 +2725,12 @@
 					"seconds": 155.948
 				},
 				{
-					"title": "Rope And Salt",
+					"title": "Rope and Salt",
 					"file": "music/capstan/rope_and_salt.ogg",
 					"seconds": 151.229
 				},
 				{
-					"title": "Ferry At Noon",
+					"title": "Ferry at Noon",
 					"file": "music/capstan/ferry_at_noon.ogg",
 					"seconds": 152.849
 				}
@@ -2748,7 +2748,7 @@
 					"seconds": 154.693
 				},
 				{
-					"title": "Rain On Slate",
+					"title": "Rain on Slate",
 					"file": "music/lamp_room/rain_on_slate.ogg",
 					"seconds": 156.815
 				},

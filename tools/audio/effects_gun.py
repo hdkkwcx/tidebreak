@@ -130,7 +130,7 @@ def _(r, i):
     return _sequence(r, 0.5, [(0.0, slide(r, 0.2, 700, 4500), 0.5), (0.2, clack(r, 1600, 0.06, 0.025, 0.3), 0.5)])
 
 
-@sound("shell_drop", "foley", 6, volume=-16, reach=18)
+@sound("shell_drop", "foley", 6, volume=-9, reach=18)
 def _(r, i):
     out = silence(0.7)
     f, at, g = r.uniform(3300, 4300), 0.002, 1.0

@@ -36,6 +36,7 @@ var keepers: Dictionary[StringName, Pedestrian] = {}
 var company: Dictionary[StringName, Array] = {}  # place -> those who are only there
 
 var _wait := 0.0
+var _wireless: Node3D
 var _greeted := {}
 var _rng := RandomNumberGenerator.new()
 
@@ -88,9 +89,12 @@ func _open(place: StringName, spot: Transform3D) -> void:
 	keeper.transform = spot.translated(Vector3.UP * 0.05)
 	game.add_child(keeper)
 	keepers[place] = keeper
-	if place == &"bar":
-		AudioDirector.play_station(&"lamp_room", keeper)
 	_leave(place)
+	if place == &"bar":  # the set stands behind the bar, and stays there when Halina runs
+		_wireless = Node3D.new()
+		_wireless.position = spot.origin + Vector3.UP * 1.4
+		game.add_child(_wireless)
+		AudioDirector.play_station(&"lamp_room", _wireless)
 	var room: Transform3D = map.interiors[place].door
 	for who: Array in COMPANY.get(place, []):
 		var person := Pedestrian.new()
@@ -108,6 +112,8 @@ func _leave(place: StringName) -> void:
 		if is_instance_valid(person):
 			person.queue_free()
 	company.erase(place)
+	if place == &"bar" and is_instance_valid(_wireless):
+		_wireless.queue_free()
 
 
 ## Out of hours, or busy elsewhere because the story says so.

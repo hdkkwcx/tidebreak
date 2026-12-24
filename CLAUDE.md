@@ -4,7 +4,7 @@ An original open-world action game for macOS, made with Godot 4.8 and typed GDSc
 in Port Maren, a harbour city on a volcanic island.
 
 Read `progress.md` first: state of play, next work list, weak points, capture options. `docs/INTERFACES.md` says how the systems connect,
-`docs/STORY.md` holds the story, `docs/CREDITS.md` the asset licences.
+`docs/STORY.md` holds the story, `docs/SECOND_ISLAND.md` the plan for a bigger island, `docs/CREDITS.md` the asset licences.
 
 ## Commands (from the repository root)
 - Play: `godot --path .` (add `-- --play` to skip the title)

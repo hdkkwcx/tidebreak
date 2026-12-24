@@ -17,6 +17,7 @@ Agreed with the user on 24 Dec 2026. Status: parts 2, 3 and 5 done; part 4 waits
   - Knocks and crunches for crashes, CC0: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
 - Play the three changed jobs (phone, Work, Finished jobs) and say how they feel: "High Line", "Shift Change", "Lee Shore".
 - Try the guns and the wrench: how the reloads, the camera kick and the hit reactions feel.
+- **Read the plan for the bigger island:** `docs/SECOND_ISLAND.md`. Four decisions are listed at its end.
 - Try what part 5 added: buy a boat at the boatyard, race for Quill (flags on the map), look for the old letter boxes, and walk into St. Elmo Hospital, the
   Pilot's Rest (open 17:00 to 05:00) and the lighthouse keeper's room.
 - **Say whether the letters may stand as they are.** They give Ines a mother, Judit, and a father, Tomas Reil, whose end is left open. `docs/STORY.md` has the outline.
@@ -100,9 +101,12 @@ Done on 24 Dec 2026:
   built). The phone keeps the letters and gives hints; the small map shows a box within 70 m.
 - **Rooms:** the hospital dresses wounds for 90 marks. At the Pilot's Rest a drink costs 14 and Halina pencils the nearest unopened letter box on the
   chart. At the lighthouse Agda lets Ines wait until the tide turns. All three have people in them, who run from a shot.
+- Measured turn about with `main`, six rides each at 1920x1080, day and rainy night: medians of 8.7 to 12.6 ms on this branch and 9.0 to 13.1 ms on `main`.
+  The graphics chip switches between two speeds from run to run, so the figures only say that the branch is not slower.
 - Found on the way: the lighthouse terrace had no steps, so nobody could walk up to the new door.
 
 ### Part 6: A much bigger second island (plan only)
+The plan is in `docs/SECOND_ISLAND.md`, with a sketch to scale. **It waits for your yes, and for four decisions listed at its end.** Nothing of it is built.
 - If parts 2 to 5 are done and there is still time, I write a separate plan for you to approve. I build none of it before that.
 - **Idea:** a new island several times the size of this one, joined to Port Maren by a huge bridge you can drive over and sail under.
 - **The plan will settle:** where the bridge lands, the new island's districts and character, what there is to do there, and how the story opens the bridge.

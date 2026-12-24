@@ -205,7 +205,7 @@ func _bar() -> void:
 	for i in 5:
 		_box(Vector3(-0.5 + i * 1.43, 0.18, z - 0.12), Vector3(-0.47 + i * 1.43, 0.22, z + 0.06), BRASS)
 	for i in 3:
-		var x := 2.3 + i * 0.24
+		var x := 3.9 + i * 0.24  # clear of whoever serves
 		_rod(Vector3(x, 1.11, z + 0.34), Vector3(x, 1.42, z + 0.34), 0.025, BRASS, 8)
 		_rod(Vector3(x, 1.36, z + 0.34), Vector3(x, 1.34, z + 0.2), 0.014, BRASS, 6)
 		_rod(Vector3(x, 1.42, z + 0.34), Vector3(x, 1.62, z + 0.34), 0.017, [RUST, TEAL, CREAM][i], 6)
@@ -271,7 +271,7 @@ func _bar() -> void:
 		_box(Vector3(_half - 0.044, y + 0.2, at + 0.2), Vector3(_half - 0.04, y + 0.28, at + 0.27), RUST)
 	_box(Vector3(-0.9, 0.012, 0.45), Vector3(0.9, 0.028, 1.4), Color(0.20, 0.17, 0.12), 11, 63 - 8)
 	_block(Vector3(5.55, 0, 7.0), Vector3(_half - 0.03, 1.1, 7.12), DARK_OAK)  # the gate at the end
-	for spot: Array in [[-4.9, 2.0], [-4.9, 4.5], [2.4, 2.6], [4.7, 4.0], [0.6, 6.6], [2.4, 6.6], [4.2, 6.6], [-4.2, 8.6]]:
+	for spot: Array in [[-4.9, 2.0], [-4.9, 4.5], [2.4, 2.6], [4.7, 4.0], [0.6, 6.6], [2.4, 6.6], [4.2, 6.6], [2.9, 8.15], [-4.2, 8.6]]:
 		_pendant(spot[0], spot[1], 0.95, Color(0.12, 0.26, 0.20), 0.2)
 
 

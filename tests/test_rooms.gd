@@ -80,6 +80,7 @@ func test_the_bar_keeps_late_hours_and_knows_the_letters() -> void:
 	# A shot empties the stools.
 	Events.noise_made.emit(game.player.global_position, 40.0, game.player)
 	await physics_frames(60)
+	check(is_instance_valid(world.keepers._wireless) and world.keepers._wireless.global_position.distance_to((game.map.interiors[&"bar"].clerk as Transform3D).origin) < 2.0, "the music went with Halina")
 	check(people.all(func(person: Pedestrian) -> bool: return person.mood == Pedestrian.Mood.FLEE and person.pose == &""), "they sit through a gunshot")
 
 

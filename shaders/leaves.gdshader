@@ -12,6 +12,7 @@ void vertex() {
 }
 
 void fragment() {
+	if (!FRONT_FACING) { NORMAL = -NORMAL; }  // undo the flip for back faces: the crown shades as one volume
 	vec4 leaf = texture(sheet, UV);
 	ALBEDO = leaf.rgb * COLOR.rgb * mix(0.4, 1.0, UV2.y);
 	// Coverage shrinks with mip level; lift it so distant crowns stay full.

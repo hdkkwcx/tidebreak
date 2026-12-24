@@ -17,6 +17,7 @@ var heat := Heat.new()
 var population := Population.new()
 var hud := Hud.new()
 var director := MissionDirector.new()
+var menu := Menu.new()
 var constables: Array[Constable] = []
 
 ## Set by the game's models: () -> Node3D
@@ -43,6 +44,9 @@ func _ready() -> void:
 	add_child(hud)
 	director.game = self
 	add_child(director)
+	menu.settings = Settings.restore()
+	menu.quit_to_desktop.connect(func() -> void: get_tree().quit())
+	add_child(menu)
 	Events.character_died.connect(_on_death)
 	player.entered_car.connect(_on_entered)
 	player.shot.connect(_on_shot)
@@ -72,9 +76,12 @@ func _dispatch() -> void:
 	var active := constables.filter(func(c: Constable) -> bool: return c.mood != Constable.Mood.DOWN).size()
 	if active >= OFFICERS[heat.level] or footpaths.is_empty():
 		return
-	for attempt in 12:
+	for attempt in 24:
 		var path := footpaths[_rng.randi_range(0, footpaths.size() - 1)]
-		var spot := path[_rng.randi_range(0, path.size() - 1)]
+		if path.size() < 2:
+			continue
+		var segment := _rng.randi_range(1, path.size() - 1)
+		var spot := path[segment - 1].lerp(path[segment], _rng.randf())
 		var distance := spot.distance_to(player.global_position)
 		if distance < DISPATCH_RING.x or distance > DISPATCH_RING.y or population._in_view(spot):
 			continue

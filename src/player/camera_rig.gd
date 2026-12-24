@@ -6,6 +6,9 @@ const MOUSE_SENSITIVITY := 0.0024
 const PAD_SPEED := Vector2(3.2, 2.2)
 const CLEARANCE := 0.22
 
+static var look_scale := 1.0
+static var look_invert := false
+
 var target: Node3D
 var car: Car
 var aiming := false
@@ -40,6 +43,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _look(amount: Vector2) -> void:
+	amount *= look_scale
+	if look_invert:
+		amount.y = -amount.y
 	yaw = wrapf(yaw + amount.x, -PI, PI)
 	pitch = clampf(pitch + amount.y, -1.25, 0.85)
 	_since_look = 0.0

@@ -9,7 +9,7 @@ var meshes: Dictionary[StringName, ArrayMesh] = {}
 var solid_size: Dictionary[StringName, Vector3] = {
 	&"lamp": Vector3(0.22, 5.0, 0.22), &"bench": Vector3(1.8, 0.85, 0.6), &"bin": Vector3(0.5, 1.0, 0.5), &"bollard": Vector3(0.36, 0.7, 0.36),
 	&"planter": Vector3(1.6, 0.7, 0.9), &"signal": Vector3(0.25, 4.0, 0.25), &"crate": Vector3(1.2, 1.1, 1.2), &"container": Vector3(2.44, 2.6, 6.1),
-	&"kiosk": Vector3(2.6, 2.7, 2.2), &"barrels": Vector3(1.3, 0.95, 1.3), &"fig": Vector3(0.6, 4.0, 0.6), &"parasol": Vector3(0.5, 6.0, 0.5),
+	&"kiosk": Vector3(2.6, 2.7, 1.3), &"barrels": Vector3(1.3, 0.95, 1.3), &"fig": Vector3(0.6, 4.0, 0.6), &"parasol": Vector3(0.5, 6.0, 0.5),
 	&"palm": Vector3(0.45, 6.0, 0.45), &"barrier": Vector3(4.0, 0.9, 0.4), &"cabinet": Vector3(1.0, 1.35, 0.45),
 }
 
@@ -191,13 +191,13 @@ func _container() -> void:
 func _kiosk() -> void:
 	_start()
 	var paint := MeshBatch.tint(Color(0.3, 0.47, 0.46), 11)
-	_box(Vector3(-1.2, 0, -0.9), Vector3(1.2, 0.95, 0.9), paint)
-	_box(Vector3(-1.35, 0.95, -1.15), Vector3(1.35, 1.02, 0.95), _wood)
-	_box(Vector3(-1.2, 1.02, 0.7), Vector3(1.2, 2.35, 0.9), paint)
+	_box(Vector3(-1.2, 0, -0.5), Vector3(1.2, 0.95, 0.6), paint)
+	_box(Vector3(-1.35, 0.95, -0.7), Vector3(1.35, 1.02, 0.65), _wood)
+	_box(Vector3(-1.2, 1.02, 0.45), Vector3(1.2, 2.35, 0.6), paint)
 	for x: float in [-1.2, 1.1]:
-		_box(Vector3(x, 1.02, -0.9), Vector3(x + 0.1, 2.35, 0.7), paint)
-	_box(Vector3(-1.55, 2.35, -1.45), Vector3(1.55, 2.47, 1.15), _pale)
-	_box(Vector3(-1.4, 2.47, -1.3), Vector3(1.4, 2.62, 1.0), MeshBatch.tint(Color(0.62, 0.3, 0.2), 11))
+		_box(Vector3(x, 1.02, -0.5), Vector3(x + 0.1, 2.35, 0.45), paint)
+	_box(Vector3(-1.55, 2.35, -0.85), Vector3(1.55, 2.47, 0.8), _pale)
+	_box(Vector3(-1.4, 2.47, -0.72), Vector3(1.4, 2.62, 0.68), MeshBatch.tint(Color(0.62, 0.3, 0.2), 11))
 	_light(Vector3(-1.0, 2.29, -0.4), Vector3(1.0, 2.34, 0.4), Color(1.0, 0.8, 0.55), 0.6, 4.0)
 	for i in 6:
 		_box(Vector3(-0.95 + i * 0.33, 1.02, -0.5), Vector3(-0.72 + i * 0.33, 1.2 + 0.05 * (i % 3), -0.2), MeshBatch.tint([Color(0.8, 0.5, 0.2), Color(0.4, 0.6, 0.3), Color(0.75, 0.3, 0.25)][i % 3], 11))

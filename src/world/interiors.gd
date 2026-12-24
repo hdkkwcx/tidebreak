@@ -258,7 +258,7 @@ func _poster(low: Vector3, high: Vector3, index: int, normal_z := -1.0) -> void:
 		a = Vector3(low.x, low.y, z)
 		b = Vector3(high.x, low.y, z)
 	var up := Vector3.UP * (high.y - low.y)
-	_parts.signs.quad(_xf * a, _xf * b, _xf * (b + up), _xf * (a + up), Color.WHITE,
+	_parts.signs.quad(_xf * a, _xf * b, _xf * (b + up), _xf * (a + up), Color(1, 1, 1, 0.12),
 			Vector2(cell.position.x, cell.end.y), cell.end, Vector2(cell.end.x, cell.position.y), cell.position)
 	for i in 4:
 		_parts.signs.uv2s.append(Vector2.ONE)

@@ -78,7 +78,7 @@ func _ready() -> void:
 	materials.paint_signs(self)
 	if Building.kit == null:
 		Building.kit = FacadeKit.new()
-	props = PropKit.new(materials)
+	props = StreetKit.new(materials)
 	_roads = RoadBuilder.new(map)
 	_build_base()
 	_build_water()
@@ -529,6 +529,10 @@ func _build_near(chunk: Chunk) -> void:
 	for building in chunk.buildings:
 		building.signs = building.signs.slice(0, building.fixed_signs)
 		building.draw(parts)
+	var dressing := Dressing.new(parts, hash([map.seed, chunk.key, "dressing"]))
+	for piece: Array in _roads.by_chunk.get(chunk.key, []):
+		dressing.street(piece[0], piece[1], piece[2])
+	dressing.ground(CHUNK)
 	chunk.boxes = parts.boxes
 	chunk.hulls = parts.hulls
 	chunk.faces = parts.faces
@@ -553,7 +557,7 @@ func _build_near(chunk: Chunk) -> void:
 	for prop: StringName in chunk.trees:
 		chunk.props.get_or_add(prop, []).append_array(chunk.trees[prop])
 	for prop: StringName in chunk.props:
-		chunk.placed[prop] = _buffer(chunk.props[prop], chunk.origin, 0.25 if prop in [&"fig", &"parasol", &"palm", &"shrub", &"tuft"] else 0.0, prop == &"container")
+		chunk.placed[prop] = _buffer(chunk.props[prop], chunk.origin, 0.25 if prop in [&"fig", &"parasol", &"palm", &"shrub", &"tuft"] else 0.0, prop in StreetKit.PAINTED)
 		if props.solid_size.has(prop):
 			var size: Vector3 = props.solid_size[prop]
 			for at: Transform3D in chunk.props[prop]:
@@ -712,7 +716,7 @@ func _furnish(chunk: Chunk) -> void:
 				elif roll < 0.8 and wide > 3.0:
 					add.call(&"planter", Transform3D(lamp.basis, lamp.origin - x * 4.5 + out * 0.2))
 				if road.district in [&"exchange", &"harbour"] and random.randf() < 0.22 and wide > 3.0:
-					add.call(&"kiosk", Transform3D(lamp.basis.rotated(Vector3.UP, PI), lamp.origin - x * 8.5 + out * 1.1))
+					add.call(&"kiosk", Transform3D(lamp.basis.rotated(Vector3.UP, PI), lamp.origin - x * 8.5 + out * 0.2))
 				if random.randf() < 0.3:
 					add.call(&"cabinet", Transform3D(lamp.basis, lamp.origin + x * 9.0 + out * 0.05))
 			elif random.randf() < 0.35:
@@ -781,7 +785,9 @@ func _plan_steps(chunk: Chunk) -> void:
 	for prop: StringName in chunk.placed:
 		chunk.steps.append(func() -> void:
 			var node := _scatter(prop, chunk.placed[prop])
-			if prop in [&"shrub", &"bin", &"bollard", &"bench", &"grate"]:
+			if prop in StreetKit.SMALL:
+				node.visibility_range_end = 160.0
+			elif prop == &"shrub":
 				node.visibility_range_end = 220.0
 			if prop == &"tuft":
 				node.visibility_range_end = 130.0

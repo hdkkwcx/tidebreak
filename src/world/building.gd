@@ -56,6 +56,7 @@ var fixed_signs := 0  # signs chosen with the design; shopfronts add more when d
 var extras := PackedStringArray()
 
 var _random := RandomNumberGenerator.new()
+var _drawn: Array[Array] = []  # bays of the last draw, for Dressing
 var _wall_raw: Color
 var _roof_raw: Color
 var _trim_raw: Color
@@ -392,6 +393,8 @@ func draw(parts: CityParts) -> void:
 	_extras(solid, glass, xf)
 	for mark: Array in signs:
 		_sign(parts.signs, xf * (mark[0] as Transform3D), mark[1], mark[2], mark[3])
+	Dressing.new(parts, hash([lot.id, "dressing"])).building(self, _drawn)
+	_drawn = []
 	if masses[0].room:
 		_doorway(parts, xf)
 		Interiors.new().furnish(parts, lot)
@@ -448,6 +451,7 @@ func _facade(parts: CityParts, xf: Transform3D, mass: Mass, side: Array) -> void
 			var place := Transform3D(scaled, at)
 			var shift := Vector2(mass.y + y, 0)
 			var bay: Array = kit.bays[name]
+			_drawn.append([facing, level if mass.y < 0.1 else level + 1, name, lot.transform * Transform3D(turn * Basis(Vector3.UP, PI), foot + turn * Vector3((i + 0.5) * wide - length * 0.5, y, 0))])
 			for slot in 4:
 				solid.stamp(bay[slot], place, turned, colours[slot], shift)
 			var pane: MeshBatch = bay[FacadeKit.Slot.GLASS]
@@ -593,7 +597,7 @@ func _shopfronts(solid: MeshBatch, wall_xf: Transform3D, mass: Mass, length: flo
 		solid.box(wall_xf, Vector3(x0, high, 0), Vector3(x1, high + 0.62, 0.26), MeshBatch.tint(paint, 11), 63 - 32, mass.y)
 		solid.box(wall_xf, Vector3(x0 - 0.05, high + 0.62, 0), Vector3(x1 + 0.05, high + 0.7, 0.36), trim, 63 - 32, mass.y)
 		if signs.size() < 6:
-			var name := _sign_index()
+			var name := (_sign_index() + signs.size() * 23) % CityMaterials.SHOP_NAMES.size() if lot.place == &"" else _sign_index()
 			var width := minf(x1 - x0 - 0.3, 5.6)
 			var local := Transform3D(Basis(Vector3.UP, PI), Vector3(-(x0 + x1) * 0.5, high + 0.31, mass.z0 - 0.275))
 			local.origin.x += (mass.x0 + mass.x1) * 0.5

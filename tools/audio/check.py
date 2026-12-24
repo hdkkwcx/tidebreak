@@ -16,6 +16,7 @@ import catalogue
 import dsp
 import engines  # noqa: F401
 
+GUARD = 8  # as in build.py
 AUDIO = Path(__file__).resolve().parents[2] / "assets" / "audio"
 
 
@@ -28,6 +29,8 @@ def join_step(x):
 def measure(path, entry):
     x, rate = sf.read(path)
     assert rate == dsp.SR
+    if entry["loop"] and path.suffix == ".wav":
+        x = x[GUARD:-GUARD]
     stretch = catalogue.SOUNDS[entry["id"]].options.get("stretch") if entry.get("id") in catalogue.SOUNDS else None
     if stretch:  # engine loops are stored slowed or quickened; measure them as they are heard
         x = signal.resample(x, round(len(x) / stretch))

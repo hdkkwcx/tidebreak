@@ -34,7 +34,7 @@ def render(id):
         x = song.mix(SCORE_LEVEL[compose.__name__], -4.5, glue=False)
     else:
         x = song.mix(-16.0, -1.5, TONE[group])
-    write(OUT / path_of(id), x)
+    write(OUT / path_of(id), x, .55 if group == "score" else .42)
     clashes = song.clashes(melodic)
     return f"{path_of(id):44} {len(x) / dsp.SR:6.2f} s, {len(clashes)} clashes" + "".join("\n    " + c for c in clashes)
 

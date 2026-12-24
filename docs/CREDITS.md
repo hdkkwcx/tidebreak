@@ -52,3 +52,6 @@ Every external asset is listed here with its source and licence. Only CC0 source
 - https://polyhaven.com/a/modular_chainlink_fence
 - https://polyhaven.com/a/modular_electricity_poles
 - https://polyhaven.com/a/outdoor_table_chair_set_01
+
+## Sound and music
+- Every sound and piece of music is synthesised by the scripts in `tools/audio/`. No recordings or samples are used.

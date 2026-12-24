@@ -21,9 +21,10 @@ import music
 
 OUT = Path(__file__).resolve().parents[2] / "assets" / "audio"
 QUALITY = 0.42
+GUARD = 8  # frames copied from the far side of a WAV loop to each end, because Godot interpolates across the loop points
 
 
-def write(path, x):
+def write(path, x, quality=QUALITY):
     path.parent.mkdir(parents=True, exist_ok=True)
     channels = 1 if x.ndim == 1 else x.shape[1]
     if path.suffix == ".wav":
@@ -31,7 +32,7 @@ def write(path, x):
         dither[np.abs(x) < 1e-9] = 0
         sf.write(path, np.clip(x + dither, -1, 1), dsp.SR, subtype="PCM_16")
         return
-    with sf.SoundFile(path, "w", dsp.SR, channels, format="OGG", subtype="VORBIS", compression_level=1 - QUALITY) as f:
+    with sf.SoundFile(path, "w", dsp.SR, channels, format="OGG", subtype="VORBIS", compression_level=1 - quality) as f:
         for start in range(0, len(x), 8192):
             f.write(x[start:start + 8192])
 
@@ -65,15 +66,24 @@ def render(job):
     target = sound.options.get("level", CATEGORIES[sound.category]["level"])
     if "stretch" not in sound.options:  # engine loops are levelled at their real speed before they are stretched
         x = set_level(x, sound.category, sound.loop, target)
-    write(OUT / files_of(sound)[index], x)
+    # Coding noise does not match across a loop's join; the finer setting keeps that step far below the sound.
+    write(OUT / files_of(sound)[index], wrap_guard(x) if sound.loop and not sound.ogg else x, 0.6 if sound.loop else QUALITY)
     return f"{files_of(sound)[index]:44} {len(x) / dsp.SR:6.2f} s"
+
+
+def wrap_guard(x):
+    return np.concatenate([x[-GUARD:], x, x[:GUARD]])
 
 
 def write_import(path, loop):
     """Godot takes loop settings from the .import file; keep whatever else it already holds, such as the uid."""
     file = path.with_name(path.name + ".import")
     wav = path.suffix == ".wav"
-    wanted = {"edit/loop_mode": 2 if loop else 1, "compress/mode": 0 if loop else 2} if wav else {"loop": str(loop).lower()}
+    if wav:
+        end = sf.info(path).frames - GUARD if loop else -1  # the end is exclusive; Godot's own guess drops the last frame
+        wanted = {"edit/loop_mode": 2 if loop else 1, "edit/loop_begin": GUARD if loop else 0, "edit/loop_end": end, "compress/mode": 0 if loop else 2}
+    else:
+        wanted = {"loop": str(loop).lower()}
     text = file.read_text() if file.exists() else f'[remap]\n\nimporter="{"wav" if wav else "oggvorbisstr"}"\n\n[params]\n\n'
     lines = [line for line in text.splitlines() if line.split("=")[0] not in wanted]
     new = "\n".join(lines + [f"{key}={value}" for key, value in wanted.items()]) + "\n"
@@ -85,7 +95,6 @@ def write_bank():
     bank = {}
     for id, sound in sorted(SOUNDS.items()):
         entry = {**CATEGORIES[sound.category], **sound.options}
-        entry.pop("level")
         entry.update(category=sound.category, loop=sound.loop, files=files_of(sound))
         bank[id] = entry
     document = {"sounds": bank, "engines": engines.CHARACTERS, **music.describe()}

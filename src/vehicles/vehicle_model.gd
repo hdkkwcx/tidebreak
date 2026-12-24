@@ -1,0 +1,102 @@
+class_name VehicleModel
+extends Node3D
+## The visible car: model parts, wheels, loose panels, lamps, paint and wear. Knows nothing about driving.
+
+const FULL_DETAIL := 70.0
+const PANELS: Array[StringName] = [&"Hood", &"Trunk", &"DoorL", &"DoorR", &"BumperF", &"BumperR"]
+const PAINT_SHADER := preload("res://src/vehicles/vehicle.gdshader")
+const GLASS_SHADER := preload("res://src/vehicles/vehicle_glass.gdshader")
+
+static var _materials: Dictionary[String, Material] = {}
+
+var wheels: Array[Node3D] = []  # hubs, front left, front right, rear left, rear right
+var spinners: Array[Node3D] = []
+var panels: Dictionary[StringName, MeshInstance3D] = {}
+var hulls: Array[PackedVector3Array] = []
+
+var _meshes: Array[MeshInstance3D] = []
+var _far: MeshInstance3D
+
+
+static func material(name: String) -> Material:
+	if _materials.is_empty():
+		var paint := ShaderMaterial.new()
+		paint.shader = PAINT_SHADER
+		paint.set_shader_parameter("is_paint", true)
+		var detail := ShaderMaterial.new()
+		detail.shader = PAINT_SHADER
+		var glass := ShaderMaterial.new()
+		glass.shader = GLASS_SHADER
+		_materials = {"Paint": paint, "Detail": detail, "Glass": glass}
+	return _materials.get(name, _materials.Detail)
+
+
+func build(scene: PackedScene, mounts: Array[Vector3]) -> void:
+	var source := scene.instantiate()
+	for node in source.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var id := StringName(mesh.name)
+		if id.begins_with("Hull"):
+			hulls.append(_points(mesh.mesh))
+			continue
+		if id == &"Wheel":
+			_add_wheels(mesh.mesh, mounts)
+			continue
+		mesh.owner = null
+		mesh.get_parent().remove_child(mesh)
+		add_child(mesh)
+		_adopt(mesh)
+		if id == &"Far":
+			_far = mesh
+			mesh.visibility_range_begin = FULL_DETAIL
+		else:
+			mesh.visibility_range_end = FULL_DETAIL
+			mesh.set_instance_shader_parameter("part_origin", mesh.position)
+			if id in PANELS:
+				panels[id] = mesh
+			if id == &"Interior" or id.begins_with("Lights"):
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	source.free()
+
+
+func _adopt(mesh: MeshInstance3D) -> void:
+	for i in mesh.mesh.get_surface_count():
+		var found := mesh.mesh.surface_get_material(i)
+		if found is ShaderMaterial:
+			continue
+		# The imported mesh is shared, so this happens once per model.
+		mesh.mesh.surface_set_material(i, material(found.resource_name if found else "Detail"))
+	_meshes.append(mesh)
+
+
+func _add_wheels(mesh: Mesh, mounts: Array[Vector3]) -> void:
+	for i in 4:
+		var hub := Node3D.new()
+		hub.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		hub.position = mounts[i]
+		var spinner := Node3D.new()
+		var instance := MeshInstance3D.new()
+		instance.mesh = mesh
+		instance.visibility_range_end = FULL_DETAIL
+		if i % 2 == 0:
+			instance.rotation.y = PI
+		hub.add_child(spinner)
+		spinner.add_child(instance)
+		add_child(hub)
+		_adopt(instance)
+		wheels.append(hub)
+		spinners.append(spinner)
+
+
+static func _points(mesh: Mesh) -> PackedVector3Array:
+	var unique := {}
+	for i in mesh.get_surface_count():
+		for p: Vector3 in mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+			unique[p.snappedf(0.001)] = true
+	return PackedVector3Array(unique.keys())
+
+
+func put(parameter: StringName, value: Variant) -> void:
+	for mesh in _meshes:
+		if is_instance_valid(mesh):
+			mesh.set_instance_shader_parameter(parameter, value)

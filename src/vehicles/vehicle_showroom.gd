@@ -1,0 +1,140 @@
+extends Node3D
+## Looks at one vehicle at a time.
+## Single picture: godot --path . res://scenes/capture.tscn -- --scene=res://scenes/vehicle_showroom.tscn --car=saloon --view=front --out=captures/x.png
+## Every picture: godot --path . res://scenes/vehicle_showroom.tscn -- --batch=captures/vehicles [--car=saloon] [--views=front,side]
+## Interactive: open the scene, left and right change vehicle.
+
+const IDS := ["hatch", "saloon", "coupe", "sports", "pickup", "van", "taxi", "patrol"]
+const VIEWS := {
+	"front": [Vector3(-3.3, 1.25, -4.6), Vector3(0, 0.62, -0.5), 36.0],
+	"side": [Vector3(-9.0, 1.15, 0.0), Vector3(0, 0.72, 0), 32.0],
+	"rear": [Vector3(3.4, 1.7, 4.7), Vector3(0, 0.62, 0.5), 36.0],
+	"nose": [Vector3(0.0, 1.0, -7.4), Vector3(0, 0.66, 0), 24.0],
+	"tail": [Vector3(0.0, 1.0, 7.4), Vector3(0, 0.66, 0), 24.0],
+	"face": [Vector3(-1.75, 0.95, -3.35), Vector3(-0.35, 0.6, -1.6), 40.0],
+	"wheel": [Vector3(-2.3, 0.75, -2.5), Vector3(-0.8, 0.45, -1.3), 34.0],
+	"above": [Vector3(-3.6, 4.4, -4.4), Vector3(0, 0.5, 0), 38.0],
+	"cabin": [Vector3(-1.9, 1.5, -0.7), Vector3(0.1, 0.85, 0.2), 44.0],
+	"rearlamp": [Vector3(1.9, 1.1, 3.5), Vector3(0.4, 0.75, 2.0), 36.0],
+}
+
+var camera := Camera3D.new()
+var current := 0
+var car: Node3D
+var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "far": "0", "damage": "0", "paint": ""}
+var _sun := DirectionalLight3D.new()
+
+
+func _ready() -> void:
+	for argument in OS.get_cmdline_user_args():
+		var pair := argument.trim_prefix("--").split("=", true, 1)
+		if pair.size() == 2:
+			options[pair[0]] = pair[1]
+	_light()
+	_floor()
+	add_child(camera)
+	camera.current = true
+	show_car(options.car)
+	look(options.view)
+	if options.batch:
+		_batch.call_deferred()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_left"):
+		current = posmod(current + (1 if event.is_action_pressed("ui_right") else -1), IDS.size())
+		show_car(IDS[current])
+
+
+func show_car(id: String) -> void:
+	if car:
+		car.queue_free()
+	var model := VehicleModel.new()
+	model.build(load("res://assets/vehicles/%s.glb" % id), [Vector3(-0.79, 0.335, -1.42), Vector3(0.79, 0.335, -1.42), Vector3(-0.79, 0.335, 1.4), Vector3(0.79, 0.335, 1.4)])
+	model.put("paint", Color(0.10, 0.34, 0.38, 0.6))
+	add_child(model)
+	car = model
+
+
+func look(view: String) -> void:
+	var v: Array = VIEWS.get(view, [])
+	if v.is_empty():  # x_y_z_tx_ty_tz_fov
+		var n := view.split_floats("_")
+		v = [Vector3(n[0], n[1], n[2]), Vector3(n[3], n[4], n[5]), n[6]]
+	camera.fov = v[2]
+	camera.look_at_from_position(v[0], v[1])
+	# Keep the light over the viewer's shoulder so every side reads.
+	var from: Vector3 = v[0]
+	_sun.rotation_degrees = Vector3(-36, rad_to_deg(atan2(from.x, from.z)) + 42.0, 0)
+
+
+func _batch() -> void:
+	var folder := ProjectSettings.globalize_path("res://" + options.batch)
+	DirAccess.make_dir_recursive_absolute(folder)
+	var ids: Array = IDS if options.car == "all" else options.car.split(",")
+	for id: String in ids:
+		show_car(id)
+		for view: String in options.views.split(","):
+			look(view)
+			for i in 40:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [folder, id, view])
+	print("saved to ", folder)
+	get_tree().quit()
+
+
+func _light() -> void:
+	var night: bool = options.night == "1"
+	_sun.rotation_degrees = Vector3(-38, -142, 0)
+	_sun.light_color = Color(1.0, 0.93, 0.83)
+	_sun.light_energy = 0.03 if night else 1.5
+	_sun.shadow_enabled = true
+	_sun.directional_shadow_max_distance = 30.0
+	add_child(_sun)
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.20, 0.36, 0.62)
+	sky_material.sky_horizon_color = Color(0.74, 0.78, 0.82)
+	sky_material.ground_horizon_color = Color(0.42, 0.42, 0.42)
+	sky_material.ground_bottom_color = Color(0.16, 0.16, 0.16)
+	sky_material.sky_energy_multiplier = 0.02 if night else 1.0
+	sky_material.ground_energy_multiplier = 0.02 if night else 1.0
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+	environment.ssao_enabled = true
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.35
+	var world := WorldEnvironment.new()
+	world.environment = environment
+	add_child(world)
+
+
+func _floor() -> void:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.23, 0.23, 0.235)
+	material.roughness = 0.9
+	if ResourceLoader.exists("res://assets/textures/asphalt_02/asphalt_02_albedo.jpg"):
+		material.albedo_color = Color(0.85, 0.85, 0.85)
+		material.albedo_texture = load("res://assets/textures/asphalt_02/asphalt_02_albedo.jpg")
+		material.normal_enabled = true
+		material.normal_texture = load("res://assets/textures/asphalt_02/asphalt_02_normal.jpg")
+		material.uv1_triplanar = true
+		material.uv1_scale = Vector3.ONE * 0.25
+	var body := StaticBody3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(200, 1, 200)
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	body.add_child(collider)
+	var box := BoxMesh.new()
+	box.size = shape.size
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = box
+	mesh.material_override = material
+	body.add_child(mesh)
+	body.position.y = -0.5
+	add_child(body)

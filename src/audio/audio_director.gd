@@ -33,7 +33,6 @@ const DISTRICT_SPOTS := {
 	&"ashworks": [[&"steam_burst", 13.0, 20.0, 80.0, 6.0, false], [&"gull", 70.0, 60.0, 150.0, 30.0, true]],
 	&"northshore": [[&"gull", 9.0, 25.0, 110.0, 20.0, true], [&"buoy_bell", 55.0, 120.0, 260.0, 0.0, false]],
 }
-const STORM_SPOT := [&"thunder", 22.0, 500.0, 1800.0, 300.0, false]
 ## Level of the calm, tension and chase layers for each heat level.
 const SCORE_MIX := [[0.0, SILENT, SILENT], [-3.0, -3.0, SILENT], [-4.0, 0.0, SILENT], [-6.0, 0.0, -3.0], [-9.0, 0.0, 0.0], [-9.0, 0.0, 0.0]]
 const CALM_SECONDS := 100.0  # quiet music plays for a while, then leaves the city to itself
@@ -407,8 +406,6 @@ func _mix_beds(delta: float) -> void:
 
 func _refresh_spots() -> void:
 	_spots = DISTRICT_SPOTS.get(district, []).duplicate()
-	if weather == &"storm":
-		_spots.append(STORM_SPOT)
 	_spot_wait.clear()
 	for spot: Array in _spots:
 		_spot_wait.append(_random.randf_range(0.2, 1.0) * spot[1])

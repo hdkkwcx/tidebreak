@@ -159,7 +159,11 @@ void sky() {
 		}
 		colour = colour * (1.0 - c.a) + c.rgb;
 		colour += vec3(0.6, 0.7, 1.0) * flash * 0.12;
-		if (AT_CUBEMAP_PASS) { colour = mix(colour, bounce, smoothstep(0.06, -0.12, eye.y)); }
+		if (AT_CUBEMAP_PASS) {
+			// Light has bounced about a street before it reaches the shade, which takes the edge off the blue.
+			colour = mix(colour, vec3(dot(colour, vec3(0.3, 0.55, 0.15))), 0.4);
+			colour = mix(colour, bounce, smoothstep(0.1, -0.12, eye.y));
+		}
 		COLOR = colour;
 	}
 }

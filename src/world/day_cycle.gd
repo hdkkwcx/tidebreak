@@ -6,13 +6,17 @@ extends Node3D
 
 @export var hour := 8.0
 @export var hours_per_second := 1.0 / 120.0
-@export_range(0.0, 1.0) var overcast := 0.0
+## Weather writes these three every frame.
+@export_range(0.0, 1.0) var overcast := 0.12
 @export_range(0.0, 1.0) var mist := 0.0
 @export_range(0.0, 1.0) var wind := 0.3
 
 ## 0 by day, 1 by night. Drives street lights, windows and headlights.
 var night := 0.0
 var environment := Environment.new()
+var weather := Weather.new()
+var rain := Rain.new()
+var lightning := Lightning.new()
 
 var _sun := DirectionalLight3D.new()
 var _moon := DirectionalLight3D.new()
@@ -44,8 +48,8 @@ func _ready() -> void:
 	environment.sky = sky
 	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	environment.ambient_light_sky_contribution = 1.0
-	environment.tonemap_agx_contrast = 1.45
+	environment.ambient_light_sky_contribution = 0.7
+	environment.tonemap_agx_contrast = 1.32
 	environment.adjustment_enabled = true
 	environment.adjustment_saturation = 1.08
 	environment.ssao_enabled = true
@@ -61,11 +65,14 @@ func _ready() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
+	for part: Node3D in [weather, rain, lightning]:
+		add_child(part)
 	apply()
 
 
 func _process(delta: float) -> void:
 	hour = fposmod(hour + delta * hours_per_second, 24.0)
+	weather.advance(delta, delta * hours_per_second, hour)
 	_drift += Vector2(-0.8, 0.6) * delta * lerpf(14.0, 45.0, wind)
 	apply()
 	if int(hour) != _announced:
@@ -74,6 +81,10 @@ func _process(delta: float) -> void:
 
 
 func apply() -> void:
+	overcast = weather.overcast
+	mist = weather.mist
+	wind = weather.wind
+	lightning.active = weather.rain > 0.75
 	# Sunrise near 6, sunset near 18, with the path tilted so noon is never straight overhead.
 	var arc := (hour - 6.0) / 12.0 * PI
 	var to_sun := Vector3(cos(arc), sin(arc) * 0.86, 0.42).normalized()
@@ -88,7 +99,7 @@ func apply() -> void:
 
 	var sun_tint := Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.5, 0.22), low * low)
 	_sun.light_color = sun_tint
-	_sun.light_energy = smoothstep(-0.03, 0.22, height) * lerpf(5.2, 0.35, dull) * (1.0 - mist * 0.6)
+	_sun.light_energy = smoothstep(-0.03, 0.22, height) * lerpf(4.3, 0.35, dull) * (1.0 - mist * 0.6)
 	_sun.light_angular_distance = lerpf(0.5, 4.0, maxf(dull, mist))
 	_sun.visible = _sun.light_energy > 0.001
 	# The moon takes over once the sun is down, so only one of them ever casts shadows.
@@ -104,7 +115,7 @@ func apply() -> void:
 	zenith = zenith.lerp(grey * 0.8, dull * 0.9)
 	horizon = horizon.lerp(grey, maxf(dull * 0.9, mist * 0.7))
 	# Streets and walls in the sun light the shade beside them.
-	var bounce := sun_tint * Color(0.95, 0.85, 0.74) * _sun.light_energy * 0.1 * (0.35 + 0.65 * clampf(height * 1.6, 0.0, 1.0)) + horizon * lerpf(1.5, 0.28, day)
+	var bounce := sun_tint * Color(0.95, 0.85, 0.74) * _sun.light_energy * 0.15 * (0.35 + 0.65 * clampf(height * 1.6, 0.0, 1.0)) + horizon * lerpf(1.5, 0.28, day)
 	var towards := Color(1.0, 0.97, 0.92).lerp(Color(1.0, 0.46, 0.2), low * low)
 	_sky.set_shader_parameter("sun_direction", to_sun)
 	_sky.set_shader_parameter("moon_direction", to_moon)
@@ -122,7 +133,14 @@ func apply() -> void:
 	_sky.set_shader_parameter("star_turn", hour / 24.0 * TAU)
 	_sky.set_shader_parameter("drift", _drift)
 
-	environment.ambient_light_energy = lerpf(5.0, 1.45, day)
+	_sky.set_shader_parameter("flash", lightning.flash)
+	_sky.set_shader_parameter("flash_direction", lightning.direction)
+	rain.amount = weather.rain
+	rain.wind = wind
+	rain.tint = horizon * 1.1 + Color(0.5, 0.56, 0.7) * lightning.flash
+
+	environment.ambient_light_energy = lerpf(5.0, 2.3, day)
+	environment.ambient_light_color = bounce.lerp(horizon, 0.35)
 	environment.fog_light_color = horizon
 	# A light sea haze; the engine's default is thick enough to hide the city.
 	environment.volumetric_fog_density = 0.0005 + overcast * 0.002 + mist * 0.03
@@ -130,7 +148,7 @@ func apply() -> void:
 	environment.volumetric_fog_length = 160.0
 	environment.volumetric_fog_sky_affect = 0.0
 	environment.fog_density = 0.00016 + overcast * 0.0006 + mist * 0.006
-	environment.tonemap_exposure = lerpf(2.0, 1.75, day)
+	environment.tonemap_exposure = lerpf(2.0, 1.6, day)
 
 
 ## Colours above are mixed as linear light, which is how the shader wants them.

@@ -34,6 +34,8 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--hour="):  # for screenshots
 			day.hour = float(argument.trim_prefix("--hour="))
+		elif argument.begins_with("--weather="):
+			day.weather.set_now(StringName(argument.trim_prefix("--weather=")))
 	add_child(day)
 
 	game.graph = city.map.graph

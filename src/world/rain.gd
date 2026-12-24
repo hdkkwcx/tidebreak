@@ -2,7 +2,7 @@ class_name Rain
 extends Node3D
 ## Rain around the camera: drops that stop at roofs, splashes where they land, and veils of streaks further out.
 
-const DROPS := 5200
+const DROPS := 9000
 const HEIGHT := 12.0  # metres above the camera where drops begin
 const FALL := 13.0
 const STEP := 4.0  # the height field follows in steps this long, since each one redraws the roofs
@@ -31,11 +31,11 @@ func _ready() -> void:
 	_crown.shader = _streak.shader
 	_crown.set_shader_parameter("splash", true)
 	_motion.shader = preload("res://shaders/rain_fall.gdshader")
-	var landing := ShaderMaterial.new()
-	landing.shader = preload("res://shaders/rain_splash.gdshader")
-	_dress(_drops, _motion, _streak, Vector2(0.011, 0.42), DROPS, 1.5)
-	_dress(_splashes, landing, _crown, Vector2(0.1, 0.07), 2600, 0.26)
-	(_splashes.draw_pass_1 as QuadMesh).center_offset = Vector3(0, 0.02, 0)
+	var landing := ParticleProcessMaterial.new()
+	landing.gravity = Vector3.ZERO
+	_dress(_drops, _motion, _streak, Vector2(0.014, 0.5), DROPS, 1.5)
+	_dress(_splashes, landing, _crown, Vector2(0.15, 0.1), 4000, 0.26)
+	(_splashes.draw_pass_1 as QuadMesh).center_offset = Vector3(0, 0.045, 0)
 	_drops.sub_emitter = _drops.get_path_to(_splashes)
 	_roofs.size = Vector3(44, 70, 44)
 	_roofs.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_1024
@@ -103,7 +103,7 @@ func _show(on: bool) -> void:
 	_drops.emitting = on
 
 
-func _dress(drops: GPUParticles3D, process: ShaderMaterial, paint: ShaderMaterial, size: Vector2, count: int, life: float) -> void:
+func _dress(drops: GPUParticles3D, process: Material, paint: ShaderMaterial, size: Vector2, count: int, life: float) -> void:
 	var quad := QuadMesh.new()
 	quad.size = size
 	quad.material = paint

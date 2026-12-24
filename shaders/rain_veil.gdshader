@@ -5,6 +5,7 @@ uniform float strength = 0.0;
 uniform vec3 tint = vec3(0.5);
 uniform float across = 90.0;  // streaks around the drum
 uniform float speed = 1.6;
+uniform sampler2D depth_map : hint_depth_texture, filter_nearest, repeat_disable;
 
 float hash21(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -26,5 +27,8 @@ void fragment() {
 		total += smoothstep(0.09, 0.0, abs(x)) * smoothstep(0.5, 0.75, at) * smoothstep(1.0, 0.9, at) * step(drop, 0.25 + 0.6 * strength);
 	}
 	ALBEDO = tint;
-	ALPHA = min(total, 1.0) * strength * 0.32 * smoothstep(0.02, 0.25, UV.y) * smoothstep(0.98, 0.75, UV.y);
+	// Melt away in front of whatever stands close behind, or the drum would draw a line along the ground.
+	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(depth_map, SCREEN_UV, 0.0).r, 1.0);
+	float gap = VERTEX.z - behind.z / behind.w;
+	ALPHA = min(total, 1.0) * strength * 0.32 * smoothstep(0.0, 9.0, gap) * smoothstep(0.02, 0.25, UV.y) * smoothstep(0.98, 0.75, UV.y);
 }

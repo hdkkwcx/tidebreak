@@ -32,6 +32,8 @@ func _ready() -> void:
 	_random.randomize()
 	_light.light_color = Color(0.78, 0.85, 1.0)
 	_light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	_light.light_volumetric_fog_energy = 0.0
+	_light.light_specular = 0.3
 	_light.visible = false
 	add_child(_light)
 	var glare := StandardMaterial3D.new()

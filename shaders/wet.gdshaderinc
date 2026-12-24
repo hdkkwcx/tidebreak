@@ -36,6 +36,6 @@ void wet_ground(inout vec3 colour, inout float rough, inout vec3 packed, vec2 at
 	rough = mix(rough, 0.05, puddle);
 	packed.xy = mix(packed.xy, vec2(0.5), max(damp * 0.35, puddle * 0.97));
 	if (rainfall > 0.01 && away < 22.0) {
-		packed.xy += drop_rings(at, time) * 0.16 * (0.25 + 0.75 * puddle) * smoothstep(22.0, 8.0, away) * min(rainfall * 2.0, 1.0);
+		packed.xy += clamp(drop_rings(at, time), -1.0, 1.0) * 0.1 * (0.25 + 0.75 * puddle) * smoothstep(22.0, 8.0, away) * min(rainfall * 2.0, 1.0);
 	}
 }

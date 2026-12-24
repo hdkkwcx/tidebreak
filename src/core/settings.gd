@@ -42,6 +42,8 @@ func apply(viewport: Viewport, environment: Environment = null) -> void:
 		environment.ssr_enabled = quality >= 2
 		environment.ssil_enabled = quality >= 3
 		environment.volumetric_fog_enabled = quality >= 2
+		if environment.sky and environment.sky.sky_material is ShaderMaterial:
+			(environment.sky.sky_material as ShaderMaterial).set_shader_parameter("steps", [10, 16, 24, 36][quality])
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
 	CameraRig.look_scale = look_speed
 	CameraRig.look_invert = invert_look

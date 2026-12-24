@@ -23,6 +23,8 @@ var _moon := DirectionalLight3D.new()
 var _sky := ShaderMaterial.new()
 var _announced := -1
 var _drift := Vector2.ZERO
+var _banks := FogVolume.new()
+var _mist := ShaderMaterial.new()
 
 
 func _ready() -> void:
@@ -65,7 +67,13 @@ func _ready() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
-	for part: Node3D in [weather, rain, lightning]:
+	_mist.shader = preload("res://shaders/mist.gdshader")
+	_mist.set_shader_parameter("noise_map", _sky.get_shader_parameter("cover_map"))
+	_banks.material = _mist
+	_banks.size = Vector3(330, 120, 330)
+	_banks.top_level = true
+	_banks.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	for part: Node3D in [weather, rain, lightning, _banks]:
 		add_child(part)
 	apply()
 
@@ -75,6 +83,12 @@ func _process(delta: float) -> void:
 	weather.advance(delta, delta * hours_per_second, hour)
 	_drift += Vector2(-0.8, 0.6) * delta * lerpf(14.0, 45.0, wind)
 	apply()
+	_banks.visible = mist > 0.02 and environment.volumetric_fog_enabled
+	var camera := get_viewport().get_camera_3d()
+	if _banks.visible and camera:
+		_banks.global_position = camera.global_position
+		_mist.set_shader_parameter("amount", mist)
+		_mist.set_shader_parameter("drift", _drift * 0.12)
 	if int(hour) != _announced:
 		_announced = int(hour)
 		Events.time_changed.emit(hour)
@@ -101,9 +115,10 @@ func apply() -> void:
 	_sun.light_color = sun_tint
 	_sun.light_energy = smoothstep(-0.03, 0.22, height) * lerpf(4.3, 0.35, dull) * (1.0 - mist * 0.6)
 	_sun.light_angular_distance = lerpf(0.5, 4.0, maxf(dull, mist))
+	_sun.light_specular = maxf(1.0 - 1.15 * maxf(dull, mist), 0.0)  # no glints from a hidden sun
 	_sun.visible = _sun.light_energy > 0.001
 	# The moon takes over once the sun is down, so only one of them ever casts shadows.
-	_moon.light_energy = smoothstep(-0.03, -0.16, height) * lerpf(0.8, 0.25, dull)
+	_moon.light_energy = smoothstep(-0.03, -0.16, height) * lerpf(0.8, 0.4, dull)
 	_moon.visible = _moon.light_energy > 0.001 and not _sun.visible
 
 	var warm := low * (1.0 - dull * 0.85)
@@ -111,7 +126,7 @@ func apply() -> void:
 	zenith = zenith.lerp(Color(0.16, 0.2, 0.42), warm * 0.55)
 	var horizon := Color(0.035, 0.042, 0.075).lerp(Color(0.5, 0.64, 0.78), day)
 	horizon = horizon.lerp(Color(0.95, 0.5, 0.27) * (0.25 + 0.75 * day), warm * 0.8)
-	var grey := Color(0.022, 0.026, 0.036).lerp(Color(0.42, 0.46, 0.5), day)
+	var grey := Color(0.034, 0.04, 0.056).lerp(Color(0.42, 0.46, 0.5), day)
 	zenith = zenith.lerp(grey * 0.8, dull * 0.9)
 	horizon = horizon.lerp(grey, maxf(dull * 0.9, mist * 0.7))
 	# Streets and walls in the sun light the shade beside them.
@@ -126,28 +141,30 @@ func apply() -> void:
 	var moonlit := Color(0.05, 0.06, 0.09) * night
 	_sky.set_shader_parameter("cloud_light", _light(towards * smoothstep(-0.08, 0.2, height) * lerpf(1.0, 0.18, dull) + moonlit))
 	_sky.set_shader_parameter("cloud_shade", _light((zenith * 0.45 + horizon * 0.4) * lerpf(1.0, 0.8, dull)))
-	_sky.set_shader_parameter("cover", overcast)
+	_sky.set_shader_parameter("cover", minf(overcast * 1.1, 1.0))
 	_sky.set_shader_parameter("haze", mist)
-	_sky.set_shader_parameter("starlight", smoothstep(0.02, -0.16, height) * (1.0 - mist))
+	_sky.set_shader_parameter("starlight", smoothstep(-0.07, -0.25, height) * (1.0 - mist) * (1.0 - dull))
 	_sky.set_shader_parameter("moonlight", smoothstep(0.1, -0.1, height) * (1.0 - mist * 0.9))
 	_sky.set_shader_parameter("star_turn", hour / 24.0 * TAU)
 	_sky.set_shader_parameter("drift", _drift)
-
 	_sky.set_shader_parameter("flash", lightning.flash)
 	_sky.set_shader_parameter("flash_direction", lightning.direction)
 	rain.amount = weather.rain
 	rain.wind = wind
 	rain.tint = horizon * 1.1 + Color(0.5, 0.56, 0.7) * lightning.flash
 
-	environment.ambient_light_energy = lerpf(5.0, 2.3, day)
-	environment.ambient_light_color = bounce.lerp(horizon, 0.35)
-	environment.fog_light_color = horizon
+	environment.ambient_light_energy = lerpf(5.0, 2.3 + dull * 1.8, day)
+	# The engine takes these two as sRGB; the sky shader gets the same colours as linear light.
+	environment.ambient_light_color = bounce.lerp(horizon, 0.35).linear_to_srgb()
+	environment.fog_light_color = horizon.linear_to_srgb()
 	# A light sea haze; the engine's default is thick enough to hide the city.
-	environment.volumetric_fog_density = 0.0005 + overcast * 0.002 + mist * 0.03
+	environment.volumetric_fog_density = 0.0005 + overcast * 0.002 + mist * 0.006
 	environment.volumetric_fog_albedo = Color(0.86, 0.9, 0.93)
+	environment.volumetric_fog_ambient_inject = lerpf(0.25, 0.6, day) * maxf(mist, dull * 0.4)  # without it fog in the shade is black smoke
 	environment.volumetric_fog_length = 160.0
-	environment.volumetric_fog_sky_affect = 0.0
-	environment.fog_density = 0.00016 + overcast * 0.0006 + mist * 0.006
+	environment.volumetric_fog_sky_affect = mist
+	environment.fog_density = 0.00016 + overcast * 0.0006 + mist * (0.0045 if environment.volumetric_fog_enabled else 0.012)
+	environment.fog_sun_scatter = 0.12 * (1.0 - mist)
 	environment.tonemap_exposure = lerpf(2.0, 1.6, day)
 
 

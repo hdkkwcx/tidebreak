@@ -256,7 +256,7 @@ func _apply_tyre(state: PhysicsDirectBodyState3D, i: int, normal: Vector3, offse
 	var v_long := velocity.dot(heading)
 	var v_side := velocity.dot(side)
 	var corner_mass := mass * 0.25
-	var limit := load * grip * (1.0 if is_front else rear_grip)
+	var limit := load * grip * (1.0 if is_front else rear_grip) * Weather.grip()
 
 	# Lateral force peaks at a small slip angle, then falls off, which gives a catchable slide.
 	var slip := atan2(v_side, absf(v_long) + 0.6)

@@ -23,7 +23,7 @@ void process() {
 	if (COLLIDED) {
 		mat4 spot = mat4(1.0);
 		spot[3].xyz = TRANSFORM[3].xyz + COLLISION_NORMAL * COLLISION_DEPTH;
-		emit_subparticle(spot, vec3(0.0), vec4(1.0), vec4(CUSTOM.x, 0.0, 0.0, 0.0), FLAG_EMIT_POSITION | FLAG_EMIT_CUSTOM);
+		emit_subparticle(spot, vec3(0.0), vec4(1.0), vec4(0.0), FLAG_EMIT_POSITION);
 		ACTIVE = false;
 	}
 }

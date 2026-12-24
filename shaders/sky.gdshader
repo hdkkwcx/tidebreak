@@ -14,6 +14,7 @@ uniform vec3 cloud_light = vec3(1.0);
 uniform vec3 cloud_shade = vec3(0.4);
 uniform float cover = 0.3;  // share of the sky under cloud, roughly
 uniform float haze = 0.0;  // 0 clear air, 1 thick mist
+uniform int steps = 24;  // samples through the cloud layer; Settings lowers it on weaker machines
 uniform float starlight = 0.0;
 uniform float moonlight = 0.0;
 uniform float star_turn = 0.0;  // radians the star field has turned
@@ -55,11 +56,11 @@ float density(vec2 at, float h, bool fine) {
 	return clamp(d * 9.0, 0.0, 1.0) * smoothstep(0.0, 0.08, h);
 }
 
-vec4 clouds(vec3 eye, float jitter, int steps) {
+vec4 clouds(vec3 eye, float jitter, int count) {
 	if (eye.y < 0.012) { return vec4(0.0); }
 	float near = to_shell(eye.y, BASE);
 	float far = to_shell(eye.y, BASE + DEEP);
-	float stride = (far - near) / float(steps);
+	float stride = (far - near) / float(count);
 	// Steps longer than the layer is deep would skip clouds, so thin them near the horizon instead.
 	float optical = min(stride, 260.0) * 0.012;
 	float clear = 1.0;
@@ -68,8 +69,8 @@ vec4 clouds(vec3 eye, float jitter, int steps) {
 	vec2 lean = to_light.xz / max(to_light.y, 0.35);
 	float toward = max(dot(eye, to_light), 0.0);
 	float edge_glow = 0.5 + 1.6 * pow(toward, 14.0);
-	for (int i = 0; i < steps; i++) {
-		float h = (float(i) + jitter) / float(steps);
+	for (int i = 0; i < count; i++) {
+		float h = (float(i) + jitter) / float(count);
 		vec2 at = eye.xz * (near + (far - near) * h) + drift;
 		float d = density(at, h, true);
 		if (d <= 0.003) { continue; }
@@ -85,7 +86,7 @@ vec4 clouds(vec3 eye, float jitter, int steps) {
 	}
 	// Distance turns cloud into haze.
 	float fade = exp(-near / mix(15000.0, 9000.0, haze)) * smoothstep(0.012, 0.06, eye.y);
-	return vec4(colour, 1.0 - clear) * fade;
+	return vec4(colour, 1.0 - clear) * fade * (1.0 - 0.8 * haze);
 }
 
 vec3 stars(vec3 eye) {
@@ -101,7 +102,7 @@ vec3 stars(vec3 eye) {
 		vec3 p = d * grid;
 		vec3 cell = floor(p);
 		float pick = hash31(cell + float(i) * 57.0);
-		float wanted = i == 0 ? 0.04 : 0.05 + 0.1 * band;
+		float wanted = i == 0 ? 0.026 : 0.05 + 0.1 * band;
 		if (pick < wanted) {
 			vec3 at = cell + 0.5 + 0.35 * (vec3(hash31(cell + 11.0), hash31(cell + 23.0), hash31(cell + 37.0)) * 2.0 - 1.0);
 			float away = length(cross(normalize(at), d)) * grid;
@@ -133,14 +134,14 @@ vec3 air(vec3 eye) {
 	float up = max(eye.y, 0.0);
 	float thin = pow(1.0 - up, mix(5.5, 1.6, haze));
 	vec3 colour = mix(zenith, horizon, clamp(thin, 0.0, 1.0));
-	return mix(colour, horizon, haze * 0.75);
+	return mix(colour, horizon, haze * 0.9);
 }
 
 void sky() {
 	vec3 eye = EYEDIR;
 	if (AT_HALF_RES_PASS) {
 		float jitter = AT_CUBEMAP_PASS ? 0.5 : fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))) + floor(TIME * 60.0) * 0.618034);
-		vec4 c = clouds(eye, jitter, AT_CUBEMAP_PASS ? 8 : 28);
+		vec4 c = clouds(eye, jitter, AT_CUBEMAP_PASS ? 8 : steps);
 		COLOR = c.rgb;
 		ALPHA = c.a;
 	} else {
@@ -149,7 +150,7 @@ void sky() {
 		float low = 1.0 - smoothstep(0.0, 0.5, sun_direction.y);
 		// Broad warm scatter hugging the horizon at dawn and dusk, and a tight glow around the disc.
 		float near_horizon = exp(-max(eye.y, 0.0) * mix(2.5, 5.0, low));
-		colour += sun_colour * (0.10 * pow(toward, 5.0) * near_horizon * low + 0.05 * pow(toward, 24.0) + 0.16 * pow(toward, 260.0)) * (1.0 - 0.6 * haze);
+		colour += sun_colour * (0.2 * pow(toward, 4.0) * near_horizon * low + 0.05 * pow(toward, 24.0) + 0.16 * pow(toward, 260.0)) * (1.0 - 0.6 * haze);
 		vec4 c = HALF_RES_COLOR;
 		if (!AT_CUBEMAP_PASS) {
 			float above = smoothstep(0.0, 0.12, eye.y);

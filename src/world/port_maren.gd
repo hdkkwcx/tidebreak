@@ -59,7 +59,7 @@ func _ready() -> void:
 		if argument.begins_with("--at=") and city.map.places.has(StringName(argument.trim_prefix("--at="))):
 			home = city.map.places[StringName(argument.trim_prefix("--at="))]
 			saved = null
-	var start := saved.position if saved and saved.position != Vector3.ZERO else home * Story.STAND
+	var start := _place_of(saved) if saved else home * Story.STAND
 	game.player.position = start + Vector3.UP * 0.2
 	game.player.rotation.y = home.basis.get_euler().y
 	city.night = day.night
@@ -78,12 +78,14 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if TitleScreen.wanted(self):
 		add_child(TitleScreen.over(self))
+	elif saved and get_tree().current_scene == self:
+		_resume()
 
 
 ## Puts Ines where a saved game left her, or outside the boatyard for a new one, and hands the view back to her.
 func enter(profile: Profile) -> void:
 	var home := city.map.places[&"boatyard"]
-	var start := profile.position if profile.position != Vector3.ZERO else home * Story.STAND
+	var start := _place_of(profile)
 	day.hour = profile.hour if profile.position != Vector3.ZERO else START_HOUR
 	_restore_weather(profile)
 	game.profile = profile
@@ -95,6 +97,21 @@ func enter(profile: Profile) -> void:
 	city.focus = game.player
 	game.population.focus = game.player
 	_park_near(start)
+	_resume()
+
+
+## Where a profile puts her: the last checkpoint of a job in hand, where she last stood, or the boatyard for a new game.
+func _place_of(profile: Profile) -> Vector3:
+	if profile.job.has("at"):
+		return profile.job.at.origin
+	return profile.position if profile.position != Vector3.ZERO else city.map.places[&"boatyard"] * Story.STAND
+
+
+## Takes up the job in hand, once the ground under her is solid enough to put people and cars on.
+func _resume() -> void:
+	for i in 3:
+		await get_tree().physics_frame
+	game.director.resume()
 
 
 func _restore_weather(profile: Profile) -> void:
@@ -137,11 +154,14 @@ func _park_near(here: Vector3) -> void:
 		elif car.driver == null and car.global_position.distance_to(here) > PARKED_RANGE * 1.3:
 			_parked.erase(spot)
 			car.queue_free()
+	var kept: Dictionary = game.profile.job.get("car", {})  # the car of a job in hand comes back where it stood
 	for i in city.map.parking.size():
 		if _parked.size() >= MAX_PARKED:
 			return
 		var spot := city.map.parking[i]
 		if _parked.has(i) or spot.origin.distance_to(here) > PARKED_RANGE or not city.is_loaded(spot.origin):
+			continue
+		if kept.has("at") and spot.origin.distance_to(kept.at.origin) < 6.0:
 			continue
 		# Appear out of sight, except when the game has only just started.
 		if is_inside_tree() and Engine.get_process_frames() > 30 and game.population._in_view(spot.origin):

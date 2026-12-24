@@ -63,6 +63,8 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   and "Interact to ..." becomes a button prompt.
 - Shops: `open_shop(&"gun_shop" | &"clothes_shop" | &"garage")`, `shop_here()`. `counter_at: Callable(place) -> Vector3` says where she is served: the room's
   `counter` in `WorldMap.interiors` if there is one, or the pavement. The rules are in `src/economy/` (`Shop.items()`, `Shop.buy(id)`), apart from the panels.
+- `hud.hold` ({text, share}) shows "Hold E" with a bar; the mission director fills it in on every `use` step.
+- A story job is saved in `Profile.job` at each checkpoint, with her place and car, and `director.resume()` takes it up. Side jobs are not kept.
 - Saving: `game.interface.save_game()`. `Profile.collect` is called before each save, so weapons and armour are always current. Change clothes with
   `player.dress(Wardrobe.look(id))`.
 - A new full screen extends `Screen` (or `SheetScreen` for a list): it pauses the game, holds back the HUD and closes without the press reaching Ines.

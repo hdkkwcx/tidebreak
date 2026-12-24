@@ -75,3 +75,41 @@ func test_using_a_spot_must_be_held_and_on_foot() -> void:
 	state.in_car = false
 	mission.advance(2.1)
 	check(not mission.running, "never finished")
+
+
+func test_a_call_does_the_same_as_holding_the_button() -> void:
+	var mission := Story.build(&"dead_reckoning", _places())
+	var state := {"position": Vector3(9999, 0, 0), "in_car": false, "heat": 0, "using": false}
+	mission.read_state = func() -> Dictionary: return state
+	mission.set_physics_process(false)
+	add_child(mission)
+	var said: Array[String] = []
+	mission.line_spoken.connect(func(who: String, _text: String) -> void: said.append(who))
+	mission.begin(3)
+	mission.advance(0.1)
+	check(said.is_empty(), "%s spoke before the call" % [said])
+	check(mission.ring(&"teodor") == "", "the job took a call to Teodor")
+	check(mission.ring(&"oduya") == mission.current().away, "a call from the far side of town counted")
+	mission.advance(0.1)
+	check(mission.running, "finished from the far side of town")
+	state.position = mission.current().at + Vector3(12, 0, 0)
+	check(not mission.can_use(), "she can hold the button from 12 m away")
+	check(mission.ring(&"oduya") == "done", "a call from the safehouse did not count")
+	mission.advance(0.1)
+	check(not mission.running and said == ["Oduya"], "running %s, spoke %s" % [mission.running, said])
+
+
+func test_lines_that_answer_an_action_come_after_it() -> void:
+	var mission := Mission.new()
+	mission.steps = [{"goal": "Open it", "kind": "use", "at": Vector3.ZERO, "radius": 3.0, "seconds": 1.0, "lines": [["A", "before"]], "after": [["A", "done"]]},
+		{"goal": "Go", "kind": "wait", "seconds": 1.0, "lines": [["A", "next"]]}]
+	mission.read_state = func() -> Dictionary: return {"position": Vector3.ZERO, "in_car": false, "heat": 0, "using": true}
+	mission.set_physics_process(false)
+	add_child(mission)
+	var said: Array[String] = []
+	mission.line_spoken.connect(func(_who: String, text: String) -> void: said.append(text))
+	mission.begin()
+	mission.advance(0.5)
+	check(said == ["before"], "%s" % [said])
+	mission.advance(0.6)
+	check(said == ["before", "done", "next"], "%s" % [said])

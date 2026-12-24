@@ -18,6 +18,9 @@ var position := Vector3.ZERO
 var hour := 8.0
 var weather := &"clear"
 var seconds_played := 0.0
+## The story job in hand, as it stood at its last checkpoint: {id, step, at: Transform3D, car}. Empty when there is none.
+## `car` is what MissionDirector._note_car() writes, or empty.
+var job := {}
 
 ## Called before saving, so the game can write down what Ines carries at that moment.
 var collect := func() -> void: pass
@@ -47,7 +50,7 @@ func save(path: String) -> Error:
 	var data := {
 		"version": VERSION, "money": money, "weapons": weapons, "cars": [], "finished": finished, "outfit": outfit,
 		"position": position, "hour": hour, "weather": weather, "seconds_played": seconds_played,
-		"garage": garage, "wardrobe": wardrobe, "armour": armour, "read": read,
+		"garage": garage, "wardrobe": wardrobe, "armour": armour, "read": read, "job": job,
 	}
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
@@ -82,6 +85,7 @@ static func restore(path: String) -> Profile:
 		profile.wardrobe.assign(data.get("wardrobe", []))
 		profile.armour = data.get("armour", 0.0)
 		profile.read.assign(data.get("read", []))
+		profile.job = data.get("job", {})
 		profile.position = data.position
 		profile.hour = data.hour
 		profile.weather = data.get("weather", &"clear")

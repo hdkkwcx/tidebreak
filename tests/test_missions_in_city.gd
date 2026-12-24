@@ -110,3 +110,67 @@ func test_all_eight_missions_play_through_in_the_city() -> void:
 			game.profile.finish(id)
 	check(Story.next(game.profile.finished) == &"", "the story is not over")
 	_clean()
+
+
+func test_a_job_in_hand_survives_quitting() -> void:
+	_clean()
+	var world := await _city()
+	var game := world.game
+	game.profile.finish(&"slack_water")
+	var garage: Transform3D = game.places[&"garage"]
+	game.prepare_ground.call(garage.origin)
+	game.player.place(Transform3D(garage.basis, garage * Story.STAND + Vector3.UP * 0.2))
+	var car := Car.create(&"coupe")
+	car.paint = Color(0.2, 0.5, 0.3)
+	game.add_child(car)
+	car.global_transform = Transform3D(garage.basis, garage * (Story.STAND + Vector3(0, 0.4, -5)))
+	game.player.enter_car(car)
+	game.player.leave_car()
+	game.director.start(&"dead_reckoning")
+	check(Profile.restore(SAVE) != null and Profile.restore(SAVE).job.get("step") == 0, "the start of the job was not saved")
+	await physics_frames(TICKS / 2)
+	game.player.place(Transform3D(garage.basis, garage * Story.STAND + Vector3.UP * 0.2))
+	Input.action_press("interact")
+	await physics_frames(TICKS * 5 / 2)
+	Input.action_release("interact")
+	check(game.director.mission.index == 1, "step %d" % game.director.mission.index)
+	var stood := game.player.global_position
+	check(game.interface.save_game(), "not saved on quitting")
+	world.queue_free()
+	await physics_frames(5)
+
+	var again := await _city()
+	game = again.game
+	check(game.profile.job.get("step", -1) == 1, "the checkpoint was not saved: %s" % game.profile.job)
+	again.enter(Profile.restore(SAVE))
+	await physics_frames(10)
+	var mission := game.director.mission
+	check(mission != null and mission.id == &"dead_reckoning" and mission.index == 1, "came back to %s" % (mission.current() if mission else {}))
+	check(game.player.global_position.distance_to(stood) < 2.0, "%.1f m from the checkpoint" % game.player.global_position.distance_to(stood))
+	check(game.heat.level == 2, "quitting shook off the constables: heat %d" % game.heat.level)
+	var ride := game.director._ride
+	check(is_instance_valid(ride) and ride.spec.id == &"coupe" and ride.paint.is_equal_approx(Color(0.2, 0.5, 0.3)), "her car did not come back")
+	game.director.abandon()
+	check(game.profile.job.is_empty(), "a job she gave up is still kept")
+	_clean()
+
+
+func test_ringing_from_the_safehouse_ends_dead_reckoning() -> void:
+	_clean()
+	var world := await _city()
+	var game := world.game
+	game.profile.finish(&"slack_water")
+	game.director.start(&"dead_reckoning")
+	game.director.mission.begin(3)
+	var step := game.director.mission.current()
+	game.prepare_ground.call(step.at)
+	game.player.place(Transform3D(Basis.IDENTITY, step.at + Vector3.UP * 0.2))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(game.hud.hold.get("text", "") == step.goal, "no hold prompt: %s" % game.hud.hold)
+	game.interface.phone.open()
+	game.interface.phone._ring(&"oduya")
+	await physics_frames(TICKS / 4)
+	check(game.director.mission == null and game.profile.finished.has(&"dead_reckoning"), "the call did not finish the job")
+	check(Profile.restore(SAVE).job.is_empty(), "a finished job is still kept")
+	_clean()

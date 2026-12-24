@@ -17,12 +17,16 @@ grass, so leave those two alone.
 - [ ] Wet versions of these three for rain (`Weather.wetness`); steps ignore rain today.
 - [ ] Use `step_wood`, `step_metal` and `step_water` where they belong; they exist but never play.
 
-**Step 3: the Oduya call and mission clarity.**
-- [ ] "Ring Oduya from the safehouse" (last step of `dead_reckoning` in `story.gd`) only accepts holding E at the door. `Phone._ring()` does
+**Step 3: the Oduya call and mission clarity.** Done on the `footsteps-and-calls` branch, not yet on `main`.
+- [x] "Ring Oduya from the safehouse" (last step of `dead_reckoning` in `story.gd`) only accepts holding E at the door. `Phone._ring()` does
   nothing for missions, which left the user stuck. Ringing her near the safehouse must finish it too.
-- [ ] Her line plays when the step begins; play it after the call.
-- [ ] Show "Hold E" and a progress bar on every `use` step, and fix wording that misleads in the other missions.
-- [ ] Save the mission and its checkpoint. Quitting in the middle loses the mission today.
+- [x] Her line plays when the step begins; play it after the call.
+- [x] Show "Hold E" and a progress bar on every `use` step, and fix wording that misleads in the other missions.
+- [x] Save the mission and its checkpoint. Quitting in the middle loses the mission today.
+
+**Where step 2 stands:** new sounds are written (`step()` in `effects_foot.py`) but not in the game. `tools/audio/compare_steps.py captures/footsteps`
+makes the numbered comparison; run it with `~/.venvs/tidebreak-audio/bin/python`. Waiting for the user to pick by number. Then wire them in.
+Measured: the animations land 2.8, 1.6 and 2.4 steps a second (walk, jog, sprint), but the game plays 2.5, 3.9 and 4.8. The quay plays grass today.
 
 **Step 4: check and rebuild.**
 - [ ] Before rebuilding, give the user a short before-and-after audio file of road, pavement and quay, walking and running, and wait for approval.

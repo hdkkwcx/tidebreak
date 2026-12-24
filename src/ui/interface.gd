@@ -213,6 +213,13 @@ func show_screen(what: String) -> void:
 			if parts.size() > 1:
 				phone.callv("show_" + parts[1], [StringName(parts[2])] if parts.size() > 2 else [])
 		"photo": photo.open()
+		"job":  # job:dead_reckoning:3 stands her at that step
+			game.director.save_path = "user://capture.save"
+			game.director.start(StringName(parts[1]))
+			game.director.mission.begin(int(parts[2]))
+			var step := game.director.mission.current()
+			game.prepare_ground.call(step.at)
+			game.player.place(Transform3D(game.player.global_basis, step.at + Vector3.UP * 0.1))
 		"map":
 			if parts.size() > 1:
 				set_waypoint(game.places[StringName(parts[1])].origin)

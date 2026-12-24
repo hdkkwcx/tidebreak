@@ -15,7 +15,7 @@ The tide is the through-line: every job depends on when the water turns.
 1. **Slack Water** - one run for Sloane, to pay one bill.
 2. **Dead Reckoning** - the cargo was never what he said.
 3. **Shift Change** - Oduya gets Ines onto the docks to see the Trust's books.
-4. **High Line** - a meeting on the cable car, where nobody can follow.
+4. **High Line** - a meeting at the cable car, where nobody can listen in.
 5. **Pressure Drop** - the power station, and what is under the yard.
 6. **Ground Swell** - Sloane sells her out.
 7. **Lee Shore** - Lind needs proof that will stand up. The lighthouse has it.

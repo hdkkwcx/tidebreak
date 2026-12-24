@@ -5,6 +5,7 @@ extends Node
 const OFFER_RANGE := 5.0
 const RETRY_DELAY := 2.5
 const LINE_TIME := 3.8
+const CAR_NEAR := 40.0  # a car she left within this distance is saved with a checkpoint
 
 var game: Game
 var mission: Mission
@@ -16,11 +17,13 @@ var _line_wait := 0.0
 var _failed_for := -1.0
 var _checkpoint_at := Transform3D.IDENTITY
 var _rng := RandomNumberGenerator.new()
+var _ride: Car  # the last car she drove
 
 
 func _ready() -> void:
 	game.defeated.connect(_on_defeated)
 	Events.character_died.connect(_on_death)
+	game.player.entered_car.connect(func(car: Car) -> void: _ride = car)
 
 
 func offered() -> StringName:
@@ -31,8 +34,27 @@ func start(id: StringName) -> void:
 	run(Story.build(id, game.places))
 
 
+## Takes up the story job the profile was saved in, from its last checkpoint. False if there is none.
+func resume() -> bool:
+	var job := game.profile.job
+	if mission or not Story.MISSIONS.has(job.get("id", &"")) or game.profile.finished.has(job.id):
+		return false
+	var next := Story.build(job.id, game.places)
+	if next == null or job.step >= next.steps.size():
+		return false
+	game.prepare_ground.call(job.at.origin)
+	game.player.place((job.at as Transform3D).translated(Vector3.UP * 0.1))
+	if not job.car.is_empty():
+		_ride = _make_car(job.car)
+		if job.car.driven:
+			game.player.enter_car(_ride)
+	run(next, job.step)
+	_checkpoint_at = job.at
+	return true
+
+
 ## Runs any mission in the world: a story mission or a side job.
-func run(next: Mission) -> void:
+func run(next: Mission, from := 0) -> void:
 	if next == null:
 		return
 	mission = next
@@ -46,13 +68,47 @@ func run(next: Mission) -> void:
 	Events.message.emit(mission.title, 3.0)
 	AudioDirector.play_ui(&"ui_mission_start")
 	_line_wait = 2.0
-	mission.begin()
+	mission.begin(from)
+	_keep_job()
+
+
+## Saves the story job at its checkpoint, so that quitting does not lose it. Side jobs are made afresh and not kept.
+func _keep_job() -> void:
+	if mission == null or not Story.MISSIONS.has(mission.id):
+		return
+	var job := game.profile.job
+	if job.get("id", &"") == mission.id and job.step == mission.checkpoint:
+		return  # a second try; what was saved the first time still holds
+	game.profile.job = {"id": mission.id, "step": mission.checkpoint, "at": _checkpoint_at, "car": _note_car()}
+	game.interface.save_game()
+
+
+## The car she is in or has just left.
+func _note_car() -> Dictionary:
+	if not is_instance_valid(_ride) or _ride.wrecked or _ride.global_position.distance_to(game.player.global_position) > CAR_NEAR:
+		return {}
+	if _ride.driver != null and _ride.driver != game.player:
+		return {}
+	return {"type": _ride.spec.id, "paint": _ride.paint, "health": _ride.health / _ride.spec.health, "tyres": CarShop.tyres_of(_ride),
+		"at": Transform3D(Basis(Vector3.UP, _ride.global_rotation.y), _ride.global_position), "driven": game.player.car == _ride}
+
+
+func _make_car(kept: Dictionary) -> Car:
+	var car := Car.create(kept.type)
+	car.paint = kept.paint
+	car.transform = (kept.at as Transform3D).translated(Vector3.UP * 0.2)
+	car.handbrake = true
+	game.add_child(car)
+	car.health = maxf(kept.health, 0.05) * car.spec.health
+	CarShop.fit(car, kept.tyres)
+	return car
 
 
 func abandon() -> void:
 	_clear_guards()
 	_lines.clear()
 	_failed_for = -1.0
+	game.profile.job = {}
 	if mission:
 		mission.queue_free()
 		mission = null
@@ -96,6 +152,7 @@ func _speak(delta: float) -> void:
 func _update_hud() -> void:
 	var hud := game.hud
 	hud.goal_at = Vector3.INF
+	hud.hold = {}
 	if mission == null:
 		var id := offered()
 		hud.goal = ""
@@ -111,8 +168,8 @@ func _update_hud() -> void:
 		if step.has("limit"):
 			var left := ceili(mission.time_left())
 			hud.goal += "   %d:%02d" % [left / 60, left % 60]
-		if step.kind == "use" and mission.use_time > 0.0:
-			hud.goal += "   %d%%" % int(100.0 * mission.use_time / step.seconds)
+		if mission.can_use() and not game.player.health.dead:
+			hud.hold = {"text": step.goal, "share": mission.use_time / step.seconds}
 		if step.has("at"):
 			hud.goal_at = step.at
 
@@ -120,6 +177,7 @@ func _update_hud() -> void:
 func _on_step(_index: int, step: Dictionary) -> void:
 	if step.get("checkpoint", false):
 		_checkpoint_at = Transform3D(Basis(Vector3.UP, game.player.global_rotation.y), game.player.global_position)
+		_keep_job()
 	if step.get("clears_heat", false):
 		game.heat.clear()
 	if step.has("heat"):
@@ -199,6 +257,7 @@ func _on_success(id: StringName, reward: int) -> void:
 	_clear_guards()
 	if Story.MISSIONS.has(id):
 		game.profile.finish(id)
+		game.profile.job = {}
 	game.profile.earn(reward)
 	AudioDirector.play_ui(&"ui_mission_complete")
 	game.profile.position = game.player.global_position

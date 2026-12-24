@@ -30,7 +30,7 @@ const LIST: Array[Dictionary] = [
 		["Ines", "It was a busy shift."],
 		["Teodor", "Eat something."]]},
 	{"id": &"lind_first", "with": &"lind", "after": &"shift_change", "lines": [
-		["Lind", "You do not know this number. I know about the ledger. Take the cable car, and take the slow one."]]},
+		["Lind", "You do not know this number. I know about the ledger. Meet me at the lower cable car station."]]},
 	{"id": &"lind_eleven", "with": &"lind", "after": &"high_line", "lines": [
 		["Lind", "Eleven yards on one line across the map. Lines like that have something under them."],
 		["Lind", "The old plans are at the power station. I cannot ask for them. You could."]]},
@@ -68,7 +68,7 @@ const CALLS := {
 		&"slack_water": "All quiet from up here. One ferry, two gulls and a man arguing with a rope.",
 		&"dead_reckoning": "Two patrol cars by the garage this morning. Gone now. Mostly.",
 		&"shift_change": "Meet me at the safehouse. Wear something nobody would remember.",
-		&"high_line": "Take the cable car. Nobody can follow you up a wire.",
+		&"high_line": "Meet her at the cable car. Nobody hears a thing over that winding gear.",
 		&"pressure_drop": "I looked up what geothermal steam does to people. Come to the safehouse, and wear gloves.",
 		&"ground_swell": "Sloane is being charming. Count your fingers afterwards.",
 		&"tidebreak": "The water turns tonight. So do we.",
@@ -78,7 +78,7 @@ const CALLS := {
 		&"dead_reckoning": "I would so much rather you had not opened anything. You have not opened anything?",
 		&"ground_swell": "The garage. I shall be the one in the good coat."},
 	&"lind": {
-		&"high_line": "Not on the phone. On the cable car.",
+		&"high_line": "Not on the phone. At the cable car.",
 		&"pressure_drop": "I did not suggest the power station. Remember that I did not suggest it.",
 		&"lee_shore": "The lighthouse. Go before the weather does.",
 		&"tidebreak": "I can keep two cars looking the wrong way. There are nine.",

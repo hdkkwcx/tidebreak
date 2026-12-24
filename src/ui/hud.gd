@@ -30,6 +30,8 @@ var waypoint := Vector3.INF
 var patrols: Array[Car] = []  # patrol cars out now, shown on the minimap while she is wanted
 ## Buttons worth pressing now: [action, what it does]. The interface refills this every frame.
 var prompts: Array[Array] = []
+## A button to keep pressed: {text, share: 0 to 1}. Empty when there is nothing to hold.
+var hold := {}
 ## Shown above the objective, such as the mission's title.
 var kicker := ""
 
@@ -314,6 +316,7 @@ func _draw_gauges() -> void:
 		_draw_weapon()
 	_draw_centre()
 	_draw_prompts()
+	_draw_hold()
 	_draw_passing()
 	if _speech.visible:
 		var line := Rect2(_speech.position, _speech.size).grow_individual(0, 10, 0, 10)
@@ -578,6 +581,25 @@ func _draw_prompts() -> void:
 		var used := UiStyle.key_cap(_gauges, wanted[i][0], Vector2(x, y))
 		UiStyle.write(_gauges, UiStyle.body(), Vector2(x + used + 12, y + 9), wanted[i][1], 25, UiStyle.INK, 0.0, true)
 		x += widths[i] + 44.0
+
+
+## A button to keep pressed, with a bar that fills while it is. It stands above the ordinary prompts.
+func _draw_hold() -> void:
+	if hold.is_empty():
+		return
+	var words: String = hold.text
+	var lead := UiStyle.body().get_string_size("Hold", HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x + 12.0
+	var cap := maxf(UiStyle.strong().get_string_size(UiStyle.cap_text(&"interact"), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x + 19.0, 38.0) + 14.0
+	var total := lead + cap + UiStyle.body().get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
+	var y := _gauges.size.y * 0.69
+	var x := (_gauges.size.x - total) * 0.5
+	UiStyle.plate(_gauges, Rect2(x - 130, y - 34, total + 260, 86), UiStyle.SHADE, 130, 130)
+	UiStyle.write(_gauges, UiStyle.body(), Vector2(x, y + 9), "Hold", 27, UiStyle.INK, 0.0, true)
+	UiStyle.key_cap(_gauges, &"interact", Vector2(x + lead, y), 38.0)
+	UiStyle.write(_gauges, UiStyle.body(), Vector2(x + lead + cap, y + 9), words, 27, UiStyle.INK, 0.0, true)
+	var bar := Rect2((_gauges.size.x - 320.0) * 0.5, y + 32.0, 320, 9)
+	_gauges.draw_rect(bar, Color(UiStyle.INK, 0.25))
+	_gauges.draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(hold.share, 0.0, 1.0), bar.size.y)), UiStyle.TEAL)
 
 
 ## Things that come and go: the district's name, the radio, and mission titles.

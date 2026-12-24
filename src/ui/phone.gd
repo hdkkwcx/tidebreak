@@ -169,7 +169,12 @@ func show_contacts() -> void:
 func _ring(id: StringName) -> void:
 	AudioDirector.play_ui(&"ui_phone")
 	var line := Messages.call_line(id, game.profile.finished)
+	var answer := game.director.mission.ring(id) if game.director.mission else ""
 	leave()
+	if answer == "done":
+		return  # what they say belongs to the job
+	if answer != "":
+		line = "%s: %s" % [Messages.CONTACTS[id].name, answer]
 	Events.message.emit(line, 6.0)
 
 

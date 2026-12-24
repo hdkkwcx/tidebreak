@@ -7,6 +7,7 @@ const SANDBOX := preload("res://scenes/sandbox.tscn")
 
 func _start() -> Node:
 	var sandbox := SANDBOX.instantiate()
+	sandbox.game.director.save_path = "user://test_director.save"
 	add_child(sandbox)
 	await physics_frames(TICKS)
 	return sandbox
@@ -94,7 +95,6 @@ func test_getting_out_does_not_launch_the_car() -> void:
 func test_first_mission_plays_in_the_world_and_saves() -> void:
 	var game: Game = (await _start()).game
 	var director := game.director
-	director.save_path = "user://test_director.save"
 	check(director.offered() == &"slack_water", "offered %s" % director.offered())
 	director.start(&"slack_water")
 	var car := game.player.nearest_car()

@@ -79,6 +79,66 @@ def _step(surface):
     return make
 
 
+# ---- shoes on hard ground ---------------------------------------------------------------------------------
+
+def _knock(r, body, thud, t60, low, high, length, grit, weight):
+    """A soft-soled shoe on something hard: a dull body, the sole's short slap and a trace of grit. Nothing rings:
+    every partial is gone within `t60`, too soon to be heard as a note."""
+    out = silence(0.2)
+    f = body * r.uniform(.92, 1.08)
+    add(out, modes(0.12, [f, f * 1.7, f * 2.9], [t60, t60 * .7, t60 * .45], [.7, .6, .5], r, 0.0015), 0, thud * weight)
+    slap = bp(noise(r, length * 2), low, high, 1) * decay(length * 2, length, 0.0012)
+    add(out, slap, 0.0005, 1.6 * weight)
+    add(out, grains(r, 0.09, 260, 1400, 4200, (0.0002, 0.0007), decay(0.09, 0.07, 0.004)), 0.004, grit * weight)
+    return out
+
+
+def _road(r, weight):
+    return lp(_knock(r, 105, 0.42, 0.06, 280, 1100, 0.045, 0.3, weight), 3800, 1)
+
+
+def _paving(r, weight):
+    return _knock(r, 165, 0.5, 0.036, 480, 2000, 0.022, 0.14, weight)
+
+
+def _splash(r, weight, dark=1.0):
+    """The film of water a sole presses out sideways, then a few drops falling back."""
+    out = silence(0.3)
+    env = curve(0.16, [(0, 0), (0.006, 1), (0.03, 0.5), (0.16, 0)]) ** 1.5
+    add(out, bp(noise(r, 0.16), 700 * dark, 5200 * dark, 1) * env, 0.002, 0.42 * weight)
+    add(out, bubbles(r, 0.2, 45, 500 * dark, 2400 * dark, curve(0.2, [(0, 0.2), (0.03, 1), (0.2, 0.1)])), 0.012, 0.3 * weight)
+    return out
+
+
+HARD = {"road": _road, "paving": _paving}
+SOAKED = {"sand": (0.45, 2600), "grass": (0.6, 4200), "wood": (0.8, 3600), "metal": (0.9, 5200)}  # splash darkness, top of the dry sound
+
+
+def step(surface, wet=False, running=False):
+    """A step: heel then toe when walking, one firm hit when running on hard ground."""
+    def make(r, i):
+        out = silence(0.6)
+        roll = r.uniform(0.07, 0.105)
+        hits = [(0.003, 1.0), (0.003 + roll, r.uniform(0.34, 0.5))]
+        if running and surface in HARD:
+            hits = [(0.003, 1.0), (0.003 + r.uniform(0.012, 0.02), 0.45)]  # the foot lands almost flat
+        for at, weight in hits:
+            if surface in HARD:
+                add(out, HARD[surface](r, weight), at)
+                if wet:
+                    add(out, _splash(r, weight, 0.8 if surface == "road" else 1.0), at, 0.9)
+            else:
+                dark, top = SOAKED[surface]
+                dry = _contact(r, surface, weight)
+                add(out, lp(dry, top, 1) if wet else dry, at)
+                if wet:
+                    add(out, _splash(r, weight, dark), at, 0.8)
+        out = hp(out, 45)
+        end = 0.5 if surface == "metal" else (0.42 if wet else 0.32)
+        return fade(out[:count(end)], 0.0008, 0.06)
+    return make
+
+
 for _surface in ("tarmac", "stone", "metal", "wood", "sand", "grass", "water"):
     sound("step_" + _surface, "step", variations=8)(_step(_surface))
 

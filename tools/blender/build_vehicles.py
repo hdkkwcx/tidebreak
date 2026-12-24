@@ -10,6 +10,7 @@ import math
 import os
 import sys
 
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import numpy as np
@@ -113,6 +114,12 @@ class Vehicle:
 
     # ------------------------------------------------------------ shared pieces
 
+    def floor_at(self, z):
+        sh = self.shell
+        p = sh.sample(np.stack([np.linspace(0, sh.scale[0], 80), np.zeros(80)], 1), False)
+        order = np.argsort(p[:, 2])
+        return float(np.interp(z, p[order, 2], p[order, 1]))
+
     def arches(self):
         s = self.s
         for z in (s["front"], s["rear"]):
@@ -124,7 +131,7 @@ class Vehicle:
             poly = np.concatenate([[[z + ra * 1.0, 0.0]], [[z + ra, 0.17]], top, [[z - ra, 0.17]], [[z - ra, 0.0]]])
             self.b.hole(resample(poly, 0.07), "side")
             if s.get("arch_trim") and not self.far:
-                line = top if s["radius"] < 0.31 else np.concatenate([[[z + ra, 0.26]], top, [[z - ra, 0.26]]])
+                line = np.concatenate([[[z + ra, self.floor_at(z + ra) + 0.02]], top, [[z - ra, self.floor_at(z - ra) + 0.02]]])
                 centre = np.array([z, s["radius"]])
                 line = centre + (line - centre) * (1 + s["arch_trim"] * 0.5 / ra)
                 self.b.strip(self.h("Body"), line, "side", s["arch_trim"], TRIM, 0.016)
@@ -132,8 +139,9 @@ class Vehicle:
                 continue
             # Liner: the arch curve swept in to an inner wall.
             inner = s["track"] / 2 - s["tyre"] / 2 - 0.075
-            ring = np.concatenate([[[z + ra, 0.2]], top, [[z - ra, 0.2]]])
-            ring = np.array([z, 0.2]) + (ring - [z, 0.2]) * 1.03
+            y0 = self.floor_at(z)
+            ring = np.concatenate([[[z + ra, y0]], top, [[z - ra, y0]]])
+            ring = np.array([z, y0]) + (ring - [z, y0]) * 1.03
             outer = self.shell.sample(self.shell.locate(ring, "side"), False)[:, 0] - 0.012
             q = np.zeros((len(ring), 2, 3))
             q[:, 0], q[:, 1] = np.stack([outer, ring[:, 1], ring[:, 0]], 1), \
@@ -232,6 +240,7 @@ class Vehicle:
             return
         box(part, c - d * 0.006, (width + 0.03, height + 0.03, 0.014), TRIM, 0.006, 1, rot)
         flat = text_outline(words, height * 0.60).reshape(-1, 2)
+        flat[:, 0] *= min(1.0, width * 0.90 / np.ptp(flat[:, 0]))
         p = np.stack([flat[:, 0] * sign, flat[:, 1], np.full(len(flat), sign * 0.0085)], 1) @ rot.T + c
         part.add(p.reshape(-1, 3, 3), np.broadcast_to(d, (len(p) // 3, 3, 3)), INK)
 
@@ -348,9 +357,11 @@ class Vehicle:
             zs = np.linspace(a, c, max(3, int((c - a) / 0.15) + 1))
             x = np.interp(zs, belt[:, 2], belt[:, 0])
             y = np.interp(zs, belt[:, 2], belt[:, 1])
-            floor = i.get("floor", 0.27)
+            low = i.get("floor", 0.27)
+            over = np.abs(zs - s["rear"]) < s["arch"] * 1.12
+            floor = np.where(over, np.minimum(s["radius"] + s["arch"] * 1.06 + 0.02, y - 0.30), low)
             rows = [(0.024, 0.02), (0.045, 0.018), (0.062, 0.0), (0.068, -0.07), (0.060, -0.17), (0.075, -0.19), (0.078, -0.26), (0.06, -0.30), (0.055, None)]
-            p = np.stack([np.stack([x - d, y + h if h is not None else np.full(len(zs), floor), zs], 1) for d, h in rows], 1)
+            p = np.stack([np.stack([x - d, np.maximum(y + h, floor) if h is not None else floor, zs], 1) for d, h in rows], 1)
             du, dv = np.gradient(p, axis=0), np.gradient(p, axis=1)
             n = np.cross(du, dv)
             n *= -np.sign(n[..., :1] + 1e-12)
@@ -401,12 +412,16 @@ class Vehicle:
                     self.seat(part, x, z, h, main, accent, i.get("seat_w", 0.5), i.get("lean", 16), i.get("seat_h", 0.58))
             else:
                 w = half * 1.86
+                if z + 0.32 > s["rear"] - s["arch"]:
+                    w = min(w, s["track"] - s["tyre"] - 0.2)
                 box(part, (0, h - 0.07, z), (w, 0.16, 0.48), main, 0.05, 2)
-                box(part, (0, h + 0.24, z + 0.3), (w, 0.62, 0.14), main, 0.05, 2, euler(x=20))
+                tall = 0.44 if i.get("low_back") else 0.62
+                box(part, (0, h - 0.07 + tall / 2, z + 0.3), (w, tall, 0.14), main, 0.05, 2, euler(x=20))
                 for x in (-w * 0.28, w * 0.28):
                     box(part, (x, h + 0.0, z), (w * 0.38, 0.05, 0.44), accent, 0.02, 1)
-                    box(part, (x, h + 0.26, z + 0.23), (w * 0.38, 0.5, 0.06), accent, 0.025, 1, euler(x=20))
-                    box(part, (x, h + 0.62, z + 0.43), (0.25, 0.14, 0.09), main, 0.035, 2, euler(x=20))
+                    box(part, (x, h - 0.05 + tall / 2, z + 0.23), (w * 0.38, tall * 0.8, 0.06), accent, 0.025, 1, euler(x=20))
+                    if not i.get("low_back"):
+                        box(part, (x, h + 0.62, z + 0.43), (0.25, 0.14, 0.09), main, 0.035, 2, euler(x=20))
         if i.get("shelf"):
             y, a, c = i["shelf"]
             box(part, (0, y, (a + c) / 2), (half * 1.9, 0.03, c - a), dash, 0.01)

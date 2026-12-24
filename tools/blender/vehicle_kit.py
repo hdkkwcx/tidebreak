@@ -508,7 +508,7 @@ class Ring:
 
 class Shell:
     """The evaluated surface plus the views used to draw on it."""
-    NU, PER_ROW, PAD = 760, 16, 40
+    NU, PER_ROW, PAD = 760, 16, 90
 
     def __init__(self, rings, reference, crown_front=0.03, crown_rear=0.02, deck=None, sculpt=(), bulge=0.018):
         """rings: list from floor to ridge. deck: index of the ring before the bonnet and boot span."""

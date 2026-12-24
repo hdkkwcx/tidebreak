@@ -181,16 +181,18 @@ def draw_tansy(v):
     b.panel("Trunk", v.wrap([(-0.3, 3.0), (0.60, 3.0, 0.08), (0.655, 5.2, 0.05), (0.72, 6.6, 0.05), (0.80, 7.97, 0.08), (-0.3, 7.97)], rear=True), "uv", under=False)
     b.panel("BumperF", rounded([(-0.3, 0.05), (1.32, 0.05), (1.32, 0.52, 0.05), (1.04, 0.545, 0.05), (0.62, 0.535, 0.05), (-0.3, 0.535)], 0.07), "front", under=True)
     b.panel("BumperR", rounded([(-0.3, 0.05), (1.32, 0.05), (1.32, 0.545, 0.05), (0.90, 0.575, 0.06), (0.64, 0.50, 0.05), (-0.3, 0.50)], 0.07), "rear", under=True)
-    # Face: a dark visor across the nose with a round lamp hung at each end, smile-shaped intake beneath.
-    visor = rounded([(-0.25, 0.575), (0.50, 0.575, 0.04), (0.56, 0.555, 0.03), (0.92, 0.555, 0.09), (0.94, 0.725, 0.09), (0.60, 0.725, 0.04), (0.50, 0.675, 0.04), (-0.25, 0.675)], 0.05)
-    pocket(v, "Body", visor, "front", 0.06, GLOSS)
-    v.projector("LightsFront", (0.735, 0.640), "front", 0.068, 0.028)
+    # Face: portrait pill lamps standing at the corners, a thin smile of light between, body colour all round.
+    pill = rounded([(0.665, 0.565, 0.075), (0.835, 0.565, 0.075), (0.860, 0.795, 0.080), (0.690, 0.795, 0.080)], 0.04)
+    pocket(v, "Body", pill, "front", 0.07, GLOSS)
+    v.projector("LightsFront", (0.768, 0.728), "front", 0.052, 0.030)
+    v.projector("LightsFront", (0.755, 0.628), "front", 0.040, 0.030)
     if not v.far:
-        ring = ellipse(0.735, 0.640, 0.088, 0.078, 22)
-        b.strip(v.h("LightsFront"), ring, "front", 0.012, WHITE_LAMP, 0.006, -0.010, closed=True)
-    line(v, "LightsFront", [(0.0, 0.625), (0.46, 0.625)], "front", 0.010, WHITE_LAMP, -0.012)
-    line(v, "LightsFront", [(0.52, 0.605), (0.52, 0.655)], "front", 0.024, AMBER, -0.012)
-    v.badge("Hood", (0, 0.755), "front", "bars", 0.034, reverse=True)
+        b.strip(v.h("LightsFront"), grow(pill, -0.014), "front", 0.011, WHITE_LAMP, 0.006, -0.010, closed=True)
+    line(v, "LightsFront", [(0.725, 0.676), (0.800, 0.680)], "front", 0.014, AMBER, -0.012)
+    slot = rounded([(-0.25, 0.585), (0.30, 0.590, 0.012), (0.60, 0.640, 0.010), (0.60, 0.665, 0.010), (0.30, 0.622, 0.012), (-0.25, 0.618)], 0.05)
+    b.recess(slot, "front", 0.035, BLACK, GLOSS)
+    line(v, "LightsFront", [(0.0, 0.602), (0.30, 0.606), (0.58, 0.651)], "front", 0.009, WHITE_LAMP, -0.014)
+    v.badge("Hood", (0, 0.735), "front", "bars", 0.034, reverse=True)
     smile = rounded([(-0.25, 0.27), (0.52, 0.27, 0.06), (0.70, 0.43, 0.04), (0.56, 0.42, 0.06), (-0.25, 0.385)], 0.06)
     b.recess(smile, "front", 0.05, BLACK, TRIM)
     v.bars("BumperF", smile, "front", [0.30, 0.335, 0.37], 0.018, 0.014, TRIM)
@@ -208,8 +210,7 @@ def draw_tansy(v):
     b.tint(rounded([(-0.25, 0.10), (0.70, 0.10, 0.04), (0.76, 0.36, 0.06), (-0.25, 0.37)], 0.07), "rear", TRIM)
     dress(v, "TNS 471", 0.475, 0.66, "Trunk", [("DoorL", 0.26, 0.735)], -0.60, mirror_look=GLOSS, mirror_size=(0.17, 0.125, 0.12))
     if not v.far:
-        box(v.w("Trunk"), (0, v.shell.sample(v.shell.unroll([(0.0, 7.97)], True))[0][0][1] + 0.022, 1.60), (1.0, 0.03, 0.20), GLOSS, 0.013, 2, euler(x=6))
-        line(v, "Trunk", [(-0.2, 0.0), (0.0, 0.0)], "rear", 0.001, GLOSS)
+        box(v.w("Trunk"), (0, v.shell.sample(np.array(v.shell.unroll([(0.0, 7.97)], True)))[0][0][1] + 0.004, v.shell.sample(np.array(v.shell.unroll([(0.0, 7.97)], True)))[0][0][2] + 0.03), (0.98, 0.028, 0.20), GLOSS, 0.012, 2, euler(x=8))
         exhaust(v, 0.42, 0.27, 0.03, both=False)
 
 
@@ -241,19 +242,13 @@ def draw_nightjar(v):
     b.panel("Hood", v.wrap([(-0.3, 5.45), (0.60, 5.45, 0.08), (0.70, 6.0, 0.10), (0.72, 6.92, 0.05), (-0.3, 6.92)]), "uv", under=True)
     b.panel("Trunk", v.wrap([(-0.3, 4.75), (0.56, 4.75, 0.08), (0.62, 5.4, 0.06), (0.66, 6.90, 0.05), (-0.3, 6.90)], rear=True), "uv", under=True)
     v.crisp([(-2.1, 0.74), (-1.2, 0.765), (0, 0.765), (0.9, 0.80), (1.4, 0.845), (2.2, 0.82)])
-    # Face: one wide dark mouth holding round lamps, split by a slim fin and fine upright bars.
-    mouth = rounded([(-0.25, 0.485), (0.72, 0.485, 0.09), (0.80, 0.665, 0.09), (-0.25, 0.675)], 0.06)
-    b.recess(mouth, "front", 0.075, BLACK, CHROME)
-    v.bars("Body", mouth, "front", [0.035 + 0.032 * k for k in range(14)], 0.035, 0.007, SATIN, vertical=True)
-    line(v, "Body", [(0, 0.578), (0.47, 0.578)], "front", 0.014, CHROME, -0.02, 0.01)
-    for poly in (mouth,):
-        if not v.far:
-            edge = poly[poly[:, 0] > -0.05]
-            edge = edge[np.argsort(-np.arctan2(edge[:, 1] - 0.58, edge[:, 0]))]
-            b.strip(v.h("Body"), edge, "front", 0.018, CHROME, 0.012, 0.0, step=0.07)
-    for x, r in ((0.655, 0.072),):
-        v.projector("LightsFront", (x, 0.580), "front", r, 0.030, bezel=CHROME)
-        v.projector("LightsFront", (0.500, 0.580), "front", 0.050, 0.032, bezel=CHROME)
+    # Face: a domino mask. Two dark eyes taper to a painted prow, one big round lamp in each.
+    mask = rounded([(0.13, 0.545, 0.018), (0.50, 0.480, 0.08), (0.80, 0.480, 0.09), (0.83, 0.665, 0.09), (0.50, 0.672, 0.08), (0.13, 0.605, 0.018)], 0.05)
+    b.recess(mask, "front", 0.075, BLACK, CHROME)
+    v.bars("Body", mask, "front", [0.515, 0.545, 0.575, 0.605, 0.635], 0.035, 0.007, SATIN)
+    if not v.far:
+        b.strip(v.h("Body"), mask, "front", 0.017, CHROME, 0.012, 0.0, closed=True)
+    v.projector("LightsFront", (0.690, 0.575), "front", 0.080, 0.026, bezel=CHROME)
     amber = rounded([(0.62, 0.375, 0.02), (0.80, 0.375, 0.02), (0.80, 0.425, 0.02), (0.62, 0.425, 0.02)], 0.05)
     b.recess(amber, "front", 0.02, Look("ff9a2e", 0, 0.3, SIGNAL_R), CHROME, cover=Look("b8651a", 0, 0.1, slot=GLASS))
     v.badge("Hood", (0, 0.79), "front", "fin", 0.05, reverse=True)
@@ -266,7 +261,7 @@ def draw_nightjar(v):
     back = rounded([(0.30, 0.695, 0.012), (0.40, 0.690, 0.012), (0.40, 0.735, 0.012), (0.30, 0.735, 0.012)], 0.05)
     b.recess(back, "rear", 0.02, BACKUP, CHROME, cover=LENS)
     v.badge("Trunk", (0, 0.80), "rear", "fin", 0.05)
-    dress(v, "VNJ 66", 0.40, 0.58, "Body", [("DoorL", 0.30, 0.755)], -0.52, chrome=True, mirror_look=CHROME, mirror_size=(0.13, 0.10, 0.07))
+    dress(v, "VNJ 66", 0.315, 0.60, "Body", [("DoorL", 0.30, 0.755)], -0.52, chrome=True, mirror_look=CHROME, mirror_size=(0.13, 0.10, 0.07))
     # Chrome: bumper blades with overriders, waist and sill mouldings, screen surrounds.
     for view, y, reach, node in (("front", 0.435, 1.02, "BumperF"), ("rear", 0.475, 1.05, "BumperR")):
         b.strip(v.h(node), [(0, y), (reach, y)], view, 0.095, CHROME, 0.034, 0.012, step=0.10)
@@ -302,7 +297,7 @@ NIGHTJAR = dict(
         *cabin(Ring(-0.98, 1.70, 0.715, [(-1.0, 0.900), (-0.5, 0.885), (0.5, 0.880), (1.2, 0.925), (1.7, 0.945)], 0.42, 2.4, 0.50, 2.5, cf=0.03, cr=0.02, r=0.03),
                Ring(-0.38, 0.72, 0.555, [(-0.4, 1.215), (0.1, 1.255), (0.6, 1.235), (0.9, 1.205)], 0.28, 2.5, 0.36, 2.5, cf=0.025, cr=0.025, r=0.05), 0.066, 0.12, 0.11),
     ],
-    interior=dict(firewall=-0.82, back=1.02, half=0.68, dash_y=0.87, dash_z=-0.52, rows=[0.20, 0.82], hip=0.40, seat_h=0.46, seat_w=0.48, seat="5a2e1c", accent="6d3a24", dash="1c1a18", card="4a2618", shelf=(0.88, 1.05, 1.62)),
+    interior=dict(firewall=-0.82, back=0.98, half=0.68, dash_y=0.87, dash_z=-0.52, rows=[0.20, 0.74], low_back=True, hip=0.40, seat_h=0.46, seat_w=0.48, seat="5a2e1c", accent="6d3a24", dash="1c1a18", card="4a2618", shelf=(0.88, 1.05, 1.62)),
     seat_x=0.35, silencer=0.0, draw=draw_nightjar)
 
 
@@ -359,12 +354,12 @@ def draw_petrel(v):
     diffuser = rounded([(-0.25, 0.14), (0.66, 0.14, 0.03), (0.80, 0.385, 0.05), (-0.25, 0.400)], 0.06)
     b.recess(diffuser, "rear", 0.10, BLACK, GLOSS, (0, 0, -1.0))
     if not v.far:
-        for x in (0.0, 0.20, 0.40, 0.60):
+        for x in (0.24, 0.42, 0.60):
             pos, _ = b.at((x, 0.26), "rear")
-            box(v.h("BumperR") if x else v.w("BumperR"), pos + [0, -0.02, -0.08], (0.014, 0.22, 0.20), GLOSS, 0.005, 1, euler(x=-14))
+            box(v.h("BumperR") if x else v.w("BumperR"), pos + [0, 0.005, -0.10], (0.014, 0.20, 0.16), GLOSS, 0.005, 1, euler(x=-14))
         line(v, "LightsRear", [(0.0, 0.415), (0.09, 0.415)], "rear", 0.022, BACKUP, 0.002)
     v.badge("BumperR", (0, 0.86), "rear", "kite", 0.032)
-    dress(v, "PTRL 9", 0.42, 0.50, "BumperR", [("DoorL", 0.28, 0.61)], -0.60, mirror_look=GLOSS, mirror_size=(0.19, 0.105, 0.11))
+    dress(v, "PTRL 9", 0.42, 0.525, "BumperR", [("DoorL", 0.28, 0.61)], -0.60, mirror_look=GLOSS, mirror_size=(0.19, 0.105, 0.11))
     # Tail blade on two posts
     if True:
         blade = v.w("Trunk")
@@ -374,11 +369,11 @@ def draw_petrel(v):
             p[..., 1] += 0.012 * q[..., 0] ** 2
             return p
         for side in (-1, 1):
-            box(blade, (side * 0.40, 1.055, 1.99), (0.80, 0.022, 0.20), GLOSS, 0.009, 1, euler(x=7), None)
+            box(blade, (side * 0.38, 1.010, 1.99), (0.76, 0.020, 0.17), GLOSS, 0.009, 1, euler(x=7), None)
             if not v.far:
-                box(blade, (side * 0.45, 0.97, 1.96), (0.018, 0.17, 0.11), GLOSS, 0.007, 1, euler(x=-12))
+                box(blade, (side * 0.45, 0.945, 1.97), (0.018, 0.13, 0.11), GLOSS, 0.007, 1, euler(x=-12))
     for x in (0.10,):
-        exhaust(v, x, 0.465, 0.042, look=DARK_CHROME, out=0.03)
+        exhaust(v, x, 0.315, 0.044, look=DARK_CHROME, out=0.01)
 
 
 PETREL = dict(
@@ -422,13 +417,13 @@ def draw_fellside(v):
         for x in (-0.3, 0.3):
             box(v.w("LightsFront"), (x, 1.80, 1.08), (0.24, 0.085, 0.06), GLOSS, 0.02, 2)
             box(v.w("LightsFront"), (x, 1.80, 1.052), (0.205, 0.055, 0.02), lamp(HEAD, "fff4dc"), 0.008, 1)
-    # Face: a bluff panel with two stacked slots; square lamps with a bright corner bracket.
-    for lo, hi, n in ((0.905, 1.005, 2), (0.745, 0.865, 3)):
-        slot = rounded([(-0.25, lo), (0.545, lo, 0.03), (0.545, hi, 0.03), (-0.25, hi)], 0.08)
+    # Face: a bluff panel. A solid centre block carries the mark; long offset ribs run out to the lamps.
+    for lo, hi in ((0.915, 1.005), (0.745, 0.835)):
+        slot = rounded([(0.17, lo, 0.02), (0.545, lo, 0.03), (0.545, hi, 0.03), (0.17, hi, 0.02)], 0.08)
         b.recess(slot, "front", 0.06, BLACK, TRIM)
-        v.bars("Body", slot, "front", [0.06 + 0.08 * k for k in range(7)], 0.03, 0.016, TRIM, vertical=True)
+        v.bars("Body", slot, "front", [lo + 0.03, lo + 0.062], 0.02, 0.014, TRIM)
     b.tint(rounded([(-0.25, 0.715), (0.58, 0.715, 0.04), (0.58, 1.035, 0.04), (-0.25, 1.035)], 0.08), "front", TRIM)
-    v.badge("Body", (0, 0.885), "front", "bars", 0.055, SATIN, reverse=True)
+    v.badge("Body", (0, 0.875), "front", "bars", 0.075, SATIN, reverse=True)
     head = rounded([(0.61, 0.79, 0.025), (0.93, 0.79, 0.03), (1.02, 0.83, 0.03), (1.02, 1.00, 0.03), (0.61, 1.00, 0.025)], 0.05)
     pocket(v, "Body", head, "front", 0.08, GLOSS)
     v.projector("LightsFront", (0.715, 0.900), "front", 0.052, 0.035)
@@ -443,7 +438,7 @@ def draw_fellside(v):
         for x in (0.42,):
             pos, nor = b.at((x, 0.40), "front")
             tube(v.h("BumperF"), [pos + [-0.03, 0, 0.03], pos + [-0.03, 0, -0.05], pos + [0.03, 0, -0.05], pos + [0.03, 0, 0.03]], 0.014, Look("b5432a", 0.3, 0.5), 7)
-        v.projector("LightsFront", (0.83, 0.50), "front", 0.042, 0.004, bezel=TRIM)
+        v.projector("LightsFront", (0.83, 0.50), "front", 0.042, 0.022, bezel=TRIM)
     # Tail
     tail = rounded([(0.775, 0.70, 0.02), (0.93, 0.70, 0.02), (0.96, 1.10, 0.03), (0.775, 1.10, 0.02)], 0.06)
     pocket(v, "Body", tail, "rear", 0.04, Look("2a0506", 0, 0.3), RED_LENS)
@@ -556,7 +551,7 @@ PACKHORSE = dict(
         Ring(-2.47, 2.598, 0.985, [(-2.4, 0.980), (-1.6, 1.030), (0, 1.000), (2.5, 1.000)], 0.66, 2.6, 0.18, 4.0, cf=0.02),
         Ring(-2.34, 2.596, 0.975, [(-2.3, 1.050), (-1.6, 1.085), (0, 1.060), (2.5, 1.060)], 0.66, 2.6, 0.18, 4.0, cf=0.02, r=0.05),
         *cabin(Ring(-2.02, 2.594, 0.955, [(-2.0, 1.150), (-1.4, 1.120), (0, 1.115), (2.5, 1.115)], 0.55, 2.5, 0.18, 4.0, cf=0.03, r=0.04),
-               Ring(-1.18, 2.545, 0.835, [(-1.2, 1.995), (-0.6, 2.090), (1.0, 2.110), (2.5, 2.090)], 0.42, 2.6, 0.20, 3.8, cf=0.03, r=0.08), 0.110, 0.18, 0.12),
+               Ring(-1.42, 2.545, 0.835, [(-1.4, 1.985), (-0.7, 2.085), (1.0, 2.110), (2.5, 2.090)], 0.36, 2.6, 0.20, 3.8, cf=0.03, r=0.08), 0.110, 0.18, 0.12),
     ],
     interior=dict(firewall=-1.75, back=-0.30, half=0.86, dash_y=1.13, dash_z=-1.42, rows=[-0.72], hip=0.74, floor=0.42, seat_w=0.50, lean=10, seat="2f3338", accent="48505a", column=-36, bulkhead=(-0.32, 0.4, 2.0)),
     seat_x=0.46, draw=draw_packhorse)
@@ -578,13 +573,11 @@ def draw_parlour(v):
     b.panel("Trunk", v.wrap([(-0.3, 4.05), (0.56, 4.05, 0.06), (0.60, 5.2, 0.06), (0.74, 5.6, 0.08), (0.74, 6.92, 0.05), (-0.3, 6.92)], rear=True), "uv", under=True)
     b.panel("BumperF", rounded([(-0.3, 0.05), (1.40, 0.05), (1.40, 0.545, 0.05), (0.92, 0.565, 0.05), (-0.3, 0.565)], 0.07), "front", under=True)
     b.panel("BumperR", rounded([(-0.3, 0.05), (1.40, 0.05), (1.40, 0.560, 0.04), (0.95, 0.580, 0.06), (-0.3, 0.580)], 0.07), "rear", under=True)
-    # Face: an arched grille like a shopfront awning, tall oval lamps.
-    awning = np.array([(x, 0.60) for x in np.linspace(-0.25, 0.36, 8)] + [(0.36 * math.cos(a) , 0.66 + 0.175 * math.sin(a)) for a in np.linspace(0, math.pi / 2, 9)] + [(-0.25, 0.835)])
-    b.recess(resample(awning, 0.06), "front", 0.055, BLACK, CHROME)
-    v.bars("Body", resample(awning, 0.06), "front", [0.045 + 0.055 * k for k in range(7)], 0.018, 0.012, CHROME, vertical=True)
-    if not v.far:
-        b.strip(v.h("Body"), [(0.36 * math.cos(a), 0.66 + 0.175 * math.sin(a)) for a in np.linspace(-0.0, math.pi / 2, 10)], "front", 0.024, CHROME, 0.014, 0.0)
-        b.strip(v.h("Body"), [(0, 0.598), (0.37, 0.598)], "front", 0.024, CHROME, 0.014, 0.0)
+    # Face: a stepped grille, three slots widening downward like the terraces above the harbour.
+    for k, (reach, y) in enumerate(((0.17, 0.800), (0.28, 0.725), (0.39, 0.650))):
+        step = rounded([(-0.25, y - 0.026), (reach, y - 0.026, 0.024), (reach, y + 0.026, 0.024), (-0.25, y + 0.026)], 0.05)
+        b.recess(step, "front", 0.045, BLACK, CHROME)
+        line(v, "Body", [(0, y), (reach - 0.02, y)], "front", 0.012, CHROME, -0.014, 0.010)
     lampshape = ellipse(0.70, 0.735, 0.135, 0.105, 24, 2.6)
     pocket(v, "Body", lampshape, "front", 0.07, GLOSS)
     v.projector("LightsFront", (0.675, 0.735), "front", 0.062, 0.030, bezel=CHROME)

@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/sports.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"sports"
+display_name = "Astrel Petrel"
+model = ExtResource("2")
+price = 142000
+traffic_weight = 0.12
+health = 900.0
+paints = Array[Color]([Color(0.88, 0.36, 0.03, 0.6), Color(0.03, 0.1, 0.32, 0.8), Color(0.8, 0.82, 0.84, 0.7), Color(0.05, 0.05, 0.055, 0.6), Color(0.4, 0.55, 0.08, 0.6)])
+body_size = Vector3(1.99, 1.16, 4.4)
+wheel_positions = Array[Vector3]([Vector3(-0.8275, 0.34, -1.28), Vector3(0.8275, 0.34, -1.28), Vector3(-0.8275, 0.34, 1.32), Vector3(0.8275, 0.34, 1.32)])
+wheel_radius = 0.34
+wheel_width = 0.265
+seat = Vector3(-0.36, 0.06, 0.1)
+headlamp = Vector3(0.78, 0.62, -1.95)
+beacons = false
+mass = 1390.0
+centre_of_mass = Vector3(0, 0.28, 0.16)
+drag_area = 0.62
+engine_power = 385000.0
+max_drive_force = 13200.0
+gear_ratios = Array[float]([3.4, 2.3, 1.7, 1.32, 1.06, 0.86])
+final_drive = 3.9
+idle_rpm = 950.0
+redline_rpm = 8400.0
+front_drive_share = 0.0
+ride_frequency = 2.15
+damping = 0.5
+travel = 0.24
+anti_roll = 16000.0
+grip = 1.32
+rear_grip = 1.07
+brake_force = 24000.0
+max_steer = 0.58

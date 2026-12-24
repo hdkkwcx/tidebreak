@@ -100,3 +100,14 @@ func put(parameter: StringName, value: Variant) -> void:
 	for mesh in _meshes:
 		if is_instance_valid(mesh):
 			mesh.set_instance_shader_parameter(parameter, value)
+
+
+func forget(mesh: MeshInstance3D) -> void:
+	_meshes.erase(mesh)
+
+
+## Swings a front door open, 0 shut to 1 wide. side: -1 left, 1 right.
+func open_door(side: int, amount: float) -> void:
+	var door: MeshInstance3D = panels.get(&"DoorL" if side < 0 else &"DoorR")
+	if door:
+		door.rotation.y = side * amount * 1.1

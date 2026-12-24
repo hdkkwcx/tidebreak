@@ -20,8 +20,8 @@ const VIEWS := {
 
 var camera := Camera3D.new()
 var current := 0
-var car: Node3D
-var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "far": "0", "damage": "0", "paint": ""}
+var car: Car
+var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40"}
 var _sun := DirectionalLight3D.new()
 
 
@@ -49,11 +49,30 @@ func _unhandled_input(event: InputEvent) -> void:
 func show_car(id: String) -> void:
 	if car:
 		car.queue_free()
-	var model := VehicleModel.new()
-	model.build(load("res://assets/vehicles/%s.glb" % id), [Vector3(-0.79, 0.335, -1.42), Vector3(0.79, 0.335, -1.42), Vector3(-0.79, 0.335, 1.4), Vector3(0.79, 0.335, 1.4)])
-	model.put("paint", Color(0.10, 0.34, 0.38, 0.6))
-	add_child(model)
-	car = model
+	car = Car.create(id)
+	if options.paint:
+		car.paint = Color(options.paint, 0.5)
+	car.position = Vector3(0, 0.02, 0)
+	add_child(car)
+	car.steer = float(options.steer)
+	if options.night == "1":
+		Car.hour = 22.0
+	if options.lights == "1":
+		car.driver = self
+		car.brake = 1.0
+		car.throttle = 0.01
+		car.beacons = true
+		car.indicator = 2
+	if float(options.damage) > 0.0:
+		_batter.call_deferred(float(options.damage))
+
+
+## Front, flank and tail knocks of a given strength for looking at damage.
+func _batter(strength: float) -> void:
+	var reach: float = car.body_size.z * 0.5
+	car.damage.hit(strength, car.to_global(Vector3(-0.45, 0.6, -reach)), car.global_basis * Vector3(0.2, 0, 1), null)
+	car.damage.hit(strength, car.to_global(Vector3(-car.body_size.x * 0.5, 0.6, -0.2)), car.global_basis * Vector3(1, 0, 0), null)
+	car.damage.hit(strength * 0.7, car.to_global(Vector3(0.6, 0.7, reach)), car.global_basis * Vector3(0, 0, -1), null)
 
 
 func look(view: String) -> void:
@@ -76,7 +95,7 @@ func _batch() -> void:
 		show_car(id)
 		for view: String in options.views.split(","):
 			look(view)
-			for i in 40:
+			for i in int(options.wait):
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/%s_%s.png" % [folder, id, view])
@@ -105,6 +124,7 @@ func _light() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+	environment.tonemap_exposure = 1.35
 	environment.ssao_enabled = true
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.35

@@ -17,7 +17,11 @@ const IDS: Array[StringName] = [&"hatch", &"saloon", &"coupe", &"sports", &"pick
 @export var wheel_positions: Array[Vector3] = []  ## Hubs at rest: front left, front right, rear left, rear right.
 @export var wheel_radius := 0.34
 @export var wheel_width := 0.22
-@export var seat := Vector3(-0.38, 0.22, 0.1)  ## Where the driver's root sits.
+@export var seat := Vector3(-0.38, 0.55, 0.2)  ## The driver's hip joint.
+@export var recline := 16.0  ## Degrees the driver leans back.
+@export var steering := Vector3(-0.38, 0.93, -0.28)  ## Centre of the steering wheel.
+@export var column := -24.0  ## Degrees the steering wheel is tilted.
+@export var pedals := Vector2(0.38, -0.62)  ## Height and z of the driver's ankles.
 @export var headlamp := Vector3(0.7, 0.65, -2.2)  ## Right lamp; the left mirrors it.
 @export var beacons := false
 @export_group("Weight")

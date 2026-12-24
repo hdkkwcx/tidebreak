@@ -65,7 +65,7 @@ func show_car(id: String) -> void:
 		car.indicator = 2
 	if options.player == "1":
 		var ines := Player.new()
-		add_child(ines)
+		car.add_child(ines)
 		ines.enter_car(car)
 		ines.set_physics_process(false)
 		ines.rig.queue_free()

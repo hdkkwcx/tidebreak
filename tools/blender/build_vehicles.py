@@ -397,7 +397,7 @@ class Vehicle:
         box(part, (dx, top + 0.015, dz + 0.02), (0.34, 0.1, 0.2), dash, 0.045, 2, euler(x=-10))
         box(part, (dx, top + 0.01, dz + 0.118), (0.28, 0.075, 0.012), Look("0b1a1f", 0, 0.2, RUNNING), 0.005, 1, euler(x=-10))
         box(part, (0, top - 0.02, dz + 0.12), (0.22, 0.13, 0.018), Look("0c1518", 0, 0.12, RUNNING), 0.007, 1, euler(x=-8))
-        wheel_c = np.array([dx, top - 0.03, dz + 0.34])
+        wheel_c = np.array([dx, top - 0.03, i["wheel_z"]])
         tilt = euler(x=i.get("column", -24))
         ring = [wheel_c + tilt @ [0.18 * math.cos(a), 0.18 * math.sin(a), 0] for a in np.linspace(0, 2 * math.pi, 22, endpoint=False)]
         tube(part, ring, 0.015, Look("141516", 0, 0.6), 7, closed=True)
@@ -405,7 +405,7 @@ class Vehicle:
         for a in (0, 180, 270):
             a = math.radians(a)
             box(part, wheel_c + tilt @ [0.11 * math.cos(a), 0.11 * math.sin(a), 0], (0.13 if abs(math.cos(a)) > 0.5 else 0.035, 0.03 if abs(math.cos(a)) > 0.5 else 0.13, 0.014), SATIN, 0.006, 1, tilt)
-        tube(part, [wheel_c, wheel_c + tilt @ [0, 0, -0.3]], 0.035, dash, 8)
+        tube(part, [wheel_c, [dx, top - 0.10, dz + 0.02]], 0.035, dash, 8)
         for k, z in enumerate(i["rows"]):
             h = hip + 0.02 * (k > 0)
             if k == 0 or i.get("separate"):

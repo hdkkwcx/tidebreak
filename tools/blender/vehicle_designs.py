@@ -162,7 +162,7 @@ ALDER = dict(
         Ring(-0.08, 0.92, 0.270, [(-0.2, 1.425), (0.3, 1.450), (0.8, 1.436), (1.1, 1.415)], 0.25, 2.3, 0.28, 2.4, cf=0.005, cr=0.005),
         Ring(-0.02, 0.88, 0.002, [(-0.2, 1.431), (0.3, 1.456), (0.8, 1.442), (1.1, 1.421)], 0.20, 2.0, 0.25, 2.0),
     ],
-    interior=dict(firewall=-0.85, back=1.32, half=0.75, dash_y=0.965, dash_z=-0.62, rows=[0.10, 0.92], shelf=(1.0, 1.30, 1.74)),
+    interior=dict(firewall=-0.85, back=1.32, half=0.75, dash_y=0.965, wheel_z=-0.117, dash_z=-0.62, rows=[0.02, 0.92], shelf=(1.0, 1.30, 1.74)),
     draw=draw_alder)
 
 
@@ -230,7 +230,7 @@ TANSY = dict(
         *cabin(Ring(-1.10, 1.815, 0.730, [(-1.0, 0.965), (-0.5, 0.955), (0.5, 0.970), (1.2, 1.010), (1.8, 1.045)], 0.48, 2.4, 0.42, 2.8, cf=0.03, r=0.03),
                Ring(-0.38, 1.560, 0.600, [(-0.4, 1.395), (0.2, 1.440), (1.0, 1.420), (1.6, 1.370)], 0.30, 2.5, 0.34, 2.8, cf=0.03, cr=0.015, r=0.05), 0.066, 0.13, 0.10),
     ],
-    interior=dict(firewall=-0.90, back=1.55, half=0.70, dash_y=0.945, dash_z=-0.66, rows=[0.02, 0.80], hip=0.49, seat_w=0.46, seat="3a4a52", accent="c98b3a", shelf=(0.97, 1.18, 1.72)),
+    interior=dict(firewall=-0.90, back=1.55, half=0.70, dash_y=0.945, wheel_z=-0.195, dash_z=-0.66, rows=[-0.05, 0.80], hip=0.49, seat_w=0.46, seat="3a4a52", accent="c98b3a", shelf=(0.97, 1.18, 1.72)),
     seat_x=0.35, draw=draw_tansy)
 
 
@@ -297,7 +297,7 @@ NIGHTJAR = dict(
         *cabin(Ring(-0.98, 1.70, 0.715, [(-1.0, 0.900), (-0.5, 0.885), (0.5, 0.880), (1.2, 0.925), (1.7, 0.945)], 0.42, 2.4, 0.50, 2.5, cf=0.03, cr=0.02, r=0.03),
                Ring(-0.38, 0.72, 0.555, [(-0.4, 1.215), (0.1, 1.255), (0.6, 1.235), (0.9, 1.205)], 0.28, 2.5, 0.36, 2.5, cf=0.025, cr=0.025, r=0.05), 0.066, 0.12, 0.11),
     ],
-    interior=dict(firewall=-0.82, back=0.98, half=0.68, dash_y=0.87, dash_z=-0.52, rows=[0.20, 0.74], low_back=True, hip=0.40, seat_h=0.46, seat_w=0.48, seat="5a2e1c", accent="6d3a24", dash="1c1a18", card="4a2618", shelf=(0.88, 1.05, 1.62)),
+    interior=dict(firewall=-0.82, back=0.98, half=0.68, dash_y=0.87, wheel_z=-0.125, dash_z=-0.52, rows=[0.03, 0.74], low_back=True, hip=0.40, seat_h=0.46, seat_w=0.48, seat="5a2e1c", accent="6d3a24", dash="1c1a18", card="4a2618", shelf=(0.88, 1.05, 1.62)),
     seat_x=0.35, silencer=0.0, draw=draw_nightjar)
 
 
@@ -392,7 +392,7 @@ PETREL = dict(
         *cabin(Ring(-1.14, 1.62, 0.775, [(-1.2, 0.790), (-0.5, 0.800), (0.4, 0.820), (1.0, 0.880), (1.6, 0.930)], 0.56, 2.3, 0.95, 2.3, cf=0.04, cr=0.03, r=0.035),
                Ring(-0.36, 0.46, 0.560, [(-0.4, 1.070), (0.0, 1.105), (0.4, 1.090), (0.7, 1.060)], 0.26, 2.4, 0.30, 2.3, cf=0.03, cr=0.02, r=0.05), 0.050, 0.08, 0.08),
     ],
-    interior=dict(firewall=-0.88, back=0.62, half=0.72, dash_y=0.80, dash_z=-0.62, rows=[0.10], hip=0.31, floor=0.17, seat_h=0.54, seat_w=0.48, lean=24, seat="1c1d20", accent="b23a22", column=-18, bulkhead=(0.66, 0.2, 0.86)),
+    interior=dict(firewall=-0.88, back=0.62, half=0.72, dash_y=0.80, wheel_z=-0.187, dash_z=-0.62, rows=[-0.07], hip=0.31, floor=0.17, seat_h=0.54, seat_w=0.48, lean=24, seat="1c1d20", accent="b23a22", column=-18, bulkhead=(0.66, 0.2, 0.86)),
     seat_x=0.36, silencer=0.0, draw=draw_petrel)
 
 
@@ -475,7 +475,7 @@ FELLSIDE = dict(
         *cabin(Ring(-1.36, 1.02, 0.840, [(-1.4, 1.190), (-0.5, 1.190), (0.5, 1.195), (1.0, 1.195)], 0.42, 2.7, 0.14, 4.0, cf=0.03, r=0.03),
                Ring(-0.66, 0.945, 0.690, [(-0.7, 1.730), (0.0, 1.775), (0.6, 1.775), (1.0, 1.755)], 0.28, 2.8, 0.16, 3.8, cf=0.03, r=0.055), 0.070, 0.13, 0.09),
     ],
-    interior=dict(firewall=-1.10, back=0.92, half=0.80, dash_y=1.16, dash_z=-0.90, rows=[-0.22, 0.56], hip=0.70, floor=0.46, seat_w=0.54, seat="33302b", accent="4d4a43", column=-28),
+    interior=dict(firewall=-1.10, back=0.92, half=0.80, dash_y=1.16, wheel_z=-0.453, dash_z=-0.90, rows=[-0.30, 0.56], hip=0.70, floor=0.46, seat_w=0.54, seat="33302b", accent="4d4a43", column=-28),
     seat_x=0.42, draw=draw_fellside)
 
 
@@ -553,7 +553,7 @@ PACKHORSE = dict(
         *cabin(Ring(-2.02, 2.594, 0.955, [(-2.0, 1.150), (-1.4, 1.120), (0, 1.115), (2.5, 1.115)], 0.55, 2.5, 0.18, 4.0, cf=0.03, r=0.02),
                Ring(-1.42, 2.545, 0.835, [(-1.4, 1.985), (-0.7, 2.085), (1.0, 2.110), (2.5, 2.090)], 0.36, 2.6, 0.20, 3.8, cf=0.03, r=0.08), 0.110, 0.18, 0.12),
     ],
-    interior=dict(firewall=-1.75, back=-0.30, half=0.86, dash_y=1.13, dash_z=-1.42, rows=[-0.72], hip=0.74, floor=0.42, seat_w=0.50, lean=10, seat="2f3338", accent="48505a", column=-36, bulkhead=(-0.32, 0.4, 2.0)),
+    interior=dict(firewall=-1.75, back=-0.30, half=0.86, dash_y=1.13, wheel_z=-1.004, dash_z=-1.42, rows=[-0.80], hip=0.74, floor=0.42, seat_w=0.50, lean=10, seat="2f3338", accent="48505a", column=-36, bulkhead=(-0.32, 0.4, 2.0)),
     seat_x=0.46, draw=draw_packhorse)
 
 
@@ -641,7 +641,7 @@ PARLOUR = dict(
         *cabin(Ring(-1.12, 1.80, 0.780, [(-1.1, 1.070), (-0.5, 1.040), (0.5, 1.045), (1.3, 1.070), (1.8, 1.095)], 0.48, 2.4, 0.46, 2.6, cf=0.03, cr=0.015, r=0.03),
                Ring(-0.52, 1.38, 0.660, [(-0.5, 1.545), (0.1, 1.592), (0.9, 1.580), (1.4, 1.540)], 0.32, 2.5, 0.36, 2.6, cf=0.03, cr=0.02, r=0.055), 0.078, 0.13, 0.11),
     ],
-    interior=dict(firewall=-0.90, back=1.36, half=0.75, dash_y=1.03, dash_z=-0.66, rows=[0.02, 0.96], hip=0.56, floor=0.29, seat="26221f", accent="3b332c", shelf=(1.05, 1.32, 1.70)),
+    interior=dict(firewall=-0.90, back=1.36, half=0.75, dash_y=1.03, wheel_z=-0.211, dash_z=-0.66, rows=[-0.05, 0.96], hip=0.56, floor=0.29, seat="26221f", accent="3b332c", shelf=(1.05, 1.32, 1.70)),
     draw=draw_parlour)
 
 
@@ -744,7 +744,7 @@ BULWARK = dict(
         *cabin(Ring(-1.20, 2.310, 0.808, [(-1.2, 1.050), (-0.5, 1.030), (0.5, 1.040), (1.3, 1.065), (2.3, 1.110)], 0.50, 2.4, 0.42, 2.9, cf=0.03, r=0.03),
                Ring(-0.42, 1.985, 0.665, [(-0.4, 1.450), (0.2, 1.495), (1.2, 1.490), (2.0, 1.450)], 0.32, 2.5, 0.36, 2.9, cf=0.03, cr=0.015, r=0.05), 0.070, 0.13, 0.11),
     ],
-    interior=dict(firewall=-0.98, back=1.45, half=0.77, dash_y=1.025, dash_z=-0.74, rows=[-0.02, 0.90], hip=0.55, floor=0.31, seat="1f2226", accent="2d3238", shelf=(1.04, 1.40, 2.2)),
+    interior=dict(firewall=-0.98, back=1.45, half=0.77, dash_y=1.025, wheel_z=-0.245, dash_z=-0.74, rows=[-0.10, 0.90], hip=0.55, floor=0.31, seat="1f2226", accent="2d3238", shelf=(1.04, 1.40, 2.2)),
     draw=draw_bulwark)
 
 

@@ -52,7 +52,14 @@ var handbrake := false
 var indicator := 0  ## -1 left, 1 right, 2 hazards.
 var beacons := false  ## Roof lights, on vehicles that have them.
 
-var driver: Node3D
+const CLIP_HIPS := Vector3(0.0, 0.54, 0.31)  ## Hip joint in the shared driving clip, facing -Z.
+
+var driver: Node3D:
+	set(next):
+		driver = next
+		if is_instance_valid(_pose):
+			_pose.queue_free()
+		_pose = DriverPose.seat_in(self, next) if next else null
 var gear := 1
 var rpm := 850.0
 var speed := 0.0
@@ -73,6 +80,7 @@ var _compression: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _spin: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _slide: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _contacts: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+var _pose: DriverPose
 var _reversing := false
 var _shift := 0.0
 var _ray := PhysicsRayQueryParameters3D.new()
@@ -328,8 +336,10 @@ func _process(delta: float) -> void:
 		model.spinners[i].rotate_x(-_spin[i] * delta)
 
 
+## Where to put a character playing the driving clip so the hips land in the seat and the back rests on it.
 func seat_transform() -> Transform3D:
-	return global_transform * Transform3D(Basis.IDENTITY, spec.seat)
+	var lean := Basis(Vector3.RIGHT, deg_to_rad(spec.recline))
+	return global_transform * Transform3D(lean, spec.seat - lean * CLIP_HIPS)
 
 
 func exit_position() -> Vector3:

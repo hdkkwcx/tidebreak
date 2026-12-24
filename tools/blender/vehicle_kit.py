@@ -475,7 +475,7 @@ def text_outline(text, size, width=0.62, weight=0.17, gap=0.34):
 
 class Ring:
     def __init__(self, zf, zr, w, y, af=0.6, nf=2.6, ar=0.5, nr=2.8, cf=0.0, cr=0.0, r=None, taper=None):
-        self.zf, self.zr, self.w, self.y = zf, zr, w, spline(y)
+        self.zf, self.zr, self.w, self.keys, self.y = zf, zr, w, y, spline(y)
         self.af, self.nf, self.ar, self.nr = af, nf, ar, nr
         self.cf, self.cr, self.r = cf, cr, r
         self.taper = spline(taper if taper is not None else 1.0)
@@ -587,6 +587,9 @@ class Shell:
         n[:-1, 1:] += face
         # Mirror across the ridge.
         n[:, -1, 0] = 0
+        n /= np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-12)
+        for _ in range(3):  # take the grid's grain out of sharp ridges
+            n[:, 1:-1] = (n[:, :-2] + 2 * n[:, 1:-1] + n[:, 2:]) / 4
         n /= np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-12)
         side = n[self.PAD + self.NU // 2, self.PAD + self.nv // 4]
         return n if side[0] > 0 else -n
@@ -713,7 +716,7 @@ def ridge(line, amount, up=0.05, down=0.12, z0=-9, z1=9, fade=0.35):
 
     def f(p):
         d = p[..., 1] - at(p[..., 2])
-        t = np.where(d > 0, 1 - d / up, 1 + d / down)
+        t = 1 - (np.sqrt(d * d + 0.012 ** 2) - 0.012) / np.where(d > 0, up, down)
         ends = smooth(z0, z0 + fade, p[..., 2]) * (1 - smooth(z1 - fade, z1, p[..., 2]))
         p[..., 0] += amount * np.clip(t, 0, 1) ** 2 * ends * flank(p)
         return p
@@ -736,7 +739,7 @@ def bonnet_ridge(line, amount, inner=0.10, outer=0.05, z0=-9.0, z1=0.0, fade=0.3
 
     def f(p):
         d = p[..., 0] - at(p[..., 2])
-        t = np.where(d > 0, 1 - d / outer, 1 + d / inner)
+        t = 1 - (np.sqrt(d * d + 0.012 ** 2) - 0.012) / np.where(d > 0, outer, inner)
         ends = smooth(z0, z0 + fade, p[..., 2]) * (1 - smooth(z1 - fade, z1, p[..., 2]))
         top = smooth(0.5, 0.62, p[..., 1])
         p[..., 1] += amount * np.clip(t, 0, 1) ** 2 * ends * top
@@ -778,7 +781,7 @@ class Body:
 
     def _map(self, poly, view, z_range=None):
         if self.simple and view != "uv":
-            poly = simplify(poly, 0.012)
+            poly = simplify(poly, 0.03)
         uv = self.shell.locate(poly, view, z_range)
         self.curves.append(uv)
         return uv

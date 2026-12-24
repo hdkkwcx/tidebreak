@@ -43,7 +43,7 @@ class Vehicle:
                            spec.get("crown_rear", 0.02), spec.get("deck", 6), spec.get("sculpt", ()),
                            spec.get("bulge", 0.018))
         self.shell.deck_end = spec.get("belt", 7) - 0.2
-        self.b = Body(self.shell, PAINT_LOOK, 0.34 if far else spec.get("mesh", 0.105), 42 if far else 13, far)
+        self.b = Body(self.shell, PAINT_LOOK, 0.5 if far else spec.get("mesh", 0.135), 70 if far else 17, far)
         self.b.belt = spec.get("belt", 7)
         self.b.liner = Look(spec.get("liner", "8d8a84"), 0, 0.9)
         self.half = {}   # mirrored

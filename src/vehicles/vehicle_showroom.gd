@@ -34,7 +34,7 @@ func _ready() -> void:
 	_floor()
 	add_child(camera)
 	camera.current = true
-	show_car(options.car)
+	show_car("saloon" if options.batch else options.car)
 	look(options.view)
 	if options.batch:
 		_batch.call_deferred()

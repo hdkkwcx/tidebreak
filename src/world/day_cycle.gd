@@ -22,7 +22,7 @@ var _sun := DirectionalLight3D.new()
 var _moon := DirectionalLight3D.new()
 var _sky := ShaderMaterial.new()
 var _announced := -1
-var _drift := Vector2.ZERO
+var _drift := Vector2.ZERO  ## Added to where the noise is read, so clouds move the other way: with the wind, as the rain slants.
 var _banks := FogVolume.new()
 var _mist := ShaderMaterial.new()
 
@@ -81,7 +81,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	hour = fposmod(hour + delta * hours_per_second, 24.0)
 	weather.advance(delta, delta * hours_per_second, hour)
-	_drift += Vector2(-0.8, 0.6) * delta * lerpf(14.0, 45.0, wind)
+	_drift -= Vector2(-0.8, 0.6) * delta * lerpf(14.0, 45.0, wind)
 	apply()
 	_banks.visible = mist > 0.02 and environment.volumetric_fog_enabled
 	var camera := get_viewport().get_camera_3d()

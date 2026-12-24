@@ -243,7 +243,7 @@ func _draw_chart() -> void:
 	if heat and heat.level > 0:
 		_dots(on, centre, &"police", UiStyle.RUST)
 		for car in patrols:
-			if is_instance_valid(car):
+			if is_instance_valid(car) and _is_noticed(car):
 				var spot := _chart.to_view(car.global_position) - centre
 				if spot.length() < radius - 10.0:
 					var ahead := Vector2(-car.global_basis.z.x, -car.global_basis.z.z).angle() + _chart.turn
@@ -543,12 +543,21 @@ func _draw_centre() -> void:
 	if camera:
 		var over := goal_at + Vector3.UP * 2.1
 		var away := over.distance_to(camera.global_position)
-		if away < 140.0 and not camera.is_position_behind(over):
-			var at := camera.unproject_position(over)
+		var at := camera.unproject_position(over)
+		if away < 140.0 and not camera.is_position_behind(over) and _gauges.get_rect().grow(20.0).has_point(at):
 			var tint := Color(UiStyle.TEAL, 1.0 - smoothstep(110.0, 140.0, away))
 			UiStyle.diamond(_gauges, at, 13.0, Color(UiStyle.DEEP, 0.75 * tint.a))
 			UiStyle.diamond(_gauges, at, 10.0, tint)
 			UiStyle.diamond(_gauges, at, 4.0, Color(UiStyle.DEEP, tint.a))
+
+
+## Sirens carry about a street and a half; further off she has to see them, so hiding stays a guess.
+func _is_noticed(who: Node3D) -> bool:
+	var from := player.global_position
+	if who.global_position.distance_to(from) < 55.0:
+		return true
+	var camera := get_viewport().get_camera_3d()
+	return camera != null and who.global_position.distance_to(from) < 160.0 and camera.is_position_in_frustum(who.global_position + Vector3.UP)
 
 
 func _draw_prompts() -> void:

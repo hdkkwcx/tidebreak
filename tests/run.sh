@@ -4,7 +4,7 @@
 root=$(cd "$(dirname "$0")/.." && pwd)
 log=${1:-"$root/captures/tests.log"}
 mkdir -p "$(dirname "$log")"
-godot --headless --path "$root" res://tests/runner.tscn -- ${2:+"--only=$2"} > "$log" 2>&1
+godot --headless --fixed-fps 60 --path "$root" res://tests/runner.tscn -- ${2:+"--only=$2"} > "$log" 2>&1
 status=$?
 grep -E "^FAIL|tests run" "$log"
 if grep -q "SCRIPT ERROR" "$log"; then

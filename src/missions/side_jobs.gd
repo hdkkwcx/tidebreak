@@ -192,6 +192,8 @@ func _clear_props() -> void:
 	if is_instance_valid(_rider):
 		_rider.queue_free()
 	_rider = null
+	if is_instance_valid(_target) and is_inside_tree() and _target.driver == game.player:
+		game.player.leave_car()  # giving up the job means giving up the car
 	if is_instance_valid(_target) and _target.driver == null:
 		_target.queue_free()
 	_target = null

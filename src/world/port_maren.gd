@@ -9,6 +9,7 @@ const MAX_PARKED := 14
 var city := City.new()
 var game := Game.new()
 var day := DayCycle.new()
+var keepers := Shopkeepers.new()
 
 var _rng := RandomNumberGenerator.new()
 var _parked: Dictionary[int, Car] = {}  # parking spot -> car
@@ -64,6 +65,10 @@ func _ready() -> void:
 	city.load_around(start)
 	add_child(game)
 	city.focus = game.player  # only once she is in the world
+	keepers.game = game
+	keepers.map = city.map
+	keepers.is_ready = func(at: Vector3) -> bool: return city.is_loaded(at)
+	add_child(keepers)
 	game.menu.environment = day.environment
 	game.menu.settings.apply(get_viewport(), day.environment)
 	_park_near(start)

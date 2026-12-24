@@ -105,6 +105,7 @@ func test_city_streams_and_frees() -> void:
 		await get_tree().process_frame
 		check(is_equal_approx(city.night, value), "night did not hold %.1f" % value)
 	var map: WeakRef = weakref(city.map)
+	remove_child(city)  # waits for the loading threads
 	city.free()
 	focus.free()
 	await get_tree().process_frame

@@ -137,7 +137,7 @@ func _set_paint(colour: Color) -> void:
 func _ready() -> void:
 	add_to_group("cars")
 	collision_layer = 1 << 2
-	collision_mask = 0b1111
+	collision_mask = 0b1101  # not people: they count as immovable and would stop a car dead
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = spec.centre_of_mass
 	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE  # air and rolling resistance are modelled below
@@ -319,8 +319,6 @@ func _report_impacts(state: PhysicsDirectBodyState3D) -> void:
 			var at := state.get_contact_collider_position(i)
 			impact.emit(strength, at)
 			damage.hit.call_deferred(strength, at, state.get_contact_local_normal(i), other)
-		if other is CharacterBody3D:
-			damage.run_over.call_deferred(other, linear_velocity)
 
 
 func take_damage(info: DamageInfo) -> void:

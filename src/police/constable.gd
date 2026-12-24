@@ -33,7 +33,7 @@ var _goal := Vector3.INF
 func _ready() -> void:
 	add_to_group("police")
 	collision_layer = 1 << 1
-	collision_mask = 0b1101
+	collision_mask = 0b1001
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.3
 	capsule.height = 1.8

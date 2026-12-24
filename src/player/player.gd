@@ -30,6 +30,7 @@ var _collider := CollisionShape3D.new()
 var _capsule := CapsuleShape3D.new()
 var _air_time := 0.0
 var _landing := 0.0
+var _settling := 0  # physics ticks until she is solid again after being moved
 var _action := 0.0  # time left on a one-off clip such as a punch
 var _rng := RandomNumberGenerator.new()
 
@@ -79,6 +80,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	_action = maxf(_action - delta, 0.0)
 	weapon().tick(delta)
+	if _settling > 0:
+		_settling -= 1
+		if _settling == 0 and car == null:
+			_collider.disabled = false
+		return
 	if health.dead:
 		return
 	if car:
@@ -255,6 +261,7 @@ func enter_car(next: Car) -> void:
 	velocity = Vector3.ZERO
 	crouching = false
 	_collider.disabled = true
+	_settling = 0
 	_play("Driving", 0.0)
 	_sit()
 	reset_physics_interpolation()
@@ -271,11 +278,19 @@ func leave_car() -> void:
 	old.driver = null
 	car = null
 	rig.car = null
-	global_transform = Transform3D(Basis(Vector3.UP, old.global_rotation.y), spot)
+	place(Transform3D(Basis(Vector3.UP, old.global_rotation.y), spot))
 	velocity = old.linear_velocity * 0.4
-	_collider.disabled = false
-	reset_physics_interpolation()
 	exited_car.emit(old)
+
+
+## Moves her somewhere at once. A solid body moved in one tick counts as extremely fast and would fling
+## whatever it touches, so she stays intangible until the move has settled.
+func place(at: Transform3D) -> void:
+	_collider.disabled = true
+	_settling = 3
+	global_transform = at
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
 
 
 ## Driver's side first, then passenger side, then the roof, whichever has room to stand.

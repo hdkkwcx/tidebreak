@@ -22,6 +22,12 @@ var cars: Array[Car] = []
 var people: Array[Pedestrian] = []
 
 var _wait := 0.0
+var _near_roads := PackedInt32Array()
+var _near_steps: Array[Vector2i] = []  # footpath index, segment index
+var _surveyed_at := Vector3.INF
+
+const ATTEMPTS := 10
+const SURVEY_STEP := 18.0
 
 
 func _ready() -> void:
@@ -36,10 +42,36 @@ func _physics_process(delta: float) -> void:
 		return
 	_wait = interval
 	_recycle()
-	if graph and cars.size() < max_cars and not graph.roads.is_empty():
-		_spawn_car()
-	if people.size() < max_people and not footpaths.is_empty():
-		_spawn_person()
+	if not _surveyed_at.is_finite() or _surveyed_at.distance_to(focus.global_position) > SURVEY_STEP:
+		_survey()
+	for attempt in ATTEMPTS:
+		if cars.size() < max_cars and not _near_roads.is_empty() and _spawn_car():
+			break
+	for attempt in ATTEMPTS:
+		if people.size() < max_people and not _near_steps.is_empty() and _spawn_person():
+			break
+
+
+## Lists the roads and footpath segments that reach the spawn rings, so no time is wasted on the rest of the island.
+func _survey() -> void:
+	_surveyed_at = focus.global_position
+	_near_roads.clear()
+	_near_steps.clear()
+	if graph:
+		for id in graph.roads.size():
+			var points := graph.roads[id].points
+			for i in range(1, points.size()):
+				if _segment_distance(points[i - 1], points[i]) < car_ring.y:
+					_near_roads.append(id)
+					break
+	for p in footpaths.size():
+		for i in range(1, footpaths[p].size()):
+			if _segment_distance(footpaths[p][i - 1], footpaths[p][i]) < people_ring.y:
+				_near_steps.append(Vector2i(p, i))
+
+
+func _segment_distance(a: Vector3, b: Vector3) -> float:
+	return Geometry3D.get_closest_point_to_segment(_surveyed_at, a, b).distance_to(_surveyed_at)
 
 
 ## Everyone near a spot who can actually see it, police first. Used by Heat.
@@ -54,20 +86,22 @@ func witnesses(at: Vector3, reach: float) -> Array:
 	return seen
 
 
-## Vehicles hurt the people they hit, by how fast they were going.
+## People struck by moving vehicles. Checked just ahead of contact, while the car still has its speed.
 func _run_over() -> void:
+	var walkers := get_tree().get_nodes_in_group("pedestrians")
+	for group: StringName in [&"police", &"guards", &"player"]:
+		walkers.append_array(get_tree().get_nodes_in_group(group))
 	for node in get_tree().get_nodes_in_group("cars"):
 		var car := node as Car
 		if car.linear_velocity.length() < 3.0:
 			continue
 		var inverse := car.global_transform.affine_inverse()
-		for person in people:
-			if person.mood == Pedestrian.Mood.DOWN or person.global_position.distance_squared_to(car.global_position) > 16.0:
+		for person: Node3D in walkers:
+			if person.global_position.distance_squared_to(car.global_position) > 20.0 or person.get("car") != null:
 				continue
 			var local := inverse * person.global_position
-			if absf(local.x) < car.body_size.x * 0.5 + 0.35 and absf(local.z) < car.body_size.z * 0.5 + 0.4:
-				var pace := car.linear_velocity.length()
-				person.take_damage(DamageInfo.make(pace * pace * 0.45, &"vehicle", person.global_position, car.linear_velocity / pace, car.driver))
+			if absf(local.x) < car.body_size.x * 0.5 + 0.35 and absf(local.z) < car.body_size.z * 0.5 + 0.45 and absf(local.y) < 1.6:
+				car.damage.run_over(person, car.linear_velocity)
 
 
 func _recycle() -> void:
@@ -84,20 +118,20 @@ func _recycle() -> void:
 			people.remove_at(i)
 
 
-func _spawn_car() -> void:
-	var id := rng.randi_range(0, graph.roads.size() - 1)
+func _spawn_car() -> bool:
+	var id := _near_roads[rng.randi_range(0, _near_roads.size() - 1)]
 	var road := graph.roads[id]
 	if road.length < TrafficDriver.INSET * 3.0:
-		return
+		return false
 	var from_a := rng.randf() < 0.5
 	var lane := rng.randi_range(0, road.lanes - 1)
 	var along := rng.randf_range(TrafficDriver.INSET, road.length - TrafficDriver.INSET)
 	var spot := graph.lane_transform(id, from_a, lane, along)
 	if not _in_ring(spot.origin, car_ring) or _in_view(spot.origin):
-		return
+		return false
 	for node in get_tree().get_nodes_in_group("cars"):
 		if (node as Node3D).global_position.distance_to(spot.origin) < 14.0:
-			return
+			return false
 	var car: Car = make_car.call()
 	car.transform = spot.translated(Vector3.UP * 0.3)
 	add_child(car)
@@ -111,6 +145,7 @@ func _spawn_car() -> void:
 	driver.start(id, from_a, lane, along)
 	driver.stranded.connect(_on_stranded.bind(car))
 	cars.append(car)
+	return true
 
 
 func _on_stranded(car: Car) -> void:
@@ -120,14 +155,13 @@ func _on_stranded(car: Car) -> void:
 		car.queue_free()
 
 
-func _spawn_person() -> void:
-	var path := footpaths[rng.randi_range(0, footpaths.size() - 1)]
-	if path.size() < 2:
-		return
-	var segment := rng.randi_range(1, path.size() - 1)
+func _spawn_person() -> bool:
+	var pick := _near_steps[rng.randi_range(0, _near_steps.size() - 1)]
+	var path := footpaths[pick.x]
+	var segment := pick.y
 	var spot := path[segment - 1].lerp(path[segment], rng.randf())
 	if not _in_ring(spot, people_ring) or _in_view(spot):
-		return
+		return false
 	var person := Pedestrian.new()
 	person.rng.seed = rng.randi()
 	person.path = path
@@ -136,6 +170,7 @@ func _spawn_person() -> void:
 	person.position = spot + Vector3.UP * 0.1
 	add_child(person)
 	people.append(person)
+	return true
 
 
 func _in_ring(at: Vector3, ring: Vector2) -> bool:

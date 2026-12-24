@@ -181,9 +181,9 @@ func _retry() -> void:
 		player.leave_car()
 	game.heat.clear()
 	player.health.revive()
-	player.global_transform = _checkpoint_at.translated(Vector3.UP * 0.1)
-	player.velocity = Vector3.ZERO
-	player.reset_physics_interpolation()
+	game.prepare_ground.call(_checkpoint_at.origin)
+	player.wake()
+	player.place(_checkpoint_at.translated(Vector3.UP * 0.1))
 	mission.retry()
 
 

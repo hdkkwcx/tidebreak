@@ -1,0 +1,101 @@
+class_name PortMaren
+extends Node3D
+## The game itself: the city, the time of day, and every gameplay system running in it.
+
+const START_HOUR := 8.5
+const PARKED_RANGE := 130.0
+const MAX_PARKED := 14
+
+var city := City.new()
+var game := Game.new()
+var day := DayCycle.new()
+
+var _rng := RandomNumberGenerator.new()
+var _parked: Dictionary[int, Car] = {}  # parking spot -> car
+var _district := &""
+var _wait := 0.0
+
+
+## Traffic obeys the same lamps the player sees.
+class CitySignals extends TrafficSignals:
+	var city: City
+
+	func may_go(junction: int, _heading: Vector3, road := -1) -> bool:
+		return road < 0 or not graph.signalled.get(junction, false) or city.signal_state(junction, road) == 2
+
+
+func _ready() -> void:
+	_rng.randomize()
+	city.map = WorldMap.create(city.city_seed)
+	var saved := Profile.restore(game.director.save_path)
+	if saved:
+		game.profile = saved
+	day.hour = saved.hour if saved else START_HOUR
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--hour="):  # for screenshots
+			day.hour = float(argument.trim_prefix("--hour="))
+	add_child(day)
+
+	game.graph = city.map.graph
+	game.footpaths = city.map.footpaths
+	game.places = city.map.places
+	game.prepare_ground = func(at: Vector3) -> void: city.load_around(at)
+	var signals := CitySignals.new()
+	signals.city = city
+	game.population.signals = signals
+	game.population.make_car = func() -> Car: return Car.create(CarSpec.random(_rng).id)
+
+	var home := city.map.places[&"boatyard"]
+	var start := saved.position if saved and saved.position != Vector3.ZERO else home * Vector3(0, 0, -3)
+	game.player.position = start + Vector3.UP * 0.2
+	game.player.rotation.y = home.basis.get_euler().y
+	city.night = day.night
+	add_child(city)
+	city.load_around(start)
+	add_child(game)
+	city.focus = game.player  # only once she is in the world
+	game.menu.environment = day.environment
+	game.menu.settings.apply(get_viewport(), day.environment)
+	_park_near(start)
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _process(delta: float) -> void:
+	city.night = day.night
+	game.profile.hour = day.hour
+	_wait -= delta
+	if _wait > 0.0:
+		return
+	_wait = 0.5
+	var here := game.player.global_position
+	var district := city.map.district_at(here)
+	if district != _district:
+		_district = district
+		Events.district_entered.emit(district)
+	_park_near(here)
+
+
+## Keeps a few parked cars near the player, and clears those left far behind.
+func _park_near(here: Vector3) -> void:
+	for spot: int in _parked.keys():
+		var car := _parked[spot]
+		if not is_instance_valid(car):
+			_parked.erase(spot)
+		elif car.driver == null and car.global_position.distance_to(here) > PARKED_RANGE * 1.3:
+			_parked.erase(spot)
+			car.queue_free()
+	for i in city.map.parking.size():
+		if _parked.size() >= MAX_PARKED:
+			return
+		var spot := city.map.parking[i]
+		if _parked.has(i) or spot.origin.distance_to(here) > PARKED_RANGE or not city.is_loaded(spot.origin):
+			continue
+		# Appear out of sight, except when the game has only just started.
+		if is_inside_tree() and Engine.get_process_frames() > 30 and game.population._in_view(spot.origin):
+			continue
+		var car := Car.create(CarSpec.random(_rng).id)
+		car.transform = spot.translated(Vector3.UP * 0.25)
+		car.handbrake = true
+		add_child(car)
+		_parked[i] = car

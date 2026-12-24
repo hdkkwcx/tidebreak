@@ -10,7 +10,7 @@ var graph: RoadGraph
 var time := 0.0
 
 
-func may_go(junction: int, heading: Vector3) -> bool:
+func may_go(junction: int, heading: Vector3, _road := -1) -> bool:
 	if not graph.signalled.get(junction, false):
 		return true
 	var phase := fposmod(time + junction * 5.3, CYCLE)

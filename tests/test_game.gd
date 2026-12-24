@@ -62,10 +62,33 @@ func test_car_hurts_a_pedestrian_and_counts_against_the_driver() -> void:
 	game.population.add_child(victim)
 	game.population.people.append(victim)
 	Input.action_press("accelerate")
-	await physics_frames(TICKS * 5)
+	var before := 0.0
+	for i in TICKS * 5:
+		await physics_frames(1)
+		if victim.health.current < 60.0:
+			break
+		before = car.linear_velocity.length()
+	await physics_frames(10)
 	Input.action_release("accelerate")
+	check(car.linear_velocity.length() > before * 0.7, "the car went from %.1f to %.1f m/s" % [before, car.linear_velocity.length()])
 	check(victim.health.dead, "health %.0f" % victim.health.current)
 	check(killings[0] == 1, "%d killings recorded" % killings[0])
+
+
+func test_getting_out_does_not_launch_the_car() -> void:
+	var game: Game = (await _start()).game
+	game.population.max_cars = 0
+	var car := game.player.nearest_car()
+	game.player.enter_car(car)
+	await physics_frames(TICKS)
+	game.player.leave_car()
+	var fastest := 0.0
+	for i in TICKS:
+		await physics_frames(1)
+		fastest = maxf(fastest, car.linear_velocity.length())
+	check(fastest < 1.0, "the car reached %.1f m/s" % fastest)
+	check(is_equal_approx(game.player.health.current, 100.0), "health %.0f" % game.player.health.current)
+	check(not game.player._collider.disabled and game.player.is_on_floor(), "not solid again after getting out")
 
 
 func test_first_mission_plays_in_the_world_and_saves() -> void:
@@ -88,7 +111,7 @@ func test_first_mission_plays_in_the_world_and_saves() -> void:
 		else:
 			if game.player.car:
 				game.player.leave_car()
-			game.player.global_position = step.at + Vector3.UP * 0.1
+			game.player.place(Transform3D(Basis.IDENTITY, step.at + Vector3.UP * 0.1))
 		Input.action_press("interact")
 		await physics_frames(TICKS / 2)
 	Input.action_release("interact")

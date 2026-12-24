@@ -22,6 +22,9 @@ func _ready() -> void:
 		light.shadow_enabled = true
 		light.directional_shadow_max_distance = 260.0
 		light.light_angular_distance = 0.5
+		light.directional_shadow_blend_splits = true
+		light.shadow_bias = 0.06
+		light.shadow_normal_bias = 2.2
 		add_child(light)
 	_moon.light_color = Color(0.56, 0.68, 0.95)
 	_moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
@@ -31,13 +34,17 @@ func _ready() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ssao_enabled = true
+	environment.ssao_radius = 1.6
+	environment.ssao_intensity = 1.8
 	environment.ssr_enabled = true
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.45
 	environment.glow_bloom = 0.04
 	environment.fog_enabled = true
-	environment.fog_aerial_perspective = 0.55
+	environment.fog_aerial_perspective = 0.6
+	environment.fog_sky_affect = 0.0
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	add_child(world)
@@ -64,13 +71,13 @@ func apply() -> void:
 	night = 1.0 - smoothstep(-0.1, 0.12, height)
 
 	_sun.light_color = Color(1.0, 0.96, 0.9).lerp(Color(1.0, 0.56, 0.3), low)
-	_sun.light_energy = smoothstep(-0.03, 0.2, height) * lerpf(1.9, 0.35, overcast)
+	_sun.light_energy = smoothstep(-0.03, 0.2, height) * lerpf(2.7, 0.5, overcast)
 	_sun.visible = _sun.light_energy > 0.001
-	_moon.light_energy = night * lerpf(0.13, 0.03, overcast)
+	_moon.light_energy = night * lerpf(0.42, 0.12, overcast)
 	_moon.visible = _moon.light_energy > 0.001
 
-	var top := Color(0.008, 0.013, 0.03).lerp(Color(0.13, 0.31, 0.56), day)
-	var horizon := Color(0.02, 0.03, 0.055).lerp(Color(0.6, 0.71, 0.79), day)
+	var top := Color(0.014, 0.024, 0.058).lerp(Color(0.13, 0.31, 0.56), day)
+	var horizon := Color(0.075, 0.075, 0.105).lerp(Color(0.6, 0.71, 0.79), day)
 	horizon = horizon.lerp(Color(0.93, 0.47, 0.27), low * 0.75)
 	var cloud := Color(0.025, 0.03, 0.04).lerp(Color(0.5, 0.54, 0.58), day)
 	_sky.sky_top_color = top.lerp(cloud, overcast)
@@ -78,8 +85,15 @@ func apply() -> void:
 	_sky.ground_horizon_color = _sky.sky_horizon_color
 	_sky.ground_bottom_color = _sky.sky_horizon_color.darkened(0.6)
 	_sky.sky_curve = lerpf(0.11, 0.3, overcast)
-	environment.ambient_light_sky_contribution = 1.0
-	environment.ambient_light_energy = lerpf(1.6, 1.0, day)
+	# Part sky, part a constant that stands in for light bounced off streets and walls.
+	environment.ambient_light_color = Color(0.3, 0.36, 0.52).lerp(Color(0.8, 0.77, 0.72), day)
+	environment.ambient_light_sky_contribution = 0.45
+	environment.ambient_light_energy = lerpf(0.85, 0.75, day)
 	environment.fog_light_color = _sky.sky_horizon_color
-	environment.fog_density = 0.00035 + overcast * 0.0006 + mist * 0.006
-	environment.tonemap_exposure = lerpf(1.35, 1.0, day)
+	# A light sea haze; the engine's default is thick enough to hide the city.
+	environment.volumetric_fog_density = 0.0012 + overcast * 0.002 + mist * 0.03
+	environment.volumetric_fog_albedo = Color(0.86, 0.9, 0.93)
+	environment.volumetric_fog_length = 160.0
+	environment.volumetric_fog_sky_affect = 0.0
+	environment.fog_density = 0.00022 + overcast * 0.0006 + mist * 0.006
+	environment.tonemap_exposure = lerpf(1.75, 1.6, day)

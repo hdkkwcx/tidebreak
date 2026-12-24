@@ -20,6 +20,9 @@ var director := MissionDirector.new()
 var menu := Menu.new()
 var constables: Array[Constable] = []
 
+## Set by the city: makes sure the ground exists before someone is moved there.
+var prepare_ground := func(_at: Vector3) -> void: pass
+
 ## Set by the game's models: () -> Node3D
 var make_uniform := func() -> Node3D: return null
 
@@ -137,10 +140,9 @@ func _recover(place: StringName, text: String) -> void:
 		constable.queue_free()
 	constables.clear()
 	var spot: Transform3D = places.get(place, Transform3D.IDENTITY)
-	player.global_position = spot.origin + Vector3.UP * 0.1
-	player.velocity = Vector3.ZERO
+	prepare_ground.call(spot.origin)
+	player.place(Transform3D(Basis(Vector3.UP, spot.basis.get_euler().y), spot.origin + Vector3.UP * 0.2))
 	player.health.revive()
 	player.wake()
-	player.reset_physics_interpolation()
 	hud.say(text, 5.0)
 	defeated.emit()

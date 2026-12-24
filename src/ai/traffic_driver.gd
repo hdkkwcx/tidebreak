@@ -97,7 +97,7 @@ func _wanted_speed(speed: float) -> float:
 			var corner := lerpf(CORNER_SPEED * 1.6, CORNER_SPEED, clampf((turn - 0.3) / 1.2, 0.0, 1.0))
 			wanted = minf(wanted, sqrt(corner * corner + 2.0 * COMFORT_BRAKING * maxf(to_exit, 0.0)))
 		var junction := road.b if from_a else road.a
-		if signals and to_exit > -1.0 and not signals.may_go(junction, out):
+		if signals and to_exit > -1.0 and not signals.may_go(junction, out, road_id):
 			# Carry on if it is too late to stop comfortably.
 			if speed * speed / (2.0 * COMFORT_BRAKING * 1.5) < to_exit + 1.0:
 				wanted = minf(wanted, _speed_to_stop(to_exit - 2.5))

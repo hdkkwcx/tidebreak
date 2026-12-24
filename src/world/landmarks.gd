@@ -311,17 +311,6 @@ func _ferry_terminal() -> void:
 	var z1 := 27.0
 	for x: float in [x0, x1]:
 		_solid_box(solid, boxes, front, Vector3(x - 0.3, 0, z0), Vector3(x + 0.3, 6.0, z1), _pale)
-	boxes.append([front * Transform3D(Basis.IDENTITY, Vector3(0, 4.0, 18)), Vector3(40, 8, 17.4)])
-	for z: float in [z0 + 0.1, z1 - 0.1]:
-		var flip := z < 15.0
-		var a := Vector3(x1 if flip else x0, 0.35, z)
-		var b := Vector3(x0 if flip else x1, 0.35, z)
-		_pane(glass, front * a, front * b, front * (b + Vector3.UP * 5.2), front * (a + Vector3.UP * 5.2), 40.0, 3.2)
-		for i in 15:
-			var x := lerpf(x0, x1, i / 14.0)
-			solid.box(front, Vector3(x - 0.09, 0, z - 0.18), Vector3(x + 0.09, 6.0, z + 0.18), _green, 63, 1.0)
-		solid.box(front, Vector3(x0, 0, z - 0.15), Vector3(x1, 0.35, z + 0.15), _basalt, 63, 0.5)
-		solid.box(front, Vector3(x0, 2.7, z - 0.12), Vector3(x1, 2.85, z + 0.12), _green, 63, 1.0)
 	var folds := 5
 	var wide := 46.0 / folds
 	var tiles := MeshBatch.tint(Color(0.55, 0.66, 0.64), 8)
@@ -358,6 +347,7 @@ func _ferry_terminal() -> void:
 			solid.rod(front * Vector3(x, 0, z), front * Vector3(x, 1.05, z), 0.03, _green, 4)
 		solid.rod(front * Vector3(x, 1.05, 12), front * Vector3(x, 1.05, 58), 0.04, _green, 5)
 	_place(solid, glass, glow, boxes)
+	_ferry_hall()
 	var sign := MeshBatch.new()
 	var board := Transform3D(front.basis.rotated(Vector3.UP, PI), front * Vector3(0, 6.35, 4.3))
 	var cell := CityMaterials.sign_cell(-7)
@@ -375,6 +365,36 @@ func _ferry_terminal() -> void:
 	moored.transform = Transform3D(front.basis, Vector3(deck.x, 0, deck.z))
 	add_child(moored)
 	_ferry_hull(moored)
+
+
+## The waiting hall that people can walk into, see FerryHall.
+func _ferry_hall() -> void:
+	var parts := CityParts.new()
+	parts.land = _map
+	FerryHall.new().fit_out(parts, _map)
+	var room: Dictionary = parts.rooms[0]
+	var furniture := ArrayMesh.new()
+	(room.mesh as MeshBatch).add_to(furniture, _city.materials.furniture)
+	room.mesh = furniture
+	var holder := Node3D.new()
+	add_child(holder)
+	for step in Interiors.attach_steps(room, holder):
+		step.call()
+	var panes := ArrayMesh.new()
+	parts.clear.add_to(panes, _city.materials.clear)
+	parts.signs.add_to(panes, _city.materials.sign)
+	parts.glow.add_to(panes, _city.materials.glow)
+	var node := MeshInstance3D.new()
+	node.mesh = panes
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(node)
+	var body := StaticBody3D.new()
+	body.collision_mask = 0
+	for box: Array in parts.boxes:
+		var shape := BoxShape3D.new()
+		shape.size = (box[1] as Vector3).max(Vector3.ONE * 0.05)
+		City._shape(body, shape, box[0])
+	holder.add_child(body)
 
 
 func _ferry_hull(body: PhysicsBody3D) -> void:

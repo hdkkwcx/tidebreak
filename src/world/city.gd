@@ -298,6 +298,8 @@ func _base_data(chunk: Chunk) -> Dictionary:
 			indices.append_array([i, i + 1, i + side, i + 1, i + side + 1, i + side])
 	for place in map.interiors:
 		var room := map.interiors[place]
+		if room.has("over_water"):
+			continue
 		var span := (room.bounds as Transform3D).origin - chunk.origin
 		if absf(span.x - CHUNK * 0.5) < CHUNK * 0.5 + 25.0 and absf(span.z - CHUNK * 0.5) < CHUNK * 0.5 + 25.0:
 			indices = _cut_floor(points, normals, colours, indices, room, chunk.origin)

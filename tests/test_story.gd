@@ -13,7 +13,7 @@ func _places() -> Dictionary[StringName, Transform3D]:
 
 
 func test_every_step_is_complete() -> void:
-	var needs := {"reach": ["place", "radius"], "use": ["place", "radius", "seconds"], "wait": ["seconds"], "flag": ["flag", "count"], "escape": ["heat"]}
+	var needs := {"reach": ["place", "radius"], "use": ["place", "radius", "seconds"], "wait": ["seconds"], "flag": ["flag", "count"], "escape": ["heat"], "slip": ["place", "radius", "seen_goal"]}
 	check(Story.ORDER.size() == 8 and Story.MISSIONS.size() == 8, "expected 8 missions")
 	for id in Story.ORDER:
 		check(PLACES.has(Story.MISSIONS[id].start), "%s starts nowhere" % id)
@@ -45,6 +45,7 @@ func test_all_eight_missions_can_be_finished_in_order() -> void:
 			state.in_car = step.get("by_car", false)
 			state.using = step.kind == "use"
 			state.heat = 0
+			state.seen = true  # the bonus for staying unseen is no part of the sum
 			if step.kind == "flag":
 				mission.raise_flag(step.flag)
 			mission.advance(0.1)

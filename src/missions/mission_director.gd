@@ -12,6 +12,7 @@ var game: Game
 var mission: Mission
 var guards: Array[Guard] = []
 var quarry: Quarry
+var seen := false  # by a guard on watch, during this job
 var save_path := "user://tidebreak.save"
 
 var _lines: Array[Array] = []
@@ -40,8 +41,15 @@ func start(id: StringName) -> void:
 ## Plays a finished job again from the start, for a quarter of the pay. The story itself stays where it is.
 func replay(id: StringName) -> void:
 	var again := Story.build(id, game.places)
-	again.reward = int(again.reward * REPLAY_SHARE)
+	_cheapen(again)
 	run(again)
+
+
+static func _cheapen(again: Mission) -> void:
+	again.reward = int(again.reward * REPLAY_SHARE)
+	for step in again.steps:
+		if step.has("bonus"):
+			step.bonus = int(step.bonus * REPLAY_SHARE)
 
 
 ## Takes up the story job the profile was saved in, from its last checkpoint. False if there is none.
@@ -56,7 +64,7 @@ func resume() -> bool:
 	if job.get("steps", Story.OLD_STEPS.get(job.id, next.steps.size())) != next.steps.size() or job.step >= next.steps.size():
 		job.step = 0
 	if job.get("replay", false):
-		next.reward = int(next.reward * REPLAY_SHARE)
+		_cheapen(next)
 	game.prepare_ground.call(job.at.origin)
 	game.player.place((job.at as Transform3D).translated(Vector3.UP * 0.1))
 	if not job.car.is_empty():
@@ -129,6 +137,7 @@ func abandon() -> void:
 	_failed_for = -1.0
 	game.profile.job = {}
 	if mission:
+		mission.running = false  # it lives until the end of the frame
 		mission.queue_free()
 		mission = null
 
@@ -139,6 +148,7 @@ func _state() -> Dictionary:
 		"position": player.global_position, "in_car": player.car != null, "heat": game.heat.level,
 		"speed": player.car.linear_velocity.length() if player.car else 0.0,
 		"using": Input.is_action_pressed("interact") and not player.health.dead,
+		"seen": seen, "foes": guards.filter(func(guard: Guard) -> bool: return is_instance_valid(guard) and not guard.health.dead).size(),
 	}
 
 
@@ -183,7 +193,7 @@ func _update_hud() -> void:
 		hud.goal = "Interact to retry from the checkpoint, or open the phone to give up"
 	else:
 		var step := mission.current()
-		hud.goal = step.get("goal", "")
+		hud.goal = step.seen_goal if seen and step.has("seen_goal") else step.get("goal", "")
 		if step.has("limit"):
 			var left := ceili(mission.time_left())
 			hud.goal += "   %d:%02d" % [left / 60, left % 60]
@@ -192,7 +202,7 @@ func _update_hud() -> void:
 			step.at = quarry.car.global_position
 		if mission.can_use() and not game.player.health.dead:
 			hud.hold = {"text": step.goal, "share": mission.use_time / step.seconds}
-		if step.has("at"):
+		if step.has("at") and step.kind != "slip":
 			hud.goal_at = step.at
 
 
@@ -213,6 +223,8 @@ func _on_step(index: int, step: Dictionary) -> void:
 		_start_chase(step.quarry)
 	elif step.get("where", &"") == &"quarry" and quarry and is_instance_valid(quarry.car):
 		step.at = quarry.car.global_position
+	if step.has("sentries"):
+		_post_sentries(step)
 	if step.has("guards"):
 		_spawn_guards(step.guards, step.get("armed", &"pistol"))
 		if game.player.ready_a_tool():
@@ -222,6 +234,48 @@ func _on_step(index: int, step: Dictionary) -> void:
 func _hand_over(weapon: StringName) -> void:
 	if not game.player.weapons.any(func(owned: Weapon) -> bool: return owned.id == weapon):
 		game.player.give(weapon)
+
+
+## Guards on their rounds inside a room, unaware of her.
+func _post_sentries(step: Dictionary) -> void:
+	_clear_guards()
+	seen = false
+	var hall: Transform3D = game.places[step.place] * Transform3D(Basis.IDENTITY, Vector3(0, 0, FerryHall.START))
+	var bounds := AABB(Vector3(-FerryHall.WIDE * 0.5, -1.0, -0.5), Vector3(FerryHall.WIDE, FerryHall.TALL, FerryHall.DEEP + 1.0))
+	var posted: Array[Sentry] = []
+	for path: PackedVector2Array in step.sentries:
+		var man := Sentry.new()
+		for spot in path:
+			man.rounds.append(hall * Vector3(spot.x, 0.0, spot.y))
+		man.watched = func(at: Vector3) -> bool: return bounds.has_point(hall.affine_inverse() * at)
+		man.alarmed.connect(_on_alarm)
+		_arm(man, step.get("armed", &"pistol"))
+		man.position = man.rounds[0] + Vector3.UP * 0.1
+		man._stop = 1
+		game.add_child(man)
+		man.look_at(Vector3(man.rounds[1].x, man.global_position.y, man.rounds[1].z), Vector3.UP)
+		guards.append(man)
+		posted.append(man)
+	for man in posted:
+		man.others = posted
+
+
+func _on_alarm() -> void:
+	if not seen:
+		seen = true
+		Events.message.emit("They have seen you.", 3.0)
+		AudioDirector.play_ui(&"ui_heat_up")
+		game.player.ready_a_tool()
+	for man in guards:
+		if is_instance_valid(man) and man is Sentry:
+			(man as Sentry).raise_alarm()
+
+
+func _arm(guard: Guard, armed: StringName) -> void:
+	guard.suspect = game.player
+	guard.weapon = Weapon.make(armed)
+	guard.rng.seed = _rng.randi()
+	guard.model = CharacterModel.create(CharacterModel.random_look(_rng, &"gang"))
 
 
 func _start_chase(type: StringName) -> void:
@@ -297,10 +351,7 @@ func _spawn_guards(count: int, armed: StringName) -> void:
 				spot = ground.position
 				break
 		var guard := Guard.new()
-		guard.suspect = game.player
-		guard.weapon = Weapon.make(armed)
-		guard.rng.seed = _rng.randi()
-		guard.model = CharacterModel.create(CharacterModel.random_look(_rng, &"gang"))
+		_arm(guard, armed)
 		guard.position = spot + Vector3.UP * 0.1
 		game.add_child(guard)
 		guards.append(guard)
@@ -319,6 +370,7 @@ func _clear_guards() -> void:
 		if is_instance_valid(guard):
 			guard.queue_free()
 	guards.clear()
+	seen = false
 
 
 func _on_death(victim: Node3D, _attacker: Node3D) -> void:

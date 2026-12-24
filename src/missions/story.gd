@@ -10,7 +10,7 @@ const ORDER: Array[StringName] = [
 
 ## Missions whose steps have changed since saves were first kept, with the number of steps they had. A job saved in the
 ## middle of an older version starts again from its beginning.
-const OLD_STEPS: Dictionary[StringName, int] = {&"high_line": 4}
+const OLD_STEPS: Dictionary[StringName, int] = {&"high_line": 4, &"shift_change": 5}
 
 ## Places are marked at a building's front door, facing the road. People stand on the pavement in front of it.
 const STAND := Vector3(0, 0, -2.2)
@@ -49,9 +49,13 @@ const MISSIONS: Dictionary[StringName, Dictionary] = {
 				"lines": [["Oduya", "Hi-vis and a bored face. Nobody has ever questioned a bored face."]], "gives": &"wrench",
 				"after": [["Oduya", "There's a deck wrench down the trouser leg. If anyone asks, that's how you walk."]]},
 			{"goal": "Reach the terminal office before the shift ends", "kind": "reach", "place": &"ferry_terminal", "radius": 8.0, "limit": 240.0, "checkpoint": true},
-			{"goal": "Photograph the Trust's ledger", "kind": "use", "place": &"ferry_terminal", "offset": Vector3(-6, 0, 0), "radius": 3.0, "seconds": 4.0,
+			{"goal": "Photograph the ledger in the shift office", "kind": "use", "place": &"ferry_terminal", "offset": FerryHall.DESK + Vector3(0, 0, FerryHall.START + 2.2),
+				"radius": 1.6, "seconds": 4.0, "sentries": FerryHall.ROUNDS, "armed": &"wrench", "checkpoint": true,
+				"lines": [["Oduya", "Three men inside, walking in circles. Keep low, keep slow, and keep a bench between you."],
+					["Oduya", "The office is in the far corner on the right. It has two doors."]],
 				"after": [["Ines", "Eleven yards bought. Every one of them on the same line across the map."]]},
-			{"goal": "Fight off the Trust's dock guards", "kind": "flag", "flag": &"guard_down", "count": 3, "guards": 3, "armed": &"wrench", "checkpoint": true},
+			{"goal": "Slip out of the terminal unseen", "seen_goal": "Fight off the Trust's dock guards", "kind": "slip", "place": &"ferry_terminal", "offset": Vector3(0, 0, 20), "radius": 36.0,
+				"bonus": 400, "unseen": [["Oduya", "In and out, and they're still arguing about football. That's worth four hundred to me."]]},
 			{"goal": "Get back to the boatyard", "kind": "reach", "place": &"boatyard", "radius": 10.0},
 		],
 	},

@@ -99,7 +99,9 @@ func test_all_eight_missions_play_through_in_the_city() -> void:
 				if step.has("at"):
 					game.player.place(Transform3D(Basis.IDENTITY, step.at + Vector3.UP * 0.2))
 			game.player.health.heal(100.0)
-			if step.kind == "flag":
+			if step.kind == "flag" or step.kind == "slip":
+				if step.kind == "slip" and not game.director.seen:
+					game.director._on_alarm()
 				for guard in game.director.guards:
 					if is_instance_valid(guard) and not guard.health.dead:
 						guard.take_damage(DamageInfo.make(500.0, &"bullet", guard.global_position, Vector3.FORWARD, game.player))
@@ -243,14 +245,18 @@ func test_oduya_hands_over_a_wrench_before_the_guards() -> void:
 	check(ines.weapons.filter(func(owned: Weapon) -> bool: return owned.id == &"wrench").size() == 1, "no wrench with the work clothes")
 	check(Profile.restore(SAVE).weapons.has(&"wrench"), "the wrench was not saved with the checkpoint")
 	check(ines.weapon().id == &"fists", "it jumped into her hand early")
-	game.director.mission.begin(3)
+	game.director.mission.begin(2)
+	check(not game.director.seen, "seen before the start")
+	game.director._on_alarm()
 	check(ines.weapon().id == &"wrench", "she faces the guards with %s" % ines.weapon().id)
 	check(game.director.guards.all(func(guard: Guard) -> bool: return guard.weapon.is_melee()), "the dock guards have guns")
 	# With a gun in her pocket the choice stays hers.
 	ines.held = 0
 	ines.give(&"pistol", 24)
 	ines.held = 0
-	game.director.mission.begin(3)
+	game.director.mission.begin(2)
+	check(not game.director.seen, "seen before the start")
+	game.director._on_alarm()
 	check(ines.weapon().id == &"fists", "her weapon was changed for her")
 	game.director._hand_over(&"wrench")
 	check(ines.weapons.size() == 3, "a second wrench")

@@ -44,6 +44,8 @@ static func plan(map: WorldMap) -> Dictionary[StringName, Dictionary]:
 		if spec.has("bay_at"):
 			room["bay"] = spot.call(spec.bay_at)
 		out[lot.place] = room
+	if map.places.has(FerryHall.PLACE):
+		out[FerryHall.PLACE] = FerryHall.hall(map)
 	return out
 
 

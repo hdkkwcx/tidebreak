@@ -550,6 +550,7 @@ func _draw_centre() -> void:
 			var t := i / 16.0
 			shape.append(middle + Vector2.from_angle(way + lerpf(-0.42, 0.42, t)) * (214.0 - 26.0 * sin(t * PI)))
 		_gauges.draw_colored_polygon(shape, Color(UiStyle.RUST, 0.85 * alpha))
+	_draw_watchers(middle)
 	var camera := get_viewport().get_camera_3d() if goal_at.is_finite() and player else null
 	if camera:
 		var over := goal_at + Vector3.UP * 2.1
@@ -560,6 +561,23 @@ func _draw_centre() -> void:
 			UiStyle.diamond(_gauges, at, 13.0, Color(UiStyle.DEEP, 0.75 * tint.a))
 			UiStyle.diamond(_gauges, at, 10.0, tint)
 			UiStyle.diamond(_gauges, at, 4.0, Color(UiStyle.DEEP, tint.a))
+
+
+## An arc for each guard who is noticing her, on his side of the view: it fills as he makes up his mind.
+func _draw_watchers(middle: Vector2) -> void:
+	if player == null:
+		return
+	for man: Node in get_tree().get_nodes_in_group("guards"):
+		var sentry := man as Sentry
+		if sentry == null or sentry.watch == Sentry.Watch.ALARM or sentry.notice < 0.03:
+			continue
+		var way := sentry.global_position - player.global_position
+		var angle := Vector2(way.x, way.z).rotated(player.rig.yaw).angle()
+		var tint := UiStyle.BUFF.lerp(UiStyle.RUST, smoothstep(0.4, 0.9, sentry.notice))
+		var strong := smoothstep(0.0, 0.2, sentry.notice)
+		_gauges.draw_arc(middle, 168.0, angle - 0.3, angle + 0.3, 24, Color(UiStyle.DEEP, 0.55 * strong), 13.0, true)
+		_gauges.draw_arc(middle, 168.0, angle - 0.27, angle + 0.27, 24, Color(UiStyle.INK, 0.25 * strong), 6.0, true)
+		_gauges.draw_arc(middle, 168.0, angle - 0.27 * sentry.notice, angle + 0.27 * sentry.notice, 24, Color(tint, strong), 7.0, true)
 
 
 ## Sirens carry about a street and a half; further off she has to see them, so hiding stays a guess.

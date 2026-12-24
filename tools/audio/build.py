@@ -20,7 +20,7 @@ import ambience, effects_foot, effects_gun, effects_object, engines, interface  
 import music
 
 OUT = Path(__file__).resolve().parents[2] / "assets" / "audio"
-QUALITY = 0.55
+QUALITY = 0.42
 
 
 def write(path, x):

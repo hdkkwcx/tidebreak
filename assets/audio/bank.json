@@ -2534,5 +2534,85 @@
 				}
 			]
 		}
+	},
+	"stations": [
+		{
+			"id": "slackwater",
+			"name": "Slackwater",
+			"about": "Deep, slow electronics from the bottom of the harbour.",
+			"offset": 40.0,
+			"pieces": [
+				{
+					"title": "Ballast",
+					"file": "music/slackwater/ballast.ogg",
+					"seconds": 158.127
+				},
+				{
+					"title": "Sodium Lamps",
+					"file": "music/slackwater/sodium_lamps.ogg",
+					"seconds": 159.035
+				},
+				{
+					"title": "Drydock Version",
+					"file": "music/slackwater/drydock_version.ogg",
+					"seconds": 160.225
+				}
+			]
+		},
+		{
+			"id": "capstan",
+			"name": "Radio Capstan",
+			"about": "Brass, drums and no sitting down.",
+			"offset": 170.0,
+			"pieces": [
+				{
+					"title": "Twelve Crates",
+					"file": "music/capstan/twelve_crates.ogg",
+					"seconds": 155.948
+				},
+				{
+					"title": "Rope And Salt",
+					"file": "music/capstan/rope_and_salt.ogg",
+					"seconds": 151.229
+				},
+				{
+					"title": "Ferry At Noon",
+					"file": "music/capstan/ferry_at_noon.ogg",
+					"seconds": 152.849
+				}
+			]
+		},
+		{
+			"id": "lamp_room",
+			"name": "The Lamp Room",
+			"about": "Small-hours jazz for people still awake.",
+			"offset": 300.0,
+			"pieces": [
+				{
+					"title": "Last Cable Car",
+					"file": "music/lamp_room/last_cable_car.ogg",
+					"seconds": 154.693
+				},
+				{
+					"title": "Rain On Slate",
+					"file": "music/lamp_room/rain_on_slate.ogg",
+					"seconds": 156.815
+				},
+				{
+					"title": "Half Past Two",
+					"file": "music/lamp_room/half_past_two.ogg",
+					"seconds": 163.481
+				}
+			]
+		}
+	],
+	"score": {
+		"bpm": 104,
+		"bars": 48,
+		"layers": [
+			"music/score/calm.ogg",
+			"music/score/tension.ogg",
+			"music/score/chase.ogg"
+		]
 	}
 }

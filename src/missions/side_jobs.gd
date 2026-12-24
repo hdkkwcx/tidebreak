@@ -106,7 +106,7 @@ func build(kind: StringName) -> Mission:
 		&"recovery":
 			mission.title = "Unpaid Instalments"
 			var spot := _kerb(here, 120.0, 420.0)
-			var yard: Vector3 = game.places[&"garage"] * (Story.STAND + Vector3(0, 0, -3.5))
+			var yard: Vector3 = game.places[&"garage"] * (Story.STAND + Vector3(0, 0, -4.4))
 			steps.append({"goal": "Find the car and take it back", "kind": "flag", "flag": &"in_target", "at": spot.origin, "radius": 6.0, "target": spot})
 			steps.append({"goal": "Bring it to the garage in one piece", "kind": "reach", "at": yard, "radius": 9.0, "by_car": true, "slow": true, "needs_target": true})
 			mission.reward = _round(180 + _drive_length(spot.origin, yard) * 0.3)

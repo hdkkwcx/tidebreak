@@ -18,7 +18,7 @@ Read `progress.md` first: state of play, next work list, weak points, capture op
 ## Layout
 - `src/`: `core` (Game, input, events), `player`, `vehicles`, `ai` (traffic, pedestrians), `police`, `combat`, `missions`, `economy`, `ui`, `audio`,
   `world` (city, weather, interiors), `tools` (capture, bench)
-- `tests/test_*.gd` extend `TestCase`. `tools/blender` builds the cars and characters, `tools/audio` synthesises every sound.
+- `tests/test_*.gd` extend `TestCase`. `tools/blender` builds the cars, boats and characters, `tools/audio` synthesises every sound.
 - Do not edit generated files by hand (`assets/vehicles/*.glb`, `assets/audio`): change the generator and run it again.
 
 ## Code rules

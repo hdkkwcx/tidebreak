@@ -17,7 +17,7 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - Rooms: `map.interiors[place]` for `gun_shop`, `clothes_shop`, `garage`, `safehouse` and `boatyard`, each a Dictionary with
   `door` (middle of the doorway, facing the street), `counter` (where a customer stands, facing the counter; in the safehouse,
   facing the desk), `clerk` (where a shopkeeper stands, facing the customer), `bounds` (middle of the room) and `size`. The garage
-  also has `bay`, where a car parks nose in. All are at floor level. `map.interior_at(position) -> StringName` names the room a point is in.
+  also has `bay`, where a car parks nose in. `ferry_terminal` is the walk-in ferry hall (`FerryHall`), without a shopkeeper's business. All are at floor level. `map.interior_at(position) -> StringName` names the room a point is in.
 - `City` (`src/world/city.gd`, a Node3D): `map`, `focus` (set it only once that node is in the tree), `night` 0 to 1,
   `load_around(at, distance)` before moving someone far, `is_loaded(at)`, `signal_state(junction, road)`: 0 stop, 1 prepare, 2 go.
 - A place marks a building's front door, facing the road (-Z). People stand at `place * Story.STAND`, on the pavement.
@@ -25,6 +25,9 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `DayCycle` (`src/world/day_cycle.gd`): `hour`, `night`, `environment`, `weather`, `rain`, `lightning`. It owns the sun, moon, sky shader and fog.
 - `Weather` (`src/world/weather.gd`): kinds clear, cloudy, mist, rain, storm. `change_to(kind, hold)` blends over 50 s, `set_now(kind, hold)` is
   immediate, `hold = false` lets it wander again. Static `Weather.wetness` (0 to 1) and `Weather.grip()`. `Events.weather_changed` fires part-way in.
+- The sea is y = 0 for people and cars. Boats use `Sea.height(x, z)`, the drawn waves, which run on `Sea.clock`; `Sea.depth(x, z)` is the water under
+  them. `shaders/sea_waves.gdshaderinc` holds the same waves: change both. Anything see-through over the sea needs `render_priority` 1 or the sea covers it.
+- `Berths` (`src/world/berths.gd`): `JETTIES`, `mooring(id)`, `landing(id)`, `SKERRIES`.
 - Shader globals `wetness` and `rainfall`. A ground shader includes `shaders/wet.gdshaderinc` and calls `wet_ground()`.
 - `NORMAL_MAP` takes the packed 0 to 1 form. Never pass it an unpacked normal: that lights surfaces from the wrong side.
 - `Game` (`src/core/game.gd`) owns `player`, `heat`, `population`, `hud`, `menu`, `audio`, `director` (missions) and `profile` (the save).
@@ -37,6 +40,10 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `Car.create(type, colour)`; types hatch, saloon, coupe, sports, pickup, van, taxi, patrol. `CarSpec.random(rng)`, `CarSpec.named(id)`.
 - A person driving is `driver`. A `TrafficDriver` instead sets `engine_on`, so its car can still be taken. `is_running()` covers both.
 - Also `health`, `wrecked`, `beacons`, `indicator`, `is_reversing()`, `wheel_slide(i)`; signals `impact`, `damaged`, `caught_fire`, `exploded`.
+- `Boat` extends `Car`: `Car.create(&"tern")` or `(&"warden")` makes one, and everything that takes a `Car` takes it. `wet`, `afloat()`, `way_ashore()`,
+  `clear_way(wanted)` for steering round land and rocks. Test for `is Boat` where wheels matter, such as the garage. `CarSpec.BOATS` lists the types.
+- `RouteDriver` drives a car along roads to a goal; `PursuitDriver` (police) and `GetawayDriver` (someone fleeing) build on it. `LaunchDriver` steers police
+  launches. `Dispatch.at_sea()` decides which of them come.
 - Cars do not collide with people. `Population._run_over` finds those struck and `VehicleDamage.run_over` hurts them.
 
 - `game.delivery` (`src/economy/car_delivery.gd`): `order(kept)` sends an entry of `profile.garage` to her and returns why not, or ""; `refusal()`, `is_busy()`,
@@ -48,6 +55,8 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `CharacterModel.create(look)` with `ines()` or `random_look(rng, role)`; roles civilian, office, dockworker, shopkeeper, constable, gang.
   Faces -Z. `move(pace, crouching)` picks and paces the gait. `aim(on, pitch)`, `fire()`, `reload()`, `flinch(way)` layer over it.
   `play(clip)`, `restart(clip)`, `go_limp(velocity, blow, at)`, `stand_up()`, `look_toward(point)`, `hand_attachment()`.
+- `Cast.create(who)` makes someone from the story, always with the same face. `Guard` attacks on sight. `Sentry` walks `rounds`, fills `notice` from 0 to 1
+  and emits `alarmed`; `watched` says which places are his business.
 - `WeaponModel.give(person, weapon_id)` puts a weapon in the hand.
 - Move the player with `player.place(transform)`, never by setting her position: a solid body moved in one tick flings what it touches.
 - Anything that can be hurt has `take_damage(info: DamageInfo) -> void`.
@@ -80,6 +89,10 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - A new full screen extends `Screen` (or `SheetScreen` for a list): it pauses the game, holds back the HUD and closes without the press reaching Ines.
 - Colours, lettering and key caps come from `UiStyle`. Draw a prompt with `UiStyle.key_cap(on, action, at)`, which follows the device in use.
 - The title only shows when `PortMaren` is the running scene. `-- --play` skips it; `-- --title` forces it in a capture.
+
+## Missions
+- `Story.MISSIONS` holds the jobs as lists of steps; the step kinds and keys are described at the top of `src/missions/mission.gd`. `MissionDirector` brings
+  the people, cars, boats and guards a step asks for. When the steps of a job change, put its old number of steps in `Story.OLD_STEPS`.
 
 ## Events
 Game-wide signals live in the `Events` autoload (`src/core/events.gd`).

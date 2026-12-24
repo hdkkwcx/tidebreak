@@ -13,7 +13,7 @@ const ORDER: Array[StringName] = [
 const OLD_STEPS: Dictionary[StringName, int] = {&"high_line": 4, &"shift_change": 0, &"lee_shore": 5}
 
 ## Places are marked at a building's front door, facing the road. People stand on the pavement in front of it.
-const STAND := Vector3(0, 0, -2.2)
+const STAND := Vector3(0, 0, -1.3)
 
 const MISSIONS: Dictionary[StringName, Dictionary] = {
 	&"slack_water": {
@@ -49,7 +49,7 @@ const MISSIONS: Dictionary[StringName, Dictionary] = {
 				"lines": [["Oduya", "Hi-vis and a bored face. Nobody has ever questioned a bored face."]], "gives": &"wrench",
 				"after": [["Oduya", "There's a deck wrench down the trouser leg. If anyone asks, that's how you walk."]]},
 			{"goal": "Reach the terminal office before the shift ends", "kind": "reach", "place": &"ferry_terminal", "radius": 8.0, "limit": 240.0, "checkpoint": true},
-			{"goal": "Photograph the ledger in the shift office", "kind": "use", "place": &"ferry_terminal", "offset": FerryHall.DESK + Vector3(0, 0, FerryHall.START + 2.2),
+			{"goal": "Photograph the ledger in the shift office", "kind": "use", "place": &"ferry_terminal", "offset": FerryHall.DESK + Vector3(0, 0, FerryHall.START - STAND.z),
 				"radius": 1.6, "seconds": 4.0, "sentries": FerryHall.ROUNDS, "armed": &"wrench", "checkpoint": true,
 				"lines": [["Oduya", "Three men inside, walking in circles. Keep low, keep slow, and keep a bench between you."],
 					["Oduya", "The office is in the far corner on the right. It has two doors."]],

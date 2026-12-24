@@ -4,7 +4,12 @@ Read this first when resuming. Tidebreak is an original open-world action game: 
 lead (Ines Varga), story, look and music.
 
 ## Current work list: parts 2 to 5, then a plan for a bigger island
-Agreed with the user on 24 Dec 2026. Status: part 2 in progress on branch `mission-variety`.
+Agreed with the user on 24 Dec 2026. Status: part 2 done; part 3 next, on branch `weapons-up-close`.
+
+### Waiting for the user
+- Download the firearm sound library (link below) to the Downloads folder, after checking that its page says CC0.
+- Play the three changed jobs (phone, Work, Finished jobs) and say how they feel: "High Line", "Shift Change", "Lee Shore".
+- Listen to the two new boat sounds, `boat_wash` and `boat_slap`. They are synthesised, like the rest.
 
 ### How each part is finished
 - Each part gets its own branch and joins `main` only when every test passes, frame times hold (about 7 to 8 ms now) and I have looked at pictures of it.
@@ -23,6 +28,19 @@ Agreed with the user on 24 Dec 2026. Status: part 2 in progress on branch `missi
 - **Boat escape, in "Lee Shore":** leave the lighthouse by sea with police launches behind you, round the coast and home to the boatyard. Deep water starts about 120 m from the lighthouse, so it needs a jetty.
 - This needs the first boat you can drive: floating, wake, spray, camera, getting on and off. Part 5 builds on it.
 - Each new section gets a checkpoint, and an automatic player runs it many times to check it is fair.
+
+Done on 24 Dec 2026. What was built, and what the automatic players found:
+- **Chase:** `Quarry` runs it, `GetawayDriver` drives. The leader slows when far ahead and speeds up when pressed. Lind lends her car. Stand-ins that
+  drive well catch him in about a minute; the slower ones lose mostly by getting stuck themselves.
+- **Stealth:** `FerryHall` is the room, `Sentry` the guards. An arc on screen points at whoever is noticing her. A stand-in that thinks three seconds
+  ahead gets the ledger out unseen 14 times of 14, one that only looks at where the guards are now seldom does, and one that jogs is caught in 2 s.
+- **Boat escape:** `Boat` floats on the waves the shader draws (`Sea.WAVES` and `shaders/sea_waves.gdshaderinc` must stay the same; a test checks).
+  `LaunchDriver` steers the launches. A stand-in that runs from them shook them off in 5 runs of 6, in 95 to 170 s, and never lost its boat; one that
+  steers straight for home gets boxed in at the quay and arrested. If it feels too long in play, lower `LaunchDriver.SIGHT` or `Dispatch.LAUNCH_RELIEF`.
+- Found on the way, and older than this work: the spot people stand on in front of a building was 2.2 m from the door, which at the lighthouse, the
+  safehouse and the upper cable car is in the traffic lane. Waiting there got Ines run over in 1 try of 4. `Story.STAND` is now 1.3 m, and 24 tries of 24 were safe.
+- Measured beside `main` on the same afternoon: 8.8 to 9.3 ms median on this branch, 11.7 to 12.8 ms on `main`. The machine was busy, so the
+  figures only say that the branch is not slower.
 
 ### Part 3: Weapons up close
 - New models for the wrench and all four guns, built in Blender by a script like the cars, with moving slides, pumps and magazines. All original designs.
@@ -99,6 +117,9 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 - Tests: `tests/run.sh [log file] [test_hud,test_menu]`; the second argument runs only those files.
   The city delivery tests made the whole run a few minutes long. Files share no saves, so parts can run side by side, each with its own log
   (four parts: about 2 minutes)
+- Chase, stealth and boat escape, many times over: `res://scenes/chase_probe.tscn`, `sneak_probe.tscn` and `sail_probe.tscn` (options at the top of each script)
+- Start a story job at a step for a picture: `--show=job:lee_shore:3` with the capture scene
+- Boats: `blender -b --python-exit-code 1 -P tools/blender/build_boats.py -- [tern|warden]`, then import
 - Dock fight, many times over: `godot --headless --fixed-fps 60 --path . res://scenes/fight_probe.tscn -- --tool=wrench --armed=wrench --times=10`
 - Screenshot: `godot --path . res://scenes/capture.tscn -- --scene=res://scenes/test_block.tscn --out=captures/block.png`
 - Play the test block: `godot --path . res://scenes/test_block.tscn`

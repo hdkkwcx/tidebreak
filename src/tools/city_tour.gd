@@ -1,7 +1,7 @@
 extends Node3D
 ## Walks a camera round Port Maren and saves a picture at each stop, with the game's own sky but none of its people or cars.
 ## godot --path . res://scenes/city_tour.tscn -- --out=captures/tour --hour=11 --only=quay,steps
-## --only also takes loose stops: --at=x,z,yaw,pitch,lift adds one called "at".
+## Loose stops: --at=x,z,yaw,pitch,lift;... become at0, at1 and so on.
 
 ## Road by plan names, share of the way along it, side of the road, turn from the direction of travel, pitch, height of the eye.
 const STOPS := {
@@ -56,6 +56,11 @@ func _ready() -> void:
 	var stops := {}
 	for name: String in STOPS:
 		stops[name] = _stop(STOPS[name])
+	stops["shore"] = _shore(Vector2(-60, -840), Vector2(0, -1), -65.0)
+	stops["shore_back"] = _shore(Vector2(120, -830), Vector2(0, -1), 160.0)
+	stops["skyline"] = Transform3D(Basis.from_euler(Vector3(0.02, deg_to_rad(-75), 0)), Vector3(-200, 6.0, 500))
+	stops["skyline_zoom"] = Transform3D(Basis.from_euler(Vector3(0.05, deg_to_rad(-65), 0)), Vector3(60, 26.0, 480))
+	stops["meadow"] = Transform3D(Basis.from_euler(Vector3(-0.3, 0.6, 0)), city.map.position_on_ground(100, -735) + Vector3.UP * 1.7)
 	for place: StringName in city.map.places:
 		stops["door_" + place] = _door(city.map.places[place], 8.5, 0.9)
 	if "interiors" in city.map:
@@ -64,14 +69,13 @@ func _ready() -> void:
 			stops["in_" + place] = Transform3D(inside.door.basis, inside.door * Vector3(0.6, 1.7, 0.9)) * Transform3D(Basis(Vector3.UP, PI + 0.2), Vector3.ZERO)
 			var look: Transform3D = inside.counter
 			stops["till_" + place] = Transform3D(look.basis, look * Vector3(0.45, 1.75, 1.3))
-	if options.at != "":
-		var at: PackedFloat64Array = options.at.split_floats(",")
-		stops["at"] = Transform3D(Basis.from_euler(Vector3(deg_to_rad(at[3]), deg_to_rad(at[2]), 0)), city.map.position_on_ground(at[0], at[1]) + Vector3.UP * at[4])
+	var wanted: PackedStringArray = options.only.split(",", false)
+	for text: String in options.at.split(";", false):
+		var at := text.split_floats(",")
+		wanted.append("at%d" % wanted.size())
+		stops[wanted[-1]] = Transform3D(Basis.from_euler(Vector3(deg_to_rad(at[3]), deg_to_rad(at[2]), 0)), city.map.position_on_ground(at[0], at[1]) + Vector3.UP * at[4])
 	_camera.global_transform = stops.values()[0]
 	add_child(city)
-	var wanted: PackedStringArray = options.only.split(",", false)
-	if options.at != "":
-		wanted.append("at")
 	var folder := ProjectSettings.globalize_path("res://" + options.out)
 	DirAccess.make_dir_recursive_absolute(folder)
 	for name: String in stops:
@@ -105,6 +109,13 @@ func _stop(how: Array) -> Transform3D:
 	var eye := edge.origin - edge.basis.z * 1.2 + Vector3.UP * float(how[6])
 	var turn := Basis.looking_at(travel, Vector3.UP) * Basis.from_euler(Vector3(deg_to_rad(how[5]), deg_to_rad(how[4]), 0))
 	return Transform3D(turn, eye)
+
+
+## Walks from a point until the ground meets the sea, then turns the camera.
+func _shore(from: Vector2, way: Vector2, yaw: float) -> Transform3D:
+	while city.map.height(from.x, from.y) > 1.3:
+		from += way
+	return Transform3D(Basis.from_euler(Vector3(-0.12, deg_to_rad(yaw), 0)), city.map.position_on_ground(from.x, from.y) + Vector3.UP * 1.7)
 
 
 ## Stands in the road looking at a front door.

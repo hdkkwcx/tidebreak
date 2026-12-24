@@ -111,7 +111,7 @@ func _glow_box(glow: MeshBatch, xf: Transform3D, low: Vector3, high: Vector3, co
 		glow.uvs[i] = Vector2(day, lit)
 
 
-func _pane(glass: MeshBatch, a: Vector3, b: Vector3, c: Vector3, d: Vector3, wide: float, high: float, use := 0.66) -> void:
+func _pane(glass: MeshBatch, a: Vector3, b: Vector3, c: Vector3, d: Vector3, wide: float, high: float, use := 0.6) -> void:
 	# One quad per 3 m bay so every room behind the glass is its own.
 	var bays := maxi(roundi(wide / 3.0), 1)
 	for i in bays:
@@ -400,10 +400,10 @@ func _ferry_hull(body: PhysicsBody3D) -> void:
 		var x := side * 3.7
 		var a := Vector3(x, 6.4, 9.0 * side)
 		var b := Vector3(x, 6.4, -9.0 * side)
-		_pane(glass, a, b, b + Vector3.UP * 1.3, a + Vector3.UP * 1.3, 18, 1.3, 0.66)
+		_pane(glass, a, b, b + Vector3.UP * 1.3, a + Vector3.UP * 1.3, 18, 1.3, 0.6)
 		var c := Vector3(-3.7 * side, 6.4, 8.9 * side)
 		var d := Vector3(3.7 * side, 6.4, 8.9 * side)
-		_pane(glass, c, d, d + Vector3.UP * 1.3, c + Vector3.UP * 1.3, 7.4, 1.3, 0.66)
+		_pane(glass, c, d, d + Vector3.UP * 1.3, c + Vector3.UP * 1.3, 7.4, 1.3, 0.6)
 		solid.box(one, Vector3(-1.9, 8.3, side * 5.6 - 1.4), Vector3(1.9, 10.6, side * 5.6 + 1.4), _white, 63 - 8, 3.0)
 		solid.box(one, Vector3(-1.95, 9.1, side * 5.6 - 1.45), Vector3(1.95, 10.1, side * 5.6 + 1.45), _dark, 63 - 12, 3.0)
 	solid.box(one, Vector3(-0.8, 8.3, -1.2), Vector3(0.8, 12.0, 1.2), hull, 63 - 8, 3.0)
@@ -643,10 +643,10 @@ func _cabin_mesh() -> ArrayMesh:
 	for side: float in [-1.0, 1.0]:
 		var a := Vector3(side * 0.9, -3.35, 1.36 * side)
 		var b := Vector3(side * 0.9, -3.35, -1.36 * side)
-		_pane(glass, a, b, b + Vector3.UP * 1.25, a + Vector3.UP * 1.25, 2.7, 1.25, 0.66)
+		_pane(glass, a, b, b + Vector3.UP * 1.25, a + Vector3.UP * 1.25, 2.7, 1.25, 0.6)
 		var c := Vector3(-0.9 * side, -3.35, 1.36 * side)
 		var d := Vector3(0.9 * side, -3.35, 1.36 * side)
-		_pane(glass, c, d, d + Vector3.UP * 1.25, c + Vector3.UP * 1.25, 1.8, 1.25, 0.66)
+		_pane(glass, c, d, d + Vector3.UP * 1.25, c + Vector3.UP * 1.25, 1.8, 1.25, 0.6)
 	_glow_box(glow, one, Vector3(-0.4, -2.14, -0.4), Vector3(0.4, -2.1, 0.4), Color(1, 0.8, 0.55), 0.4, 4.0)
 	var mesh := ArrayMesh.new()
 	solid.add_to(mesh, _city.materials.building)

@@ -322,7 +322,8 @@ func _ground_cover(x: float, z: float, h: float) -> Color:
 			paved = smoothstep(15.0, 7.0, clear)
 			lush = 0.75
 		&"terraces":
-			paved = smoothstep(9.0, 1.0, clear)
+			# The old town only; the hill roads above it are open country.
+			paved = smoothstep(9.0, 1.0, clear) * smoothstep(800.0, 745.0, WorldMap.bearing(Vector2(x, z)).x)
 			lush = 0.7
 		&"ashworks":
 			paved = smoothstep(9.0, 1.0, clear) * 0.7

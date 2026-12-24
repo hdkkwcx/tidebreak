@@ -3,7 +3,7 @@ extends Node3D
 
 const TEXTURES := "res://assets/textures/%s/%s_%s.jpg"
 
-var player := Player.new()
+var player: Player
 
 
 static func surface(name: String, metres: float) -> StandardMaterial3D:
@@ -39,6 +39,7 @@ func _ready() -> void:
 	var car := Car.new()
 	car.position = Vector3(2.6, 0.25, -1.5)
 	add_child(car)
+	player = Player.new()
 	player.position = Vector3(0, 0.05, 2.5)
 	add_child(player)
 	if DisplayServer.get_name() != "headless":

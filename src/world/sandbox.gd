@@ -32,7 +32,6 @@ func _ready() -> void:
 					centre + Vector3(c, 0.05, c), centre + Vector3(-c, 0.05, c), centre + Vector3(-c, 0.05, -c)]))
 	game.graph = graph
 	game.places = {&"hospital": Transform3D(Basis.IDENTITY, Vector3(-60, 0.1, 0)), &"police_station": Transform3D(Basis.IDENTITY, Vector3(140, 0.1, 40))}
-	player.free()  # the plain proving ground's own player is not needed here
 	player = game.player
 	player.position = Vector3(43, 0.1, 30)
 	add_child(game)

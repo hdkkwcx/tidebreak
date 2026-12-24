@@ -62,7 +62,7 @@ func take(info: DamageInfo) -> void:
 
 
 func lose(amount: float) -> void:
-	if car.wrecked or amount <= 0.0:
+	if car.wrecked or amount <= 0.0 or car.flooded > 1.0:  # nothing burns under water
 		return
 	car.health = maxf(car.health - amount, 0.0)
 	car.damaged.emit(car.health)

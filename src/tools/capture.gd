@@ -17,6 +17,9 @@ func _pose(options: Dictionary) -> void:
 		player.rig.pitch = deg_to_rad(float(options.pitch))
 	if options.heat != "":
 		(player.get_parent() as Game).heat.raise_to(int(options.heat), player.global_position)
+	if options.move != "":  # dx,dy,dz from where she starts
+		var by := options.move.split_floats(",") as PackedFloat64Array
+		player.place(Transform3D(Basis.IDENTITY, player.global_position + Vector3(by[0], by[1], by[2])))
 	if options.drive != "":
 		var car := Car.create(StringName(options.drive))
 		car.transform = player.global_transform.translated_local(Vector3(0, 0.4, -5)).rotated_local(Vector3.UP, PI / 2.0)
@@ -27,7 +30,7 @@ func _pose(options: Dictionary) -> void:
 
 
 func _ready() -> void:
-	var options := {"scene": "", "out": "captures/capture.png", "frames": "180", "yaw": "", "pitch": "", "weapon": "", "press": "", "heat": "", "drive": ""}
+	var options := {"scene": "", "out": "captures/capture.png", "frames": "180", "yaw": "", "pitch": "", "weapon": "", "press": "", "heat": "", "drive": "", "move": ""}
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		if pair.size() == 2:

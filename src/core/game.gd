@@ -73,11 +73,26 @@ func _physics_process(delta: float) -> void:
 	hud.weapon = player.weapon()
 	profile.seconds_played += delta
 	heat.advance(delta, player.global_position)
+	_keep_in_world()
 	if player.health.dead:
 		_down += delta
 		if _down > 3.0:
 			_recover(&"hospital", "Patched up at Saint Brannock's. The bill came out of your pocket.")
 		return
+
+
+## Gets her out of a sinking car, and back onto the ground if she ever falls through it.
+func _keep_in_world() -> void:
+	if player.car and player.car.flooded > 5.5 and player.car.global_position.y < -1.6:
+		player.leave_car()
+	if player.global_position.y > -45.0 or player.health.dead or graph == null or graph.junctions.is_empty():
+		return
+	push_warning("Fell out of the world at %s" % player.global_position)
+	if player.car:
+		player.leave_car()
+	var near := graph.junctions[graph.nearest_junction(player.global_position)]
+	prepare_ground.call(near)
+	player.place(Transform3D(Basis.IDENTITY, near + Vector3.UP * 0.5))
 
 
 func _on_shot(traces: Array[Dictionary]) -> void:

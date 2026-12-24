@@ -69,6 +69,7 @@ var skid := 0.0
 var grounded_wheels := 0
 var health := 1000.0
 var wrecked := false
+var flooded := 0.0  ## Seconds spent in deep water; the engine dies after two.
 
 var model := VehicleModel.new()
 var lamps := VehicleLamps.new()
@@ -241,7 +242,24 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 
 	var v := state.linear_velocity
 	state.apply_central_force(-v * v.length() * AIR_DENSITY_HALF * drag_area)
+	_float(state, dt)
 	_report_impacts(state)
+
+
+## Cars float for a moment, nose down, then fill and sink.
+func _float(state: PhysicsDirectBodyState3D, dt: float) -> void:
+	var sunk := 0.0
+	for i in 4:
+		var at := state.transform * _mounts[i]
+		var depth := clampf((0.35 - at.y) / 0.7, 0.0, 1.0)
+		sunk += depth * 0.25
+		var lift := mass * 9.8 * 0.25 * depth * (1.75 if i > FRONT_RIGHT else 1.5) * maxf(1.0 - flooded / 9.0, 0.0)
+		state.apply_force(Vector3.UP * lift, at - state.transform.origin)
+	if sunk <= 0.0:
+		return
+	flooded += dt * sunk
+	state.linear_velocity *= 1.0 - minf(1.9 * sunk * dt, 0.5)
+	state.angular_velocity *= 1.0 - minf(2.6 * sunk * dt, 0.5)
 
 
 func _apply_tyre(state: PhysicsDirectBodyState3D, i: int, normal: Vector3, offset: Vector3,
@@ -290,7 +308,7 @@ func _apply_tyre(state: PhysicsDirectBodyState3D, i: int, normal: Vector3, offse
 func _drive_force(dt: float) -> float:
 	_reversing = brake > 0.0 and throttle <= 0.0 and speed < 0.6
 	var wheel_rpm := absf(speed) / wheel_radius * 60.0 / TAU
-	if wrecked:
+	if wrecked or flooded > 2.0:
 		rpm = move_toward(rpm, 0.0, 4000.0 * dt)
 		return 0.0
 	var strength := 1.0 - 0.45 * smoothstep(0.35, 0.0, health / spec.health)
@@ -347,7 +365,7 @@ func exit_position() -> Vector3:
 
 ## True while someone is driving or the car is moving under power.
 func is_running() -> bool:
-	return not wrecked and (driver != null or engine_on or throttle > 0.0)
+	return not wrecked and flooded < 2.0 and (driver != null or engine_on or throttle > 0.0)
 
 
 func is_reversing() -> bool:

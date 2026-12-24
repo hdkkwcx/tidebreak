@@ -31,6 +31,7 @@ var _in_hand: WeaponModel
 var hold := 0.0  # progress of an arrest, in seconds
 
 var _sees := false
+var _swims := false
 var _look_wait := 0.0
 var _aim := 0.0
 var _burst_wait := 0.0
@@ -217,14 +218,31 @@ func _move(goal: Vector3, pace: float, delta: float) -> void:
 	if goal.is_finite():
 		way = _flat(goal - global_position)
 		way = _steer_clear(way.normalized()) * pace if way.length() > 0.6 else Vector3.ZERO
+		if _is_water_ahead(way):
+			way = Vector3.ZERO  # nobody pays them to swim
 	velocity.x = move_toward(velocity.x, way.x, 18.0 * delta)
 	velocity.z = move_toward(velocity.z, way.z, 18.0 * delta)
-	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
+	_swims = Sea.is_swimming(global_position.y, _swims)
+	if _swims:
+		velocity = Vector3(velocity.x * 0.96, Sea.rise(global_position.y, velocity.y, delta), velocity.z * 0.96)
+	else:
+		velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	if way.length() > 0.2:
 		_face(way, delta)
 	move_and_slide()
 	if model:
-		model.move(_flat(velocity).length())
+		if _swims:
+			Sea.swim_clip(model, _flat(velocity).length())
+		else:
+			model.move(_flat(velocity).length())
+
+
+func _is_water_ahead(way: Vector3) -> bool:
+	if _swims or way.is_zero_approx() or global_position.y > 6.0:
+		return false
+	var at := global_position + way.normalized() * 1.3 + Vector3.UP
+	var ground := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 9.0, 1))
+	return ground.is_empty() or ground.position.y < -Sea.DEEP
 
 
 ## Picks the clearest heading near the wanted one, so officers go round walls and parked cars.

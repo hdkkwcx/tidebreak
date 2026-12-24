@@ -17,6 +17,9 @@ const STAND_HEIGHT := 1.78
 const CROUCH_HEIGHT := 1.12
 const COVER_GAP := 0.38
 const PEEK := 0.68
+const SWIM := 1.7
+const SWIM_FAST := 2.9
+const CURRENT_RANGE := 1150.0  # beyond this the sea carries her back
 
 var rig := CameraRig.new()
 var car: Car
@@ -35,6 +38,13 @@ var _landing := 0.0
 var cover: Cover  # what she is sheltering behind, if anything
 var height := STAND_HEIGHT  # how tall she stands now; enemies look for and aim at what shows
 
+var swimming := false
+
+var _climb_from := Vector3.INF
+var _climb_to := Vector3.INF
+var _climb_time := 0.0
+var _climb_length := 0.0
+var _pushing := 0.0
 var _leaving := 0.0
 var _edge := 0.0  # side of the shelter that is open: -1, 0 or 1
 var _shelter_at := Vector3.ZERO
@@ -101,9 +111,16 @@ func _physics_process(delta: float) -> void:
 		aiming = false
 		_drive()
 	else:
-		aiming = Input.is_action_pressed("aim") and not weapon().is_melee()
-		_walk(delta)
-		_fight()
+		if _climb_to.is_finite():
+			_climb(delta)
+			return
+		swimming = Sea.is_swimming(global_position.y, swimming)
+		aiming = Input.is_action_pressed("aim") and not weapon().is_melee() and not swimming
+		if swimming:
+			_swim(delta)
+		else:
+			_walk(delta)
+			_fight()
 	rig.aiming = aiming
 
 
@@ -129,6 +146,8 @@ func _walk(delta: float) -> void:
 			_landing = 0.28
 		_air_time = 0.0
 		if Input.is_action_just_pressed("jump"):
+			if _start_climb(0.45, 2.15):
+				return
 			velocity.y = JUMP
 			crouching = false
 	else:
@@ -143,6 +162,73 @@ func _walk(delta: float) -> void:
 	move_and_slide()
 	_push_props()
 	_animate(Vector3(velocity.x, 0, velocity.z).length())
+
+
+func _swim(delta: float) -> void:
+	if cover:
+		_leave_cover()
+	crouching = false
+	_fit_height(delta)
+	var wish := rig.planar(Input.get_vector("move_left", "move_right", "move_forward", "move_back"))
+	var pace := SWIM_FAST if Input.is_action_pressed("sprint") else SWIM
+	var flat := Vector3(velocity.x, 0, velocity.z)
+	var way := wish.limit_length(1.0) * pace
+	var out := Vector2(global_position.x, global_position.z).length()
+	if out > CURRENT_RANGE:
+		way -= Vector3(global_position.x, 0, global_position.z).normalized() * minf((out - CURRENT_RANGE) * 0.12, 6.0)
+		if out < CURRENT_RANGE + 1.0:
+			Events.message.emit("The current out here is too strong to swim against.", 3.0)
+	flat = flat.move_toward(way, 5.0 * delta)
+	if _air_time > 0.3 and velocity.y < -3.0:
+		AudioDirector.play_at(&"splash", global_position)
+	_air_time = 0.0
+	velocity = Vector3(flat.x, Sea.rise(global_position.y, velocity.y, delta), flat.z)
+	if flat.length() > 0.3:
+		rotation.y = lerp_angle(rotation.y, atan2(-flat.x, -flat.z), 1.0 - exp(-5.0 * delta))
+	move_and_slide()
+	# Pushing against a quay or a boat climbs out.
+	_pushing = _pushing + delta if wish.length() > 0.5 and get_real_velocity().length() < 0.6 else 0.0
+	if (_pushing > 0.3 or Input.is_action_just_pressed("jump")) and _start_climb(1.3, 6.2):
+		return
+	_show_weapon()
+	_model.aim(false)
+	Sea.swim_clip(_model, flat.length())
+
+
+func _start_climb(lowest: float, highest: float) -> bool:
+	var way := -global_basis.z
+	var top := Climb.find(get_world_3d().direct_space_state, global_position, way, lowest, highest, [get_rid()])
+	if not top.is_finite() and swimming:
+		top = Climb.find_bank(get_world_3d().direct_space_state, global_position, way, 7.2, [get_rid()])
+	if not top.is_finite():
+		return false
+	_climb_from = global_position
+	_climb_to = top + Vector3.UP * 0.03
+	_climb_time = 0.0
+	_climb_length = 0.45 + 0.3 * (top.y - global_position.y)
+	_pushing = 0.0
+	_collider.disabled = true
+	velocity = Vector3.ZERO
+	_model.aim(false)
+	_model.restart(&"ClimbUp_1m_RM", 0.1)
+	AudioDirector.play_at(&"cloth", global_position)
+	return true
+
+
+## Up first, then over the edge.
+func _climb(delta: float) -> void:
+	_climb_time += delta
+	var share := clampf(_climb_time / _climb_length, 0.0, 1.0)
+	var up := smoothstep(0.0, 0.8, share)
+	var over := smoothstep(0.65, 1.0, share)
+	global_position = Vector3(lerpf(_climb_from.x, _climb_to.x, over), lerpf(_climb_from.y, _climb_to.y, up), lerpf(_climb_from.z, _climb_to.z, over))
+	if share >= 1.0:
+		var facing := global_rotation.y
+		_climb_to = Vector3.INF
+		swimming = false
+		place(Transform3D(Basis(Vector3.UP, facing), global_position))
+		_air_time = 0.0
+		_model.move(0.0)
 
 
 ## Shrinks while crouched, and grows back only where there is headroom.
@@ -383,6 +469,7 @@ func leave_car() -> void:
 ## whatever it touches, so she stays intangible until the move has settled.
 func place(at: Transform3D) -> void:
 	cover = null
+	_climb_to = Vector3.INF
 	_collider.disabled = true
 	_settling = 3
 	global_transform = at

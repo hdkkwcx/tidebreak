@@ -34,6 +34,7 @@ class Chunk:
 	var boxes: Array[Array] = []
 	var hulls: Array[PackedVector3Array] = []
 	var faces := PackedVector3Array()
+	var rooms: Array[Dictionary] = []
 	var lamps: Array[Transform3D] = []
 	var signals: Array[Array] = []  # [junction, road, transform]
 	var lenses: MultiMesh
@@ -61,6 +62,7 @@ var _light_timer := 0.0
 var _signal_timer := 0.0
 var _clock := 0.0
 var _water: MeshInstance3D
+var _growth: Image  # r how much grass grows, g (metres to the kerb + 8) / 16, b lushness; one pixel per ground sample
 
 
 static func chunk_of(at: Vector3) -> Vector2i:
@@ -76,7 +78,7 @@ func _ready() -> void:
 	materials.paint_signs(self)
 	if Building.kit == null:
 		Building.kit = FacadeKit.new()
-	props = PropKit.new(materials)
+	props = StreetKit.new(materials)
 	_roads = RoadBuilder.new(map)
 	_build_base()
 	_build_water()
@@ -86,6 +88,7 @@ func _ready() -> void:
 	for i in LIGHTS:
 		var light := SpotLight3D.new()
 		light.light_color = Color(1.0, 0.68, 0.38)
+		light.light_cull_mask = ~Interiors.LAYER
 		light.spot_range = 26.0
 		light.spot_angle = 74.0
 		light.spot_attenuation = 0.9
@@ -200,6 +203,7 @@ func _drop(chunk: Chunk) -> void:
 	chunk.lamps = []
 	chunk.signals = []
 	chunk.placed = {}
+	chunk.rooms = []
 	if chunk.near:
 		chunk.near.queue_free()
 		chunk.near = null
@@ -224,6 +228,7 @@ func _build_base() -> void:
 			_chunks[chunk_of(middle)].buildings.append(Building.new(lot, map.seed))
 	var results: Array[Dictionary] = []
 	results.resize(list.size())
+	_growth = Image.create_empty(WorldMap.SIDE, WorldMap.SIDE, false, Image.FORMAT_RGB8)
 	var task := WorkerThreadPool.add_group_task(func(i: int) -> void: results[i] = _base_data(list[i]), list.size())
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	for i in list.size():
@@ -231,6 +236,7 @@ func _build_base() -> void:
 		var data := results[i]
 		if data.is_empty():
 			continue
+		_growth.blit_rect(data.growth, Rect2i(Vector2i.ZERO, data.growth.get_size()), chunk.key * int(CHUNK / WorldMap.CELL))
 		var ground := MeshInstance3D.new()
 		ground.mesh = data.ground
 		ground.position = chunk.origin
@@ -258,6 +264,7 @@ func _base_data(chunk: Chunk) -> Dictionary:
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colours := PackedColorArray()
+	var growth := PackedByteArray()
 	var highest := -INF
 	for iz in side:
 		for ix in side:
@@ -268,7 +275,11 @@ func _base_data(chunk: Chunk) -> Dictionary:
 			# Tuck the ground under road surfaces so it never shows through.
 			points.append(Vector3(ix * WorldMap.CELL, h - 0.4 * smoothstep(-0.6, -1.8, map.road_clearance(x, z)), iz * WorldMap.CELL))
 			normals.append(map.normal(x, z))
-			colours.append(_ground_cover(x, z, h))
+			var cover := _ground_cover(x, z, h)
+			colours.append(cover)
+			var grows := clampf(1.0 - cover.r * 2.4, 0.0, 1.0) * clampf(1.0 - cover.g * 2.4, 0.0, 1.0) * clampf(1.5 - cover.a * 2.2, 0.0, 1.0)
+			grows *= smoothstep(0.72, 0.84, normals[-1].y) * smoothstep(1.6, 2.4, h)
+			growth.append_array([int(grows * 255.0), int(clampf((map.road_clearance(x, z) + 8.0) / 16.0, 0.0, 1.0) * 255.0), int(cover.b * 255.0)])
 	var out := {}
 	if highest < -22.0:
 		return out
@@ -277,6 +288,11 @@ func _base_data(chunk: Chunk) -> Dictionary:
 		for ix in side - 1:
 			var i := iz * side + ix
 			indices.append_array([i, i + 1, i + side, i + 1, i + side + 1, i + side])
+	for place in map.interiors:
+		var room := map.interiors[place]
+		var span := (room.bounds as Transform3D).origin - chunk.origin
+		if absf(span.x - CHUNK * 0.5) < CHUNK * 0.5 + 25.0 and absf(span.z - CHUNK * 0.5) < CHUNK * 0.5 + 25.0:
+			indices = _cut_floor(points, normals, colours, indices, room, chunk.origin)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
@@ -296,6 +312,7 @@ func _base_data(chunk: Chunk) -> Dictionary:
 	faces.append_array(road.faces())
 	chunk.ground_faces = faces
 	out["ground"] = mesh
+	out["growth"] = Image.create_from_data(side, side, false, Image.FORMAT_RGB8, growth)
 	var far := MeshBatch.new()
 	for building in chunk.buildings:
 		building.draw_far(far, chunk.origin)
@@ -303,6 +320,58 @@ func _base_data(chunk: Chunk) -> Dictionary:
 	far.add_to(far_mesh, materials.skyline)
 	out["far"] = far_mesh
 	_plant(chunk)
+	return out
+
+
+## Takes the ground away inside a room, so that a hillside never shows through the floor. Works on the drawn mesh and on
+## collision; map.height is untouched.
+func _cut_floor(points: PackedVector3Array, normals: PackedVector3Array, colours: PackedColorArray, indices: PackedInt32Array, room: Dictionary, origin: Vector3) -> PackedInt32Array:
+	var into := (room.bounds as Transform3D).affine_inverse() * Transform3D(Basis.IDENTITY, origin)
+	var half: Vector3 = room.size * 0.5
+	var low := Vector2(-half.x - 0.12, -half.z + 0.1)
+	var high := Vector2(half.x + 0.12, half.z + 0.1)
+	var out := PackedInt32Array()
+	for t in range(0, indices.size(), 3):
+		var ring: Array[Array] = []  # [x and z in the room, point, normal, colour]
+		var box := Rect2()
+		for k in 3:
+			var i := indices[t + k]
+			var local := into * points[i]
+			var flat := Vector2(local.x, local.z)
+			box = Rect2(flat, Vector2.ZERO) if k == 0 else box.expand(flat)
+			ring.append([flat, points[i], normals[i], colours[i]])
+		if box.end.x <= low.x or box.end.y <= low.y or box.position.x >= high.x or box.position.y >= high.y:
+			out.append_array([indices[t], indices[t + 1], indices[t + 2]])
+			continue
+		# Slice off what lies beyond each side in turn; whatever is left at the end is inside and goes.
+		for side in 4:
+			var axis := side / 2
+			var sign := 1.0 if side % 2 else -1.0
+			var limit := high[axis] if side % 2 else -low[axis]
+			var inside: Array[Array] = []
+			var beyond: Array[Array] = []
+			for k in ring.size():
+				var a := ring[k]
+				var b := ring[(k + 1) % ring.size()]
+				var da := (a[0] as Vector2)[axis] * sign - limit
+				var db := (b[0] as Vector2)[axis] * sign - limit
+				(beyond if da > 0.0 else inside).append(a)
+				if (da > 0.0) != (db > 0.0):
+					var share := da / (da - db)
+					var cut := [(a[0] as Vector2).lerp(b[0], share), (a[1] as Vector3).lerp(b[1], share), (a[2] as Vector3).lerp(b[2], share), (a[3] as Color).lerp(b[3], share)]
+					inside.append(cut)
+					beyond.append(cut)
+			if beyond.size() > 2:
+				var first := points.size()
+				for corner in beyond:
+					points.append(corner[1])
+					normals.append(corner[2])
+					colours.append(corner[3])
+				for k in range(1, beyond.size() - 1):
+					out.append_array([first, first + k, first + k + 1])
+			ring = inside
+			if ring.size() < 3:
+				break
 	return out
 
 
@@ -322,7 +391,8 @@ func _ground_cover(x: float, z: float, h: float) -> Color:
 			paved = smoothstep(15.0, 7.0, clear)
 			lush = 0.75
 		&"terraces":
-			paved = smoothstep(9.0, 1.0, clear)
+			# The old town only; the hill roads above it are open country.
+			paved = smoothstep(9.0, 1.0, clear) * smoothstep(800.0, 745.0, WorldMap.bearing(Vector2(x, z)).x)
 			lush = 0.7
 		&"ashworks":
 			paved = smoothstep(9.0, 1.0, clear) * 0.7
@@ -398,7 +468,10 @@ func _plant(chunk: Chunk) -> void:
 
 func _build_water() -> void:
 	var image := Image.create_from_data(WorldMap.SIDE, WorldMap.SIDE, false, Image.FORMAT_RF, map.ground_bytes())
-	materials.water.set_shader_parameter("ground", ImageTexture.create_from_image(image))
+	var levels := ImageTexture.create_from_image(image)
+	materials.water.set_shader_parameter("ground", levels)
+	if DisplayServer.get_name() != "headless":
+		add_child(Meadow.new(self, levels, _growth))
 	materials.water.set_shader_parameter("half_size", WorldMap.HALF + WorldMap.CELL * 0.5)
 	# Rings of quads that grow with distance, following the viewer in whole steps.
 	var points := PackedVector3Array()
@@ -446,22 +519,30 @@ func _build_water() -> void:
 
 ## Runs on a worker thread.
 func _build_near(chunk: Chunk) -> void:
-	var solid := MeshBatch.new()
-	var glass := MeshBatch.new()
-	var signs := MeshBatch.new()
-	chunk.boxes = []
-	chunk.hulls = []
-	chunk.props = {}
+	var parts := CityParts.new()
+	parts.origin = chunk.origin
+	parts.land = map
+	var solid := parts.solid
 	chunk.placed = {}
 	chunk.lamps = []
 	chunk.signals = []
-	chunk.faces = chunk.ground_faces.duplicate()
+	parts.faces = chunk.ground_faces.duplicate()
 	for building in chunk.buildings:
 		building.signs = building.signs.slice(0, building.fixed_signs)
-		building.draw(solid, glass, signs, chunk.origin)
-		var shapes := building.solids(chunk.origin)
-		chunk.boxes.append_array(shapes.boxes)
-		chunk.hulls.append_array(shapes.hulls)
+		building.draw(parts)
+	var dressing := Dressing.new(parts, hash([map.seed, chunk.key, "dressing"]))
+	for piece: Array in _roads.by_chunk.get(chunk.key, []):
+		dressing.street(piece[0], piece[1], piece[2])
+	dressing.ground(CHUNK)
+	chunk.boxes = parts.boxes
+	chunk.hulls = parts.hulls
+	chunk.faces = parts.faces
+	chunk.props = parts.props
+	chunk.rooms = parts.rooms
+	for room in chunk.rooms:
+		var furniture := ArrayMesh.new()
+		(room.mesh as MeshBatch).add_to(furniture, materials.furniture)
+		room.mesh = furniture
 	_grass(chunk)
 	for line in map.stairs:
 		if chunk_of((line[0] + line[1]) * 0.5) == chunk.key:
@@ -469,13 +550,15 @@ func _build_near(chunk: Chunk) -> void:
 	_furnish(chunk)
 	var mesh := ArrayMesh.new()
 	solid.add_to(mesh, materials.building)
-	glass.add_to(mesh, materials.glass)
-	signs.add_to(mesh, materials.sign)
+	parts.glass.add_to(mesh, materials.glass)
+	parts.signs.add_to(mesh, materials.sign)
+	parts.clear.add_to(mesh, materials.clear)
+	parts.glow.add_to(mesh, materials.glow)
 	chunk.mesh = mesh
 	for prop: StringName in chunk.trees:
 		chunk.props.get_or_add(prop, []).append_array(chunk.trees[prop])
 	for prop: StringName in chunk.props:
-		chunk.placed[prop] = _buffer(chunk.props[prop], chunk.origin, 0.25 if prop in [&"fig", &"parasol", &"palm", &"shrub", &"tuft"] else 0.0, prop == &"container")
+		chunk.placed[prop] = _buffer(chunk.props[prop], chunk.origin, 0.25 if prop in [&"fig", &"parasol", &"palm", &"shrub", &"tuft"] else 0.0, prop in StreetKit.PAINTED)
 		if props.solid_size.has(prop):
 			var size: Vector3 = props.solid_size[prop]
 			for at: Transform3D in chunk.props[prop]:
@@ -629,12 +712,12 @@ func _furnish(chunk: Chunk) -> void:
 			if wide > 2.4:
 				if roll < 0.55:
 					# Bench with its back to the traffic, and a bin beside it.
-					add.call(&"bench", Transform3D(lamp.basis.rotated(Vector3.UP, PI), lamp.origin + x * 3.4 + out * 0.15))
+					add.call(&"bench", Transform3D(lamp.basis.rotated(Vector3.UP, PI), lamp.origin + x * 3.4 + out * 0.06))
 					add.call(&"bin", Transform3D(lamp.basis, lamp.origin + x * 5.0 + out * 0.1))
 				elif roll < 0.8 and wide > 3.0:
 					add.call(&"planter", Transform3D(lamp.basis, lamp.origin - x * 4.5 + out * 0.2))
 				if road.district in [&"exchange", &"harbour"] and random.randf() < 0.22 and wide > 3.0:
-					add.call(&"kiosk", Transform3D(lamp.basis.rotated(Vector3.UP, PI), lamp.origin - x * 8.5 + out * 1.1))
+					add.call(&"kiosk", Transform3D(lamp.basis.rotated(Vector3.UP, PI), lamp.origin - x * 8.5 + out * 0.2))
 				if random.randf() < 0.3:
 					add.call(&"cabinet", Transform3D(lamp.basis, lamp.origin + x * 9.0 + out * 0.05))
 			elif random.randf() < 0.35:
@@ -703,12 +786,18 @@ func _plan_steps(chunk: Chunk) -> void:
 	for prop: StringName in chunk.placed:
 		chunk.steps.append(func() -> void:
 			var node := _scatter(prop, chunk.placed[prop])
-			if prop in [&"shrub", &"bin", &"bollard", &"bench", &"grate"]:
+			if prop in StreetKit.SMALL:
+				node.visibility_range_end = 110.0
+				if prop in StreetKit.FLAT:
+					node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif prop == &"shrub":
 				node.visibility_range_end = 220.0
 			if prop == &"tuft":
 				node.visibility_range_end = 130.0
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			chunk.near.add_child(node))
+	for room in chunk.rooms:
+		chunk.steps.append_array(Interiors.attach_steps(room, chunk.near))
 	if not chunk.signals.is_empty():
 		chunk.steps.append(_add_lenses.bind(chunk))
 	chunk.steps.append(func() -> void:

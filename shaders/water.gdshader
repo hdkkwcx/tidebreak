@@ -83,11 +83,11 @@ void fragment() {
 	float lace2 = texture(noise_map, world.xz * 0.27 - vec2(0.0, TIME * 0.02)).r;
 	float grain = lace * 0.6 + lace2 * 0.4;
 	float swash = 0.5 + 0.5 * sin(depth * 3.6 + TIME * 0.9 + lace * 5.0);
-	float foam = smoothstep(1.7, 0.0, depth) * smoothstep(0.34, 0.62, grain + swash * 0.22 + 0.1);
-	foam = max(foam, smoothstep(0.22, 0.02, depth));
+	float foam = smoothstep(1.3, 0.1, depth) * smoothstep(0.52, 0.78, grain + swash * 0.26);
+	foam = max(foam, smoothstep(0.16, 0.02, depth) * smoothstep(0.3, 0.55, grain));
 	foam = max(foam, smoothstep(0.3, 0.62, world.y) * smoothstep(0.5, 0.72, grain) * 0.6);
 
-	ALBEDO = mix(deep * 0.6, vec3(0.62, 0.66, 0.66), foam);
+	ALBEDO = mix(deep * 0.6, vec3(0.40, 0.43, 0.43), foam);
 	EMISSION = under * (1.0 - foam) * smoothstep(40.0, 0.0, through);
 	if (night > 0.01) {
 		// City lights smeared toward the viewer. The lit shore stands in for lamps the reflection probe cannot see.

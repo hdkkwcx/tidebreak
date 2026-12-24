@@ -14,6 +14,16 @@ const float LAMP_SPACING = 30.0;
 varying vec3 world;
 varying vec3 along_view;
 
+// Cast iron set into the street: x is coverage, y the light on its raised pattern.
+vec2 ironwork(vec2 at, bool round_lid, float half_size) {
+	float d = round_lid ? length(at) : max(abs(at.x), abs(at.y));
+	float blur = max(fwidth(d), 0.002);
+	float cover = smoothstep(half_size + blur, half_size - blur, d);
+	float ring = smoothstep(half_size * 0.8, half_size * 0.84, d);
+	vec2 tread = abs(fract(at * 13.0 + (floor(at.yx * 13.0) * 0.5)) - 0.5);
+	return vec2(cover, mix(0.55 + 0.6 * step(tread.x + tread.y, 0.42), 0.8, ring) * mix(1.0, 0.25, smoothstep(half_size * 0.95, half_size, d)));
+}
+
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	TANGENT = vec3(1.0, 0.0, 0.0);
@@ -93,6 +103,17 @@ void fragment() {
 			colour = mix(colour, vec3(0.62, 0.37, 0.07), amber * worn * 0.86);
 			surface.b = mix(surface.b, 0.6, max(paint, amber) * worn * 0.7);
 		}
+		if (kind < 0.55 && COLOR.b > 0.0) {
+			// Drain lids in the lanes and gratings along the kerb.
+			float block = floor(along / 41.0);
+			float shift = hash21(vec2(block, floor(COLOR.b * 160.0)));
+			vec2 lid = ironwork(vec2(across - (shift - 0.5) * 4.6, mod(along, 41.0) - 8.0 - shift * 24.0), true, 0.36);
+			vec2 grate_at = vec2(COLOR.b * 16.0 - abs(across) - 0.26, mod(along, 27.0) - 13.5);
+			float grate = step(max(abs(grate_at.x) / 0.2, abs(grate_at.y) / 0.42), 1.0);
+			colour = mix(colour, vec3(0.085, 0.082, 0.08) * lid.y, lid.x);
+			colour = mix(colour, vec3(0.05) * step(0.5, fract(grate_at.y * 12.0)), grate);
+			surface.b = mix(surface.b, 0.5, lid.x);
+		}
 		// Grit gathers at the kerb.
 		float gutter = smoothstep(0.9, 0.0, COLOR.b * 16.0 - abs(across));
 		colour *= 1.0 - 0.3 * gutter * step(0.01, COLOR.b);
@@ -104,13 +125,34 @@ void fragment() {
 		surface = texture(surface_layers, vec3(uv, layer)).rgb;
 		if (kind < 0.75) {
 			// Dressed basalt kerbstones.
-			colour *= vec3(0.42, 0.46, 0.54) * (0.6 + 0.4 * smoothstep(0.0, 0.012, abs(fract(along) - 0.5) - 0.0));
+			colour *= vec3(0.70, 0.76, 0.86) * (0.6 + 0.4 * smoothstep(0.0, 0.012, abs(fract(along) - 0.5) - 0.0));
 		} else if (kind < 0.85) {
-			colour *= vec3(0.44, 0.51, 0.62);
+			colour *= vec3(0.80, 0.88, 1.0);
 		} else if (kind < 0.95) {
-			colour *= vec3(0.5, 0.58, 0.68);
+			colour *= vec3(0.80, 0.90, 1.02);
 		} else {
-			colour *= vec3(0.36, 0.36, 0.38);
+			colour = mix(vec3(dot(colour, vec3(0.33))), colour, 0.35) * vec3(0.52, 0.5, 0.49);
+		}
+		if (kind > 0.75 && kind < 0.95 && along < 900.0) {
+			// Years of repairs: slabs that never matched, tarmac let in over a trench, iron covers, chewing gum.
+			float slab = hash21(floor(vec2(along, across) / vec2(1.3, 0.87)));
+			colour *= mix(0.9, 1.1, slab);
+			float stretch = floor(along / 19.0);
+			float luck = hash21(vec2(stretch, floor(world.x * 0.01)));
+			float at = mod(along, 19.0) - 3.0 - luck * 11.0;
+			if (luck < 0.3) {
+				float trench = step(abs(at), 0.45 + luck) * smoothstep(0.42, 0.5, across);
+				colour = mix(colour, vec3(0.115, 0.115, 0.12) * (0.75 + fine * 0.5), trench * 0.92);
+				surface.b = mix(surface.b, 0.9, trench);
+			} else if (luck > 0.55) {
+				vec2 lid = ironwork(vec2(across - 0.95, at), false, luck > 0.8 ? 0.3 : 0.17);
+				colour = mix(colour, vec3(0.11, 0.105, 0.1) * lid.y, lid.x);
+				surface.b = mix(surface.b, 0.45, lid.x);
+			}
+			vec2 spot = floor(vec2(along, across) * 2.6);
+			vec2 middle = vec2(hash21(spot), hash21(spot + 9.0)) * 0.7 + 0.15;
+			float gum = step(length(fract(vec2(along, across) * 2.6) - middle), 0.055) * step(0.62, hash21(spot + 21.0));
+			colour *= 1.0 - 0.35 * gum;
 		}
 		colour *= mix(0.72, 1.12, broad) * mix(0.9, 1.05, fine);
 	}

@@ -3,7 +3,7 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, specul
 // Upright plume that turns to the viewer. UV.y runs from 1 at the vent to 0 at the top. INSTANCE_CUSTOM.x offsets the drift.
 uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D depth_map : hint_depth_texture, filter_nearest, repeat_disable;
-uniform float density = 0.75;
+uniform float density = 0.6;
 varying float phase;
 varying flat vec2 span;
 
@@ -34,7 +34,8 @@ void fragment() {
 	float a = body * edge * smoothstep(0.0, 0.06, up) * pow(1.0 - up, 1.1) * density;
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_map, SCREEN_UV).r, 1.0);
 	a *= clamp((VERTEX.z - behind.z / behind.w) * 0.5, 0.0, 1.0);
-	ALBEDO = vec3(0.86, 0.87, 0.88);
+	// Lit all through, so far darker paint than it looks.
+	ALBEDO = vec3(0.40, 0.41, 0.42) * (0.8 + 0.4 * n);
 	ALPHA = a;
 	ROUGHNESS = 1.0;
 }

@@ -15,10 +15,10 @@ lead (Ines Varga), story, look and music.
 - [x] 1 Foundation
 - [x] 2 Core feel (measured and tested; nobody has yet played it by hand)
 - [x] 3 City: roads, districts, terrain, water, streaming
-- [ ] 4 Living world: traffic, pedestrians, day/night, weather, clouds and stars done
-- [ ] 5 Action: melee, firearms, damage, enemy AI done; cover to do
-- [ ] 6 Heat: witnesses, search, foot constables, arrest done; police cars to do
-- [ ] 7 Story and economy: all 8 missions run in the city (automated); shops, garage, saved belongings done; side jobs to do
+- [x] 4 Living world: traffic, pedestrians, day and night, weather, walk-in rooms
+- [x] 5 Action: melee, firearms, damage, cover, climbing, swimming, enemy AI
+- [x] 6 Heat: witnesses, search, foot constables, patrol cars, road blocks, arrest
+- [x] 7 Story and economy: 8 missions, 5 kinds of side job, shops, garage, saves (automated play only)
 - [x] 8 Presentation: HUD, minimap, title, menus, settings, full map, phone, photo mode, radio
 - [ ] 9 Polish: performance, balance, full playthrough, macOS build
 
@@ -34,25 +34,21 @@ lead (Ines Varga), story, look and music.
 ## State of play
 - `main` holds the whole game: `godot --path .` starts it in Port Maren. New work is joined and tested on the `integration` branch first.
 - The city, vehicles, audio and characters branches are merged. Characters use the user's Universal Base Characters pack (CC0).
-- All 85 tests pass with no script or engine errors. Always run `tests/run.sh`: the plain runner cannot see script errors.
+- Every test passes with no script or engine errors when merged to `main`.
 - In the city: about 7.5 ms median per frame, with 26 cars and 60 people near the player.
 
 ## Known weak points
 - All audio is synthesised and nobody has listened to it. Driving and shooting have only been measured, not felt by a player.
-- Shops cannot be entered. Distant towers look striped; grass is flat close up.
-- The steering wheel does not turn. The reload animation ignores each weapon's reload time.
+- Most buildings cannot be entered. The steering wheel does not turn. The reload animation ignores each weapon's reload time.
+- Weather is not saved. AI drivers do not brake earlier in the wet.
 
 ## Capture options
-`scenes/capture.tscn -- --scene=... --out=... --frames=N --hour=H --weather=<clear|cloudy|mist|rain|storm> --at=<place> --yaw=D --pitch=D --weapon=<id> --press=aim,fire`
+`scenes/capture.tscn -- --scene=... --out=... --frames=N --hour=H --weather=<clear|cloudy|mist|rain|storm> --at=<place> --put=x,y,z --yaw=D --pitch=D
+--weapon=<id> --press=aim,fire --heat=N --drive=<car>`
 
 `--show=` opens a screen: `pause`, `settings`, `keys`, `map`, `map:lighthouse:0.5` (waypoint and zoom), `phone`, `phone:thread:sloane`, `photo`,
 `shop:garage`, `waypoint:hospital`. `car:coupe` puts Ines at the wheel first; join steps with a plus: `--show=car:coupe+shop:garage`.
 `--title` shows the title. `scenes/hud_preview.tscn` shows the HUD with sample values.
 
-## Stopped here (usage limit, 24 Dec 2026)
-- `integration` is ahead of `main` by the pursuit driver (`src/police/pursuit_driver.gd`, tests in `tests/test_pursuit.gd`).
-  Not yet used by the game: `Game._dispatch` must spawn patrol cars, handle `unload` (put two constables on the street) and recycle them.
-  Known failure: `test_backs_out_when_facing_a_wall`. The car backs out but cannot find its way round a 9 m wall within 30 s.
-- Then: visible drivers in traffic who get out when their car is taken, roadblocks at heat 4 and up, arrest at a stopped car, cover, side jobs.
-- Three agents had just started and were stopped; almost nothing was made. Start them again on: sky, weather and light
-  (`day_cycle.gd`); city polish and walk-in interiors (`src/world/city*.gd`); title screen, full map, phone and shops (`src/ui`, `src/economy`).
+`scenes/city_tour.tscn -- --out=captures/tour --hour=H --only=quay,in_garage,... --at=x,z,yaw,pitch,lift;...` photographs many
+places in one run. `in_`, `back_`, `till_` and `door_` before a place's name show it from inside or from the street.

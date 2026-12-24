@@ -68,6 +68,7 @@ var footpaths: Array[PackedVector3Array] = []
 var stairs: Array[PackedVector3Array] = []  # the footpaths that climb between streets
 var parking: Array[Transform3D] = []
 var lots: Array[Lot] = []
+var interiors: Dictionary[StringName, Dictionary] = {}  # place -> marked spots of a room Ines can enter, see Interiors.plan
 
 var names: Dictionary[String, int] = {}  # plan name -> junction, such as "K1" or "2:40" (ring 2, bearing 40)
 
@@ -91,6 +92,7 @@ static func create(seed: int) -> WorldMap:
 	map._shape_ground()
 	map._lot_plan = LotPlan.new(map)
 	map._lot_plan.build()
+	map.interiors = Interiors.plan(map)
 	return map
 
 
@@ -111,6 +113,33 @@ func ground_bytes() -> PackedByteArray:
 ## True where a building, a landmark or steps stand within margin of a point.
 func is_built(x: float, z: float, margin := 0.0) -> bool:
 	return _lot_plan.is_taken(Vector2(x, z), margin)
+
+
+## The room a point is in, or an empty name out of doors.
+func interior_at(position: Vector3) -> StringName:
+	for place in interiors:
+		var room := interiors[place]
+		var local: Vector3 = (room.bounds as Transform3D).affine_inverse() * position
+		var half: Vector3 = room.size * 0.5
+		if absf(local.x) < half.x and absf(local.z) < half.z and local.y > -half.y - 0.3 and local.y < half.y:
+			return place
+	return &""
+
+
+## Exact height of a road's pavement beside a point, without the rounding of the ground samples.
+func pavement_level(road: int, at: Vector3) -> float:
+	var points := graph.roads[road].points
+	var best := INF
+	var level := at.y
+	for i in range(1, points.size()):
+		var a := Vector2(points[i - 1].x, points[i - 1].z)
+		var b := Vector2(points[i].x, points[i].z)
+		var t := clampf((Vector2(at.x, at.z) - a).dot(b - a) / a.distance_squared_to(b), 0.0, 1.0)
+		var d := a.lerp(b, t).distance_squared_to(Vector2(at.x, at.z))
+		if d < best:
+			best = d
+			level = lerpf(points[i - 1].y, points[i].y, t)
+	return level + (PAVEMENT_RISE if info[road].pavement > 0.0 else 0.0)
 
 
 ## Metres outside the nearest road corridor (carriageway plus pavement); negative inside it.

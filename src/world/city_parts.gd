@@ -1,0 +1,29 @@
+class_name CityParts
+extends RefCounted
+## What a worker thread collects while it draws the buildings of one chunk: a batch per material, collision and props.
+
+var origin: Vector3  # the chunk's corner, taken off every position
+var land: WorldMap
+var solid := MeshBatch.new()
+var glass := MeshBatch.new()
+var signs := MeshBatch.new()
+var clear := MeshBatch.new()  # panes that really are see-through
+var glow := MeshBatch.new()
+var lining: MeshBatch  # walls, floor and furniture of the room being drawn
+var boxes: Array[Array] = []  # [transform, size]
+var hulls: Array[PackedVector3Array] = []
+var faces := PackedVector3Array()
+var props: Dictionary[StringName, Array] = {}  # prop -> transforms in the world
+var rooms: Array[Dictionary] = []  # see Interiors.furnish
+
+
+func place(prop: StringName, at: Transform3D) -> void:
+	props.get_or_add(prop, []).append(at)
+
+
+## A lit panel. day and night are its strengths.
+func light(xf: Transform3D, low: Vector3, high: Vector3, colour: Color, day: float, night: float, faces_shown := 63) -> void:
+	var from := glow.points.size()
+	glow.box(xf, low, high, colour, faces_shown)
+	for i in range(from, glow.points.size()):
+		glow.uvs[i] = Vector2(day, night)

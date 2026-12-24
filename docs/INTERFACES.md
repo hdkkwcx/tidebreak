@@ -14,6 +14,10 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   `footpaths: Array[PackedVector3Array]`, `parking: Array[Transform3D]`. Same seed, same city. No scene nodes in this class.
 - Required places: `boatyard`, `safehouse`, `police_station`, `hospital`, `garage`, `gun_shop`, `clothes_shop`, `ferry_terminal`,
   `cable_car_base`, `cable_car_top`, `power_station`, `lighthouse`.
+- Rooms: `map.interiors[place]` for `gun_shop`, `clothes_shop`, `garage`, `safehouse` and `boatyard`, each a Dictionary with
+  `door` (middle of the doorway, facing the street), `counter` (where a customer stands, facing the counter; in the safehouse,
+  facing the desk), `clerk` (where a shopkeeper stands, facing the customer), `bounds` (middle of the room) and `size`. The garage
+  also has `bay`, where a car parks nose in. All are at floor level. `map.interior_at(position) -> StringName` names the room a point is in.
 - `City` (`src/world/city.gd`, a Node3D): `map`, `focus` (set it only once that node is in the tree), `night` 0 to 1,
   `load_around(at, distance)` before moving someone far, `is_loaded(at)`, `signal_state(junction, road)`: 0 stop, 1 prepare, 2 go.
 - A place marks a building's front door, facing the road (-Z). People stand at `place * Story.STAND`, on the pavement.

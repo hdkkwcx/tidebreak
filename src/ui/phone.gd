@@ -111,6 +111,8 @@ func show_home() -> void:
 	_list_row("Notes", mission.title if mission else "Nothing in hand", "", show_notes)
 	_list_row("Work", "%d on offer" % _offers().size(), "", show_jobs)
 	_list_row("Races", "%d of %d won" % [game.races.wins(), Races.RACES.size()], "", show_races)
+	if game.letters.count() > 0:
+		_list_row("Old letters", "%d of %d found" % [game.letters.count(), LettersText.ALL.size()], "", show_letters)
 	var stored := game.profile.garage.size()
 	_list_row("Your cars", "%d at %s" % [stored, CarDelivery.WORKS] if stored > 0 else "None at the garage", "", show_cars)
 	_list_row("Camera", "Stop the world and look at it", "", func() -> void: wants_camera.emit())
@@ -148,6 +150,23 @@ func show_race(id: StringName) -> void:
 		game.interface.set_waypoint(line.start.origin)
 		leave(), 28).grab_focus()
 	button("Back", go_back, 25)
+
+
+# ---- letters ---------------------------------------------------------------------------------------------------------
+
+## Those she has found, to read again, and where the round book says the others are.
+func show_letters() -> void:
+	page("Old letters", "%d of %d" % [game.letters.count(), LettersText.ALL.size()], show_home)
+	var first: Button
+	for i in LettersText.ALL.size():
+		var letter := LettersText.ALL[i]
+		var row: Button
+		if game.profile.letters.has(i):
+			row = _list_row(LettersText.subject(i), "%s to %s" % [letter.from.get_slice(",", 0), letter.to.get_slice(",", 0)], "Read", func() -> void: game.interface.letter.read(i))
+		else:
+			row = _list_row("No. %d" % (i + 1), letter.hint, "", func() -> void: pass, false)
+		first = first if first else row
+	first.grab_focus()
 
 
 # ---- cars ------------------------------------------------------------------------------------------------------------

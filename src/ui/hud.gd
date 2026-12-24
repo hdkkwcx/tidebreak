@@ -29,6 +29,7 @@ var course: Course
 var waypoint := Vector3.INF
 var delivery: Car  # her own car, on its way or waiting for her
 var launches: Array[Car] = []  # the same on the water
+var finds: Array[Vector3] = []  # letter boxes close by
 var rivals: Array[Car] = []  # in a race
 var patrols: Array[Car] = []  # patrol cars out now, shown on the minimap while she is wanted
 ## Buttons worth pressing now: [action, what it does]. The interface refills this every frame.
@@ -247,6 +248,10 @@ func _draw_chart() -> void:
 		var spot := _chart.to_view(places[id].origin) - centre
 		if spot.length() < radius - 12.0:
 			ChartMarks.draw(on, Places.mark(id), centre + spot, 7.5)
+	for at in finds:
+		var spot := _chart.to_view(at) - centre
+		if spot.length() < radius - 12.0:
+			ChartMarks.draw(on, &"letter", centre + spot, 7.5, UiStyle.BUFF)
 	if heat and heat.level > 0:
 		_dots(on, centre, &"police", UiStyle.RUST)
 		for car: Car in patrols + launches:

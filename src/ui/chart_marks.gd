@@ -19,6 +19,7 @@ const LINES := {
 	&"light": [[Vector2(-0.2, 0.8), Vector2(-0.12, -0.2), Vector2(0.12, -0.2), Vector2(0.2, 0.8), Vector2(-0.2, 0.8)], [Vector2(-0.3, -0.42), Vector2(-0.85, -0.65)], [Vector2(0.3, -0.42), Vector2(0.85, -0.65)], [Vector2(0, -0.45), Vector2(0, -0.85)]],
 	&"bollard": [[Vector2(-0.6, 0.7), Vector2(0.6, 0.7)], [Vector2(-0.3, 0.7), Vector2(-0.3, -0.35), Vector2(-0.6, -0.35), Vector2(-0.6, -0.7), Vector2(0.6, -0.7), Vector2(0.6, -0.35), Vector2(0.3, -0.35), Vector2(0.3, 0.7)]],
 	&"flag": [[Vector2(-0.45, 0.85), Vector2(-0.45, -0.75), Vector2(0.65, -0.35), Vector2(-0.45, 0.05)]],
+	&"letter": [[Vector2(-0.8, -0.5), Vector2(0.8, -0.5), Vector2(0.8, 0.55), Vector2(-0.8, 0.55), Vector2(-0.8, -0.5), Vector2(0, 0.12), Vector2(0.8, -0.5)]],
 	&"dot": [],
 }
 

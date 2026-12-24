@@ -15,6 +15,7 @@ var shake := ScreenShake.new()
 var shop_screen := ShopScreen.new()
 var map_screen := MapScreen.new()
 var phone := Phone.new()  # phone.jobs lists side work, see Phone
+var letter := LetterScreen.new()
 var photo := PhotoMode.new()
 ## False while the title is up.
 var enabled := true
@@ -47,6 +48,14 @@ func _ready() -> void:
 	add_child(phone)
 	photo.game = game
 	add_child(photo)
+	letter.game = game
+	add_child(letter)
+	game.letters.opened.connect(func(index: int) -> void:
+		AudioDirector.play_ui(&"cloth")
+		letter.read(index))
+	letter.closed.connect(func() -> void:
+		if not phone.visible and game.director.mission == null:
+			save_game())
 	phone.wants_camera.connect(func() -> void:
 		phone.close()
 		photo.open())
@@ -241,11 +250,23 @@ func show_screen(what: String) -> void:
 		"settings", "keys":
 			game.menu.open()
 			game.menu.call("show_" + parts[0])
+		"letters": game.profile.letters.assign(range(int(parts[1])))
+		"wear": game.player.dress(Wardrobe.look(StringName(parts[1])))
 		"phone":
 			phone.open()
 			if parts.size() > 1:
 				phone.callv("show_" + parts[1], [StringName(parts[2])] if parts.size() > 2 else [])
 		"photo": photo.open()
+		"letter":  # letter:7 opens one to read, letter:7:box stands her before the box
+			var index := int(parts[1]) - 1
+			if parts.size() < 3:
+				game.profile.letters.assign(range(index + 1))
+				letter.read(index)
+				return
+			var box := game.letters._place(index)
+			game.prepare_ground.call(box.origin)
+			game.player.place(box * Transform3D(Basis(Vector3.UP, PI - 0.5), Vector3(-0.7, 0.2, -1.9)))
+			game.player.rig.yaw = game.player.rotation.y
 		"race":  # race:quay_dash:sports puts her on the grid, race:quay_dash only at the start line
 			var id := StringName(parts[1])
 			var start := game.races.line_of(id).start
@@ -315,6 +336,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if race != &"" and game.races.refusal(race) == "":
 			get_viewport().set_input_as_handled()
 			game.races.enter(race)
+			return
+		var box := game.letters.offered()
+		if box >= 0:
+			get_viewport().set_input_as_handled()
+			game.letters.open(box)
 
 
 # ---- waypoint --------------------------------------------------------------------------------------------------------
@@ -380,6 +406,7 @@ func _process(delta: float) -> void:
 	_scan -= delta
 	if _scan <= 0.0:
 		_scan = 0.15
+		hud.finds = game.letters.near()
 		_car_near = game.player.nearest_car() if game.player.car == null and not game.player.health.dead else null
 	hud.prompts.clear()
 	_prompt(hud)
@@ -412,6 +439,8 @@ func _prompt(hud: Hud) -> void:
 			hud.prompts.append([&"interact", "Race the %s for %s marks" % [title.trim_prefix("The "), UiStyle.grouped(Races.RACES[race].fee)]])
 		else:
 			hud.prompts.append([&"", "%s: %s" % [title, why.left(1).to_lower() + why.substr(1)]])
+	if game.letters.offered() >= 0:
+		hud.prompts.append([&"interact", "Open the old letter box"])
 	if game.player.cover and not game.player.aiming:
 		hud.prompts.append([&"cover", "Leave cover"])
 	elif is_instance_valid(_car_near) and game.player.car == null:

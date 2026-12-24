@@ -19,6 +19,8 @@ const OUTFITS := {
 		"pieces": {"ines_jacket": [Color("a14b2c"), Color("e2d6bd"), Color("2b3a40")], "jeans": [Color("2b2d31")], "boots_tall": [Color("1c1917")]}},
 	&"cold": {"title": "Cold snap", "detail": "Oatmeal sweater, moss trousers, and a knitted hat.", "price": 290, "pattern": 0.0,
 		"pieces": {"sweater": [Color("c9bfa8")], "worktrousers_tucked": [Color("3b4438")], "boots_tall": [Color("5a3b26")], "hat_beanie": [Color("3f8583")]}},
+	&"round": {"title": "The round", "detail": "Hesna Dray's walking coat. Twenty-four boxes, every day, whatever the tide.", "price": 0, "pattern": 0.0, "gift": true,
+		"pieces": {"ines_jacket": [Color("22344a"), Color("c2a05a"), Color("d9d2bd")], "worktrousers_tucked": [Color("3a3f45")], "boots_tall": [Color("3a271c")], "hat_cap": [Color("22344a")]}},
 }
 
 
@@ -44,6 +46,8 @@ func title() -> String:
 func items() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for id: StringName in OUTFITS:
+		if OUTFITS[id].get("gift", false) and not profile.wardrobe.has(id):
+			continue  # not for sale
 		var state := &"buy"
 		var why := ""
 		if worn(profile) == id:

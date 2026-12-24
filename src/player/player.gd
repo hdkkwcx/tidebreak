@@ -187,7 +187,7 @@ func _swim(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, atan2(-flat.x, -flat.z), 1.0 - exp(-5.0 * delta))
 	move_and_slide()
 	# Pushing against a quay or a boat climbs out.
-	_pushing = _pushing + delta if wish.length() > 0.5 and get_real_velocity().length() < 0.6 else 0.0
+	_pushing = _pushing + delta if wish.length() > 0.5 and (is_on_wall() or get_real_velocity().length() < 0.6) else 0.0
 	if (_pushing > 0.3 or Input.is_action_just_pressed("jump")) and _start_climb(1.3, 6.2):
 		return
 	_show_weapon()

@@ -787,7 +787,9 @@ func _plan_steps(chunk: Chunk) -> void:
 		chunk.steps.append(func() -> void:
 			var node := _scatter(prop, chunk.placed[prop])
 			if prop in StreetKit.SMALL:
-				node.visibility_range_end = 160.0
+				node.visibility_range_end = 110.0
+				if prop in StreetKit.FLAT:
+					node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			elif prop == &"shrub":
 				node.visibility_range_end = 220.0
 			if prop == &"tuft":

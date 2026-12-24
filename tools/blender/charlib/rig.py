@@ -154,83 +154,156 @@ def write_skeleton(w, source, rot, pos):
     return len(w.json["skins"]) - 1, source.names
 
 
-def write_clips(w, source, paths):
-    """Merges clip files onto one set of bone names, keeping rotations plus root and pelvis movement."""
-    w.json["animations"] = []
-    target = {n["name"]: i for i, n in enumerate(w.json["nodes"]) if "name" in n}
-    seen, dropped = set(), 0.0
+def read_clips(source, paths):
+    """Every clip as {name: {(bone, path): (times, values, interpolation)}}, plus the largest limb stretch left out."""
+    clips, dropped = {}, 0.0
     for path in paths:
         g = Reader(path)
         nodes = g.json["nodes"]
         for clip in g.json["animations"]:
-            if clip["name"] in seen:
+            if clip["name"] in clips:
                 continue
-            seen.add(clip["name"])
-            out = {"name": clip["name"], "samplers": [], "channels": []}
-            times = {}
+            tracks = clips[clip["name"]] = {}
             for channel in clip["channels"]:
                 name = nodes[channel["target"]["node"]].get("name", "")
                 name = RENAME.get(name, name)
                 kind = channel["target"]["path"]
-                if name not in target or kind == "scale":
+                if name not in source.parent or kind == "scale":
                     continue
                 sampler = clip["samplers"][channel["sampler"]]
                 t, v = g.accessor(sampler["input"]), g.accessor(sampler["output"])
                 if kind == "translation" and name not in ("root", "pelvis"):
                     dropped = max(dropped, float(np.abs(v - v[0]).max()))
                     continue
-                if len(v) > 2 and np.abs(v - v[0]).max() < 1e-5:
-                    t, v = t[[0, -1]], v[[0, -1]]
-                key = t.tobytes()
-                if key not in times:
-                    times[key] = w.add(t.astype(np.float32), "SCALAR", bounds=True)
-                wide = "VEC4" if kind == "rotation" else "VEC3"
-                out["samplers"].append({"input": times[key], "output": w.add(v.astype(np.float32), wide),
-                                        "interpolation": sampler.get("interpolation", "LINEAR")})
-                out["channels"].append({"sampler": len(out["samplers"]) - 1, "target": {"node": target[name], "path": kind}})
-            w.json["animations"].append(out)
-    return seen, dropped
+                tracks[(name, kind)] = (t, v, sampler.get("interpolation", "LINEAR"))
+    return clips, dropped
+
+
+def write_clips(w, source, paths):
+    """Merges clip files onto one set of bone names, keeping rotations plus root and pelvis movement."""
+    w.json["animations"] = []
+    target = {n["name"]: i for i, n in enumerate(w.json["nodes"]) if "name" in n}
+    clips, dropped = read_clips(source, paths)
+    add_everyday_clips(source, clips)
+    for name, tracks in clips.items():
+        out = {"name": name, "samplers": [], "channels": []}
+        times = {}
+        for (bone, kind), (t, v, interpolation) in tracks.items():
+            if len(v) > 2 and np.abs(v - v[0]).max() < 1e-5:
+                t, v = t[[0, -1]], v[[0, -1]]
+            key = t.tobytes()
+            if key not in times:
+                times[key] = w.add(t.astype(np.float32), "SCALAR", bounds=True)
+            wide = "VEC4" if kind == "rotation" else "VEC3"
+            out["samplers"].append({"input": times[key], "output": w.add(v.astype(np.float32), wide), "interpolation": interpolation})
+            out["channels"].append({"sampler": len(out["samplers"]) - 1, "target": {"node": target[bone], "path": kind}})
+        w.json["animations"].append(out)
+    return list(clips), dropped
+
+
+def pose_at(source, tracks, times):
+    """World rotations and positions of every bone at the given times."""
+    rot, pos = {}, {}
+    for bone in source.names:
+        parent = source.parent[bone]
+        r = source.rot[bone] if parent is None else source.rot[parent].T @ source.rot[bone]
+        p = source.pos[bone] if parent is None else source.rot[parent].T @ (source.pos[bone] - source.pos[parent])
+        r, p = np.repeat(r[None], len(times), 0), np.repeat(p[None], len(times), 0)
+        if (bone, "rotation") in tracks:
+            t, q = tracks[(bone, "rotation")][:2]
+            q = q.astype(float)
+            q[1:] *= np.cumprod(np.where((q[1:] * q[:-1]).sum(1) < 0, -1, 1))[:, None]
+            q = np.stack([np.interp(times, t, q[:, k]) for k in range(4)], 1)
+            r = quat_matrix(q / np.linalg.norm(q, axis=1, keepdims=True))
+        if (bone, "translation") in tracks:
+            t, v = tracks[(bone, "translation")][:2]
+            p = np.stack([np.interp(times, t, v[:, k]) for k in range(3)], 1)
+        rot[bone] = r if parent is None else rot[parent] @ r
+        pos[bone] = p if parent is None else pos[parent] + np.einsum("nij,nj->ni", rot[parent], p)
+    return rot, pos
+
+
+FINGERS = ("thumb", "index", "middle", "ring", "pinky")
+
+
+def open_hands(clips, tracks, amount):
+    """Loosens clenched fists towards the flat hand of the T-pose clip."""
+    flat = next(v for k, v in clips.items() if k.startswith("A_TPose"))
+    for (bone, kind), (t, q, how) in list(tracks.items()):
+        if kind == "rotation" and bone.startswith(FINGERS) and (bone, kind) in flat:
+            to = flat[(bone, kind)][1][0].astype(float)
+            to = to * np.where((q @ to) < 0, -1, 1)[:, None]
+            mixed = q * (1 - amount) + to * amount
+            tracks[(bone, kind)] = (t, mixed / np.linalg.norm(mixed, axis=1, keepdims=True), how)
+
+
+def close_stance(source, tracks, width=0.58, stride=0.32):
+    """Brings the feet of a standing clip under the hips, solving both legs again."""
+    end = max(t[-1] for t, _, _ in tracks.values())
+    times = np.linspace(0, end, max(2, int(end * 30) + 1))
+    rot, pos = pose_at(source, tracks, times)
+    ankles = {s: pos[f"foot_{s}"].copy() for s in "lr"}
+    middle = (ankles["l"] + ankles["r"]).mean(0) / 2
+    for s in "lr":
+        ankles[s][:, 0] = middle[0] + (ankles[s][:, 0] - middle[0]) * width
+        ankles[s][:, 2] = middle[2] + (ankles[s][:, 2] - middle[2]) * stride
+    # The hips move over the feet and rise until the longer leg is almost straight.
+    shift = np.array([0.0, 0.0, (middle[2] + 0.015 - pos["pelvis"][:, 2].mean())])
+    length = {s: (np.linalg.norm(pos[f"calf_{s}"] - pos[f"thigh_{s}"], axis=1)[0], np.linalg.norm(pos[f"foot_{s}"] - pos[f"calf_{s}"], axis=1)[0]) for s in "lr"}
+    for step in np.linspace(0.08, -0.08, 161):
+        shift[1] = step
+        if all((np.linalg.norm(pos[f"thigh_{s}"] + shift - ankles[s], axis=1) < 0.992 * sum(length[s])).all() for s in "lr"):
+            break
+    new = {}
+    for s in "lr":
+        thigh, calf, foot = f"thigh_{s}", f"calf_{s}", f"foot_{s}"
+        upper, lower = length[s]
+        turned = {bone: [] for bone in (thigh, calf, foot)}
+        for k in range(len(times)):
+            hip, goal = pos[thigh][k] + shift, ankles[s][k]
+            reach = np.linalg.norm(goal - hip)
+            along = (goal - hip) / reach
+            pole = np.array([0.10 if s == "l" else -0.10, 0, 1.0])
+            pole = unit(pole - along * (pole @ along))
+            angle = np.arccos(np.clip((upper ** 2 + reach ** 2 - lower ** 2) / (2 * upper * reach), -1, 1))
+            knee = hip + (along * np.cos(angle) + pole * np.sin(angle)) * upper
+            r1 = swing(pos[calf][k] - pos[thigh][k], knee - hip) @ rot[thigh][k]
+            r2 = swing(pos[foot][k] - pos[calf][k], goal - knee) @ rot[calf][k]
+            turned[thigh].append(rot["pelvis"][k].T @ r1)
+            turned[calf].append(r1.T @ r2)
+            turned[foot].append(r2.T @ rot[foot][k])
+        for bone, frames in turned.items():
+            q = np.array([matrix_quat(m) for m in frames])
+            q[1:] *= np.cumprod(np.where((q[1:] * q[:-1]).sum(1) < 0, -1, 1))[:, None]
+            new[(bone, "rotation")] = (times, q, "LINEAR")
+    hips = np.einsum("nji,nj->ni", rot["root"], pos["pelvis"] + shift - pos["root"])
+    new[("pelvis", "translation")] = (times, hips, "LINEAR")
+    tracks.update(new)
+
+
+def add_everyday_clips(source, clips):
+    """The library stands and walks like a fighter. Townspeople need closer feet and open hands."""
+    for name in list(clips):
+        short = name.replace("_Loop", "")
+        if short == "Idle":
+            clips[name.replace("Idle", "Stand")] = stand = dict(clips[name])
+            open_hands(clips, stand, 0.62)
+            close_stance(source, stand)
+        elif short in ("Idle_Talking", "Idle_TalkingPhone", "Idle_FoldArms"):
+            close_stance(source, clips[name])
+        elif short in ("Walk", "Walk_Formal"):
+            open_hands(clips, clips[name], 0.55)
 
 
 def gait_speeds(source, path):
     """Ground speed in m/s that each travelling clip is animated for, from how fast the planted foot slides back."""
-    g = Reader(path)
-    nodes = g.json["nodes"]
     speeds = {}
-    for clip in g.json["animations"]:
-        name = clip["name"].replace("_Loop", "")
+    for name, tracks in read_clips(source, [path])[0].items():
+        name = name.replace("_Loop", "")
         if not name.startswith(("Walk", "Jog", "Sprint", "Crouch_Fwd", "Zombie_Walk")):
             continue
-        tracks, end = {}, 0.0
-        for channel in clip["channels"]:
-            sampler = clip["samplers"][channel["sampler"]]
-            t = g.accessor(sampler["input"])
-            end = max(end, float(t[-1]))
-            bone = nodes[channel["target"]["node"]].get("name", "")
-            tracks[(RENAME.get(bone, bone), channel["target"]["path"])] = (t, g.accessor(sampler["output"]))
-        times = np.linspace(0, end, 121)
-        rot, pos = {}, {}
-        for bone in source.names:
-            parent = source.parent[bone]
-            rest_r = source.rot[bone] if parent is None else source.rot[parent].T @ source.rot[bone]
-            rest_p = source.pos[bone] if parent is None else source.rot[parent].T @ (source.pos[bone] - source.pos[parent])
-            r = np.repeat(rest_r[None], len(times), 0)
-            p = np.repeat(rest_p[None], len(times), 0)
-            if (bone, "rotation") in tracks:
-                t, q = tracks[(bone, "rotation")]
-                q = q.astype(float)
-                flips = np.cumprod(np.where((q[1:] * q[:-1]).sum(1) < 0, -1, 1))
-                q[1:] *= flips[:, None]
-                q = np.stack([np.interp(times, t, q[:, k]) for k in range(4)], 1)
-                r = quat_matrix(q / np.linalg.norm(q, axis=1, keepdims=True))
-            if (bone, "translation") in tracks:
-                t, v = tracks[(bone, "translation")]
-                p = np.stack([np.interp(times, t, v[:, k]) for k in range(3)], 1)
-            if parent is None:
-                rot[bone], pos[bone] = r, p
-            else:
-                rot[bone] = rot[parent] @ r
-                pos[bone] = pos[parent] + np.einsum("nij,nj->ni", rot[parent], p)
+        times = np.linspace(0, max(float(t[-1]) for t, _, _ in tracks.values()), 121)
+        _, pos = pose_at(source, tracks, times)
         slides = []
         for side in "lr":
             foot = pos[f"ball_{side}"]

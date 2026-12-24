@@ -197,7 +197,7 @@ func _aim(step: float) -> void:
 	var weight := smoothstep(0.0, 1.0, _aim_weight)
 	var straight := _pose(&"Pistol_Aim_Neutral")
 	var tipped := _pose(&"Pistol_Aim_Up" if aim_pitch > 0.0 else &"Pistol_Aim_Down")
-	var lift := clampf(absf(aim_pitch) / deg_to_rad(60.0), 0.0, 1.0)
+	var lift := clampf(absf(aim_pitch) / deg_to_rad(87.0), 0.0, 1.0)  # the two clips aim almost straight up and down
 	var live := 0.0
 	var clip: Animation
 	var tracks := PackedInt32Array()

@@ -8,7 +8,7 @@ signal settled
 const PARTS := [
 	["pelvis", "spine_02", 0.125, 14.0, 0, 0, 0, 0],
 	["spine_02", "neck_01", 0.135, 24.0, -25, 35, 18, 22],
-	["Head", "", 0.095, 5.0, -35, 35, 25, 45],
+	["Head", "", 0.095, 5.0, -30, 30, 20, 38],
 	["upperarm_l", "lowerarm_l", 0.048, 2.4, -80, 80, 75, 50], ["upperarm_r", "lowerarm_r", 0.048, 2.4, -80, 80, 75, 50],
 	["lowerarm_l", "hand_l", 0.040, 1.8, 0, 0, 0, 0], ["lowerarm_r", "hand_r", 0.040, 1.8, 0, 0, 0, 0],
 	["thigh_l", "calf_l", 0.072, 8.5, -70, 40, 30, 25], ["thigh_r", "calf_r", 0.072, 8.5, -70, 40, 30, 25],
@@ -21,6 +21,7 @@ var _parts: Array[PhysicalBone3D] = []
 var _age := 0.0
 var _quiet := 0.0
 var _resting := false
+var _centre := Vector3.ZERO
 
 
 func start(velocity: Vector3, blow: Vector3, at: Vector3) -> void:
@@ -61,20 +62,43 @@ func _make(bones: Skeleton3D, part: Array, size: float) -> PhysicalBone3D:
 	body.friction = 0.9
 	body.bounce = 0.0
 	body.linear_damp = 0.15
-	body.angular_damp = 2.2
+	body.angular_damp = 4.0
 	body.collision_layer = 0
 	body.collision_mask = 0b1101
 	if part[0] in ["pelvis"]:
 		body.joint_type = PhysicalBone3D.JOINT_TYPE_NONE
 	else:
 		body.joint_type = PhysicalBone3D.JOINT_TYPE_6DOF
-		var limits := [part[4], part[5], part[7], part[6]]
-		if part[4] == 0 and part[5] == 0:  # elbows and knees bend one way only
-			limits = [0, 140, 5, 4] if part[0].begins_with("calf") else [-140, 0, 40, 4]
-		_limit(body, "x", limits[0], limits[1])
-		_limit(body, "y", -limits[2], limits[2])
-		_limit(body, "z", -limits[3], limits[3])
+		# The joint takes the pose it is made in as zero, so limits given from rest are shifted by the bend
+		# already there. It also counts angles the other way round.
+		var bend := _bend_from_rest(bones, bone, bones.find_bone(_joined_to(part[0])))
+		var spread := [part[7], part[6]]
+		var low: float = part[4]
+		var high: float = part[5]
+		if low == 0 and high == 0:  # elbows and knees bend one way only
+			low = -6.0
+			high = 125.0
+			spread = [6, 5] if part[0].begins_with("calf") else [40, 5]
+		_limit(body, "x", bend.x - high, bend.x - low)
+		_limit(body, "y", bend.y - spread[0], bend.y + spread[0])
+		_limit(body, "z", bend.z - spread[1], bend.z + spread[1])
 	return body
+
+
+## The bone whose body this one hangs from.
+static func _joined_to(bone: String) -> String:
+	if bone.begins_with("lowerarm"):
+		return bone.replace("lowerarm", "upperarm")
+	if bone.begins_with("calf"):
+		return bone.replace("calf", "thigh")
+	return "pelvis" if bone.begins_with("thigh") or bone == "spine_02" else "spine_02"
+
+
+## Degrees about the bone's own axes between its pose now and at rest, both seen from the body it hangs from.
+static func _bend_from_rest(bones: Skeleton3D, bone: int, from: int) -> Vector3:
+	var now := (bones.get_bone_global_pose(from).basis.inverse() * bones.get_bone_global_pose(bone).basis).get_rotation_quaternion()
+	var rest := (bones.get_bone_global_rest(from).basis.inverse() * bones.get_bone_global_rest(bone).basis).get_rotation_quaternion()
+	return (rest.inverse() * now).normalized().get_euler(EULER_ORDER_XYZ) * rad_to_deg(1.0)
 
 
 func _limit(body: PhysicalBone3D, axis: String, low: float, high: float) -> void:
@@ -92,20 +116,30 @@ func _physics_process(delta: float) -> void:
 		return
 	_age += delta
 	var fastest := 0.0
+	var calm := maxf(0.0, _age - 2.0)  # a body twitching against its own joints should not go on for ever
 	for body in _parts:
+		body.linear_damp = 0.15 + calm * 1.5
+		body.angular_damp = 4.0 + calm * 4.0
 		fastest = maxf(fastest, body.linear_velocity.length())
 	_quiet = _quiet + delta if fastest < STILL else 0.0
 	if _quiet > 0.5 or _age > LONGEST:
-		_rest()
+		_resting = true
+		# The skeleton only holds the limp pose while modifiers run, and falls back to the clip afterwards.
+		modification_processed.connect(_rest, CONNECT_ONE_SHOT)
 
 
 ## Keeps the final pose without any physics cost.
 func _rest() -> void:
-	_resting = true
 	var bones := get_skeleton()
 	var poses: Array[Transform3D] = []
 	for i in bones.get_bone_count():
 		poses.append(bones.get_bone_pose(i))
+	_finish.call_deferred(poses)
+
+
+func _finish(poses: Array[Transform3D]) -> void:
+	var bones := get_skeleton()
+	_centre = position_now()
 	physical_bones_stop_simulation()
 	for body in _parts:
 		body.queue_free()
@@ -122,5 +156,4 @@ func is_resting() -> bool:
 
 ## Centre of the hips in world space, for cameras and pickups.
 func position_now() -> Vector3:
-	var bones := get_skeleton()
-	return bones.global_transform * bones.get_bone_global_pose(bones.find_bone("pelvis")).origin
+	return _centre if _parts.is_empty() else _parts[0].global_position

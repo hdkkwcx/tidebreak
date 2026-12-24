@@ -27,7 +27,7 @@ var _animation := AnimationPlayer.new()
 var _notifier := VisibleOnScreenNotifier3D.new()
 var _full: Array[MeshInstance3D] = []
 var _merged: MeshInstance3D
-var _hand: BoneAttachment3D
+var _grip: Node3D
 var _debt := 0.0
 var _until_check := 0.0
 var _distance := 0.0
@@ -141,7 +141,7 @@ func move(pace: float, crouching := false, blend := 0.2) -> void:
 		else:
 			play(&"Crouch_Fwd", blend, clampf(pace / clip_speed(&"Crouch_Fwd"), 0.5, 2.6))
 	elif pace < 0.2:
-		play(&"Idle", blend)
+		play(&"Stand", blend)
 	else:
 		# A little overlap between gaits, so a pace near the boundary does not flicker.
 		var clip := &"Walk"
@@ -209,13 +209,18 @@ func stand_up() -> void:
 	restart(&"LayToIdle", 0.0)
 
 
-## Follows the right hand; children sit in the palm. Weapons point along the attachment's -Z.
-func hand_attachment() -> BoneAttachment3D:
-	if _hand == null:
-		_hand = BoneAttachment3D.new()
-		skeleton.add_child(_hand)
-		_hand.bone_name = "hand_r"
-	return _hand
+## A grip in the right palm. Children point along its -Z with +Y up, so a pistol aims where aim() points.
+func hand_attachment() -> Node3D:
+	if _grip == null:
+		var follow := BoneAttachment3D.new()
+		skeleton.add_child(follow)
+		follow.bone_name = "hand_r"
+		_grip = Node3D.new()
+		_grip.name = "Grip"
+		follow.add_child(_grip)
+		# The hand bone runs from the wrist to the knuckles along +Y, with the thumb side along +Z.
+		_grip.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(80.0)), Vector3(0.0, 0.085, 0.0))
+	return _grip
 
 
 # ---- Building --------------------------------------------------------------------------------------------------------
@@ -248,7 +253,7 @@ func _build(from: Dictionary) -> void:
 	_notifier.aabb = AABB(Vector3(-0.9, -0.1, -0.9), Vector3(1.8, 2.2, 1.8))
 	add_child(_notifier)
 	_until_check = randf() * 0.25
-	play(&"Idle", 0.0)
+	play(&"Stand", 0.0)
 	_animation.seek(randf() * 2.0, true)
 
 
@@ -457,7 +462,7 @@ func _merge() -> ArrayMesh:
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
 	var indices := PackedInt32Array()
-	var skin: Color = _skin().mean * _skin().tint
+	var skin: Color = _skin().mean * (_skin().tint as Color).srgb_to_linear()
 	for piece in _piece_names():
 		var hair := piece.begins_with("hair_")
 		if hair and _hatted():
@@ -477,6 +482,8 @@ func _merge() -> ArrayMesh:
 			tones.append(colour.srgb_to_linear())
 		if not look.outfit.has(piece) and not hair:
 			tones[0] = skin
+		if manifest().far_trim.has(piece):
+			tones[0] = tones[0].lerp(tones[2], manifest().far_trim[piece])
 		var regions: Variant = arrays[Mesh.ARRAY_COLOR]
 		if tones.size() == 1 or regions == null or hair:
 			var plain := PackedColorArray()

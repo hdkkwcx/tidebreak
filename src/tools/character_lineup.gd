@@ -29,7 +29,10 @@ func _ready() -> void:
 			for i in 6:
 				var look := _look(CharacterLooks.ROLES[i])
 				_place(look, Vector3(i * 1.6 - 4.0 - 0.4, 0, 0))
-				_place(look, Vector3(i * 1.6 - 4.0 + 0.3, 0, 0))._show_full.call_deferred(false)
+				var plain := _place(look, Vector3(i * 1.6 - 4.0 + 0.3, 0, 0))
+				plain.set_process(false)
+				plain._animation.advance(0.0)
+				plain._show_full(false)
 			_frame(Vector3(0, 1.3, 11), Vector3(0, 0.9, 0))
 		_:
 			_place(CharacterModel.ines(), Vector3(-4.5, 0, 0))
@@ -75,6 +78,20 @@ func _frame(from: Vector3, to: Vector3) -> void:
 	_camera.make_current()
 
 
+## A stand-in pistol that shows where the grip points.
+func _arm(model: CharacterModel) -> void:
+	for part: Array in [[Vector3(0.028, 0.032, 0.19), Vector3(0, 0.055, -0.07)], [Vector3(0.028, 0.11, 0.045), Vector3(0, 0, 0)]]:
+		var box := MeshInstance3D.new()
+		var shape := BoxMesh.new()
+		shape.size = part[0]
+		box.mesh = shape
+		var steel := StandardMaterial3D.new()
+		steel.albedo_color = Color(0.06, 0.06, 0.07)
+		box.material_override = steel
+		box.position = part[1]
+		model.hand_attachment().add_child(box)
+
+
 func _layers() -> void:
 	var walk := _place(_look(&"constable"), Vector3(-3.6, 0, 0))
 	_freeze(walk, "Walk", 0.35)
@@ -85,6 +102,8 @@ func _layers() -> void:
 	var side := _place(CharacterModel.ines(), Vector3(-0.8, 0, 0))
 	_freeze(side, "Walk", 0.8)
 	side.aim(true, -0.4, 0.8)
+	for model in _models:
+		_arm(model)
 	var look := _place(_look(&"office"), Vector3(0.6, 0, 0))
 	look.look_toward(Vector3(3, 2.6, 3))
 	var hit := _place(_look(&"dockworker"), Vector3(2.0, 0, 0))

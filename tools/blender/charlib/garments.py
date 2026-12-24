@@ -390,7 +390,7 @@ def constable_cap(body, skull):
     ring = skull.ring(HAT_LINE[0] + 0.034, HAT_LINE[1], 0.013)
     middle = ring.mean(0)
     rows = []
-    for size, up in ((1.0, 0.0), (1.09, 0.012), (1.155, 0.028), (1.15, 0.038), (1.05, 0.046), (0.7, 0.050), (0.3, 0.052), (0.01, 0.052)):
+    for size, up in ((1.0, 0.0), (1.08, 0.018), (1.14, 0.042), (1.145, 0.058), (1.06, 0.071), (0.72, 0.080), (0.3, 0.084), (0.01, 0.084)):
         level = middle + (ring - middle) * size
         level[:, 1] = ring[:, 1] + up + 0.012 * np.cos(skull.turn) * min(up / 0.04, 1)
         rows.append(level)

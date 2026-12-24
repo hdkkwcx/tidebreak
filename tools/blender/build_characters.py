@@ -38,9 +38,11 @@ SET = {
                     {"mesh": "legs", "with": ["skirt", "skirt_long"]}],
     "gloss": {"hard": 0.85, "boots": 0.45, "shoes01": 0.5, "shoes02": 0.3},
     "always_patterned": ["hivis", "duty", "ines_jacket"],
-    # Skin maps by sex, origin and age. Tones up to `to` use the map, tinted between the two colours.
-    "skins": [{"to": 0.55, "map": "skin_{sex}_{origin}_{age}.jpg", "from_tint": [1.02, 1.0, 1.0], "to_tint": [0.62, 0.49, 0.40], "mean": [0.62, 0.43, 0.33]},
-              {"to": 1.0, "map": "skin_{sex}_african_{age}.jpg", "from_tint": [1.75, 1.55, 1.45], "to_tint": [0.95, 0.92, 0.9], "mean": [0.20, 0.115, 0.075]}],
+    "far_trim": {"hivis": 0.3},  # share of the third colour to blend in once stripes are too small to see
+    # Skin maps by sex, origin and age. Tones up to `to` use the map, tinted between the two colours. `mean` is the
+    # average of the map in linear light, for the distant version.
+    "skins": [{"to": 0.55, "map": "skin_{sex}_{origin}_{age}.jpg", "from_tint": [1.02, 1.0, 1.0], "to_tint": [0.66, 0.56, 0.49], "mean": [0.61, 0.34, 0.225]},
+              {"to": 1.0, "map": "skin_{sex}_african_{age}.jpg", "from_tint": [1.75, 1.55, 1.45], "to_tint": [0.95, 0.92, 0.9], "mean": [0.12, 0.042, 0.022]}],
     "ages": [[34, "young"], [60, "middleage"], [200, "old"]],
     "faces": "face_{brow}.webp", "pores": "skin_n.webp", "eyes": "eye_{eyes}.webp", "lashes": "lash.webp",
 }
@@ -174,7 +176,7 @@ class Builder:
         size = {s: (split == s).sum() for s in big}
         shirt_ids = [s for s in big if size[s] in (766, 96)]
         tie_id = [s for s in big if size[s] == 675]
-        coat = top(paint(simplify(labels(suit, [jacket_id]), 0.5)), 0.016)
+        coat = top(paint(simplify(labels(suit, [jacket_id]), 0.5)), 0.016, hem_at=False)
         buttons = paint(simplify(labels(suit, [s for s in big if size[s] == 65]), 0.35))
         shirt = clearance(paint(labels(suit, shirt_ids), b=1), tree, 0.007)
         tie = paint(labels(suit, tie_id), c=1)

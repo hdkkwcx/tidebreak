@@ -12,10 +12,12 @@ void fragment() {
 		discard;
 	}
 	float shade = strands.r * 2.0;
-	ALBEDO = hair_colour * mix(0.45, 1.25, clamp(shade * 0.6, 0.0, 1.0));
+	// Strand contrast that suits dark hair looks like wire on grey, so pale hair gets less.
+	float contrast = mix(0.8, 0.3, clamp(dot(hair_colour, vec3(0.6)) * 2.0, 0.0, 1.0));
+	ALBEDO = hair_colour * mix(1.0, clamp(shade, 0.2, 1.5), contrast);
 	ALPHA = strands.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.42;
-	ROUGHNESS = 0.48;
-	SPECULAR = 0.35 * clamp(shade, 0.3, 1.2);
+	ROUGHNESS = 0.55;
+	SPECULAR = 0.3 * clamp(shade, 0.4, 1.0);
 	BACKLIGHT = hair_colour * 0.25;
 }

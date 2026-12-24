@@ -3,16 +3,24 @@ extends Resource
 ## Everything that makes one vehicle type itself. Instances live in assets/vehicles/<id>.tres.
 
 const FOLDER := "res://assets/vehicles/"
-const IDS: Array[StringName] = [&"hatch", &"saloon", &"coupe", &"sports", &"pickup", &"van", &"taxi", &"patrol"]
+const IDS: Array[StringName] = [&"hatch", &"saloon", &"coupe", &"sports", &"pickup", &"van", &"taxi", &"patrol",
+	&"lorry", &"farm_truck", &"tourer"]
+## Traffic by the kind of place, as relative chances. "town" is Port Maren's and uses each type's own traffic_weight.
+const MIXES := {
+	&"docks": {&"lorry": 3.0, &"van": 1.8, &"pickup": 1.2, &"saloon": 0.7, &"hatch": 0.6, &"taxi": 0.3, &"farm_truck": 0.15},
+	&"farm": {&"farm_truck": 2.6, &"pickup": 1.7, &"hatch": 0.9, &"saloon": 0.7, &"lorry": 0.6, &"van": 0.6, &"coupe": 0.2},
+	&"city": {&"saloon": 1.8, &"hatch": 1.5, &"taxi": 1.2, &"van": 0.9, &"pickup": 0.45, &"coupe": 0.4, &"lorry": 0.35, &"tourer": 0.35, &"sports": 0.15},
+}
 const BOATS: Array[StringName] = [&"tern", &"auk", &"gannet", &"warden"]
 
 @export var id: StringName
 @export var display_name := ""
 @export var model: PackedScene
 @export var price := 0
-@export var traffic_weight := 1.0  ## Relative chance of appearing in ordinary traffic.
+@export var traffic_weight := 1.0  ## Relative chance of appearing in Port Maren's traffic.
 @export var health := 1000.0
 @export var paints: Array[Color] = []  ## Alpha is the strength of the metallic flake.
+@export var grime := 0.0  ## 0 clean to 1 filthy, when it is new to the street.
 @export_group("Layout")
 @export var body_size := Vector3(1.84, 0.62, 4.45)
 @export var wheel_positions: Array[Vector3] = []  ## Hubs at rest: front left, front right, rear left, rear right.
@@ -61,14 +69,19 @@ static func named(which: StringName) -> CarSpec:
 	return load(FOLDER + which + ".tres")
 
 
-## A type picked by traffic weight.
-static func random(rng: RandomNumberGenerator) -> CarSpec:
+## How often a type turns up in a mix, compared with the others in it.
+static func weight(which: StringName, mix := &"town") -> float:
+	return named(which).traffic_weight if mix == &"town" else float(MIXES[mix].get(which, 0.0))
+
+
+## A type picked by chance from a mix: town, docks, farm or city.
+static func random(rng: RandomNumberGenerator, mix := &"town") -> CarSpec:
 	var total := 0.0
 	for which in IDS:
-		total += named(which).traffic_weight
+		total += weight(which, mix)
 	var roll := rng.randf() * total
 	for which in IDS:
-		roll -= named(which).traffic_weight
+		roll -= weight(which, mix)
 		if roll <= 0.0:
 			return named(which)
 	return named(IDS[0])

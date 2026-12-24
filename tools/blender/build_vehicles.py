@@ -2,6 +2,7 @@
 
 blender -b --python-exit-code 1 -P tools/blender/build_vehicles.py -- [id ...]
 
+The cars are drawn in vehicle_designs.py and vehicle_designs_2.py; the tram has its own script, build_tram.py.
 All makers, models, badges, faces and liveries here are invented for this game.
 Output: assets/vehicles/<id>.glb with nodes Body, Glass, Interior, Wheel, LightsFront, LightsRear, the loose
 panels Hood, Trunk, DoorL, DoorR, BumperF, BumperR, a one-mesh Far version, and Hull* collision points.
@@ -122,7 +123,7 @@ class Vehicle:
 
     def arches(self):
         s = self.s
-        for z in (s["front"], s["rear"]):
+        for z in (s["front"],) if "frame" in s else (s["front"], s["rear"]):  # a lorry's rear wheels stand clear of its cab
             ra, power = s["arch"], s.get("arch_power", 2.0)
             t = np.linspace(0, math.pi, 25)
             e = 2 / power
@@ -158,6 +159,8 @@ class Vehicle:
 
     def underside(self):
         s, sh = self.s, self.shell
+        if "frame" in s:
+            return self.ladder()
         uv = np.stack([np.linspace(0, sh.scale[0], 46), np.zeros(46)], 1)
         rim = sh.sample(uv, False)
         inner = s["track"] / 2 - s["tyre"] / 2 - 0.075
@@ -196,6 +199,52 @@ class Vehicle:
         box(whole, (0.1, low - 0.02, 0.35), (0.2, 0.1, 0.5), STEEL, 0.045)
         box(whole, (s.get("silencer", 0.3), low + 0.03, tail - 0.45), (0.46, 0.13, 0.24), STEEL, 0.05)
 
+    def ladder(self):
+        """A lorry's frame: two long rails with cross-members, axles, springs and a prop shaft. frame: z of its ends and rail top."""
+        s, whole = self.s, self.w("Body")
+        z0, z1, y = s["frame"]
+        gap = s.get("frame_half", 0.40)
+        for x in (-gap, gap):
+            box(whole, (x, y - 0.09, (z0 + z1) / 2), (0.075, 0.18, z1 - z0), UNDER, 0.012)
+        if self.far:
+            return
+        for z in np.linspace(z0 + 0.1, z1 - 0.1, 7):
+            box(whole, (0, y - 0.09, z), (gap * 2, 0.10, 0.07), UNDER, 0.01)
+        half = s["track"] / 2 - s["tyre"] / 2
+        for z in (s["front"], s["rear"]):
+            tube(whole, [(-half, s["radius"], z), (half, s["radius"], z)], 0.05, UNDER, 8)
+            for x in (-gap - 0.09, gap + 0.09):  # leaf springs
+                for k in range(3):
+                    reach = 0.52 - k * 0.13
+                    line = [(x, s["radius"] + 0.07 + k * 0.022 + 0.10 * (t / 0.52) ** 2, z + t) for t in np.linspace(-reach, reach, 7)]
+                    tube(whole, line, 0.016, STEEL, 5)
+        revolve(whole, [(0.001, -0.13), (0.12, -0.10), (0.17, 0.0), (0.12, 0.10), (0.001, 0.13)], UNDER, "z", (0, s["radius"], s["rear"]), 14)
+        box(whole, (0, y - 0.16, s["front"] + 0.15), (0.5, 0.42, 1.0), UNDER, 0.06)
+        tube(whole, [(0, y - 0.18, s["front"] + 0.6), (0, s["radius"], s["rear"] - 0.1)], 0.035, STEEL, 8)
+
+    def mudguard(self, node, z, y, x0, x1, r, a0, a1, look, thick=0.012):
+        """A bent sheet over a wheel, from angle a0 to a1 (degrees, 0 behind, 90 above, 180 ahead)."""
+        t = np.radians(np.linspace(a0, a1, 6 if self.far else 14))
+        out = np.stack([np.zeros(len(t)), np.sin(t), np.cos(t)], 1)
+        part = self.h(node)
+        for rr, sign in ((r + thick, 1), (r, -1)):
+            p = np.stack([out * rr + [x, y, z] for x in (x0, x1)], 1)
+            part.grid(p, np.repeat((out * sign)[:, None], 2, 1), look)
+        for x, sign in ((x0, -1.0), (x1, 1.0)):
+            p = np.stack([out * rr + [x, y, z] for rr in (r, r + thick)], 1)
+            part.grid(p, np.broadcast_to([sign, 0, 0], p.shape), look)
+
+    def letters(self, node, words, centre, size, facing, look, stretch=1.0):
+        """Flat lettering on a flat side. facing: left, right or rear."""
+        if self.far:
+            return
+        flat = text_outline(words, size).reshape(-1, 2) * [stretch, 1]
+        x, y = flat[:, 0], flat[:, 1]
+        nil = np.zeros(len(x))
+        p, n = {"left": (np.stack([nil, y, x], 1), (-1.0, 0, 0)), "right": (np.stack([nil, y, -x], 1), (1.0, 0, 0)),
+                "rear": (np.stack([x, y, nil], 1), (0, 0, 1.0))}[facing]
+        self.w(node).add((p + np.asarray(centre)).reshape(-1, 3, 3), np.broadcast_to(n, (len(p) // 3, 3, 3)), look)
+
     def handles(self, spots, chrome=False, size=0.19):
         if self.far:
             return
@@ -226,9 +275,9 @@ class Vehicle:
         box(part, c + [0.0, 0, size[2] / 2 + 0.002], (size[0] * 0.86, size[1] * 0.8, 0.012), Look("aeb9c0", 1.0, 0.03), 0.005, 1, euler(y=-6))
         box(part, c + [size[0] * 0.42, 0.0, -size[2] * 0.3], (0.03, 0.014, 0.05), lamp(SIGNAL_R, "ff9a2e"), 0.006, 1)
 
-    def plate(self, node, y, words, view="rear", width=0.5, height=0.115):
-        """Registration plate standing just off the body on the centreline."""
-        pos, nor = self.b.at((0.0, y), view)
+    def plate(self, node, y, words, view="rear", width=0.5, height=0.115, z=None):
+        """Registration plate standing just off the body on the centreline, or upright at z."""
+        pos, nor = self.b.at((0.0, y), view) if z is None else (np.array([0, y, z]), np.array([0, 0, -1.0 if view == "front" else 1.0]))
         part = self.w(node)
         sign = -1 if view == "front" else 1
         tilt = math.degrees(math.asin(np.clip(nor[1], -1, 1)))
@@ -570,6 +619,9 @@ def hulls(spec, out):
     for name, pts in (("HullLower", low), ("HullCabin", top)):
         both = np.concatenate([pts, pts * [-1, 1, 1]])
         result[name] = both
+    for name, (centre, size) in spec.get("hulls", {}).items():  # what stands apart from the shell, such as a load bed
+        corners = np.array([(x, y, z) for x in (-0.5, 0.5) for y in (-0.5, 0.5) for z in (-0.5, 0.5)])
+        result[name] = np.asarray(centre) + corners * size
     return result
 
 
@@ -619,7 +671,8 @@ def build(spec):
 
 if __name__ == "__main__":
     from vehicle_designs import DESIGNS
+    from vehicle_designs_2 import MORE_DESIGNS
     wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for design in DESIGNS:
+    for design in DESIGNS + MORE_DESIGNS:
         if not wanted or design["id"] in wanted:
             build(design)

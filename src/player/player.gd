@@ -471,6 +471,8 @@ func nearest_car() -> Car:
 	for node in get_tree().get_nodes_in_group("cars"):
 		var candidate := node as Car
 		var distance := candidate.global_position.distance_to(global_position)
+		if candidate is not Boat and candidate.body_size.z > 6.0:  # the cab of a lorry is far from its middle
+			distance = candidate.to_global(candidate.spec.seat * Vector3(0, 0, 1)).distance_to(global_position)
 		if distance < best_distance and candidate.driver == null:
 			best = candidate
 			best_distance = distance
@@ -536,7 +538,7 @@ func _exit_spot(from: Car) -> Vector3:
 		query.transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.92)
 		if get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
 			return spot
-	return from.global_position + Vector3.UP * 1.7
+	return from.global_position + Vector3.UP * maxf(1.7, from.body_size.y + 0.05)
 
 
 func _drive() -> void:

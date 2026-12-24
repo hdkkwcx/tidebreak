@@ -1,0 +1,103 @@
+class_name CameraRig
+extends Node3D
+## Orbit camera for walking, aiming and driving. Follows the interpolated target every rendered frame.
+
+const MOUSE_SENSITIVITY := 0.0024
+const PAD_SPEED := Vector2(3.2, 2.2)
+const CLEARANCE := 0.22
+
+var target: Node3D
+var car: Car
+var aiming := false
+var yaw := 0.0
+var pitch := -0.18
+var camera := Camera3D.new()
+
+var _distance := 3.4
+var _focus := Vector3.ZERO
+var _since_look := 10.0
+var _probe := SphereShape3D.new()
+var _query := PhysicsShapeQueryParameters3D.new()
+
+
+func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	top_level = true
+	add_child(camera)
+	camera.near = 0.08
+	camera.far = 4000.0
+	_probe.radius = CLEARANCE
+	_query.shape = _probe
+	_query.collision_mask = 1
+	if target:
+		_focus = target.global_position + Vector3.UP * 1.5
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var scale := 0.55 if aiming else 1.0
+		_look(-event.screen_relative * MOUSE_SENSITIVITY * scale)
+
+
+func _look(amount: Vector2) -> void:
+	yaw = wrapf(yaw + amount.x, -PI, PI)
+	pitch = clampf(pitch + amount.y, -1.25, 0.85)
+	_since_look = 0.0
+
+
+func _process(delta: float) -> void:
+	if target == null:
+		return
+	_since_look += delta
+	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	if stick.length_squared() > 0.0:
+		_look(-stick * PAD_SPEED * delta * (0.5 if aiming else 1.0))
+
+	var wanted_distance := 3.3
+	var wanted_fov := 62.0
+	var shoulder := 0.42
+	var focus: Vector3
+	if car:
+		var xf := car.get_global_transform_interpolated()
+		focus = xf.origin + Vector3.UP * 1.45
+		wanted_distance = 6.4 + clampf(car.speed * 0.03, 0.0, 1.6)
+		wanted_fov = 64.0 + clampf(absf(car.speed) * 0.32, 0.0, 16.0)
+		shoulder = 0.0
+		if _since_look > 1.4 and car.linear_velocity.length() > 3.0:
+			# Settle behind the direction of travel, so slides stay readable.
+			var travel := car.linear_velocity.normalized().lerp(-xf.basis.z, 0.45)
+			if car.speed < -1.0:
+				travel = -xf.basis.z
+			var weight := 1.0 - exp(-2.8 * delta)
+			yaw = lerp_angle(yaw, atan2(-travel.x, -travel.z), weight)
+			pitch = lerpf(pitch, -0.17, weight)
+	else:
+		focus = target.get_global_transform_interpolated().origin + Vector3.UP * 1.52
+		if aiming:
+			wanted_distance = 1.5
+			wanted_fov = 48.0
+			shoulder = 0.55
+
+	_focus = focus if car else _focus.lerp(focus, 1.0 - exp(-22.0 * delta))
+	if _focus.distance_to(focus) > 4.0:
+		_focus = focus
+	var look := Basis.from_euler(Vector3(pitch, yaw, 0.0))
+	var pivot := _focus + look.x * shoulder * _clear_fraction(_focus, look.x * shoulder)
+	var clear := wanted_distance * _clear_fraction(pivot, look.z * wanted_distance)
+	# Pull in at once when blocked, ease back out when clear.
+	_distance = clear if clear < _distance else lerpf(_distance, clear, 1.0 - exp(-5.0 * delta))
+	global_transform = Transform3D(look, pivot + look.z * _distance)
+	camera.fov = lerpf(camera.fov, wanted_fov, 1.0 - exp(-7.0 * delta))
+
+
+func _clear_fraction(from: Vector3, motion: Vector3) -> float:
+	if motion.is_zero_approx():
+		return 1.0
+	_query.transform = Transform3D(Basis.IDENTITY, from)
+	_query.motion = motion
+	return get_world_3d().direct_space_state.cast_motion(_query)[0]
+
+
+## Movement input turned into a world direction relative to the view.
+func planar(input: Vector2) -> Vector3:
+	return Basis(Vector3.UP, yaw) * Vector3(input.x, 0.0, input.y)

@@ -10,8 +10,8 @@ lead (Ines Varga), story, look and music.
 - Local Git only. Commit at each working step.
 
 ## Milestones
-- [ ] 1 Foundation (in progress)
-- [ ] 2 Core feel: movement, camera, first car
+- [x] 1 Foundation
+- [ ] 2 Core feel: movement, camera, first car (working and tested; needs an original car model, character look and hands-on tuning)
 - [ ] 3 City: roads, districts, terrain, water, streaming
 - [ ] 4 Living world: traffic, pedestrians, day/night, weather
 - [ ] 5 Action: melee, firearms, cover, damage, enemy AI
@@ -20,5 +20,15 @@ lead (Ines Varga), story, look and music.
 - [ ] 8 Presentation: HUD, maps, phone, menus, gamepad, radio
 - [ ] 9 Polish: performance, balance, full playthrough, macOS build
 
+## Commands
+- Restore assets: `python3 tools/fetch_polyhaven.py`, then `godot --headless --path . --import`
+- Tests: `godot --headless --path . res://tests/runner.tscn`
+- Screenshot: `godot --path . res://scenes/capture.tscn -- --scene=res://scenes/test_block.tscn --out=captures/block.png`
+- Play the test block: `godot --path . res://scenes/test_block.tscn`
+
+## Measured
+- Car: 0-100 km/h in 8.7 s, 100-0 in 31.0 m. Test block: 5.4 ms median frame.
+
 ## Next
-- Choose the asset set, import characters and animations, add the input map, test runner and capture script.
+- Review the test block visually, then model the first original car and dress the characters in Blender.
+- Fix the shared interfaces (world, traffic, damage, missions) before splitting work across subagents.

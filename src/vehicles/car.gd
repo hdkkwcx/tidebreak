@@ -1,0 +1,313 @@
+class_name Car
+extends RigidBody3D
+## Raycast-suspension car. Local forward is -Z.
+## A driver (player or AI) writes throttle, brake, steer and handbrake; everything else is simulated.
+
+signal impact(strength: float, position: Vector3)
+
+const AIR_DENSITY_HALF := 0.6
+const FRONT_LEFT := 0
+const FRONT_RIGHT := 1
+const REAR_LEFT := 2
+const REAR_RIGHT := 3
+
+@export_group("Body")
+@export var body_size := Vector3(1.84, 0.62, 4.45)
+@export var paint := Color(0.09, 0.27, 0.29)
+@export var drag_area := 1.1
+@export_group("Drivetrain")
+@export var engine_power := 165000.0
+@export var max_drive_force := 8200.0
+@export var gear_ratios: Array[float] = [3.6, 2.2, 1.5, 1.12, 0.88]
+@export var final_drive := 3.7
+@export var idle_rpm := 850.0
+@export var redline_rpm := 6800.0
+@export var front_drive_share := 0.0
+@export_group("Suspension")
+@export var wheel_radius := 0.34
+@export var travel := 0.32
+@export var spring := 34000.0
+@export var damper := 3600.0
+@export var anti_roll := 9000.0
+@export_group("Tyres")
+@export var grip := 1.12
+@export var brake_force := 15500.0
+@export var max_steer := 0.62
+
+var throttle := 0.0
+var brake := 0.0
+var steer := 0.0
+var handbrake := false
+
+var driver: Node3D
+var gear := 1
+var rpm := 850.0
+var speed := 0.0
+var steer_angle := 0.0
+var skid := 0.0
+var grounded_wheels := 0
+
+var _mounts: Array[Vector3] = []
+var _wheels: Array[Node3D] = []
+var _compression: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _spin: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _ray := PhysicsRayQueryParameters3D.new()
+
+
+func _ready() -> void:
+	add_to_group("cars")
+	mass = 1420.0
+	collision_layer = 1 << 2
+	collision_mask = 0b1111
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3(0, 0.34, 0.05)
+	contact_monitor = true
+	max_contacts_reported = 4
+	continuous_cd = true
+	can_sleep = false
+	var surface := PhysicsMaterial.new()
+	surface.friction = 0.35
+	surface.bounce = 0.08
+	physics_material_override = surface
+	var half_track := body_size.x * 0.5 - 0.13
+	var half_base := body_size.z * 0.305
+	for z in [-half_base, half_base]:
+		for x in [-half_track, half_track]:
+			_mounts.append(Vector3(x, wheel_radius + travel * 0.55, z))
+	_ray.collision_mask = 1
+	_ray.exclude = [get_rid()]
+	_build_body()
+	_build_wheels()
+
+
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	var dt := state.step
+	var xf := state.transform
+	var forward := -xf.basis.z
+	speed = state.linear_velocity.dot(forward)
+
+	# Less steering lock at speed, with a finite steering rate.
+	var lock := max_steer / (1.0 + absf(speed) * 0.055)
+	steer_angle = move_toward(steer_angle, clampf(steer, -1.0, 1.0) * lock, 2.6 * dt)
+
+	var drive := _drive_force(dt)
+	var braking := clampf(brake, 0.0, 1.0) * brake_force
+	if brake > 0.0 and speed < 0.6 and throttle <= 0.0:
+		braking = 0.0
+
+	var hits: Array[Dictionary] = []
+	var space := state.get_space_state()
+	var ray_length := travel + wheel_radius
+	for i in 4:
+		var from := xf * _mounts[i]
+		_ray.from = from
+		_ray.to = from - xf.basis.y * ray_length
+		var hit := space.intersect_ray(_ray)
+		_compression[i] = 0.0 if hit.is_empty() else ray_length - from.distance_to(hit.position)
+		hits.append(hit)
+
+	grounded_wheels = 0
+	skid = 0.0
+	for i in 4:
+		if hits[i].is_empty():
+			continue
+		grounded_wheels += 1
+		var normal: Vector3 = hits[i].normal
+		var offset: Vector3 = hits[i].position - xf.origin
+		var velocity := state.get_velocity_at_local_position(offset)
+		var other := i ^ 1
+		var load := _compression[i] * spring - velocity.dot(xf.basis.y) * damper
+		load += (_compression[i] - _compression[other]) * anti_roll
+		load = clampf(load, 0.0, mass * 9.8 * 1.6)
+		state.apply_force(normal * load, offset)
+		_apply_tyre(state, i, normal, offset, velocity, load, drive, braking)
+
+	var v := state.linear_velocity
+	state.apply_central_force(-v * v.length() * AIR_DENSITY_HALF * drag_area)
+	_report_impacts(state)
+
+
+func _apply_tyre(state: PhysicsDirectBodyState3D, i: int, normal: Vector3, offset: Vector3,
+		velocity: Vector3, load: float, drive: float, braking: float) -> void:
+	var basis := state.transform.basis
+	var is_front := i <= FRONT_RIGHT
+	var heading := -basis.z
+	if is_front:
+		heading = heading.rotated(basis.y, -steer_angle)
+	heading = heading.slide(normal).normalized()
+	var side := heading.cross(normal)
+	var v_long := velocity.dot(heading)
+	var v_side := velocity.dot(side)
+	var corner_mass := mass * 0.25
+	var limit := load * grip
+
+	# Lateral force peaks at a small slip angle, then falls off, which gives a catchable slide.
+	var slip := atan2(v_side, absf(v_long) + 0.6)
+	var side_force := -sin(1.45 * atan(9.5 * slip)) * limit
+	var stopping := absf(v_side) * corner_mass / state.step * 0.35
+	side_force = clampf(side_force, -stopping, stopping)
+
+	var share := front_drive_share if is_front else 1.0 - front_drive_share
+	var long_force := drive * share * 0.5
+	var brake_here := braking * (0.31 if is_front else 0.19)
+	if handbrake and not is_front:
+		brake_here = limit * 0.8
+		side_force *= 0.48
+	brake_here += load * 0.013  # rolling resistance
+	long_force -= signf(v_long) * minf(brake_here, absf(v_long) * corner_mass / state.step * 0.35)
+
+	var total := Vector2(long_force, side_force)
+	if total.length() > limit:
+		total = total.normalized() * limit
+	if absf(v_side) > 2.2 or (handbrake and not is_front and absf(v_long) > 3.0):
+		skid = maxf(skid, clampf(absf(v_side) / 7.0, 0.25, 1.0))
+	state.apply_force(heading * total.x + side * total.y, offset)
+
+	var locked := handbrake and not is_front
+	_spin[i] = 0.0 if locked else v_long / wheel_radius
+
+
+func _drive_force(dt: float) -> float:
+	var reversing := brake > 0.0 and throttle <= 0.0 and speed < 0.6
+	var wheel_rpm := absf(speed) / wheel_radius * 60.0 / TAU
+	if reversing:
+		gear = 1
+		rpm = clampf(wheel_rpm * gear_ratios[0] * final_drive, idle_rpm, redline_rpm)
+		return -brake * max_drive_force * 0.5 * clampf(1.0 + speed / 11.0, 0.0, 1.0)
+	var target := wheel_rpm * gear_ratios[gear - 1] * final_drive
+	if target > redline_rpm * 0.92 and gear < gear_ratios.size():
+		gear += 1
+	elif gear > 1 and wheel_rpm * gear_ratios[gear - 2] * final_drive < redline_rpm * 0.62:
+		gear -= 1
+	target = maxf(wheel_rpm * gear_ratios[gear - 1] * final_drive, idle_rpm + throttle * 1400.0)
+	rpm = lerpf(rpm, minf(target, redline_rpm), 1.0 - exp(-14.0 * dt))
+	return clampf(throttle, 0.0, 1.0) * minf(max_drive_force, engine_power / maxf(absf(speed), 1.0))
+
+
+func _report_impacts(state: PhysicsDirectBodyState3D) -> void:
+	for i in state.get_contact_count():
+		var strength := state.get_contact_impulse(i).length() / mass
+		if strength > 1.2:
+			impact.emit(strength, state.get_contact_collider_position(i))
+
+
+func _process(delta: float) -> void:
+	for i in 4:
+		var wheel := _wheels[i]
+		var drop := travel - clampf(_compression[i], 0.0, travel)
+		wheel.position = _mounts[i] - Vector3(0, drop, 0)
+		wheel.rotation.y = -steer_angle if i <= FRONT_RIGHT else 0.0
+		(wheel.get_child(0) as Node3D).rotate_x(-_spin[i] * delta)
+
+
+func seat_transform() -> Transform3D:
+	return global_transform * Transform3D(Basis.IDENTITY, Vector3(-0.38, 0.22, 0.1))
+
+
+func exit_position() -> Vector3:
+	return global_transform * Vector3(-body_size.x * 0.5 - 0.75, 0.3, 0.1)
+
+
+func _build_body() -> void:
+	# Lower body and cabin as convex hulls; the detailed model replaces the meshes, not the hulls.
+	var w := body_size.x * 0.5
+	var l := body_size.z * 0.5
+	var lower := _prism([Vector2(-l, 0.34), Vector2(-l, 0.66), Vector2(-l * 0.42, 0.9), Vector2(l * 0.72, 0.93),
+			Vector2(l, 0.82), Vector2(l, 0.34)], w, w * 0.94)
+	var cabin := _prism([Vector2(-l * 0.4, 0.88), Vector2(-l * 0.08, 1.36), Vector2(l * 0.4, 1.38),
+			Vector2(l * 0.76, 0.9)], w * 0.92, w * 0.72)
+	var paint_material := StandardMaterial3D.new()
+	paint_material.albedo_color = paint
+	paint_material.metallic = 0.55
+	paint_material.roughness = 0.28
+	paint_material.clearcoat_enabled = true
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.03, 0.04, 0.05)
+	glass.metallic = 0.4
+	glass.roughness = 0.06
+	_add_hull(lower, paint_material)
+	_add_hull(cabin, glass)
+
+
+## Extrudes a side profile of (z, y) points across the car, narrowing toward the top.
+func _prism(profile: Array, bottom_width: float, top_width: float) -> PackedVector3Array:
+	var points := PackedVector3Array()
+	var low := INF
+	var high := -INF
+	for p: Vector2 in profile:
+		low = minf(low, p.y)
+		high = maxf(high, p.y)
+	for p: Vector2 in profile:
+		var half := lerpf(bottom_width, top_width, (p.y - low) / (high - low))
+		points.append(Vector3(-half, p.y, p.x))
+		points.append(Vector3(half, p.y, p.x))
+	return points
+
+
+func _add_hull(points: PackedVector3Array, material: Material) -> void:
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = points
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	add_child(collider)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)
+	var count := points.size() / 2
+	var centre := Vector3.ZERO
+	for p in points:
+		centre += p / points.size()
+	var add := func(a: Vector3, b: Vector3, c: Vector3) -> void:
+		# Godot front faces wind clockwise; flip any triangle that faces the centre.
+		if (c - a).cross(b - a).dot((a + b + c) / 3.0 - centre) < 0.0:
+			var swap := b
+			b = c
+			c = swap
+		tool.add_vertex(a)
+		tool.add_vertex(b)
+		tool.add_vertex(c)
+	for i in count:
+		var j := (i + 1) % count
+		add.call(points[i * 2], points[j * 2], points[j * 2 + 1])
+		add.call(points[i * 2], points[j * 2 + 1], points[i * 2 + 1])
+	for i in range(1, count - 1):
+		add.call(points[0], points[i * 2], points[i * 2 + 2])
+		add.call(points[1], points[i * 2 + 1], points[i * 2 + 3])
+	tool.generate_normals()
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = tool.commit()
+	mesh.material_override = material
+	add_child(mesh)
+
+
+func _build_wheels() -> void:
+	var rubber := StandardMaterial3D.new()
+	rubber.albedo_color = Color(0.025, 0.025, 0.027)
+	rubber.roughness = 0.92
+	var alloy := StandardMaterial3D.new()
+	alloy.albedo_color = Color(0.55, 0.56, 0.58)
+	alloy.metallic = 0.9
+	alloy.roughness = 0.32
+	var tyre := CylinderMesh.new()
+	tyre.top_radius = wheel_radius
+	tyre.bottom_radius = wheel_radius
+	tyre.height = 0.23
+	var spoke := BoxMesh.new()
+	spoke.size = Vector3(0.245, wheel_radius * 1.25, 0.055)
+	for i in 4:
+		var hub := Node3D.new()
+		var spinner := Node3D.new()
+		hub.add_child(spinner)
+		var tyre_mesh := MeshInstance3D.new()
+		tyre_mesh.mesh = tyre
+		tyre_mesh.material_override = rubber
+		tyre_mesh.rotation.z = PI * 0.5
+		spinner.add_child(tyre_mesh)
+		for s in 3:
+			var spoke_mesh := MeshInstance3D.new()
+			spoke_mesh.mesh = spoke
+			spoke_mesh.material_override = alloy
+			spoke_mesh.rotation.x = PI / 3.0 * s
+			spinner.add_child(spoke_mesh)
+		add_child(hub)
+		_wheels.append(hub)

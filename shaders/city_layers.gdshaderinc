@@ -10,9 +10,8 @@ const float LAYER_METRES[24] = {
 	6.0, 4.6, 3.6, 4.2, 4.0, 7.0, 3.6, 3.2 };
 
 vec3 surface_normal(vec3 s) {
-	// The third channel holds roughness, so rebuild z.
-	vec2 xy = s.rg * 2.0 - 1.0;
-	return vec3(xy, sqrt(max(1.0 - dot(xy, xy), 0.0)));
+	// NORMAL_MAP wants the packed 0 to 1 form and rebuilds z itself; the third channel here holds roughness.
+	return vec3(s.rg, 1.0);
 }
 
 float hash21(vec2 p) {

@@ -91,8 +91,8 @@ void vertex() {
 
 void fragment() {
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
-	ALBEDO = tone * mix(0.28, 1.0, up);
-	AO = mix(0.4, 1.0, up);
+	ALBEDO = tone * mix(0.85, 1.75, up);
+	AO = mix(0.7, 1.0, up);
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.2;
 	BACKLIGHT = tone * 0.5 * up;

@@ -68,7 +68,7 @@ void fragment() {
 	// Grass is never one green: straw where it dries out, moss in the hollows, a finer mottle underfoot.
 	float fine = texture(noise_map, world.xz * 0.23).r;
 	float dry = smoothstep(0.5, 0.72, texture(noise_map, world.xz * 0.017 + 0.61).r + (fine - 0.5) * 0.35);
-	colour = mix(colour, colour * vec3(1.75, 1.3, 0.75), dry * clamp(green, 0.0, 1.0) * 0.75);
+	colour = mix(colour, colour * vec3(1.35, 1.14, 0.78), dry * clamp(green, 0.0, 1.0) * 0.75);
 	colour *= mix(1.0, mix(0.7, 1.28, smoothstep(0.3, 0.7, fine)), clamp(green, 0.0, 1.0));
 	// Tide lines and drifts on the sand: pale grit left behind by the last few waves, glassy grains in the sun.
 	float tide = texture(noise_map, vec2(world.x * 0.006, world.z * 0.006)).r;

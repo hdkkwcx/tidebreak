@@ -220,9 +220,7 @@ func _pole_at(strip: RoadBuilder.Strip, distance: float) -> Transform3D:
 
 func _pole(strip: RoadBuilder.Strip, distance: float) -> void:
 	var here := _pole_at(strip, distance)
-	if _is_story_ground(here.origin, 9.0):
-		here.origin.y += 0.0
-	else:
+	if not _is_story_ground(here.origin, 9.0):
 		_parts.place(&"pole", here)
 	var next := _pole_at(strip, distance + POLE_GAP)
 	if next.origin == Vector3.INF:

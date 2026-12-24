@@ -135,7 +135,7 @@ func _pots() -> void:
 
 func _flowerbox() -> void:
 	_start()
-	_box(Vector3(-0.58, 0, -0.12), Vector3(0.58, 0.2, 0.12), _paint(Color(0.42, 0.27, 0.18)), 63 - 32 + 32)
+	_box(Vector3(-0.58, 0, -0.12), Vector3(0.58, 0.2, 0.12), _paint(Color(0.42, 0.27, 0.18)))
 	for x: float in [-0.42, 0.42]:
 		_stick(Vector3(x, -0.14, 0.12), Vector3(x, 0.02, -0.1), 0.012, _iron, 4)
 	for i in 4:

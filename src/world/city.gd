@@ -712,7 +712,7 @@ func _furnish(chunk: Chunk) -> void:
 			if wide > 2.4:
 				if roll < 0.55:
 					# Bench with its back to the traffic, and a bin beside it.
-					add.call(&"bench", Transform3D(lamp.basis.rotated(Vector3.UP, PI), lamp.origin + x * 3.4 + out * 0.15))
+					add.call(&"bench", Transform3D(lamp.basis.rotated(Vector3.UP, PI), lamp.origin + x * 3.4 + out * 0.06))
 					add.call(&"bin", Transform3D(lamp.basis, lamp.origin + x * 5.0 + out * 0.1))
 				elif roll < 0.8 and wide > 3.0:
 					add.call(&"planter", Transform3D(lamp.basis, lamp.origin - x * 4.5 + out * 0.2))

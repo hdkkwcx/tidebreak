@@ -41,7 +41,10 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 
 ## Vehicles
 - `Car` (`src/vehicles/car.gd`) owns the simulation. Drivers write `throttle`, `brake`, `steer`, `handbrake`.
-- `Car.create(type, colour)`; types hatch, saloon, coupe, sports, pickup, van, taxi, patrol. `CarSpec.random(rng)`, `CarSpec.named(id)`.
+- `Car.create(type, colour)`; types hatch, saloon, coupe, sports, pickup, van, taxi, patrol, lorry, farm_truck, tourer. `CarSpec.named(id)`.
+- `CarSpec.random(rng, mix)` draws a type for a place: `town` (Port Maren, the default), `docks`, `farm` or `city`, listed in `CarSpec.MIXES`.
+- `TramModel.create(colour)` (`src/vehicles/tram_model.gd`) is the tram's looks only: `open_doors(0 to 1)`, `light(running, night, braking, indicator)`,
+  `show_destination(words)`, `hulls` (boxes that leave the doorways open), and its measures as constants (`FLOOR`, `WIRE`, `BOGIES`, `DOORWAYS`).
 - A person driving is `driver`. A `TrafficDriver` instead sets `engine_on`, so its car can still be taken. `is_running()` covers both.
 - Also `health`, `wrecked`, `beacons`, `indicator`, `is_reversing()`, `wheel_slide(i)`; signals `impact`, `damaged`, `caught_fire`, `exploded`.
 - `Boat` extends `Car`: `Car.create(&"tern")` or `(&"warden")` makes one, and everything that takes a `Car` takes it. `wet`, `afloat()`, `way_ashore()`,

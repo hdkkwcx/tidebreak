@@ -3,7 +3,7 @@ extends TestCase
 
 
 func test_steering_wheel_turns_with_the_road_wheels() -> void:
-	for id: StringName in [&"coupe", &"hatch", &"patrol", &"pickup", &"saloon", &"sports", &"taxi", &"van"]:
+	for id in CarSpec.IDS:
 		var car := Car.create(id)
 		add_child(car)
 		car.freeze = true

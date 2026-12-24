@@ -4,7 +4,7 @@ extends Node3D
 ## Every picture: godot --path . res://scenes/vehicle_showroom.tscn -- --batch=captures/vehicles [--car=saloon] [--views=front,side]
 ## Interactive: open the scene, left and right change vehicle.
 
-const IDS := ["hatch", "saloon", "coupe", "sports", "pickup", "van", "taxi", "patrol"]
+const IDS := ["hatch", "saloon", "coupe", "sports", "pickup", "van", "taxi", "patrol", "lorry", "farm_truck", "tourer", "tram"]
 const VIEWS := {
 	"front": [Vector3(-3.3, 1.25, -4.6), Vector3(0, 0.66, -0.3), 28.0],
 	"side": [Vector3(-9.0, 1.15, 0.0), Vector3(0, 0.76, 0), 19.0],
@@ -21,7 +21,8 @@ const VIEWS := {
 var camera := Camera3D.new()
 var current := 0
 var car: Car
-var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40", "player": "0", "boom": "0", "slide": "0"}
+var tram: TramModel  ## Shown instead of a car.
+var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40", "player": "0", "boom": "0", "slide": "0", "doors": "0"}
 var _sun := DirectionalLight3D.new()
 
 
@@ -49,14 +50,25 @@ func _unhandled_input(event: InputEvent) -> void:
 func show_car(id: String) -> void:
 	if car:
 		car.queue_free()
+		car = null
+	if tram:
+		tram.queue_free()
+		tram = null
+	if options.night == "1":
+		Car.hour = 22.0
+	if id == "tram":
+		tram = TramModel.create()
+		tram.open_doors(float(options.doors))
+		tram.light(options.lights == "1", options.night == "1")
+		tram.show_destination("7  COURT HILL")
+		add_child(tram)
+		return
 	car = Car.create(id)
 	if options.paint:
 		car.paint = Color(options.paint, 0.5)
 	car.position = Vector3(0, 0.02, 0)
 	add_child(car)
 	car.steer = float(options.steer)
-	if options.night == "1":
-		Car.hour = 22.0
 	if options.lights == "1":
 		car.driver = self
 		car.brake = 1.0
@@ -96,7 +108,8 @@ func look(view: String) -> void:
 		v = [Vector3(n[0], n[1], n[2]), Vector3(n[3], n[4], n[5]), n[6]]
 	var fit := 1.0
 	if view in ["front", "side", "rear", "nose", "tail"]:
-		fit = maxf(car.body_size.z / 4.7, car.body_size.y / 1.55)
+		var size := car.body_size if car else Vector3(2.4, 3.3, TramModel.LENGTH)
+		fit = maxf(size.z / 4.7, size.y / 1.55)
 	camera.fov = v[2]
 	camera.look_at_from_position(v[0] * fit, v[1] * fit)
 	# Keep the light over the viewer's shoulder so every side reads.

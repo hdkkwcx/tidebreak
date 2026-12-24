@@ -14,6 +14,9 @@ const EXPECT := {
 	&"van": [135.0, 160.0, 15.5],
 	&"taxi": [160.0, 188.0, 12.5],
 	&"patrol": [235.0, 270.0, 7.2],
+	&"lorry": [108.0, 130.0, 38.0],
+	&"farm_truck": [115.0, 135.0, 26.0],
+	&"tourer": [312.0, 335.0, 6.2],
 }
 
 var _world: Node3D
@@ -49,7 +52,7 @@ func _car(type: StringName, at := Vector3.ZERO) -> Car:
 		await get_tree().process_frame
 	_world = Node3D.new()
 	add_child(_world)
-	_box(Vector3(0, -1, 0), Vector3(400, 2, 9000))
+	_box(Vector3(0, -1, 0), Vector3(400, 2, 14000))
 	var car := Car.create(type)
 	car.position = at + Vector3.UP * 0.1
 	_world.add_child(car)
@@ -78,7 +81,14 @@ func test_specs_are_complete() -> void:
 			check(car.model.panels.has(part), "%s has no %s" % [type, part])
 		for part in ["Body", "Glass", "Interior", "LightsFront", "LightsRear", "Far"]:
 			check(car.model.has_node(part), "%s has no %s" % [type, part])
-		check(car.model.hulls.size() == 2, "%s has %d hulls" % [type, car.model.hulls.size()])
+		var hulls: int = {&"lorry": 3, &"farm_truck": 4}.get(type, 2)  # load beds and an old bumper stand apart from the cab
+		check(car.model.hulls.size() == hulls, "%s has %d hulls" % [type, car.model.hulls.size()])
+		var reach := AABB(car.model.hulls[0][0], Vector3.ZERO)
+		for hull in car.model.hulls:
+			for point in hull:
+				reach = reach.expand(point)
+		check((reach.size - Vector3(0, reach.size.y, 0)).distance_to(Vector3(spec.body_size.x, 0, spec.body_size.z)) < 0.3, "%s hulls measure %v, the spec says %v" % [type, reach.size, spec.body_size])
+		check(absf(reach.end.y - spec.body_size.y) < 0.25, "%s is %.2f m high, the spec says %.2f" % [type, reach.end.y, spec.body_size.y])
 		var tyre: AABB = (car.model.spinners[0].get_child(0) as MeshInstance3D).get_aabb()
 		check(absf(tyre.size.y * 0.5 - spec.wheel_radius) < 0.01, "%s wheel model is %.3f m, spec %.3f" % [type, tyre.size.y * 0.5, spec.wheel_radius])
 		car.queue_free()
@@ -96,9 +106,9 @@ func test_settles_level_at_drawn_height() -> void:
 
 func test_top_speed_and_braking() -> void:
 	for type in CarSpec.IDS:
-		var car: Car = await _car(type, Vector3(0, 0, 4400))
+		var car: Car = await _car(type, Vector3(0, 0, 6900))
 		car.throttle = 1.0
-		var to_100: float = await _until(func() -> bool: return car.speed >= 27.78, 30.0)
+		var to_100: float = await _until(func() -> bool: return car.speed >= 27.78, 45.0)
 		var last := [0.0]
 		await _until(func() -> bool:
 			if Engine.get_physics_frames() % TICKS != 0:
@@ -110,15 +120,17 @@ func test_top_speed_and_braking() -> void:
 		check(top > EXPECT[type][0] and top < EXPECT[type][1], "%s tops out at %.0f km/h" % [type, top])
 		check(to_100 < EXPECT[type][2], "%s takes %.1f s to 100 km/h" % [type, to_100])
 		car.throttle = 0.0
+		car.brake = 0.2  # a slippery car would coast for two minutes
 		await _until(func() -> bool: return car.speed <= 27.78, 60.0)
 		var start := car.global_position
 		car.brake = 1.0
 		await _until(func() -> bool: return car.speed < 1.0, 10.0)
 		var stop := start.distance_to(car.global_position)
 		var drift := absf(car.global_position.x - start.x)
+		check(car.global_position.z > -6950.0, "%s ran out of road" % type)
 		check(stop > 25.0 and stop < 62.0, "%s needs %.0f m to stop from 100 km/h" % [type, stop])
 		check(drift < 0.5 and absf(car.global_rotation.y) < 0.03, "%s pulls %.2f m under braking" % [type, drift])
-		print("     %-7s 0-100 %4.1f s, top %3.0f km/h, 100-0 %4.1f m" % [type, to_100, top, stop])
+		print("     %-10s 0-100 %4.1f s, top %3.0f km/h, 100-0 %4.1f m" % [type, to_100, top, stop])
 
 
 func test_corners_without_rolling() -> void:
@@ -139,7 +151,7 @@ func test_corners_without_rolling() -> void:
 		check(lean > 0.985, "%s leaned to %.1f degrees" % [type, rad_to_deg(acos(lean))])
 		check(pull > 0.55, "%s only holds %.2f g" % [type, pull])
 		check(absf(angle_difference(before, car.global_rotation.y)) > 0.5, "%s did not turn" % type)
-		print("     %-7s lean %.1f deg, peak %.2f g" % [type, rad_to_deg(acos(lean)), pull])
+		print("     %-10s lean %.1f deg, peak %.2f g" % [type, rad_to_deg(acos(lean)), pull])
 
 
 func test_survives_kerb_and_jump() -> void:

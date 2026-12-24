@@ -52,3 +52,7 @@ Every external asset is listed here with its source and licence. Only CC0 source
 - https://polyhaven.com/a/modular_chainlink_fence
 - https://polyhaven.com/a/modular_electricity_poles
 - https://polyhaven.com/a/outdoor_table_chair_set_01
+
+## Derived from the above
+- `assets/city/colour.jpg` and `surface.jpg` are resized copies of the Poly Haven textures, made by `tools/pack_city_textures.gd`.
+- `assets/city/leaves.png` uses leaf scans from `island_tree_01`, arranged by `tools/paint_leaves.gd`; needles and fronds are drawn by the script.

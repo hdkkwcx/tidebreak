@@ -105,8 +105,10 @@ void fragment() {
 			// Dressed basalt kerbstones.
 			colour *= vec3(0.42, 0.46, 0.54) * (0.6 + 0.4 * smoothstep(0.0, 0.012, abs(fract(along) - 0.5) - 0.0));
 		} else if (kind < 0.85) {
-			colour *= vec3(0.56, 0.62, 0.72);
-		} else if (kind > 0.95) {
+			colour *= vec3(0.44, 0.51, 0.62);
+		} else if (kind < 0.95) {
+			colour *= vec3(0.5, 0.58, 0.68);
+		} else {
 			colour *= vec3(0.36, 0.36, 0.38);
 		}
 		colour *= mix(0.72, 1.12, broad) * mix(0.9, 1.05, fine);

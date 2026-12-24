@@ -392,7 +392,7 @@ func _facade(solid: MeshBatch, glass: MeshBatch, xf: Transform3D, mass: Mass, si
 						name = &"door_double" if count > 3 else &"door"
 				elif mass.ground == &"roller" and i % 3 == 2:
 					name = &"door" if i == 2 else &"clerestory"
-			elif ground and name in [&"balcony", &"balcony_shutters", &"loggia"]:
+			if ground and name in [&"balcony", &"balcony_shutters", &"loggia"]:
 				name = &"window"
 			elif name == &"balcony" and facing != 0:
 				name = &"window_tall"

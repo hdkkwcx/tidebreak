@@ -1,6 +1,6 @@
 extends Node3D
 ## Runs the city by itself: daylight sky and a slow flight over it.
-## --view=x,y,z,tx,ty,tz fixes the camera and --night=0..1 sets the time of day, for screenshots.
+## For screenshots: --view=x,y,z,tx,ty,tz fixes the camera, --eye=x,z,yaw puts it at head height, --night=0..1 sets the time of day.
 
 const ROUTE: Array[Vector3] = [Vector3(40, 60, 760), Vector3(-60, 34, 470), Vector3(-150, 52, 250), Vector3(-10, 72, 60), Vector3(180, 70, 20),
 	Vector3(330, 44, 200), Vector3(430, 52, 360), Vector3(470, 60, 560), Vector3(330, 46, 740)]
@@ -18,9 +18,12 @@ var _world := WorldEnvironment.new()
 
 func _ready() -> void:
 	var view := PackedFloat64Array()
+	var eye := PackedFloat64Array()
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--view="):
 			view = argument.trim_prefix("--view=").split_floats(",")
+		elif argument.begins_with("--eye="):
+			eye = argument.trim_prefix("--eye=").split_floats(",")
 		elif argument.begins_with("--night="):
 			night = float(argument.trim_prefix("--night="))
 	_light()
@@ -39,6 +42,11 @@ func _ready() -> void:
 		_camera.look_at_from_position(Vector3(view[0], view[1], view[2]), Vector3(view[3], view[4], view[5]))
 	else:
 		_fly(0.0)
+	if eye.size() == 3:
+		_fixed = true
+		city.map = WorldMap.create(city.city_seed)
+		_camera.rotation_degrees = Vector3(2, eye[2], 0)
+		_camera.position = city.map.position_on_ground(eye[0], eye[1]) + Vector3.UP * 1.8
 	city.focus = _camera
 	city.night = night
 	add_child(city)

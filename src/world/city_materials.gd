@@ -31,7 +31,7 @@ var water := ShaderMaterial.new()
 var night := 0.0:
 	set(value):
 		night = value
-		for material: ShaderMaterial in [road, glass, skyline, sign, glow]:
+		for material: ShaderMaterial in [road, glass, skyline, sign, glow, water]:
 			material.set_shader_parameter("night", value)
 
 

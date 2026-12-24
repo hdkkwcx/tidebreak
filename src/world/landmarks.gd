@@ -157,6 +157,11 @@ func _quay() -> void:
 	var boxes: Array[Array] = []
 	var bollards: Array[Transform3D] = []
 	var crates: Array[Transform3D] = []
+	var palms: Array[Transform3D] = []
+	var benches: Array[Transform3D] = []
+	var tables: Array[Transform3D] = []
+	var planters: Array[Transform3D] = []
+	var terminal: Vector3 = _map.places[&"ferry_terminal"].origin
 	var top := WorldMap.QUAY_HEIGHT + 0.12
 	var paving := MeshBatch.tint(Color(0.8, 0.82, 0.85), 14)
 	var coping := MeshBatch.tint(Color(0.62, 0.63, 0.64), 11)
@@ -196,7 +201,25 @@ func _quay() -> void:
 		if i % 9 == 4 and WorldMap.bearing(line[i]).y < 14.0:
 			crates.append(Transform3D(Basis(Vector3.UP, i * 0.7), a + land * 4.0 + up))
 			crates.append(Transform3D(Basis(Vector3.UP, i * 0.7 + 0.2), a + land * 4.1 + along * 1.5 + up))
+		# A promenade from the fishing quay round to the ferry: palms, benches to the water, cafe tables.
+		var degrees := WorldMap.bearing(line[i]).y
+		if degrees < -58.0 or degrees > 96.0 or Vector2(terminal.x, terminal.z).distance_to(line[i]) < 38.0:
+			continue
+		var turn := Basis(along, Vector3.UP, along.cross(Vector3.UP))
+		var inland := a + land * 10.6 + Vector3.UP * WorldMap.QUAY_HEIGHT
+		if i % 2 == 1:
+			palms.append(Transform3D(Basis(Vector3.UP, i * 1.7).scaled(Vector3.ONE * (0.9 + (i % 4) * 0.08)), inland))
+		if i % 3 == 0:
+			benches.append(Transform3D(turn.rotated(Vector3.UP, PI), a + land * 5.6 + up))
+		if i % 8 == 2:
+			planters.append(Transform3D(turn, a + land * 7.6 + up))
+		if i % 11 == 5 or i % 11 == 6:
+			tables.append(Transform3D(turn, a + land * 7.0 + up))
 	_place(solid, null, null, boxes)
+	_scatter(&"palm", palms, 0.2)
+	_scatter(&"bench", benches)
+	_scatter(&"planter", planters)
+	_scatter(&"cafe", tables)
 	_scatter(&"bollard", bollards)
 	_scatter(&"crate", crates)
 

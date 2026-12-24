@@ -56,8 +56,8 @@ void fragment() {
 		add(colour, surface, total, face * 0.55 + bend, 15.0, vec3(1.3, 1.6, 1.95) * tone, steep * mix_rock, face_dx * 0.55, face_dy * 0.55);
 		add(colour, surface, total, face * vec2(0.8, 0.62) + bend, 16.0, vec3(0.62, 0.78, 1.0) * tone, steep * (1.0 - mix_rock), face_dx * 0.8, face_dy * 0.62);
 	}
-	add(colour, surface, total, world.xz, 14.0, vec3(0.42, 0.49, 0.58), paved * smoothstep(0.35, 0.45, mid), flat_dx, flat_dy);
-	add(colour, surface, total, world.xz, 12.0, vec3(0.24, 0.3, 0.42), paved * (1.0 - smoothstep(0.35, 0.45, mid)), flat_dx, flat_dy);
+	add(colour, surface, total, world.xz, 14.0, vec3(0.36, 0.43, 0.52), paved * smoothstep(0.2, 0.42, mid), flat_dx, flat_dy);
+	add(colour, surface, total, world.xz, 12.0, vec3(0.24, 0.3, 0.42), paved * (1.0 - smoothstep(0.2, 0.42, mid)), flat_dx, flat_dy);
 	add(colour, surface, total, world.xz, 20.0, vec3(0.045, 0.082, 0.19), sand, flat_dx, flat_dy);
 	add(colour, surface, total, world.xz, 19.0, vec3(0.17, 0.185, 0.25), ash, flat_dx, flat_dy);
 	add(colour, surface, total, world.xz, 21.0, vec3(0.62, 0.95, 0.75), green - lush, flat_dx, flat_dy);

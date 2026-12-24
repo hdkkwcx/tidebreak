@@ -8,8 +8,8 @@ signal chunk_ready(key: Vector2i)
 
 const CHUNK := 128.0
 const PER_SIDE := 16
-const LOAD_DISTANCE := 190.0
-const KEEP_DISTANCE := 250.0
+const LOAD_DISTANCE := 250.0
+const KEEP_DISTANCE := 310.0
 const FRAME_BUDGET_USEC := 1500
 const MAX_JOBS := 4
 const LIGHTS := 16

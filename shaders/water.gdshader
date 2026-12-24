@@ -6,6 +6,7 @@ uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D depth_map : hint_depth_texture, filter_nearest, repeat_disable;
 uniform float half_size = 1026.0;
+uniform float night = 0.0;
 
 varying vec3 world;
 varying float shallow;
@@ -88,6 +89,21 @@ void fragment() {
 
 	ALBEDO = mix(deep * 0.6, vec3(0.62, 0.66, 0.66), foam);
 	EMISSION = under * (1.0 - foam) * smoothstep(40.0, 0.0, through);
+	if (night > 0.01) {
+		// City lights smeared toward the viewer. The lit shore stands in for lamps the reflection probe cannot see.
+		vec2 ahead = normalize(world.xz - CAMERA_POSITION_WORLD.xz);
+		vec2 across = vec2(-ahead.y, ahead.x);
+		float reach = 0.0;
+		for (int i = 1; i <= 6; i++) {
+			float step_length = float(i) * 45.0;
+			reach = max(reach, step(1.0, ground_at(world.xz + ahead * step_length)) * (1.0 - float(i) / 7.0));
+		}
+		float angle = atan(ahead.x, ahead.y) * 46.0 + slope.x * 2.2;
+		float column = smoothstep(0.56, 0.8, texture(noise_map, vec2(angle * 0.11, 0.3)).r);
+		float glitter = smoothstep(0.35, 0.75, texture(noise_map, vec2(dot(world.xz, across) * 0.05, dot(world.xz, ahead) * 0.16) + slope * 0.6).r);
+		vec3 tone = mix(vec3(1.0, 0.5, 0.2), vec3(1.0, 0.82, 0.58), fract(floor(angle) * 0.37));
+		EMISSION += tone * reach * column * (0.25 + glitter) * night * 0.22 * smoothstep(8.0, 60.0, away);
+	}
 	ROUGHNESS = mix(mix(0.05, 0.24, smoothstep(80.0, 1400.0, away)), 0.85, foam);
 	SPECULAR = 0.5;
 	METALLIC = 0.0;

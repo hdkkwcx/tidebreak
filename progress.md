@@ -4,11 +4,9 @@ Read this first when resuming. Tidebreak is an original open-world action game: 
 lead (Ines Varga), story, look and music.
 
 ## Current work list: parts 2 to 5, then a plan for a bigger island
-Agreed with the user on 24 Dec 2026. Status: parts 2, 3 and 5 done; part 4 waits for choices and recordings; part 6 is a plan to read.
+Agreed with the user on 24 Dec 2026. Status: parts 2, 3 and 5 done; part 4 has the user's choices and waits for more recordings; part 6 is a plan to read.
 
 ### Waiting for the user
-- **Compare the sounds:** open `captures/listen/index.html`, press Old and New, pick, and paste the choices into the chat. In the game, Settings, Sound,
-  "Gunshots" switches between "Made here" and "Recorded" at once. The game keeps the old sounds until you choose.
 - **More recordings, if you like the recorded guns.** BigSoundBank asks programs not to fetch its files, but gives people one zip: make a free account,
   add these to the favourites, then "Download favorites" as WAV into Downloads. Check that each page says "Free and Royalty Free".
   - Car doors: https://bigsoundbank.com/s0971.html, https://bigsoundbank.com/s1276.html. Glass: https://bigsoundbank.com/s0148.html, https://bigsoundbank.com/s0771.html
@@ -85,6 +83,9 @@ Done on 24 Dec 2026, as far as it goes without the user:
   synthesised versions (0.92 to 0.98 alike) and stay on the beat. Slackwater is electronic and stays. Rendered only to the listening page so far.
 - **Found on the way:** traffic locked itself up in junctions, 2.2 times a minute for 20 s or more. Drivers now book a junction before they enter it
   and need room beyond it (`TrafficDriver._may_cross`): 0.2 a minute, and traffic is faster. `captures/lockups.sh` measures it.
+- **Chosen by the user by ear, do not change without asking:** the pistol stays synthesised, near and far. The submachine gun and the rifle are recorded, near
+  and far. The shotgun is synthesised close by and recorded across the harbour. Radio Capstan's three tunes and "Half Past Two" are played by the recorded
+  orchestra; "Last Cable Car" and "Rain on Slate" stay synthesised. The "Gunshots" setting is gone. `music.RECORDED` lists the recorded tunes.
 - **Engines, doors, glass, crashes:** wait for the recordings listed at the top. No CC0 source that programs may use had them.
 
 ### Part 5: More to discover

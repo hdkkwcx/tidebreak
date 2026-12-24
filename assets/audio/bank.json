@@ -1645,45 +1645,6 @@
 				"foley/land_3.wav"
 			]
 		},
-		"pistol_real": {
-			"level": -11,
-			"bus": "Effects",
-			"volume": 0,
-			"unit": 14.0,
-			"reach": 260,
-			"voices": 6,
-			"pitch": 0.03,
-			"priority": 5,
-			"far": "pistol_real_far",
-			"far_from": 85,
-			"category": "gun",
-			"loop": false,
-			"files": [
-				"gun/pistol_real_1.wav",
-				"gun/pistol_real_2.wav",
-				"gun/pistol_real_3.wav",
-				"gun/pistol_real_4.wav",
-				"gun/pistol_real_5.wav",
-				"gun/pistol_real_6.wav"
-			]
-		},
-		"pistol_real_far": {
-			"level": -16,
-			"bus": "Effects",
-			"volume": 0,
-			"unit": 90.0,
-			"reach": 900,
-			"voices": 5,
-			"pitch": 0.04,
-			"priority": 4,
-			"category": "gun_far",
-			"loop": false,
-			"files": [
-				"gun_far/pistol_real_far_1.ogg",
-				"gun_far/pistol_real_far_2.ogg",
-				"gun_far/pistol_real_far_3.ogg"
-			]
-		},
 		"pistol_reload": {
 			"level": -22,
 			"bus": "Effects",
@@ -1886,44 +1847,6 @@
 				"foley/rifle_reload_2.wav"
 			]
 		},
-		"rifle_shot": {
-			"level": -11,
-			"bus": "Effects",
-			"volume": 0,
-			"unit": 14.0,
-			"reach": 260,
-			"voices": 6,
-			"pitch": 0.03,
-			"priority": 5,
-			"far": "rifle_shot_far",
-			"far_from": 85,
-			"category": "gun",
-			"loop": false,
-			"files": [
-				"gun/rifle_shot_1.wav",
-				"gun/rifle_shot_2.wav",
-				"gun/rifle_shot_3.wav",
-				"gun/rifle_shot_4.wav",
-				"gun/rifle_shot_5.wav"
-			]
-		},
-		"rifle_shot_far": {
-			"level": -16,
-			"bus": "Effects",
-			"volume": 0,
-			"unit": 90.0,
-			"reach": 900,
-			"voices": 5,
-			"pitch": 0.04,
-			"priority": 4,
-			"category": "gun_far",
-			"loop": false,
-			"files": [
-				"gun_far/rifle_shot_far_1.ogg",
-				"gun_far/rifle_shot_far_2.ogg",
-				"gun_far/rifle_shot_far_3.ogg"
-			]
-		},
 		"scrape_body": {
 			"level": -22,
 			"bus": "Effects",
@@ -1992,28 +1915,6 @@
 				"foley/shotgun_pump_3.wav"
 			]
 		},
-		"shotgun_real": {
-			"level": -11,
-			"bus": "Effects",
-			"volume": 0,
-			"unit": 14.0,
-			"reach": 260,
-			"voices": 6,
-			"pitch": 0.03,
-			"priority": 5,
-			"far": "shotgun_real_far",
-			"far_from": 85,
-			"category": "gun",
-			"loop": false,
-			"files": [
-				"gun/shotgun_real_1.wav",
-				"gun/shotgun_real_2.wav",
-				"gun/shotgun_real_3.wav",
-				"gun/shotgun_real_4.wav",
-				"gun/shotgun_real_5.wav",
-				"gun/shotgun_real_6.wav"
-			]
-		},
 		"shotgun_real_far": {
 			"level": -16,
 			"bus": "Effects",
@@ -2058,7 +1959,7 @@
 			"voices": 6,
 			"pitch": 0.03,
 			"priority": 5,
-			"far": "shotgun_shot_far",
+			"far": "shotgun_real_far",
 			"far_from": 85,
 			"category": "gun",
 			"loop": false,
@@ -2068,23 +1969,6 @@
 				"gun/shotgun_shot_3.wav",
 				"gun/shotgun_shot_4.wav",
 				"gun/shotgun_shot_5.wav"
-			]
-		},
-		"shotgun_shot_far": {
-			"level": -16,
-			"bus": "Effects",
-			"volume": 0,
-			"unit": 90.0,
-			"reach": 900,
-			"voices": 5,
-			"pitch": 0.04,
-			"priority": 4,
-			"category": "gun_far",
-			"loop": false,
-			"files": [
-				"gun_far/shotgun_shot_far_1.ogg",
-				"gun_far/shotgun_shot_far_2.ogg",
-				"gun_far/shotgun_shot_far_3.ogg"
 			]
 		},
 		"siren": {
@@ -3042,17 +2926,17 @@
 				{
 					"title": "Twelve Crates",
 					"file": "music/capstan/twelve_crates.ogg",
-					"seconds": 155.948
+					"seconds": 155.976
 				},
 				{
 					"title": "Rope and Salt",
 					"file": "music/capstan/rope_and_salt.ogg",
-					"seconds": 151.229
+					"seconds": 151.301
 				},
 				{
 					"title": "Ferry at Noon",
 					"file": "music/capstan/ferry_at_noon.ogg",
-					"seconds": 152.849
+					"seconds": 153.802
 				}
 			]
 		},
@@ -3075,7 +2959,7 @@
 				{
 					"title": "Half Past Two",
 					"file": "music/lamp_room/half_past_two.ogg",
-					"seconds": 163.481
+					"seconds": 165.036
 				}
 			]
 		}

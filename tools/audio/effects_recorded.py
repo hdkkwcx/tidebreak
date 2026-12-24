@@ -89,7 +89,8 @@ def _far(name):
     return make
 
 
-for _name in GUNS:
+for _name in ("smg", "rifle", "shotgun"):  # chosen by ear; see effects_gun.py for the others
     # Godot packs short sounds, and steep edges overshoot when unpacked: hence the lower ceiling.
-    sound(_name + "_real", "gun", 6, ceiling=-3.0, far=_name + "_real_far", far_from=85)(_near(_name))
+    if _name != "shotgun":
+        sound(_name + "_real", "gun", 6, ceiling=-3.0, far=_name + "_real_far", far_from=85)(_near(_name))
     sound(_name + "_real_far", "gun_far", 3)(_far(_name))

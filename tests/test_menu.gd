@@ -9,12 +9,11 @@ func test_settings_survive_a_restart_and_reject_nonsense() -> void:
 	settings.invert_look = true
 	settings.music = 0.35
 	settings.shake = false
-	settings.recorded_guns = true
 	settings.subtitles = 2
 	check(settings.save(path) == OK, "did not save")
 	var loaded := Settings.restore(path)
 	check(loaded.quality == 1 and is_equal_approx(loaded.look_speed, 1.6) and loaded.invert_look, "values lost")
-	check(is_equal_approx(loaded.music, 0.35) and loaded.effects == 1.0 and not loaded.shake and loaded.recorded_guns and loaded.subtitles == 2, "new values lost")
+	check(is_equal_approx(loaded.music, 0.35) and loaded.effects == 1.0 and not loaded.shake and loaded.subtitles == 2, "new values lost")
 	settings.quality = 99
 	settings.save(path)
 	check(Settings.restore(path).quality == 3, "accepted an unknown quality level")
@@ -29,7 +28,7 @@ func test_menu_pauses_and_resumes() -> void:
 	check(get_tree().paused and menu.visible, "did not pause")
 	menu.show_settings()
 	var rows := menu.column.get_children().filter(func(row: Node) -> bool: return row is SettingRow)
-	check(rows.size() == 12, "%d settings" % rows.size())
+	check(rows.size() == 11, "%d settings" % rows.size())
 	menu.close()
 	check(not get_tree().paused and not menu.visible, "did not resume")
 	menu.queue_free()
@@ -60,7 +59,7 @@ func test_every_page_works_from_the_keyboard_alone() -> void:
 		if focused is SettingRow:
 			seen[focused.title] = true
 		await _press(&"ui_down")
-	check(seen.size() == 12, "reached only %s" % [seen.keys()])
+	check(seen.size() == 11, "reached only %s" % [seen.keys()])
 	menu.show_settings()
 	await get_tree().process_frame
 	await _press(&"ui_left")

@@ -72,8 +72,11 @@ def _far(name):
 
 
 for _name in GUNS:
-    sound(_name + "_shot", "gun", 5, far=_name + "_shot_far", far_from=85)(_near(_name))
-    sound(_name + "_shot_far", "gun_far", 3)(_far(_name))
+    # Chosen by ear on 24 Dec 2026: the pistol is made here, the shotgun only close by. The rest is in effects_recorded.py.
+    if _name in ("pistol", "shotgun"):
+        sound(_name + "_shot", "gun", 5, far="pistol_shot_far" if _name == "pistol" else "shotgun_real_far", far_from=85)(_near(_name))
+    if _name == "pistol":
+        sound(_name + "_shot_far", "gun_far", 3)(_far(_name))
 
 
 def _sequence(r, seconds, events):

@@ -16,6 +16,8 @@ SCORE = {"calm": score.calm, "tension": score.tension, "chase": score.chase}
 SCORE_LEVEL = {"calm": -20.0, "tension": -21.0, "chase": -18.0}
 TONE = {"slackwater": [(45, 1.0, .8)], "capstan": [(3200, 1.0, .8)], "lamp_room": [(300, -1.0, .8)]}
 
+RECORDED = ["twelve_crates", "rope_and_salt", "ferry_at_noon", "half_past_two"]  # by the recorded orchestra, chosen by ear
+
 PIECES = {f"music_{s['id']}_{p.__name__}": (s["id"], p) for s in STATIONS for p in s["pieces"]}
 PIECES.update({f"music_score_{name}": ("score", p) for name, p in SCORE.items()})
 OUT = Path(__file__).resolve().parents[3] / "assets" / "audio"
@@ -37,6 +39,10 @@ def render(id):
     write(OUT / path_of(id), x, .55 if group == "score" else .42)
     clashes = song.clashes(melodic)
     return f"{path_of(id):44} {len(x) / dsp.SR:6.2f} s, {len(clashes)} clashes" + "".join("\n    " + c for c in clashes)
+
+
+def is_recorded(id):
+    return PIECES[id][1].__name__ in RECORDED
 
 
 def title_of(compose):

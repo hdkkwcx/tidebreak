@@ -110,7 +110,6 @@ func show_settings(back := show_main) -> void:
 	section("Sound")
 	for entry: Array in [["Everything", "volume"], ["Music and radio", "music"], ["Effects", "effects"], ["Surroundings", "ambience"], ["Interface", "interface"]]:
 		_row(SettingRow.level(entry[0], settings.get(entry[1]), 0.0, 1.0, 0.05, func(v: float) -> void: settings.set(entry[1], v)))
-	_row(SettingRow.choice("Gunshots", PackedStringArray(["Made here", "Recorded"]), int(settings.recorded_guns), func(v: float) -> void: settings.recorded_guns = v > 0.5))
 	section("Looking around")
 	_row(SettingRow.level("Look speed", settings.look_speed, 0.2, 3.0, 0.1, func(v: float) -> void: settings.look_speed = v))
 	_row(SettingRow.choice("Invert up and down", on_off, int(settings.invert_look), func(v: float) -> void: settings.invert_look = v > 0.5))

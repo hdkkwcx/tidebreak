@@ -159,11 +159,11 @@ func test_director_limits_voices_and_distance() -> void:
 	var near := AudioDirector.play_at(&"step_stone", Vector3(1, 0, 0))
 	check(near != null and near.playing, "near footstep did not play")
 	check(AudioDirector.play_at(&"step_stone", Vector3(300, 0, 0)) == null, "footstep heard at 300 m")
-	check(AudioDirector.play_at(&"rifle_shot", Vector3(200, 0, 0)) == null, "a far shot should arrive late")
+	check(AudioDirector.play_at(&"rifle_real", Vector3(200, 0, 0)) == null, "a far shot should arrive late")
 	await get_tree().create_timer(0.8).timeout
 	var far := false
 	for voice in AudioDirector._playing:
-		far = far or voice.id == &"rifle_shot_far"
+		far = far or voice.id == &"rifle_real_far"
 	check(far, "far shot never arrived")
 	for i in 30:
 		AudioDirector.play_at(&"impact_medium", Vector3(i * 0.1, 0, -3))
@@ -293,3 +293,12 @@ func test_engine_sweeps_idle_to_redline() -> void:
 		await get_tree().process_frame
 	camera.queue_free()
 	driver.queue_free()
+
+
+## The user picked these by ear. A change here needs asking.
+func test_guns_sound_as_chosen() -> void:
+	var bank: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/audio/bank.json")).sounds
+	var chosen := {&"pistol": ["pistol_shot", "pistol_shot_far"], &"smg": ["smg_real", "smg_real_far"], &"rifle": ["rifle_real", "rifle_real_far"], &"shotgun": ["shotgun_shot", "shotgun_real_far"]}
+	for weapon: StringName in chosen:
+		var near := String(GameAudio.SHOTS[weapon])
+		check(near == chosen[weapon][0] and bank[near].far == chosen[weapon][1] and bank.has(bank[near].far), "%s sounds like %s and %s" % [weapon, near, bank[near].far])

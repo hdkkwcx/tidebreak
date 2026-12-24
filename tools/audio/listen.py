@@ -21,8 +21,7 @@ from dsp import SR
 AUDIO = Path(__file__).resolve().parents[2] / "assets" / "audio"
 OUT = Path(__file__).resolve().parents[2] / "captures" / "listen"
 # Shots as the game fires them: name, old sound, new sound, seconds between shots, shots.
-GUNS = [("Tern 9, the pistol", "pistol_shot", "pistol_real", .28, 5), ("Rill Compact, the submachine gun", "pistol_shot", "smg_real", .08, 12),
-        ("Harrow Mk II, the rifle", "rifle_shot", "rifle_real", .115, 8), ("Breakwater 12, the shotgun", "shotgun_shot", "shotgun_real", .85, 3)]
+GUNS = []  # settled on 24 Dec 2026; add the next pairs here
 
 
 def salvo(files, gap, shots):

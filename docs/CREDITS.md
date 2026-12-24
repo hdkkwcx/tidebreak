@@ -83,8 +83,8 @@ Every external asset is listed here with its source and licence. Only CC0 source
 - Sounds and music are synthesised by the scripts in `tools/audio/`, except for these, which use CC0 recordings:
   - The recorded gunshots (`assets/audio/gun*/*_real*`, made by `effects_recorded.py`): The Free Firearm Sound Library, by Ben Jaszczak, Brian Nelson,
     Kevin Heras and Matthew Nanney, https://opengameart.org/content/the-free-firearm-sound-library, CC0. The cut takes are in `tools/audio/recordings/`.
-- Not in the game yet, awaiting the user's choice: radio pieces played on VSCO 2 Community Edition by Versilian Studios,
-  https://github.com/sgossner/VSCO-2-CE, CC0 1.0 (its `LICENSE` file).
+  - Four radio pieces (`twelve_crates`, `rope_and_salt`, `ferry_at_noon`, `half_past_two`) are played on VSCO 2 Community Edition by Versilian Studios,
+    https://github.com/sgossner/VSCO-2-CE, CC0 1.0 (its `LICENSE` file).
 
 ## Derived from the above
 - `assets/city/colour.jpg` and `surface.jpg` are resized copies of the Poly Haven textures, made by `tools/pack_city_textures.gd`.

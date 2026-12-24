@@ -5,6 +5,7 @@
     python build.py step_ horn       only ids that start with one of these
 """
 import json
+import multiprocessing
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -115,8 +116,14 @@ def main():
     with ProcessPoolExecutor(workers) as pool:
         for line in pool.map(render, jobs):
             print(line, flush=True)
-        for line in pool.map(music.render, [p for p in music.PIECES if match(p)]):
+        for line in pool.map(music.render, [p for p in music.PIECES if match(p) and not music.is_recorded(p)]):
             print(line, flush=True)
+    recorded = [p for p in music.PIECES if match(p) and music.is_recorded(p)]
+    if recorded:  # needs tools/fetch_orchestra.py; the players are chosen as a fresh process loads them
+        os.environ["PLAYERS"] = "recorded"
+        with ProcessPoolExecutor(workers, multiprocessing.get_context("spawn")) as pool:
+            for line in pool.map(music.render, recorded):
+                print(line, flush=True)
     write_bank()
 
 

@@ -9,6 +9,8 @@ const COMFORT_BRAKING := 3.6
 const CORNER_SPEED := 5.2
 const LOOK := 18.0  # longest straight look along the lane
 const STUCK_AFTER := 25.0
+const PATHS_APART := 2.5  # two ways through a junction closer than this cannot be driven at once
+const OVERSTAYED := 10.0  # seconds a car may stand in a junction before the others stop waiting for it
 
 var graph: RoadGraph
 var signals: TrafficSignals
@@ -26,6 +28,13 @@ var off_line := 0.0
 
 var _car: Car
 var _stuck := 0.0
+var _held := 0.0  # seconds spent standing inside a junction
+var _booked := -1  # the junction this car has the right to cross
+var _path := PackedVector3Array()  # its way through, until it is on the next road
+var _way := PackedVector3Array()  # the same, kept until the tail is clear, for others to compare with
+var _came_from := Vector2i.ZERO  # road and direction, lane
+var _room := BoxShape3D.new()
+var _room_query := PhysicsShapeQueryParameters3D.new()
 var _yield := 0.0  # how far it has pulled over for a siren, 0 to 1
 var _probe := BoxShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
@@ -46,6 +55,14 @@ func _ready() -> void:
 	_query.shape = _probe
 	_query.collision_mask = 0b110
 	_query.exclude = [_car.get_rid()]
+	_room.size = Vector3(1.6, 0.9, _car.body_size.z + 1.5)
+	_room_query.shape = _room
+	_room_query.collision_mask = 0b100
+	_room_query.exclude = [_car.get_rid()]
+
+
+func _exit_tree() -> void:
+	_leave_junction()
 
 
 func _physics_process(delta: float) -> void:
@@ -85,9 +102,14 @@ func _physics_process(delta: float) -> void:
 		_car.throttle = clampf(error * 0.35 + 0.05, 0.0, 0.7) if error > 0.0 else 0.0
 		_car.brake = clampf(-error * 0.22, 0.0, 1.0) if error < -0.4 and speed > 0.8 else 0.0
 
+	# Clear of the junction once the tail is off it.
+	if _booked >= 0 and _path.is_empty() and distance > INSET + _car.body_size.z * 0.5 - 1.0:
+		_leave_junction()
 	_stuck = _stuck + delta if speed < 0.3 and wanted > 1.0 else 0.0
-	if next_road < 0 and distance > _exit_distance() - 3.0 or _stuck > STUCK_AFTER:
+	_held = _held + delta if speed < 0.3 and (distance > _exit_distance() + 1.0 or _booked >= 0 and _path.is_empty()) else 0.0
+	if next_road < 0 and distance > _exit_distance() - 3.0 or _stuck > STUCK_AFTER or _held > STUCK_AFTER:
 		_stuck = 0.0
+		_held = 0.0
 		stranded.emit()
 
 
@@ -119,7 +141,68 @@ func _wanted_speed(speed: float) -> float:
 			# Carry on if it is too late to stop comfortably.
 			if speed * speed / (2.0 * COMFORT_BRAKING * 1.5) < to_exit + 1.0:
 				wanted = minf(wanted, _speed_to_stop(to_exit - 2.5))
+				_leave_junction()
+		elif to_exit > -1.0 and to_exit < 6.0 + speed * speed / (2.0 * COMFORT_BRAKING) and not _may_cross(junction, to_exit, speed):
+			wanted = minf(wanted, _speed_to_stop(to_exit - 2.5))
 	return minf(wanted, _speed_to_stop(_clear_ahead(speed) - 2.2))
+
+
+## Books the way through a junction. Refused while someone is crossing it, or when there is no room to get out on the far side.
+func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
+	if graph.links[junction].size() < 3:
+		return true  # a bend in the road
+	if _booked == junction:
+		if to_exit < 1.0 or speed > 0.5 or _room_beyond():
+			return true
+		_leave_junction()  # it closed up in front of a car that has not set off
+		return false
+	if not _room_beyond():
+		return false
+	var path := PackedVector3Array()
+	var gap := _gap()
+	for i in 9:
+		path.append(_sample(_exit_distance() + (gap + 3.0) * i / 8.0).origin)
+	var crossing: Array = graph.crossing.get_or_add(junction, [])
+	for other: TrafficDriver in crossing:
+		if other._held < OVERSTAYED and not _shares_lane(other) and _meets(path, other._way):
+			return false
+	_leave_junction()
+	_booked = junction
+	_path = path
+	_way = path
+	_came_from = Vector2i(road_id * 2 + int(from_a), lane)
+	crossing.append(self)
+	return true
+
+
+## Cars out of the same lane follow one another.
+func _shares_lane(other: TrafficDriver) -> bool:
+	return other._came_from == Vector2i(road_id * 2 + int(from_a), lane)
+
+
+static func _meets(a: PackedVector3Array, b: PackedVector3Array) -> bool:
+	for p in a:
+		for q in b:
+			if p.distance_squared_to(q) < PATHS_APART * PATHS_APART:
+				return true
+	return false
+
+
+func _leave_junction() -> void:
+	if _booked >= 0:
+		(graph.crossing.get(_booked, []) as Array).erase(self)
+	_booked = -1
+	_path = PackedVector3Array()
+
+
+## No car standing where this one would come to rest beyond the junction.
+func _room_beyond() -> bool:
+	var spot := graph.lane_transform(next_road, next_from_a, next_lane, INSET + _room.size.z * 0.5)
+	_room_query.transform = spot.translated(Vector3.UP * 0.8)
+	for hit in _car.get_world_3d().direct_space_state.intersect_shape(_room_query, 4):
+		if hit.collider is RigidBody3D and (hit.collider as RigidBody3D).linear_velocity.length() < 1.5:
+			return false
+	return true
 
 
 ## Drivers brake earlier on a wet road.
@@ -189,6 +272,7 @@ func _advance_road() -> void:
 	from_a = next_from_a
 	lane = next_lane
 	roads_driven += 1
+	_path = PackedVector3Array()  # on its way out
 	_choose_next()
 
 

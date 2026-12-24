@@ -48,6 +48,57 @@ func test_driver_queues_behind_a_stopped_car() -> void:
 	check(absf(car.speed) < 0.3 and gap > 1.0 and gap < 6.0, "speed %.1f, gap %.1f m" % [car.speed, gap])
 
 
+## Four roads that meet at the origin, without lights: 0 from the south, 1 to the north, 2 from the west, 3 to the east.
+func _crossing() -> RoadGraph:
+	_floor()
+	var graph := RoadGraph.new()
+	var middle := graph.add_junction(Vector3.ZERO)
+	for at: Vector3 in [Vector3(0, 0, 100), Vector3(0, 0, -100), Vector3(-100, 0, 0), Vector3(100, 0, 0)]:
+		var road := RoadGraph.Road.new()
+		road.a = middle
+		road.b = graph.add_junction(at)
+		road.points = PackedVector3Array([Vector3.ZERO, at])
+		graph.add_road(road)
+	return graph
+
+
+func _towards(graph: RoadGraph, road: int, along: float, out: int) -> TrafficDriver:
+	var driver := _spawn(graph, road, along, null, false)
+	driver.next_road = out
+	driver.next_from_a = true
+	return driver
+
+
+func test_crossing_cars_take_turns() -> void:
+	var graph := _crossing()
+	var hits := [0]
+	var drivers: Array[TrafficDriver] = [_towards(graph, 0, 40.0, 1), _towards(graph, 2, 40.0, 3), _towards(graph, 3, 40.0, 2)]
+	var together := 0
+	for driver in drivers:
+		(driver.get_parent() as Car).impact.connect(func(_strength: float, _at: Vector3) -> void: hits[0] += 1)
+	for i in TICKS * 16:
+		await physics_frames(1)
+		var inside := drivers.filter(func(one: TrafficDriver) -> bool: return is_instance_valid(one) and (one.get_parent() as Car).global_position.length() < 5.0)
+		together = maxi(together, int(drivers[0] in inside and inside.size() > 1))
+	check(hits[0] == 0 and together == 0, "%d knocks, crossed together: %d" % [hits[0], together])
+	check(drivers.all(func(one: TrafficDriver) -> bool: return one.roads_driven == 1), "not everyone got across")
+	check((graph.crossing.get(0, []) as Array).is_empty(), "the junction is still booked")
+
+
+func test_nobody_enters_a_junction_without_room_beyond() -> void:
+	var graph := _crossing()
+	var stopped := Car.new()
+	stopped.transform = graph.lane_transform(1, true, 0, 11.0).translated(Vector3.UP * 0.3)
+	stopped.handbrake = true
+	add_child(stopped)
+	var car: Car = _towards(graph, 0, 40.0, 1).get_parent()
+	await physics_frames(TICKS * 12)
+	check(absf(car.speed) < 0.3 and car.global_position.z > 8.0, "stopped at z %.1f, in the way of the others" % car.global_position.z)
+	stopped.queue_free()
+	await physics_frames(TICKS * 8)
+	check(car.global_position.z < -8.0, "did not go once there was room")
+
+
 func test_driver_sees_a_car_stopped_on_a_fast_bend() -> void:
 	var graph := _loop()
 	var bend := RoadGraph.Road.new()

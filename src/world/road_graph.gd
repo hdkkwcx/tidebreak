@@ -16,6 +16,7 @@ var junctions: PackedVector3Array = []
 var signalled: Dictionary[int, bool] = {}
 var roads: Array[Road] = []
 var links: Dictionary[int, PackedInt32Array] = {}  # junction -> road indices
+var crossing: Dictionary[int, Array] = {}  # junction -> the TrafficDrivers with the right to cross it now
 
 
 func add_junction(at: Vector3, signals := false) -> int:

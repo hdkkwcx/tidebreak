@@ -40,12 +40,15 @@ var cover: Cover  # what she is sheltering behind, if anything
 var height := STAND_HEIGHT  # how tall she stands now; enemies look for and aim at what shows
 
 var swimming := false
+var ladder: Ladder  # the one she is on
 
 var _climb_from := Vector3.INF
 var _climb_to := Vector3.INF
 var _climb_time := 0.0
 var _climb_length := 0.0
 var _pushing := 0.0
+var _climbed := 0.0  # metres up the ladder
+var _climb_pose: ClimbPose
 var _leaving := 0.0
 var _edge := 0.0  # side of the shelter that is open: -1, 0 or 1
 var _shelter_at := Vector3.ZERO
@@ -114,6 +117,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		if _climb_to.is_finite():
 			_climb(delta)
+			return
+		if ladder:
+			_on_ladder(delta)
 			return
 		swimming = Sea.is_swimming(global_position.y, swimming)
 		aiming = Input.is_action_pressed("aim") and not weapon().is_melee() and not swimming
@@ -215,6 +221,47 @@ func _start_climb(lowest: float, highest: float) -> bool:
 	_model.restart(&"ClimbUp_1m_RM", 0.1)
 	AudioDirector.play_at(&"cloth", global_position)
 	return true
+
+
+## Takes hold of a ladder, at its foot or from the landing at its top.
+func take_ladder(which: Ladder) -> void:
+	if car or health.dead or ladder:
+		return
+	if cover:
+		_leave_cover()
+	crouching = false
+	ladder = which
+	_climbed = which.high - 0.9 if which.from_top(global_position) else 0.3
+	_collider.disabled = true
+	velocity = Vector3.ZERO
+	_air_time = 0.0
+	_model.aim(false)
+	_model.play(&"Stand", 0.15)
+	_climb_pose = ClimbPose.on(self, _model)
+	global_transform = Transform3D(which.foot.basis, which.foot * Vector3(0, _climbed, 0))
+	reset_physics_interpolation()
+
+
+## Forward climbs, back goes down, sprinting is quicker. Jumping lets go.
+func _on_ladder(delta: float) -> void:
+	var wish := Input.get_axis("move_back", "move_forward")
+	var before := _climbed
+	_climbed += wish * (3.4 if Input.is_action_pressed("sprint") else 1.9) * delta
+	if _climb_pose:
+		_climb_pose.climbed = _climbed
+	if floorf(before / (Ladder.RUNG * 2.0)) != floorf(_climbed / (Ladder.RUNG * 2.0)):
+		AudioDirector.play_step(&"metal", global_position, 0.35)
+	global_transform = Transform3D(ladder.foot.basis, ladder.foot * Vector3(0, _climbed, 0))
+	if _climbed >= ladder.high:
+		_leave_ladder(ladder.top)
+	elif _climbed <= 0.0 or Input.is_action_just_pressed("jump"):
+		_leave_ladder(ladder.foot * Vector3(0, maxf(_climbed, 0.0) + 0.02, 0))
+
+
+func _leave_ladder(at: Vector3) -> void:
+	var facing := ladder.foot.basis
+	place(Transform3D(facing, at))
+	_model.move(0.0)
 
 
 ## Up first, then over the edge.
@@ -516,6 +563,10 @@ func leave_car() -> void:
 ## whatever it touches, so she stays intangible until the move has settled.
 func place(at: Transform3D) -> void:
 	cover = null
+	ladder = null
+	if is_instance_valid(_climb_pose):
+		_climb_pose.queue_free()
+		_climb_pose = null
 	_climb_to = Vector3.INF
 	_collider.disabled = true
 	_settling = 3

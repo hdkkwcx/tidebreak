@@ -22,6 +22,7 @@ var _towers := 0
 
 func build() -> void:
 	_reserve_decks()
+	_reserve(Vector2(BridgeGates.PLAZA, Crossing.EAST.y), Vector2.RIGHT, Vector2(34, 32))  # room round the toll gate
 	for r in _map.graph.roads.size():
 		if _map.graph.roads[r].raised:
 			continue

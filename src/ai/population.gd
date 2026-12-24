@@ -60,6 +60,8 @@ func _survey() -> void:
 	_near_steps.clear()
 	if graph:
 		for id in graph.roads_near(_surveyed_at, car_ring.y):
+			if graph.shut.has(id):
+				continue
 			var points := graph.roads[id].points
 			for i in range(1, points.size()):
 				if _segment_distance(points[i - 1], points[i]) < car_ring.y:

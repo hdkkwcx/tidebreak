@@ -40,10 +40,13 @@ var roads: Array[Road] = []
 var links: Dictionary[int, PackedInt32Array] = {}  # junction -> road indices
 var crossing: Dictionary[int, Array] = {}  # junction -> the TrafficDrivers with the right to cross it now
 
+var shut: Dictionary[int, bool] = {}  # roads nobody may choose to drive now
+
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}  # roads that pass through each cell
 var _indexed := 0  # how many roads the index holds
 var _bounds := Rect2i()
-var _star: AStar3D
+var _star: AStar3D  # open roads only
+var _star_all: AStar3D
 var _star_roads := 0
 var _lock := Mutex.new()  # maps are planned on other threads
 
@@ -84,16 +87,31 @@ func lane_transform(road_id: int, from_a: bool, lane: int, distance: float) -> T
 	return Transform3D(basis, start.lerp(end, (left - marks[i - 1]) / maxf(marks[i] - marks[i - 1], 0.001)) + basis.x * road.lane_width * (lane + 0.5))
 
 
-## Shortest route by road length, as junction ids. Empty if there is none.
-func route(from: int, to: int) -> PackedInt32Array:
+## Closes a road to traffic and to the route finder, or opens it again.
+func shut_road(id: int, closed: bool) -> void:
+	if shut.has(id) == closed:
+		return
+	if closed:
+		shut[id] = true
+	else:
+		shut.erase(id)
+	_star = null
+
+
+## Shortest route by road length, as junction ids. Empty if there is none. Police and those who flee them go over closed roads too.
+func route(from: int, to: int, closed_too := false) -> PackedInt32Array:
 	if _star == null or _star_roads != roads.size() or _star.get_point_count() != junctions.size():
 		_star = AStar3D.new()
+		_star_all = AStar3D.new()
 		for i in junctions.size():
 			_star.add_point(i, junctions[i])
-		for road in roads:
-			_star.connect_points(road.a, road.b)
+			_star_all.add_point(i, junctions[i])
+		for id in roads.size():
+			_star_all.connect_points(roads[id].a, roads[id].b)
+			if not shut.has(id):
+				_star.connect_points(roads[id].a, roads[id].b)
 		_star_roads = roads.size()
-	return PackedInt32Array(Array(_star.get_id_path(from, to)))
+	return PackedInt32Array(Array((_star_all if closed_too else _star).get_id_path(from, to)))
 
 
 ## Roads that may come within a distance of a point, without looking at the rest. Some of them may be a little further off.

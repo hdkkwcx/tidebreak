@@ -20,6 +20,7 @@ func _start() -> PortMaren:
 	_world.game.director.save_path = "user://skelmar_test.save"
 	_world.game.population.max_cars = 0
 	_world.game.population.max_people = 0
+	_world.game.profile.finished.append(Story.ORDER[-1])  # so the bridge is open
 	add_child(_world)
 	PortMaren.alone = true
 	_world.load_around(Vector3(2700, 0, -40))

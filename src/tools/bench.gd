@@ -11,6 +11,7 @@ func _ready() -> void:
 			options[pair[0]] = pair[1]
 	var world: PortMaren = load("res://scenes/port_maren.tscn").instantiate()
 	world.game.director.save_path = "user://bench.save"
+	world.game.profile.finished.append(Story.ORDER[-1])  # the bridge is open
 	add_child(world)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)

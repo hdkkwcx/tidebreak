@@ -81,7 +81,7 @@ func _plan(goal: Vector3) -> void:
 				first += 25.0
 			for to: int in [finish.a, finish.b]:
 				var last: float = there.along if to == finish.a else finish.length - there.along
-				var route := graph.route(from, to)
+				var route := graph.route(from, to, true)
 				if route.is_empty() or (first >= best):
 					continue
 				var length := first + last + graph.route_length(route)

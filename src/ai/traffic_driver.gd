@@ -281,7 +281,7 @@ func _choose_next() -> void:
 	var junction := road.b if from_a else road.a
 	var options: Array[int] = []
 	for id in graph.links[junction]:
-		if id != road_id and graph.roads[id].length > INSET * 2.5:
+		if id != road_id and graph.roads[id].length > INSET * 2.5 and not graph.shut.has(id):
 			options.append(id)
 	next_road = -1 if options.is_empty() else options[rng.randi_range(0, options.size() - 1)]
 	if next_road >= 0:

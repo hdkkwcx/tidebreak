@@ -23,7 +23,7 @@ func _ready() -> void:
 			arrived += 1
 			worst = maxf(worst, (Time.get_ticks_usec() - before) / 1000.0)
 	print("LOOK Skelmar was there after %d ms, over %d frames, longest %.1f ms" % [Time.get_ticks_msec() - began, arrived, worst])
-	world.game.hud.visible = false
+	world.game.interface._hud_wanted = false
 	world.game.player.set_physics_process(false)
 	var camera := Camera3D.new()
 	camera.fov = 65.0

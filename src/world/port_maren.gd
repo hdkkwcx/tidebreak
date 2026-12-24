@@ -13,6 +13,7 @@ static var alone := false  ## Tests set this to leave out the second island, whi
 var city := City.new()
 var skelmar: SkelmarCity  # null until it is ready
 var bridge: GreatBridge
+var gates: BridgeGates
 var atlas: Atlas  # both islands and the bridge as one map
 var game := Game.new()
 var day := DayCycle.new()
@@ -81,13 +82,15 @@ func _ready() -> void:
 	city.night = day.night
 	add_child(city)
 	Sea.map = atlas
-	Sea.waters = [[Vector2(700, -40), Vector2(2500, -40), 420.0]]
+	Sea.waters = []
 	bridge = GreatBridge.new(city)
 	add_child(bridge)
 	if not alone:
 		_planning.start(SkelmarCity.plan.bind(city, city.city_seed), Thread.PRIORITY_LOW)
 	load_around(start)
 	add_child(game)
+	gates = BridgeGates.new(bridge, game)
+	add_child(gates)
 	city.focus = game.player  # only once she is in the world
 	keepers.game = game
 	keepers.map = city.map
@@ -131,6 +134,16 @@ func load_around(at: Vector3) -> void:
 	city_at(at).load_around(at)
 
 
+## Boats and swimmers may cross once the bridge is open. Until then the current brings them back, as it always has.
+func _open_waters() -> void:
+	var open := skelmar != null and not gates.shut
+	if open == Sea.waters.is_empty():
+		Sea.waters.clear()
+		if open:
+			Sea.waters.append([Vector2(700, -40), Vector2(2500, -40), 600.0])
+			Sea.waters.append([SkelmarMap.MIDDLE - Vector2(300, 0), SkelmarMap.MIDDLE + Vector2(300, 0), 1900.0])
+
+
 ## The second island joins the scene and the map.
 func _welcome(island: SkelmarCity) -> void:
 	skelmar = island
@@ -138,7 +151,6 @@ func _welcome(island: SkelmarCity) -> void:
 	skelmar.focus = city.focus
 	add_child(skelmar)
 	atlas.add(skelmar.map, true)
-	Sea.waters.append([SkelmarMap.MIDDLE - Vector2(300, 0), SkelmarMap.MIDDLE + Vector2(300, 0), 1900.0])
 
 
 ## Puts Ines where a saved game left her, or outside the boatyard for a new one, and hands the view back to her.
@@ -193,6 +205,7 @@ func _process(delta: float) -> void:
 	if _wait > 0.0:
 		return
 	_wait = 0.5
+	_open_waters()
 	var here := game.player.global_position
 	AudioDirector.sheltered = atlas.interior_at(here) != &""
 	var district := atlas.district_at(here)

@@ -114,6 +114,7 @@ func test_police_come_up_onto_the_deck() -> void:
 	var block := await _start()
 	var map := block.map
 	var game := block.game
+	game.dispatch.process_mode = Node.PROCESS_MODE_DISABLED  # its cars would meet this one head on
 	var spot := map.graph.lane_transform(map.road_between("N", "S"), true, 0, 200.0)
 	var car := Car.create(&"saloon")
 	car.transform = spot.translated(Vector3.UP * 0.4)

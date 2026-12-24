@@ -348,13 +348,26 @@ func _block_road() -> bool:
 		var centre := spot.origin - spot.basis.x * road.lane_width * 0.5
 		if in_view.call(centre) or not is_ready.call(centre) or not _is_clear(centre, 12.0):
 			continue
-		var away := spot.basis.z * signf(spot.basis.z.dot(offset))
-		for side: float in [-1.0, 1.0]:
-			var across := Transform3D(Basis.looking_at(spot.basis.x * side, Vector3.UP).rotated(Vector3.UP, side * 0.25), centre + spot.basis.x * side * 2.7)
-			var car := _place_car(across)
-			car.handbrake = true
-			car.beacons = true
-			if on_duty() < MOST_OFFICERS:
-				_place_constable(across.origin + away * 3.2)
+		_bar(Transform3D(spot.basis, centre), spot.basis.z * signf(spot.basis.z.dot(offset)))
 		return true
 	return false
+
+
+## Two patrol cars nose to nose across a road, and officers on the far side of them.
+func _bar(at: Transform3D, away: Vector3) -> void:
+	for side: float in [-1.0, 1.0]:
+		var across := Transform3D(Basis.looking_at(at.basis.x * side, Vector3.UP).rotated(Vector3.UP, side * 0.25), at.origin + at.basis.x * side * 2.7)
+		var car := _place_car(across)
+		car.handbrake = true
+		car.beacons = true
+		if on_duty() < MOST_OFFICERS:
+			_place_constable(across.origin + away * 3.2)
+
+
+## Bars a given spot, such as the end of the bridge, unless cars stand there. `away` points to the side the officers take.
+func bar(at: Transform3D, away: Vector3) -> bool:
+	if not is_ready.call(at.origin) or not _is_clear(at.origin, 8.0):
+		return false
+	_bar(at, away)
+	_block_wait = BLOCK_WAIT
+	return true

@@ -148,6 +148,8 @@ static func _tone(rng: RandomNumberGenerator, origin: String) -> float:
 			return rng.randf_range(0.12, 0.5)
 		"caucasian":
 			return rng.randf_range(0.0, 0.42)
+		"any":  # one face shape carries every tone
+			return rng.randf()
 	return rng.randf_range(0.35, 0.75)
 
 

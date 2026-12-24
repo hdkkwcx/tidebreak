@@ -114,7 +114,7 @@ class Body:
         flat = np.hypot(d[:, 0], d[:, 2])
         rise = np.degrees(np.arctan2(d[:, 1], flat))
         facing = np.degrees(np.arctan2(np.abs(d[:, 0]), d[:, 2]))  # 0 front, 180 back
-        line = np.interp(facing, [0, 30, 48, 66, 80, 95, 110, 140, 180], [36, 38, 34, 12, 4, 14, -8, -30, -36])
+        line = np.interp(facing, [0, 30, 48, 66, 80, 95, 110, 140, 180], [29, 31, 28, 9, 3, 13, -9, -30, -36])
         return smoothstep(-5, 5, rise - line)
 
     def face(self, mix, sliders, scalp_share=0.35):

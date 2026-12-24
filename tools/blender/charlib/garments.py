@@ -93,14 +93,18 @@ def hem(piece, thickness=0.005, depth=0.03, body_tree=None):
         np.add.at(into, edges[:, k], centre[face] - piece.verts[edges].mean(1))
         np.add.at(hits, edges[:, k], 1)
     into = into[rim] / np.maximum(np.linalg.norm(into[rim], axis=1, keepdims=True), 1e-9)
-    n = normals[rim]
+    n = piece.smooth(normals, 2)[rim]
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
     into -= n * (into * n).sum(1, keepdims=True)
     into /= np.maximum(np.linalg.norm(into, axis=1, keepdims=True), 1e-9)
     base = len(piece.verts)
     first = np.full(base, -1)
     first[rim] = np.arange(len(rim))
     ring1 = piece.verts[rim] - n * thickness
-    ring2 = ring1 + into * depth - n * thickness * 0.3
+    # Follow the cloth itself back from the edge. A straight line would leave it on curved cuffs and narrow straps.
+    where, facing = nearest(bvh(piece), ring1 + into * depth)
+    facing *= np.sign((facing * n).sum(1, keepdims=True) + 1e-9)
+    ring2 = where - facing * thickness * 1.3
     a, b = edges[:, 0], edges[:, 1]
     uva, uvb = piece.uv[face, slot], piece.uv[face, (slot + 1) % 4]
     # A triangle stored as a quad repeats a corner; take the uv of the matching vertex instead.
@@ -301,7 +305,7 @@ class Skull:
         return np.array(out)
 
 
-HAT_LINE = (0.010, 0.020)  # height at the ears and forward tilt shared by all hats and by hair clipping
+HAT_LINE = (0.018, 0.034)  # height at the ears and forward tilt shared by all hats and by hair clipping
 
 
 def hat_height(body, points):
@@ -392,7 +396,7 @@ def constable_cap(body, skull):
     rows = []
     for size, up in ((1.0, 0.0), (1.08, 0.018), (1.14, 0.042), (1.145, 0.058), (1.06, 0.071), (0.72, 0.080), (0.3, 0.084), (0.01, 0.084)):
         level = middle + (ring - middle) * size
-        level[:, 1] = ring[:, 1] + up + 0.012 * np.cos(skull.turn) * min(up / 0.04, 1)
+        level[:, 1] = ring[:, 1].mean() + (ring[:, 1] - ring[:, 1].mean() + 0.012 * np.cos(skull.turn) * min(up / 0.04, 1)) * min(size, 1) + up
         rows.append(level)
     front = skull.ring(HAT_LINE[0] + 0.018, HAT_LINE[1], 0.016)[0]
     plate = box(body, "Head", front, np.eye(3), (0.034, 0.024, 0.006), 0.6)
@@ -408,14 +412,18 @@ def vest(body, tee, body_tree, out, cut):
     centre = p.verts[p.corners].mean(1)
     neck = body.neck
     round_neck = np.hypot(centre[:, 0], (centre[:, 2] - neck[2])) < cut
-    vee = (centre[:, 2] > neck[2]) & (np.abs(centre[:, 0]) < np.clip((centre[:, 1] - (neck[1] - 0.24)) * 0.45, 0, 1))
-    keep = (arm[p.corners].mean(1) < 0.4) & ~(round_neck & (centre[:, 1] > neck[1] - 0.08)) & ~vee
+    vee = (centre[:, 2] > neck[2]) & (np.abs(centre[:, 0]) < np.clip((centre[:, 1] - (neck[1] - 0.22)) * 0.36, 0, 1))
+    keep = (arm[p.corners].mean(1) < 0.55) & ~(round_neck & (centre[:, 1] > neck[1] - 0.08)) & ~vee
     p = even_rim(p.keep_faces(keep), 14)
     p.verts = p.smooth(p.verts, 6, 0.5)
-    p.verts += p.compute_normals() * out
-    clearance(p, body_tree, out + 0.006)
+    e, count = p.edges()
+    edge = np.zeros(len(p.verts))
+    edge[e[count == 1].ravel()] = 1
+    lie = 1 - 0.7 * np.clip(p.smooth(edge, 3) * 1.6, 0, 1)  # edges lie close to the shirt instead of standing up
+    p.verts += p.compute_normals() * (out * lie)[:, None]
+    clearance(p, body_tree, (out + 0.006) * lie)
     p.verts = p.smooth(p.verts, 2, 0.4)
-    even_rim(p, 8)
+    even_rim(p, 16)
     p.weights = p.smooth(p.weights, 4)
     return paint(p)
 

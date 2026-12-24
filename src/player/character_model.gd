@@ -8,9 +8,11 @@ extends Node3D
 signal clip_finished(clip: String)
 signal ragdoll_settled
 
-## The body set in use. A set is a folder with body_<id>.glb files and a manifest.json that names everything else:
-## clips, textures, skin tones, garments. Pointing this at another folder is all it takes to change sets.
-const FOLDER := "res://assets/characters/"
+## The body sets made by tools/blender/build_characters.py. A set is a folder with body_<id>.glb files and a manifest.json
+## that names everything else: clips, textures, skin tones, garments. Change it with use_set().
+const GENERATED := "res://assets/characters/"
+const UNIVERSAL := "res://assets/characters/ubc/"
+static var folder := GENERATED
 const HAT_CUT := 0.5
 const NEAR := 16.0  ## metres up to which every frame is animated and feet are placed
 const FAR := 30.0  ## metres beyond which the merged mesh is used
@@ -53,9 +55,19 @@ static func random_look(rng: RandomNumberGenerator, role: StringName) -> Diction
 	return CharacterLooks.random(rng, role, manifest().bodies, manifest().lead)
 
 
+## Switches body set and forgets what was loaded from the last one. Characters already made keep their meshes.
+static func use_set(to: String) -> void:
+	folder = to
+	_manifest = {}
+	for body: Dictionary in _bodies.values():
+		(body.skeleton as Skeleton3D).free()
+	_bodies = {}
+	_materials = {}
+
+
 static func manifest() -> Dictionary:
 	if _manifest.is_empty():
-		_manifest = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "manifest.json"))
+		_manifest = JSON.parse_string(FileAccess.get_file_as_string(folder + "manifest.json"))
 	return _manifest
 
 
@@ -260,7 +272,7 @@ func _build(from: Dictionary) -> void:
 static func _body(id: String) -> Dictionary:
 	if _bodies.has(id):
 		return _bodies[id]
-	var scene: Node = (load(FOLDER + "body_%s.glb" % id) as PackedScene).instantiate()
+	var scene: Node = (load(folder + "body_%s.glb" % id) as PackedScene).instantiate()
 	var bones: Skeleton3D = scene.find_children("*", "Skeleton3D", true, false)[0]
 	var body := {"meshes": {}, "skin": null}
 	for child in bones.get_children():
@@ -311,6 +323,8 @@ func _piece_names() -> Array[String]:
 			names.append(part.mesh)
 	if look.hair != "":
 		names.append("hair_" + look.hair)
+	if _info.has("beard") and look.beard > 0.6:
+		names.append(_info.beard)
 	for piece: String in look.outfit:
 		names.append(piece)
 	return names
@@ -354,7 +368,7 @@ func _skin() -> Dictionary:
 		if look.tone <= range_.to or range_.to >= 1.0:
 			var tint := _colour(range_.from_tint).lerp(_colour(range_.to_tint), clampf(inverse_lerp(low, range_.to, look.tone), 0.0, 1.0))
 			var file: String = (range_.map as String).format({"sex": _info.sex, "origin": origin, "age": age})
-			return {"map": file, "tint": tint, "mean": _colour(range_.mean)}
+			return {"map": file, "tint": tint, "mean": _colour(manifest().skin_means[file])}
 		low = range_.to
 	return {}
 
@@ -373,7 +387,11 @@ func _material(kind: String) -> Material:
 		return _materials[key]
 	var made: Material
 	if kind == "skin":
-		made = _shader_material("skin", {"albedo_map": _skin().map, "face_map": (manifest().faces as String).format(look), "pores": manifest().pores})
+		made = _shader_material("skin", {"albedo_map": _skin().map, "pores": (manifest().pores as String).format(_info)})
+		if manifest().faces != "":
+			made.set_shader_parameter("face_map", _texture((manifest().faces as String).format(look)))
+		made.set_shader_parameter("pore_scale", manifest().pore_scale)
+		made.set_shader_parameter("pore_depth", manifest().pore_depth)
 	elif kind == "eye" or kind == "lash":
 		var plain := StandardMaterial3D.new()
 		plain.albedo_texture = _texture((manifest().eyes as String).format(look) if kind == "eye" else manifest().lashes)
@@ -386,6 +404,8 @@ func _material(kind: String) -> Material:
 		made = plain
 	elif kind.begins_with("hair_"):
 		made = _shader_material("hair", {"map": kind + ".webp"})
+		if _texture_path(kind + "_n.webp") != "":
+			made.set_shader_parameter("normals", _texture(kind + "_n.webp"))
 	else:
 		made = _shader_material("cloth", {"map": kind + ".webp", "normals": kind + "_n.webp"})
 		(made as ShaderMaterial).set_shader_parameter("gloss", manifest().gloss.get(kind, 0.0))
@@ -402,7 +422,15 @@ static func _shader_material(shader: String, maps: Dictionary) -> ShaderMaterial
 
 
 static func _texture(file: String) -> Texture2D:
-	return load(manifest().textures + file)
+	return load(_texture_path(file))
+
+
+## Sets share garment textures, so each lists the folders to search in order.
+static func _texture_path(file: String) -> String:
+	for place: String in manifest().textures:
+		if ResourceLoader.exists(place + file):
+			return place + file
+	return ""
 
 
 # ---- Distance --------------------------------------------------------------------------------------------------------
@@ -462,12 +490,16 @@ func _merge() -> ArrayMesh:
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
 	var indices := PackedInt32Array()
+	# Alpha tells the shader how much a surface is skin.
 	var skin: Color = _skin().mean * (_skin().tint as Color).srgb_to_linear()
+	skin.a = 1.0
 	for piece in _piece_names():
 		var hair := piece.begins_with("hair_")
 		if hair and _hatted():
 			continue
 		var kind := "far_head" if piece.begins_with("head_") else "far_" + piece
+		if not body.meshes.has(kind):
+			continue
 		var arrays: Array = (body.meshes[kind] as Mesh).surface_get_arrays(0)
 		var start := points.size()
 		points.append_array(arrays[Mesh.ARRAY_VERTEX])
@@ -479,7 +511,7 @@ func _merge() -> ArrayMesh:
 		var worn: Array = look.outfit.get(piece, [look.hair_colour if hair else skin])
 		var tones: Array[Color] = []
 		for colour: Color in worn:
-			tones.append(colour.srgb_to_linear())
+			tones.append(Color(colour.srgb_to_linear(), 0.0))
 		if not look.outfit.has(piece) and not hair:
 			tones[0] = skin
 		if manifest().far_trim.has(piece):

@@ -1,8 +1,8 @@
 extends Node3D
 ## Shows characters for review. Open directly, or capture with options:
-## --show=lead|roles|crowd|layers|slope|ragdoll|far --clip=Walk --time=0.4 --turn=180 --cam=x,y,z --look=x,y,z --fov=40 --seed=1
+## --show=lead|roles|crowd|layers|slope|ragdoll|far --clip=Walk --time=0.4 --turn=180 --cam=x,y,z --look=x,y,z --fov=40 --seed=1 --set=ubc
 
-var _options := {"show": "roles", "clip": "", "time": "0.4", "turn": "0", "cam": "", "look": "", "fov": "32", "seed": "1", "count": "8"}
+var _options := {"show": "roles", "clip": "", "time": "0.4", "turn": "0", "cam": "", "look": "", "fov": "32", "seed": "1", "count": "8", "set": ""}
 var _models: Array[CharacterModel] = []
 var _camera := Camera3D.new()
 
@@ -12,6 +12,7 @@ func _ready() -> void:
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		if pair.size() == 2:
 			_options[pair[0]] = pair[1]
+	_use_set(_options.set)
 	_stage()
 	match _options.show:
 		"lead":
@@ -42,10 +43,25 @@ func _ready() -> void:
 			_frame(Vector3(-0.6, 1.4, 11.5), Vector3(-0.6, 0.9, 0))
 
 
-func _look(role: StringName) -> Dictionary:
+func _use_set(set_name: String) -> void:
+	CharacterModel.use_set(CharacterModel.UNIVERSAL if set_name == "ubc" else CharacterModel.GENERATED)
+
+
+## The same person for a seed in every set: body, clothes and skin tone carry over, and hair takes the nearest style.
+func _look(role: StringName, index := -1) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([int(_options.seed), role, _models.size()])
-	return CharacterModel.random_look(rng, role)
+	rng.seed = hash([int(_options.seed), role, _models.size() if index < 0 else index])
+	_use_set("")
+	var look := CharacterModel.random_look(rng, role)
+	var styles: Array = CharacterModel.manifest().bodies[look.body].hair
+	_use_set(_options.set)
+	if _options.set == "ubc" and look.hair != "":
+		var near := {"long01": "long", "bob01": "long", "bob02": "long", "ponytail01": "knot", "braid01": "knot", "afro01": "buns", "short01": "parted", "short02": "parted"}
+		var own: Array = CharacterModel.manifest().bodies[look.body].hair
+		look.hair = near.get(look.hair, "buzzed")
+		if not look.hair in own:
+			look.hair = own[styles.find(look.hair) % own.size()]
+	return look
 
 
 func _place(look: Dictionary, at: Vector3) -> CharacterModel:
@@ -149,11 +165,25 @@ func _falling() -> void:
 
 
 func _crowd(count: int) -> void:
+	var looks: Array[Dictionary] = []
+	for i in count:
+		looks.append(_look(CharacterLooks.ROLES[i % 6], i))
 	for i in count:
 		var row := i / 10
-		var model := _place(_look(CharacterLooks.ROLES[i % 6]), Vector3((i % 10) * 1.7 - 7.6 + (row % 2) * 0.8, 0, -row * 7.0))
-		model.play([&"Walk", &"Walk", &"Idle", &"Idle_Talking", &"Jog_Fwd", &"Idle_TalkingPhone"][i % 6], 0.0)
+		var model := _place(looks[i], Vector3((i % 10) * 1.7 - 7.6 + (row % 2) * 0.8, 0, -row * 7.0))
+		model.play([&"Walk", &"Walk", &"Stand", &"Idle_Talking", &"Jog_Fwd", &"Idle_TalkingPhone"][i % 6], 0.0)
 	_frame(Vector3(0, 2.2, 8.5), Vector3(0, 0.9, -6))
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	await get_tree().create_timer(3.0).timeout
+	var cpu := 0.0
+	var gpu := 0.0
+	for i in 200:
+		await get_tree().process_frame
+		cpu += RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()) / 200.0
+		gpu += RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()) / 200.0
+	print("%d people: render cpu %.2f ms, gpu %.2f ms, script and animation %.2f ms, draw calls %d, triangles %d" % [count, cpu, gpu,
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 
 
 func _stage() -> void:

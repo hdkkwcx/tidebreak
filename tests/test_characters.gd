@@ -2,6 +2,22 @@ extends TestCase
 ## Clips on every body, feet on the floor, looks, layers and ragdolls.
 
 const ROLES := CharacterLooks.ROLES
+const SETS: Array[String] = [CharacterModel.GENERATED, CharacterModel.UNIVERSAL]
+
+
+func _exit_tree() -> void:
+	CharacterModel.use_set(CharacterModel.GENERATED)
+
+
+## Runs a check on each body set that has been built. The sets are not in Git; see tools/blender/build_characters.py.
+func _each_set(run: Callable) -> void:
+	var found := 0
+	for folder in SETS:
+		if ResourceLoader.exists(folder + "body_ines.glb"):
+			found += 1
+			CharacterModel.use_set(folder)
+			run.call()
+	check(found > 0, "no body set is built")
 
 
 func _floor(tilt := 0.0) -> StaticBody3D:
@@ -75,6 +91,10 @@ func _lowest_sole(model: CharacterModel, body: Dictionary) -> float:
 
 
 func test_every_clip_plays_on_every_body() -> void:
+	_each_set(_check_clips)
+
+
+func _check_clips() -> void:
 	var library := CharacterModel.library()
 	check(library.get_animation_list().size() > 80, "only %d clips" % library.get_animation_list().size())
 	for look in _looks_for_every_body():
@@ -93,6 +113,10 @@ func test_every_clip_plays_on_every_body() -> void:
 
 
 func test_feet_meet_the_floor() -> void:
+	_each_set(_check_feet)
+
+
+func _check_feet() -> void:
 	var report := ""
 	for look in _looks_for_every_body():
 		var model := _person(look)
@@ -113,6 +137,29 @@ func test_feet_meet_the_floor() -> void:
 	check(report.is_empty(), "lowest sole point off the floor: " + report)
 
 
+## The angle between a hand and its forearm must be the one the clip was made with, and one a wrist can reach.
+func test_wrists_are_not_twisted() -> void:
+	_each_set(_check_wrists)
+
+
+func _check_wrists() -> void:
+	for look in _looks_for_every_body():
+		var model := _person(look)
+		model.set_process(false)
+		for clip: StringName in [&"Stand", &"Walk", &"Jog_Fwd", &"Pistol_Aim_Neutral", &"Driving", &"Idle_FoldArms", &"Idle_TalkingPhone"]:
+			model.play(clip, 0.0)
+			model._animation.seek(0.3, true)
+			for side: String in ["l", "r"]:
+				var forearm := _bone(model, "lowerarm_" + side)
+				var hand := _bone(model, "hand_" + side)
+				var bend := rad_to_deg(forearm.basis.y.angle_to(hand.basis.y))
+				check(bend < 80.0, "%s %s: wrist %s bent %.0f degrees" % [look.body, clip, side, bend])
+				# The knuckles must lie along the hand, whatever shape the body's own rest pose had.
+				var knuckle := _bone(model, "middle_01_" + side).origin - hand.origin
+				check(knuckle.normalized().dot(hand.basis.y.normalized()) > 0.9, "%s: hand %s does not follow its bone" % [look.body, side])
+		model.free()
+
+
 func test_gait_matches_ground_speed() -> void:
 	var model := _person(CharacterModel.ines())
 	model.set_process(false)
@@ -123,6 +170,10 @@ func test_gait_matches_ground_speed() -> void:
 
 
 func test_random_looks_are_valid_and_varied() -> void:
+	_each_set(_check_looks)
+
+
+func _check_looks() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var tone := {}

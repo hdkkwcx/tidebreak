@@ -2,6 +2,7 @@
 
     blender -b -P tools/blender/build_characters.py            # everything
     blender -b -P tools/blender/build_characters.py -- --only=ines,m_slim --skip-textures
+    blender -b -P tools/blender/build_characters.py -- --pack="<unpacked Universal Base Characters folder>"
 
 Sources (all CC0, see docs/CREDITS.md) are downloaded once to build/makehuman. Bodies, faces, outfits, hats, straps and
 all colouring are put together here; see tools/blender/charlib.
@@ -22,7 +23,7 @@ from mathutils.kdtree import KDTree  # noqa: E402
 
 from charlib import garments as g  # noqa: E402
 from charlib import images as im  # noqa: E402
-from charlib import kits, mh, people, rig  # noqa: E402
+from charlib import kits, mh, pack, people, rig  # noqa: E402
 from charlib.garments import SYSTEM, clearance, hem, paint, select, tuck  # noqa: E402
 from charlib.gltf import Reader, Writer  # noqa: E402
 from charlib.mesh import Piece, write_mesh  # noqa: E402
@@ -31,7 +32,7 @@ from charlib.mesh import Piece, write_mesh  # noqa: E402
 # another folder with a manifest like this one.
 SET = {
     "clips": "res://assets/characters/clips.glb",
-    "textures": "res://assets/characters/textures/",
+    "textures": ["res://assets/characters/textures/"],
     "lead": "ines",
     # Garments that leave forearms or shins bare, and the skin pieces that then show. The first entry is the fallback.
     "skin_pieces": [{"mesh": "hands", "unless": ["tee", "dungarees", "ines_jacket"]}, {"mesh": "arms", "with": ["tee", "dungarees", "ines_jacket"]},
@@ -39,17 +40,25 @@ SET = {
     "gloss": {"hard": 0.85, "boots": 0.45, "shoes01": 0.5, "shoes02": 0.3},
     "always_patterned": ["hivis", "duty", "ines_jacket"],
     "far_trim": {"hivis": 0.3},  # share of the third colour to blend in once stripes are too small to see
-    # Skin maps by sex, origin and age. Tones up to `to` use the map, tinted between the two colours. `mean` is the
-    # average of the map in linear light, for the distant version.
-    "skins": [{"to": 0.55, "map": "skin_{sex}_{origin}_{age}.jpg", "from_tint": [1.02, 1.0, 1.0], "to_tint": [0.66, 0.56, 0.49], "mean": [0.61, 0.34, 0.225]},
-              {"to": 1.0, "map": "skin_{sex}_african_{age}.jpg", "from_tint": [1.75, 1.55, 1.45], "to_tint": [0.95, 0.92, 0.9], "mean": [0.12, 0.042, 0.022]}],
+    # Skin maps by sex, origin and age. Tones up to `to` use the map, tinted between the two colours.
+    "skins": [{"to": 0.55, "map": "skin_{sex}_{origin}_{age}.jpg", "from_tint": [1.02, 1.0, 1.0], "to_tint": [0.66, 0.56, 0.49]},
+              {"to": 1.0, "map": "skin_{sex}_african_{age}.jpg", "from_tint": [1.40, 1.60, 1.68], "to_tint": [0.88, 0.97, 1.02]}],
     "ages": [[34, "young"], [60, "middleage"], [200, "old"]],
-    "faces": "face_{brow}.webp", "pores": "skin_n.webp", "eyes": "eye_{eyes}.webp", "lashes": "lash.webp",
+    "faces": "face_{brow}.webp", "pores": "skin_n.webp", "pore_scale": 3.0, "pore_depth": 0.6, "eyes": "eye_{eyes}.webp", "lashes": "lash.webp",
+}
+
+# The same for people built from the Universal Base Characters pack. Garments and their textures are shared.
+PACK_SET = {
+    "textures": ["res://assets/characters/ubc/textures/", "res://assets/characters/textures/"],
+    "skins": [{"to": 0.55, "map": "skin_{sex}_light.jpg", "from_tint": [1.02, 1.0, 1.0], "to_tint": [0.74, 0.64, 0.57]},
+              {"to": 1.0, "map": "skin_{sex}_dark.jpg", "from_tint": [1.12, 1.10, 1.08], "to_tint": [0.72, 0.68, 0.66]}],
+    "faces": "", "pores": "skin_{sex}_n.webp", "pore_scale": 1.0, "pore_depth": 1.0,
 }
 
 CACHE = ROOT / "build/makehuman"
 OUT = ROOT / "assets/characters"
 TEXTURES = OUT / "textures"
+PACK_OUT = OUT / "ubc"
 PACKS = ["makehuman_system_assets", "shirts01", "suits01", "skirts01", "shoes01"]
 MPFB = "https://codeload.github.com/makehumancommunity/mpfb2/zip/refs/heads/master"
 HAIR = "makehuman_system_assets/hair/"
@@ -94,6 +103,13 @@ def fetch():
         archive.unlink()
 
 
+def import_settings(folder):
+    for path in list(folder.glob("*.webp")) + list(folder.glob("*.jpg")):
+        settings = path.with_name(path.name + ".import")
+        if not settings.exists():
+            settings.write_text(IMPORT.format(normal=1 if path.stem.endswith("_n") else 2))
+
+
 def labels(piece, wanted):
     label = piece.shells()
     return piece.keep_faces(np.isin(label[piece.corners[:, 0]], wanted))
@@ -105,10 +121,36 @@ def uv_part(piece, test):
 
 
 class Builder:
-    def __init__(self):
+    def __init__(self, pack_folder=None):
         self.data = mh.Data(CACHE)
         self.source = rig.SourceRig(OUT / "ual2.glb")
         self.wardrobe = g.Wardrobe(self.data)
+        self.out = PACK_OUT if pack_folder else OUT
+        self.pack = pack.Pack(pack_folder, self.source.names) if pack_folder else None
+
+    def body(self, name):
+        return pack.PackBody(self.data, self.source, name, self.pack) if self.pack else people.Body(self.data, self.source, name)
+
+    def heads(self, body, rng):
+        """Yields (head, all surfaces of the head mesh, origin label)."""
+        if self.pack:
+            for sliders in body.variants(rng):
+                head = body.head(body.reshape(body.shape.verts, sliders))
+                eyes, brows = body.on_head(self.pack.eyes[body.sex], body.sex), body.on_head(self.pack.brows[body.sex], body.sex)
+                for p in (eyes, brows):
+                    p.verts = body.reshape(p.verts, sliders)
+                brows.colour = np.tile([0.0, 0, 0, 1], (len(brows.verts), 1))
+                yield head, [(head, "skin"), (eyes, "eye"), (brows, "hair_strands1" if body.sex == "m" else "hair_strands2")], "any"
+            return
+        eye_file = "makehuman_system_assets/eyes/low-poly/low-poly.mhclo"
+        lash_file = "makehuman_system_assets/eyelashes/eyelashes01/eyelashes01.mhclo"
+        for mix in [people.INES_MIX] if body.name == "ines" else people.HEADS:
+            raw = body.face(mix, people.INES_FACE if body.name == "ines" else people.random_sliders(rng))
+            head = body.head(raw)
+            eyes, lashes = self.wardrobe.fit(body, eye_file, raw), self.wardrobe.fit(body, lash_file, raw)
+            for p in (eyes, lashes):
+                g.rigid(p, body, "Head")
+            yield head, [(head, "skin"), (eyes, "eye"), (lashes, "lash")], max(mix, key=mix.get) if max(mix.values()) > 0.5 else "mixed"
 
     # ---- outfit pieces -------------------------------------------------------------------------------------------
 
@@ -188,6 +230,7 @@ class Builder:
             shoe = fit(item)
             sizes = shoe.shells()
             sock = [s for s in np.unique(sizes) if (sizes == s).sum() == 144]
+            tuck(shoe, tree, 0.0015, np.isin(sizes, sock).astype(float))  # slim trousers go over socks
             out[name] = (paint(shoe, b=np.isin(sizes, sock).astype(float)), item)
         boot = self.wardrobe.fit(body, "shoes01/clothes/toigo_ankle_boots_male/toigo_ankle_boots_male.mhclo")
         out["boots"] = (paint(boot.copy()), "boots")
@@ -198,9 +241,9 @@ class Builder:
         # Always grown from the men's shirt, whose UV layout the vest maps are painted for.
         shell = clearance(labels(fit("male_casualsuit04"), [0]), tree, 0.012)
         tops = [g.bvh(out[name][0]) for name in ("workshirt", "sweater", "shirt", "tee")]
-        clear = lambda p: [clearance(p, t, 0.007) for t in tops] and p
-        out["hivis"] = (hem(clear(g.vest(body, shell, tree, 0.024, 0.115)), 0.006, 0.02), "hivis")
-        duty = clear(g.vest(body, shell, tree, 0.026, 0.10))
+        clear = lambda p, gap: [clearance(p, t, gap) for t in tops] and p
+        out["hivis"] = (hem(clear(g.vest(body, shell, tree, 0.024, 0.100), 0.021), 0.006, 0.02), "hivis")
+        duty = clear(g.vest(body, shell, tree, 0.026, 0.088), 0.013)
         out["duty"] = (Piece.join([hem(duty, 0.008, 0.02)] + self.duty_kit(body, duty)), "duty")
         belt = self.belt(body, g.bvh(out["trousers"][0]))
         out["dutybelt"] = (belt, "weave")
@@ -296,6 +339,10 @@ class Builder:
         fit = self.wardrobe.fit(body, f"{SYSTEM}male_casualsuit05/male_casualsuit05.mhclo")
         skin_tree = g.bvh(body.skin())
         coat, inner = labels(fit, [236]), labels(fit, [0, 1545])
+        # Cut off the cuffs with their inner fold, which would hang loose once the sleeves are pushed up.
+        middle = coat.verts[coat.corners].mean(1)
+        cuff = sum((body.along(middle, f"lowerarm_{s}", f"hand_{s}") > 0.86) & (middle[:, 0] * (1 if s == "l" else -1) > 0.2) for s in "lr") > 0
+        coat = coat.keep_faces(~cuff)
         clearance(coat, skin_tree, 0.018)
         clearance(inner, skin_tree, 0.008)
         coat.verts = self.push_sleeves(body, coat)
@@ -379,7 +426,11 @@ class Builder:
 
     def hair(self, body, style):
         base = "ponytail01" if style == "knot" else style
-        p = self.wardrobe.fit(body, f"{HAIR}{base}/{base}.mhclo")
+        kit = "hair_" + base
+        if self.pack:
+            p, kit = body.styled_hair(style)
+        else:
+            p = self.wardrobe.fit(body, f"{HAIR}{base}/{base}.mhclo")
         p.weights[:] = 0
         p.weights[:, body.index["Head"]] = 1
         if style == "knot":
@@ -395,7 +446,7 @@ class Builder:
         p.colour = np.zeros((len(p.verts), 4))
         p.colour[:, 2] = np.clip(g.hat_height(body, p.verts) / 0.08 + 0.5, 0, 1)
         p.colour[:, 3] = 1
-        return p, "hair_" + base
+        return p, kit
 
     def knot(self, body, p):
         """Hair pulled back into a rough low knot, built on the swept-back cap of the ponytail."""
@@ -404,7 +455,8 @@ class Builder:
         middle = np.abs(centre[:, 0]) < 0.05
         behind = centre[:, 2] < head[2] - 0.085
         # Where the tail leaves the skull.
-        skull = g.bvh(body.skin().keep_faces(body.skin().verts[body.faces].mean(1)[:, 1] > body.neck[1]))
+        whole = body.skin()
+        skull = g.bvh(whole.keep_faces(whole.verts[whole.corners].mean(1)[:, 1] > body.neck[1]))
         where, normal = g.nearest(skull, centre)
         gap = ((centre - where) * normal).sum(1)
         tail = middle & behind & (gap > 0.026)
@@ -412,6 +464,9 @@ class Builder:
         tail |= below & (centre[:, 2] < body.neck[2] - 0.05)
         tie = centre[tail & (gap < 0.045)]
         tie = tie.mean(0) if len(tie) else head + [0, 0, -0.11]
+        if self.pack:  # the pack's cap has no tail to cut
+            tail[:] = False
+            tie = head + [0, 0.005, -0.12]
         p = p.keep_faces(~tail)
         hit = skull.find_nearest(Vector(tie))
         n = np.array(hit[1])
@@ -425,14 +480,6 @@ class Builder:
             path = spot + np.outer(np.cos(a) * ring, side) + np.outer(np.sin(a) * ring * 0.92, up) + np.outer(lift + np.sin(a) * tilt * 0.01 + np.linspace(-0.004, 0.006, 30), n)
             r = thick * (1 + 0.10 * np.sin(a * 3 + k)) * np.clip(np.minimum(np.linspace(0, 1, 30), np.linspace(1, 0, 30)) * 9 + 0.35, 0.35, 1)
             coils.append(g.tube(path, r, 10, (1, 1)))
-        rng = np.random.default_rng(5)
-        for k in range(7):  # loose ends
-            a = rng.uniform(0, 2 * np.pi)
-            out = np.cos(a) * side + np.sin(a) * up
-            start = spot + out * 0.022 + n * 0.015
-            bend = np.linspace(0, 1, 6)[:, None]
-            path = start + out * bend * rng.uniform(0.02, 0.045) + n * bend * 0.012 - np.array([0, 1.0, 0]) * bend ** 2 * rng.uniform(0.01, 0.04)
-            coils.append(g.tube(path, np.linspace(0.0032, 0.0006, 6), 5, (1, 1)))
         for c in coils:  # strands run along each coil: use the texture's long tail strip
             c.uv = np.stack([0.20 + c.uv[:, :, 1] * 0.055, 0.12 + c.uv[:, :, 0] * 0.25], -1)
             c.weights = np.zeros((len(c.verts), p.weights.shape[1]))
@@ -442,26 +489,16 @@ class Builder:
     # ---- one body ------------------------------------------------------------------------------------------------
 
     def build(self, name, seed):
-        body = people.Body(self.data, self.source, name)
+        body = self.body(name)
         w = Writer()
         skin, _ = rig.write_skeleton(w, self.source, body.rot, body.pos)
         rng = np.random.default_rng(seed)
         info = {"sex": body.sex, "age": body.spec["age"], "hip": round(body.pos["pelvis"][1] / self.source.pos["pelvis"][1], 4),
                 "eye": round(float(body.eye[1]), 4), "heads": [], "pieces": {}, "hair": [], "lift": {}}
         far = {}
-        eye_file = "makehuman_system_assets/eyes/low-poly/low-poly.mhclo"
-        lash_file = "makehuman_system_assets/eyelashes/eyelashes01/eyelashes01.mhclo"
-        mixes = [people.INES_MIX] if name == "ines" else people.HEADS
-        for i, mix in enumerate(mixes):
-            sliders = people.INES_FACE if name == "ines" else people.random_sliders(rng)
-            raw = body.face(mix, sliders)
-            head = body.head(raw)
-            eyes, lashes = self.wardrobe.fit(body, eye_file, raw), self.wardrobe.fit(body, lash_file, raw)
-            for p in (eyes, lashes):
-                p.weights[:] = 0
-                p.weights[:, body.index["Head"]] = 1
-            write_mesh(w, f"head_{i}", [(head, "skin"), (eyes, "eye"), (lashes, "lash")], skin)
-            info["heads"].append(max(mix, key=mix.get) if max(mix.values()) > 0.5 else "mixed")
+        for i, (head, surfaces, origin) in enumerate(self.heads(body, rng)):
+            write_mesh(w, f"head_{i}", surfaces, skin)
+            info["heads"].append(origin)
             if i == 0:
                 far["head"] = head
                 skull = g.Skull(body, head)
@@ -482,16 +519,22 @@ class Builder:
             far[piece_name] = p
             if piece_name in ("shoes", "trainers", "boots", "boots_tall"):
                 info["lift"][piece_name] = round(max(0.0, -float(p.verts[:, 1].min())), 4)
-        for style in ["knot"] if name == "ines" else HAIR_STYLES[body.sex]:
+        styles = pack.HAIR if self.pack else HAIR_STYLES
+        for style in ["knot"] if name == "ines" else styles[body.sex]:
             p, kit = self.hair(body, style)
             write_mesh(w, "hair_" + style, [(p, kit)], skin)
             info["hair"].append(style)
             far["hair_" + style] = p
+        if self.pack and body.sex == "m":
+            p, kit = self.hair(body, "beard")
+            p.colour[:, 2] = 0
+            write_mesh(w, "beard", [(p, kit)], skin)
+            info["beard"] = "beard"
         for piece_name, p in far.items():
             kind = piece_name.split("_")[0]
             write_mesh(w, "far_" + piece_name, [(simplify(p, FAR_TRIANGLES.get(kind, FAR_TRIANGLES["default"]), True), "far")], skin)
-        w.save(OUT / f"body_{name}.glb")
-        print(f"{name}: {len(outfits)} outfit pieces, height {body.metres(body.raw)[:13380, 1].max():.2f} m, {(OUT / f'body_{name}.glb').stat().st_size / 1e6:.1f} MB")
+        w.save(self.out / f"body_{name}.glb")
+        print(f"{name}: {len(outfits)} outfit pieces, height {body.metres(body.raw)[:13380, 1].max():.2f} m, {(self.out / f'body_{name}.glb').stat().st_size / 1e6:.1f} MB")
         return info
 
     # ---- shared files --------------------------------------------------------------------------------------------
@@ -558,16 +601,18 @@ class Builder:
         im.save(TEXTURES / "lash.webp", np.concatenate([lash[:, :, :3] * 0 + 0.03, lash[:, :, 3:]], 2), 100)
         self.position_textures(field)
         self.skin_textures()
-        for path in list(TEXTURES.glob("*.webp")) + list(TEXTURES.glob("*.jpg")):
-            settings = path.with_name(path.name + ".import")
-            if not settings.exists():
-                settings.write_text(IMPORT.format(normal=1 if path.stem.endswith("_n") else 2))
+        import_settings(TEXTURES)
+
+    def pack_textures(self):
+        folder = PACK_OUT / "textures"
+        self.pack.textures(folder)
+        import_settings(folder)
 
     def position_textures(self, field):
         body = people.Body(self.data, self.source, "m_average")
         tree = g.bvh(body.skin())
         tee = clearance(labels(self.wardrobe.fit(body, f"{SYSTEM}male_casualsuit04/male_casualsuit04.mhclo"), [0]), tree, 0.012)
-        hivis = g.vest(body, tee, tree, 0.024, 0.115)
+        hivis = g.vest(body, tee, tree, 0.024, 0.100)
         low, chest = body.pos["pelvis"][1], body.pos["spine_03"][1]
 
         def band(value, centre, half, soft=0.002):
@@ -616,6 +661,17 @@ class Builder:
 
         kits.painted(TEXTURES, "ines_jacket", coat, paint_ines, base, size)
 
+    def brow(self, where, inside, eye, thick, arch, rise):
+        """Paints a pair of brows onto the face by position: half thickness, height of the arch and height above the eye, in metres."""
+        size = where.shape[0]
+        x, y = np.abs(where[:, :, 0]), where[:, :, 1] - eye[1]
+        t = (x - (eye[0] - 0.019)) / 0.044  # 0 at the nose, 1 at the temple
+        line = rise - 0.002 + arch * np.sin(np.clip(t, 0, 1) * np.pi * 0.62) * 1.25 - 0.004 * np.clip(t - 0.6, 0, 1)
+        half = thick * np.interp(t, [0, 0.12, 0.5, 1.0], [0.75, 1.0, 0.85, 0.25])
+        body = people.smoothstep(1.15, 0.55, np.abs(y - line) / half) * people.smoothstep(-0.05, 0.06, t) * people.smoothstep(1.06, 0.9, t)
+        hairs = np.clip(1.0 + 0.25 * im.noise(size, 340, 71), 0.7, 1.2)
+        return np.clip(body * hairs, 0, 1) * inside * (where[:, :, 2] > eye[2] - 0.045)
+
     def skin_textures(self):
         body = people.Body(self.data, self.source, "f_average")
         skin = body.skin()
@@ -624,15 +680,11 @@ class Builder:
         arm = sum(body.weights[:len(v), i] for b, i in body.index.items() if "arm" in b or "hand" in b or b[-4:-2] in ("01", "02", "03") and "spine" not in b and "neck" not in b)
         torso *= np.clip(1 - arm * 3, 0, 1)
         kits.skins(TEXTURES, self.data.packs, skin, torso)
-        # Brows are taken from the fitted brow cards and laid flat into the skin's own UV space.
         man = people.Body(self.data, self.source, "m_average")
         head = man.head(man.raw)
         where, inside = im.rasterize(head, 1024, head.verts)
-        brows = []
-        for style, strength in (("eyebrow003", 0.95), ("eyebrow001", 1.0), ("eyebrow006", 1.0), ("eyebrow010", 1.0)):
-            card = self.wardrobe.fit(man, f"makehuman_system_assets/eyebrows/{style}/{style}.mhclo")
-            picture = im.load(self.data.packs / f"makehuman_system_assets/eyebrows/{style}/{style}.png")
-            brows.append(np.clip(im.blur(project(where, inside, card, picture[:, :, 3]), 0.5) * strength * 1.15, 0, 1))
+        eye = man.data.cube(man.raw, "joint-l-eye") * 0.1 - [0, man.ground * 0.1, 0]
+        brows = [self.brow(where, inside, eye, *shape) for shape in ((0.0046, 0.0050, 0.021), (0.0056, 0.0040, 0.0205), (0.0072, 0.0028, 0.0195), (0.0064, 0.0055, 0.020))]
         d = head.verts - man.hairline_centre
         mouth = man.data.cube(man.raw, "joint-mouth") * 0.1 - [0, man.ground * 0.1, 0]
         rise = head.verts[:, 1] - mouth[1]
@@ -641,29 +693,6 @@ class Builder:
         lips = np.exp(-(rise / 0.0125) ** 2 - (d[:, 0] / 0.030) ** 2) * (d[:, 2] > 0.05)
         beard = np.clip(jaw * (1 - lips * 1.3), 0, 1)
         kits.skin_detail(TEXTURES, head, man.scalp(head.verts), brows, beard)
-
-
-def project(where, inside, card, picture):
-    """Samples a card's texture at the nearest point for every covered texel of another UV layout."""
-    size = where.shape[0]
-    out = np.zeros((size, size), np.float32)
-    tris = np.concatenate([card.corners[:, [0, 1, 2]], card.corners[:, [0, 2, 3]]])
-    uvs = np.concatenate([card.uv[:, [0, 1, 2]], card.uv[:, [0, 2, 3]]])
-    from mathutils.bvhtree import BVHTree
-    tree = BVHTree.FromPolygons([tuple(v) for v in card.verts], [tuple(int(i) for i in t) for t in tris])
-    low, high = card.verts.min(0) - 0.004, card.verts.max(0) + 0.004
-    rows, cols = np.where(inside & (where > low).all(2) & (where < high).all(2))
-    h, w = picture.shape
-    for r, c in zip(rows, cols):
-        p = where[r, c]
-        loc, _, i, dist = tree.find_nearest(Vector(p))
-        if dist is None or dist > 0.007:
-            continue
-        a, b, d = card.verts[tris[i]]
-        m = np.linalg.lstsq(np.stack([b - a, d - a], 1), np.array(loc) - a, rcond=None)[0]
-        uv = uvs[i][0] + (uvs[i][1] - uvs[i][0]) * m[0] + (uvs[i][2] - uvs[i][0]) * m[1]
-        out[r, c] = picture[min(int((1 - uv[1]) * h), h - 1), min(int(uv[0] * w), w - 1)]
-    return out
 
 
 def simplify(piece, target, weld=False):
@@ -713,22 +742,33 @@ def simplify(piece, target, weld=False):
 def main():
     options = dict(a.lstrip("-").partition("=")[::2] for a in sys.argv[sys.argv.index("--") + 1:]) if "--" in sys.argv else {}
     fetch()
-    b = Builder()
-    if "skip-textures" not in options and "only" not in options:
-        b.textures()
-    if "only" not in options:
-        b.clips()
-    manifest_path = OUT / "manifest.json"
-    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"bodies": {}}
-    chosen = options["only"].split(",") if options.get("only") else list(people.BODIES)
-    if chosen == ["textures"]:
-        b.textures()
+    b = Builder(options.get("pack"))
+    b.out.mkdir(exist_ok=True)
+    only = options["only"].split(",") if options.get("only") else []
+    look = SET
+    if only == ["textures"] or not only and "skip-textures" not in options:
+        if b.pack:
+            b.pack_textures()
+        else:
+            b.textures()
+    if only == ["textures"]:
         return
-    manifest = {**SET, **manifest, **SET}
-    if "only" not in options:
-        manifest["gaits"] = {**rig.gait_speeds(b.source, OUT / "ual1.glb"), **rig.gait_speeds(b.source, OUT / "ual2.glb")}
-    for name in chosen:
+    manifest_path = b.out / "manifest.json"
+    manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"bodies": {}}
+    if b.pack:
+        look = {**SET, **PACK_SET}
+    elif not only:
+        b.clips()
+    manifest = {**manifest, **look}
+    manifest["gaits"] = {**rig.gait_speeds(b.source, OUT / "ual1.glb"), **rig.gait_speeds(b.source, OUT / "ual2.glb")}
+    for name in only or list(people.BODIES):
         manifest["bodies"][name] = b.build(name, 100 + list(people.BODIES).index(name))
+    # Average colour of each skin map in linear light, for the flat colours of the distant version.
+    manifest["skin_means"] = {}
+    for file in sorted((b.out / "textures").glob("skin_*.jpg")):
+        seen = im.load(file, 256)[:, :, :3]
+        linear = np.where(seen <= 0.04045, seen / 12.92, ((seen + 0.055) / 1.055) ** 2.4)
+        manifest["skin_means"][file.name] = [round(float(v), 4) for v in linear.reshape(-1, 3).mean(0)]
     manifest_path.write_text(json.dumps(manifest, indent=1) + "\n")
 
 

@@ -11,8 +11,8 @@ Agreed with the user on 24 Dec 2026. Status: parts 2, 3 and 5 done; part 4 has t
   add these to the favourites, then "Download favorites" as WAV into Downloads. Check that each page says "Free and Royalty Free".
   - Car doors: https://bigsoundbank.com/s0971.html, https://bigsoundbank.com/s1276.html. Glass: https://bigsoundbank.com/s0148.html, https://bigsoundbank.com/s0771.html
   - Engines: https://bigsoundbank.com/s0966.html, https://bigsoundbank.com/s0967.html, https://bigsoundbank.com/s1145.html, https://bigsoundbank.com/s0675.html
-  - Sports cars, 68 recordings, CC0: https://muted.io/performance-cars (the download is on Ko-fi and may ask for an e-mail address).
-  - Knocks and crunches for crashes, CC0: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+  - Sports cars, CC0: the free sample pack is in Downloads since 24 Dec 2026, `performance-cars-free-sample-pack-mutedio.zip`. Not used yet.
+  - Knocks and crunches for crashes, CC0: in Downloads since 24 Dec 2026, `100-CC0-wood-metal-SFX.zip`. Not used yet.
 - Play the three changed jobs (phone, Work, Finished jobs) and say how they feel: "High Line", "Shift Change", "Lee Shore".
 - Try the guns and the wrench: how the reloads, the camera kick and the hit reactions feel.
 - **Read the plan for the bigger island:** `docs/SECOND_ISLAND.md`. Four decisions are listed at its end.
@@ -20,6 +20,10 @@ Agreed with the user on 24 Dec 2026. Status: parts 2, 3 and 5 done; part 4 has t
   Pilot's Rest (open 17:00 to 05:00) and the lighthouse keeper's room.
 - **Say whether the letters may stand as they are.** They give Ines a mother, Judit, and a father, Tomas Reil, whose end is left open. `docs/STORY.md` has the outline.
 - Listen to the two new boat sounds, `boat_wash` and `boat_slap`. They are synthesised, like the rest.
+
+### Next, for Claude
+- **Save side jobs when the player quits.** Story jobs survive quitting (`Profile.job`, `director.resume()`), but a side job in hand is lost. Save it the same way,
+  with her place, her car and what is left to do, and take it up on loading. The user asked for this on 24 Dec 2026. Not started.
 
 ### How each part is finished
 - Each part gets its own branch and joins `main` only when every test passes, frame times hold (about 7 to 8 ms now) and I have looked at pictures of it.
@@ -80,7 +84,7 @@ Done on 24 Dec 2026, as far as it goes without the user:
 - **Guns:** six near and three far versions of each, from 27 recorded shots. A close microphone gives the crack, one further out gives the tail. The submachine
   gun has its own voice; until now it borrowed the pistol's. `cut_guns.py` cuts the takes, `effects_recorded.py` makes the sounds.
 - **Music:** `tools/fetch_orchestra.py` brings a CC0 orchestra, and `PLAYERS=recorded` hands Radio Capstan and The Lamp Room to it. The notes match the
-  synthesised versions (0.92 to 0.98 alike) and stay on the beat. Slackwater is electronic and stays. Rendered only to the listening page so far.
+  synthesised versions (0.92 to 0.98 alike) and stay on the beat. Slackwater is electronic and stays.
 - **Found on the way:** traffic locked itself up in junctions, 2.2 times a minute for 20 s or more. Drivers now book a junction before they enter it
   and need room beyond it (`TrafficDriver._may_cross`): 0.2 a minute, and traffic is faster. `captures/lockups.sh` measures it.
 - **Chosen by the user by ear, do not change without asking:** the pistol stays synthesised, near and far. The submachine gun and the rifle are recorded, near
@@ -115,7 +119,6 @@ The plan is in `docs/SECOND_ISLAND.md`, with a sketch to scale. **It waits for y
 
 ### Left out
 - Item 1, driving and shooting feel, waits for your notes from playing. Part 3 changes how shooting looks and sounds, not its numbers.
-- The 20 GB of old files stays until you say otherwise.
 
 ## Waiting for the user's opinion in play
 Steps 1 to 4 from the user's first play (24 Dec 2026) are done. Ask the user how these feel in play before going further:
@@ -123,7 +126,7 @@ Steps 1 to 4 from the user's first play (24 Dec 2026) are done. Ask the user how
   versions. Do not change them without asking. Steps now play when a foot lands (`CharacterModel.LANDINGS`): 1.6 a second at a jog, where it was 3.9.
 - Wood, metal and water steps are heard in the game for the first time.
 - Ringing Oduya near the safehouse, the "Hold E" bar, and story jobs that survive quitting.
-- Side jobs are still lost on quitting.
+- Side jobs are still lost on quitting: see "Next, for Claude" at the top.
 
 Done after the user finished the story (24 Dec 2026), and not yet judged in play:
 - Nothing stands on a road or junction any more: `RoadBuilder.is_off_road()` checks the whole footprint before `City._furnish()` places a thing.
@@ -180,7 +183,7 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 - In the city: about 7.5 ms median per frame, with 26 cars and 60 people near the player.
 
 ## Known weak points
-- All audio is synthesised, and the user has only judged the footsteps. Driving and shooting have only been measured, not felt by a player.
+- The user has judged the footsteps, the guns and two radio stations by ear, and no other sounds. Driving and shooting have only been measured, not felt by a player.
 - Nine buildings can be entered: the three shops, the boatyard, the safehouse, the ferry hall, the hospital, the bar and the keeper's room.
 - The user has finished the story (about 1 h 45 min played).
 - One slow launch (about 6 minutes) was seen once during development and never explained.

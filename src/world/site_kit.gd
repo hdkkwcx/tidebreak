@@ -146,3 +146,24 @@ func table(at: Vector3, degrees: float, hours: Vector2, share := 0.6, shade := f
 	if shade:
 		rod(at, at + Vector3.UP * 2.5, 0.025, PALE, 5)
 		parts.solid.column(xf * Transform3D(Basis.IDENTITY, at), 1.35, 0.05, 2.1, 2.6, 8, paint([Color(0.72, 0.33, 0.22), Color(0.86, 0.80, 0.66), Color(0.20, 0.42, 0.42)][random.randi() % 3]), false)
+
+
+## The inside of a room Ines can enter. `lining` holds walls, floor and furniture in the space of the site (draw them with
+## MeshBatch.box(Transform3D.IDENTITY, ...)), low and high are its corners, and lamps hang at the given points.
+## Obstacles still go through wall(). The same place needs an entry in the builder's rooms(), or it will rain inside.
+func room(place: StringName, lining: MeshBatch, low: Vector3, high: Vector3, lamps: Array[Vector3]) -> void:
+	var foot := Vector3((low.x + high.x) * 0.5, low.y, low.z)
+	var space := xf * Transform3D(Basis.IDENTITY, foot)
+	var moved := MeshBatch.new()
+	moved.merge(lining, xf)
+	var hung: Array[Vector3] = []
+	for at in lamps:
+		hung.append(at - foot)
+	parts.rooms.append({"place": place, "mesh": moved, "lamps": hung, "xf": space, "size": high - low})
+
+
+## What rooms() says about a room: see Interiors.plan(). door and counter are places in the site, with their turn in degrees.
+static func describe(on: WorldMap.Site, low: Vector3, high: Vector3, door: Vector3, counter: Vector3, counter_turn: float, clerk: Vector3, clerk_turn: float) -> Dictionary:
+	var spot := func(at: Vector3, degrees: float) -> Transform3D: return on.front * Transform3D(Basis(Vector3.UP, deg_to_rad(degrees)), at)
+	return {"door": spot.call(door, 0.0), "counter": spot.call(counter, counter_turn), "clerk": spot.call(clerk, clerk_turn),
+		"bounds": spot.call((low + high) * 0.5, 0.0), "size": high - low}

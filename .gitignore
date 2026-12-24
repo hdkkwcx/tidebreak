@@ -8,3 +8,5 @@ captures/
 assets/textures
 assets/models
 assets/hdri
+# Agent worktrees
+.claude/worktrees/

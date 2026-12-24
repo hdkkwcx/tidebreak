@@ -79,6 +79,12 @@ func test_all_eight_missions_play_through_in_the_city() -> void:
 			var step := game.director.mission.current()
 			if step.is_empty():
 				break
+			if step.has("quarry"):
+				if game.player.car == null:
+					game.player.enter_car(game.director.quarry.loan)
+				game.director.quarry.car.take_damage(DamageInfo.make(5000.0, &"blunt", step.at, Vector3.FORWARD, game.player))
+				await physics_frames(TICKS / 2)
+				continue
 			if step.has("at"):
 				game.prepare_ground.call(step.at)
 			if step.get("by_car", false):

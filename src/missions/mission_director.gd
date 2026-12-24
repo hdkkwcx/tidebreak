@@ -11,6 +11,7 @@ const CAR_NEAR := 40.0  # a car she left within this distance is saved with a ch
 var game: Game
 var mission: Mission
 var guards: Array[Guard] = []
+var quarry: Quarry
 var save_path := "user://tidebreak.save"
 
 var _lines: Array[Array] = []
@@ -19,6 +20,7 @@ var _failed_for := -1.0
 var _checkpoint_at := Transform3D.IDENTITY
 var _rng := RandomNumberGenerator.new()
 var _ride: Car  # the last car she drove
+var _met: CharacterModel  # someone from the story who stands here for this step
 
 
 func _ready() -> void:
@@ -48,8 +50,11 @@ func resume() -> bool:
 	if mission or not Story.MISSIONS.has(job.get("id", &"")) or (game.profile.finished.has(job.id) and not job.get("replay", false)):
 		return false
 	var next := Story.build(job.id, game.places)
-	if next == null or job.step >= next.steps.size():
+	if next == null:
 		return false
+	# The job may have been saved when the mission had other steps.
+	if job.get("steps", Story.OLD_STEPS.get(job.id, next.steps.size())) != next.steps.size() or job.step >= next.steps.size():
+		job.step = 0
 	if job.get("replay", false):
 		next.reward = int(next.reward * REPLAY_SHARE)
 	game.prepare_ground.call(job.at.origin)
@@ -89,7 +94,7 @@ func _keep_job() -> void:
 	var job := game.profile.job
 	if job.get("id", &"") == mission.id and job.step == mission.checkpoint:
 		return  # a second try; what was saved the first time still holds
-	game.profile.job = {"id": mission.id, "step": mission.checkpoint, "at": _checkpoint_at, "car": _note_car(),
+	game.profile.job = {"id": mission.id, "step": mission.checkpoint, "steps": mission.steps.size(), "at": _checkpoint_at, "car": _note_car(),
 		"replay": game.profile.finished.has(mission.id)}
 	game.interface.save_game()
 
@@ -119,7 +124,7 @@ func _make_car(kept: Dictionary) -> Car:
 
 
 func abandon() -> void:
-	_clear_guards()
+	_clear_scene()
 	_lines.clear()
 	_failed_for = -1.0
 	game.profile.job = {}
@@ -182,6 +187,9 @@ func _update_hud() -> void:
 		if step.has("limit"):
 			var left := ceili(mission.time_left())
 			hud.goal += "   %d:%02d" % [left / 60, left % 60]
+		if step.has("quarry") and quarry and is_instance_valid(quarry.car):
+			hud.goal += "   %d%%" % ceili(quarry.driver.nerve() * 100.0)
+			step.at = quarry.car.global_position
 		if mission.can_use() and not game.player.health.dead:
 			hud.hold = {"text": step.goal, "share": mission.use_time / step.seconds}
 		if step.has("at"):
@@ -198,6 +206,13 @@ func _on_step(index: int, step: Dictionary) -> void:
 		game.heat.clear()
 	if step.has("heat"):
 		game.heat.raise_to(step.heat, game.player.global_position)
+	_say_goodbye()
+	if step.has("meets"):
+		_meet(step.meets)
+	if step.has("quarry"):
+		_start_chase(step.quarry)
+	elif step.get("where", &"") == &"quarry" and quarry and is_instance_valid(quarry.car):
+		step.at = quarry.car.global_position
 	if step.has("guards"):
 		_spawn_guards(step.guards, step.get("armed", &"pistol"))
 		if game.player.ready_a_tool():
@@ -208,6 +223,57 @@ func _hand_over(weapon: StringName) -> void:
 	if not game.player.weapons.any(func(owned: Weapon) -> bool: return owned.id == weapon):
 		game.player.give(weapon)
 
+
+func _start_chase(type: StringName) -> void:
+	_clear_quarry()
+	quarry = Quarry.new()
+	quarry.game = game
+	quarry.type = type
+	quarry.caught.connect(func() -> void:
+		if mission:
+			mission.raise_flag(&"quarry_stopped"))
+	quarry.lost.connect(func() -> void:
+		if mission:
+			mission.fail("He got away"))
+	add_child(quarry)
+
+
+func _clear_quarry(at_once := true) -> void:
+	if is_instance_valid(quarry):
+		quarry.clear(at_once)
+	quarry = null
+
+
+## Someone from the story waits beside her, turned her way.
+func _meet(who: StringName) -> void:
+	_met = Cast.create(who)
+	var at := game.player.global_position
+	var side := Vector3.ZERO
+	for turn in 8:  # not in the road
+		side = Vector3(1.6, 0, 0).rotated(Vector3.UP, game.player.global_rotation.y + turn * PI / 4.0)
+		if game.map == null or _is_pavement(at + side):
+			break
+	game.add_child(_met)
+	_met.global_position = at + side
+	_met.look_at(_met.global_position - side, Vector3.UP)
+	_met.move(0.0)
+
+
+func _is_pavement(at: Vector3) -> bool:
+	var near := game.graph.nearest_road(at)
+	return near.distance > game.map.info[near.road].half_width + 0.4 and not game.map.is_built(at.x, at.z, 0.4)
+
+
+func _say_goodbye() -> void:
+	if is_instance_valid(_met):
+		_met.queue_free()
+	_met = null
+
+
+func _clear_scene() -> void:
+	_clear_guards()
+	_clear_quarry()
+	_say_goodbye()
 
 
 func _spawn_guards(count: int, armed: StringName) -> void:
@@ -267,7 +333,7 @@ func _on_defeated() -> void:
 
 func _on_failed(reason: String) -> void:
 	_lines.clear()
-	_clear_guards()
+	_clear_scene()
 	_failed_for = 0.0
 	Events.message.emit(reason, 4.0)
 	AudioDirector.play_ui(&"ui_mission_failed")
@@ -287,7 +353,8 @@ func _retry() -> void:
 
 
 func _on_success(id: StringName, reward: int) -> void:
-	_clear_guards()
+	_clear_quarry(false)
+	_clear_scene()
 	if Story.MISSIONS.has(id):
 		game.profile.finish(id)
 		game.profile.job = {}

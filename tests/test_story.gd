@@ -20,7 +20,7 @@ func test_every_step_is_complete() -> void:
 		for step: Dictionary in Story.MISSIONS[id].steps:
 			check(needs.has(step.kind) and not step.goal.is_empty(), "%s: bad step %s" % [id, step])
 			for key: String in needs.get(step.kind, []):
-				check(step.has(key), "%s: '%s' lacks %s" % [id, step.goal, key])
+				check(step.has(key) or key == "place" and step.has("where"), "%s: '%s' lacks %s" % [id, step.goal, key])
 			if step.has("place"):
 				check(PLACES.has(step.place), "%s: unknown place %s" % [id, step.place])
 

@@ -8,6 +8,10 @@ const ORDER: Array[StringName] = [
 	&"pressure_drop", &"ground_swell", &"lee_shore", &"tidebreak",
 ]
 
+## Missions whose steps have changed since saves were first kept, with the number of steps they had. A job saved in the
+## middle of an older version starts again from its beginning.
+const OLD_STEPS: Dictionary[StringName, int] = {&"high_line": 4}
+
 ## Places are marked at a building's front door, facing the road. People stand on the pavement in front of it.
 const STAND := Vector3(0, 0, -2.2)
 
@@ -56,9 +60,13 @@ const MISSIONS: Dictionary[StringName, Dictionary] = {
 		"steps": [
 			{"goal": "Go to the lower cable car station", "kind": "reach", "place": &"cable_car_base", "radius": 8.0,
 				"lines": [["Lind", "Come alone, bring the photographs, and stand where the cable is loud."]]},
-			{"goal": "Wait at the station with Sergeant Lind", "kind": "wait", "seconds": 24.0, "checkpoint": true,
+			{"goal": "Wait at the station with Sergeant Lind", "kind": "wait", "seconds": 16.0, "checkpoint": true, "meets": &"lind",
 				"lines": [["Lind", "Half my station eats at Wren's table. I bring sandwiches."], ["Ines", "Then why trust me?"], ["Lind", "You're the only one who hasn't offered me anything."]]},
-			{"goal": "Get away from the station without being followed", "kind": "escape", "heat": 2, "checkpoint": true},
+			{"goal": "Stop the photographer's car", "kind": "flag", "flag": &"quarry_stopped", "count": 1, "quarry": &"coupe", "checkpoint": true,
+				"lines": [["Lind", "Grey coat, long lens, across the road. He has both our faces."], ["Lind", "Take mine, with the lights blinking. Run him off the road if you must."]]},
+			{"goal": "Take the film from his car", "kind": "use", "where": &"quarry", "radius": 3.6, "seconds": 1.5,
+				"after": [["Ines", "Thirty-six pictures of a sergeant eating sandwiches."], ["Lind", "Then nobody saw us. They did hear you, though."]]},
+			{"goal": "Lose the constables", "kind": "escape", "heat": 2, "checkpoint": true},
 			{"goal": "Meet Oduya at the safehouse", "kind": "reach", "place": &"safehouse", "radius": 8.0},
 		],
 	},
@@ -136,5 +144,7 @@ static func build(id: StringName, places: Dictionary[StringName, Transform3D]) -
 				push_error("Mission %s needs a place called %s" % [id, step.place])
 				return null
 			step.at = places[step.place] * (STAND + (step.get("offset", Vector3.ZERO) as Vector3))
+		elif step.has("where"):  # found while the mission runs
+			step.at = places[source.start] * STAND
 		mission.steps.append(step)
 	return mission

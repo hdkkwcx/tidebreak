@@ -35,6 +35,7 @@ func _pose(options: Dictionary) -> void:
 
 
 ## Opens a screen of the interface once the streets have settled: --show=map, phone, pause, settings, shop:garage and so on.
+## job:high_line:2 starts a story job at that step.
 ## car:coupe puts her at the wheel first, and steps are joined with a plus: --show=car:coupe+shop:garage
 func _open(game: Game, what: String) -> void:
 	for i in 40:
@@ -43,6 +44,9 @@ func _open(game: Game, what: String) -> void:
 	for step in what.split("+"):
 		if step.begins_with("car:"):
 			_drive(game, StringName(step.trim_prefix("car:")))
+		elif step.begins_with("job:"):  # job:high_line:2 starts a story job at a step, where she stands
+			var job := step.split(":")
+			game.director.run(Story.build(StringName(job[1]), game.places), int(job[2]))
 		else:
 			game.interface.show_screen(step)
 

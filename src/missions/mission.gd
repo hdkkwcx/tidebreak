@@ -11,7 +11,8 @@ extends Node
 ##           from within CALL_RANGE does it too, and away: String is what they say to a call from anywhere else
 ## Optional on any step: checkpoint: bool, limit: float (seconds), lines: Array of [speaker, text] said as it begins,
 ## after: the same, said once it is done, gives: StringName, a weapon she has from then on, guards: int, and armed: StringName, what they
-## carry instead of pistols
+## carry instead of pistols, quarry: StringName, the kind of car of someone to chase, and meets: StringName, who from Cast is there.
+## A step with where: &"quarry" instead of a place happens at the car that was chased.
 
 signal step_started(index: int, step: Dictionary)
 signal line_spoken(speaker: String, text: String)

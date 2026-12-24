@@ -44,3 +44,11 @@ lead (Ines Varga), story, look and music.
 
 ## Capture options
 `scenes/capture.tscn -- --scene=... --out=... --frames=N --hour=H --weather=<clear|cloudy|mist|rain|storm> --at=<place> --yaw=D --pitch=D --weapon=<id> --press=aim,fire`
+
+## Stopped here (usage limit, 24 Dec 2026)
+- `integration` is ahead of `main` by the pursuit driver (`src/police/pursuit_driver.gd`, tests in `tests/test_pursuit.gd`).
+  Not yet used by the game: `Game._dispatch` must spawn patrol cars, handle `unload` (put two constables on the street) and recycle them.
+  Known failure: `test_backs_out_when_facing_a_wall`. The car backs out but cannot find its way round a 9 m wall within 30 s.
+- Then: visible drivers in traffic who get out when their car is taken, roadblocks at heat 4 and up, arrest at a stopped car, cover, side jobs.
+- Three agents had just started and were stopped; almost nothing was made. Start them again on: sky, weather and light
+  (`day_cycle.gd`); city polish and walk-in interiors (`src/world/city*.gd`); title screen, full map, phone and shops (`src/ui`, `src/economy`).

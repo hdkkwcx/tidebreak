@@ -144,6 +144,9 @@ func _spawn_car() -> bool:
 	car.add_child(driver)
 	driver.start(id, from_a, lane, along)
 	driver.stranded.connect(_on_stranded.bind(car))
+	var person: CharacterModel = make_look.call()
+	if person:
+		Occupant.seat(car, person)
 	cars.append(car)
 	return true
 
@@ -171,6 +174,29 @@ func _spawn_person() -> bool:
 	add_child(person)
 	people.append(person)
 	return true
+
+
+## Someone dragged from their car lands beside it and runs.
+func turn_out(car: Car, model: CharacterModel) -> void:
+	var person := Pedestrian.new()
+	person.rng.seed = rng.randi()
+	person.model = model
+	model.transform = Transform3D.IDENTITY
+	var side := car.global_transform * Vector3(-car.body_size.x * 0.5 - 1.5, 0.3, 1.2)
+	person.position = side
+	if not footpaths.is_empty() and not _near_steps.is_empty():
+		var nearest := _near_steps[0]
+		var best := INF
+		for step in _near_steps:
+			var gap := footpaths[step.x][step.y].distance_squared_to(side)
+			if gap < best:
+				best = gap
+				nearest = step
+		person.path = footpaths[nearest.x]
+		person.step = nearest.y
+	add_child(person)
+	people.append(person)
+	person.flee(car.global_position)
 
 
 func _in_ring(at: Vector3, ring: Vector2) -> bool:

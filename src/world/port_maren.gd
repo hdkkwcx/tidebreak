@@ -43,6 +43,7 @@ func _ready() -> void:
 	game.places = city.map.places
 	game.audio.surface_at = _surface
 	game.prepare_ground = func(at: Vector3) -> void: city.load_around(at)
+	game.dispatch.is_ready = func(at: Vector3) -> bool: return city.is_loaded(at)
 	var signals := CitySignals.new()
 	signals.city = city
 	game.population.signals = signals

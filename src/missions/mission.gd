@@ -3,7 +3,7 @@ extends Node
 ## Runs one mission as a list of steps. Each step has a goal; some are checkpoints to restart from.
 ##
 ## Step keys: goal (text shown), kind, and what that kind needs:
-##   reach   at: Vector3, radius: float, by_car: bool (optional)
+##   reach   at: Vector3, radius: float, by_car: bool (optional), slow: bool (optional, must be nearly stopped)
 ##   wait    seconds: float
 ##   flag    flag: StringName, count: int (optional) - finished by calling raise_flag
 ##   escape  finished when heat is back to 0
@@ -109,6 +109,8 @@ func _is_done(step: Dictionary) -> bool:
 	match step.kind:
 		"reach":
 			if step.get("by_car", false) and not state.in_car:
+				return false
+			if step.get("slow", false) and state.get("speed", 0.0) > 2.0:
 				return false
 			return state.position.distance_to(step.at) <= step.radius
 		"wait":

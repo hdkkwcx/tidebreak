@@ -13,6 +13,10 @@ const CROUCH := 1.7
 const JUMP := 4.9
 const GRAVITY := 13.5
 const REACH := 3.4
+const STAND_HEIGHT := 1.78
+const CROUCH_HEIGHT := 1.12
+const COVER_GAP := 0.38
+const PEEK := 0.68
 
 var rig := CameraRig.new()
 var car: Car
@@ -28,6 +32,12 @@ var _collider := CollisionShape3D.new()
 var _capsule := CapsuleShape3D.new()
 var _air_time := 0.0
 var _landing := 0.0
+var cover: Cover  # what she is sheltering behind, if anything
+var height := STAND_HEIGHT  # how tall she stands now; enemies look for and aim at what shows
+
+var _leaving := 0.0
+var _edge := 0.0  # side of the shelter that is open: -1, 0 or 1
+var _shelter_at := Vector3.ZERO
 var _settling := 0  # physics ticks until she is solid again after being moved
 var _action := 0.0  # time left on a one-off clip such as a punch
 var _rng := RandomNumberGenerator.new()
@@ -64,6 +74,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				enter_car(nearest)
 	elif event.is_action_pressed("crouch") and car == null:
 		crouching = not crouching
+	elif event.is_action_pressed("cover") and car == null and not health.dead:
+		if cover:
+			_leave_cover()
+		else:
+			_take_cover()
 	elif event.is_action_pressed("weapon_next"):
 		_switch(1)
 	elif event.is_action_pressed("weapon_previous"):
@@ -95,6 +110,9 @@ func _physics_process(delta: float) -> void:
 func _walk(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var wish := rig.planar(input)
+	if cover and _hug(wish, delta):
+		return
+	_fit_height(delta)
 	var sprinting := Input.is_action_pressed("sprint") and input.length() > 0.5 and not aiming
 	if sprinting:
 		crouching = false
@@ -125,6 +143,92 @@ func _walk(delta: float) -> void:
 	move_and_slide()
 	_push_props()
 	_animate(Vector3(velocity.x, 0, velocity.z).length())
+
+
+## Shrinks while crouched, and grows back only where there is headroom.
+func _fit_height(delta: float) -> void:
+	var wanted := CROUCH_HEIGHT if crouching else STAND_HEIGHT
+	if wanted > height + 0.01:
+		var up := global_position + Vector3.UP * 0.4
+		var roof := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(up, global_position + Vector3.UP * (STAND_HEIGHT + 0.05), 0b1101, [get_rid()]))
+		if not roof.is_empty():
+			crouching = true
+			return
+	height = move_toward(height, wanted, delta * 4.5)
+	_capsule.height = maxf(height, _capsule.radius * 2.0)
+	_collider.position.y = height * 0.5
+
+
+func _take_cover() -> void:
+	var way := -rig.global_basis.z
+	way.y = 0.0
+	var found := Cover.find(get_world_3d().direct_space_state, global_position, way.normalized(), [get_rid()])
+	if found == null:
+		return
+	cover = found
+	_leaving = 0.0
+	_edge = 0.0
+	_shelter_at = found.point + found.normal * COVER_GAP
+
+
+func _leave_cover() -> void:
+	if cover and cover.low:
+		crouching = false
+	cover = null
+
+
+## Moves along the shelter. Aiming rises above low cover or steps out from the open end of a wall.
+## Returns false once she has left it.
+func _hug(wish: Vector3, delta: float) -> bool:
+	var space := get_world_3d().direct_space_state
+	var skip: Array[RID] = [get_rid()]
+	var side := cover.normal.cross(Vector3.UP)  # to the left when facing the wall
+	_leaving = _leaving + delta if wish.dot(cover.normal) > 0.6 and not aiming else 0.0
+	if _leaving > 0.22 or not is_on_floor() and _air_time > 0.2 or Input.is_action_just_pressed("jump") or (Input.is_action_pressed("sprint") and wish.length() > 0.5):
+		_leave_cover()
+		return false
+	var target := _shelter_at
+	if aiming:
+		if not cover.low and _edge != 0.0:
+			target += side * _edge * PEEK
+		crouching = false
+	else:
+		crouching = cover.low
+		var along := wish.dot(side)
+		if absf(along) > 0.25:
+			var step := side * signf(along) * CROUCH * 1.25 * delta
+			var ahead := cover.follow(space, _shelter_at + side * signf(along) * 0.3, skip)
+			if ahead:
+				_shelter_at += step
+				_edge = 0.0
+			else:
+				_edge = signf(along)
+		if _edge == 0.0:
+			# Standing at an open end counts even before trying to walk past it.
+			for way: float in [1.0, -1.0]:
+				if cover.follow(space, _shelter_at + side * way * 0.55, skip) == null:
+					_edge = way
+		var here := cover.follow(space, _shelter_at, skip)
+		if here == null:  # a car that drove off, or a crate knocked away
+			_leave_cover()
+			return false
+		cover = here
+		_shelter_at = here.point + here.normal * COVER_GAP
+		target = _shelter_at
+	_fit_height(delta)
+	var gap := target - global_position
+	gap.y = 0.0
+	var move := (gap * 11.0).limit_length(3.2)
+	velocity = Vector3(move.x, 0.0 if is_on_floor() else velocity.y - GRAVITY * delta, move.z)
+	var pace := Vector2(velocity.x, velocity.z).length()
+	if aiming:
+		rotation.y = lerp_angle(rotation.y, rig.yaw, 1.0 - exp(-20.0 * delta))
+	else:
+		var face := cover.normal if pace < 0.35 or not cover.low else velocity
+		rotation.y = lerp_angle(rotation.y, atan2(-face.x, -face.z), 1.0 - exp(-11.0 * delta))
+	move_and_slide()
+	_animate(pace if pace > 0.3 else 0.0)
+	return true
 
 
 func _push_props() -> void:
@@ -249,6 +353,7 @@ func enter_car(next: Car) -> void:
 	rig.car = car
 	velocity = Vector3.ZERO
 	crouching = false
+	cover = null
 	_collider.disabled = true
 	_settling = 0
 	_model.aim(false)
@@ -277,6 +382,7 @@ func leave_car() -> void:
 ## Moves her somewhere at once. A solid body moved in one tick counts as extremely fast and would fling
 ## whatever it touches, so she stays intangible until the move has settled.
 func place(at: Transform3D) -> void:
+	cover = null
 	_collider.disabled = true
 	_settling = 3
 	global_transform = at

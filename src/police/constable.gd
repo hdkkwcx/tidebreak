@@ -12,6 +12,7 @@ const SIGHT := 60.0
 const RUN := 5.9
 const ARREST_RANGE := 1.7
 const ARREST_TIME := 1.6
+const CAR_ARREST_RANGE := 2.9  # from the middle of a stopped car
 const FIRE_RANGE := 32.0
 const SHOT_DAMAGE := 9.0
 const MAX_SHOOTERS := 3  # at once, so a crowd is dangerous but not instantly fatal
@@ -62,6 +63,12 @@ func take_damage(info: DamageInfo) -> void:
 		model.flinch(info.direction)
 
 
+## How much of someone stands above the ground: less when they crouch.
+static func showing(person: Node3D) -> float:
+	var tall: Variant = person.get("height")
+	return tall if tall is float else 1.78
+
+
 func can_see(at: Vector3, reach: float) -> bool:
 	if mood == Mood.DOWN:
 		return false
@@ -82,7 +89,7 @@ func _physics_process(delta: float) -> void:
 	_look_wait -= delta
 	if _look_wait <= 0.0:  # looking costs a ray, so do it a few times a second
 		_look_wait = 0.15
-		_sees = suspect != null and heat.level > 0 and can_see(suspect.global_position, SIGHT)
+		_sees = suspect != null and heat.level > 0 and can_see(suspect.global_position + Vector3.UP * (showing(suspect) * 0.9 - 1.0), SIGHT)
 	if heat.level == 0:
 		mood = Mood.PATROL
 		_goal = Vector3.INF
@@ -119,10 +126,14 @@ func _chase(delta: float) -> void:
 			_shoot(delta, distance)
 		return
 	_reset_aim(false)
-	_move(suspect.global_position if distance > ARREST_RANGE * 0.8 else Vector3.INF, RUN, delta)
-	# An arrest needs the suspect on foot, close and nearly still for a moment.
+	var theirs := suspect.get("car") as Car
+	var reach := CAR_ARREST_RANGE if theirs else ARREST_RANGE
+	_move(suspect.global_position if distance > reach * 0.8 else Vector3.INF, RUN, delta)
+	# An arrest needs the suspect close and nearly still for a moment, on foot or in a stopped car.
 	var pace: Vector3 = suspect.get("velocity") if suspect.get("velocity") != null else Vector3.ZERO
-	if distance < ARREST_RANGE and suspect.get("car") == null and pace.length() < 2.0:
+	if theirs:
+		pace = theirs.linear_velocity
+	if distance < reach and pace.length() < (1.0 if theirs else 2.0):
 		hold += delta
 		if hold >= ARREST_TIME:
 			hold = 0.0
@@ -151,7 +162,7 @@ func _shoot(delta: float, distance: float) -> void:
 		return
 	_burst_wait = rng.randf_range(0.28, 0.85)
 	var from := global_position + Vector3.UP * 1.45 - global_basis.z * 0.45
-	var at := suspect.global_position + Vector3.UP * 1.1
+	var at := suspect.global_position + Vector3.UP * showing(suspect) * 0.65
 	var pace: Vector3 = suspect.get("velocity") if suspect.get("velocity") != null else Vector3.ZERO
 	# Further away and faster targets are harder to hit.
 	var miss := 0.012 + distance * 0.0007 + pace.length() * 0.004

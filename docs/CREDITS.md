@@ -5,6 +5,13 @@ Every external asset is listed here with its source and licence. Only CC0 source
 
 ## Characters and animation (CC0 1.0)
 - Universal Animation Library and Universal Animation Library 2, by Quaternius: https://quaternius.com
+- Base mesh, morph targets and bone weights from MPFB, by the MakeHuman team. "These assets have been released under CC0 1.0 Universal":
+  https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md
+- Garments, shoes, hair, eyes and skin maps from the MakeHuman system assets (CC0), refitted, cut apart and recoloured without their logos:
+  https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+- Fisherman sweater, suits, long skirt and ankle boots by toigo (CC0), from the MakeHuman community packs:
+  https://static.makehumancommunity.org/assets/assetpacks.html (shirts01, suits01, skirts01, shoes01)
+- `tools/blender/build_characters.py` downloads these and refuses any file whose own header does not state CC0.
 
 ## Textures and props (CC0 1.0), from Poly Haven
 - https://polyhaven.com/a/asphalt_02

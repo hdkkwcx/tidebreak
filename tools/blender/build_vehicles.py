@@ -311,11 +311,12 @@ class Vehicle:
         d = np.array(facing if facing is not None else (nor[0] * 0.35, 0, sign), float)
         d /= np.linalg.norm(d)
         c = pos - np.array([0, 0, sign]) * inset
-        look = look or lamp(HEAD, "f4f7ff")
+        look = look or Look("e6edf5", 0.85, 0.10, HEAD)
         part = Part()
         sides = 10 if self.far else 20
         revolve(part, [(r * 1.16, -0.045), (r * 1.16, 0.004), (r * 1.02, 0.008), (r * 0.94, -0.008)], bezel, "z", sides=sides)
-        revolve(part, [(r * 0.94, -0.008), (r * 0.8, 0.004), (r * 0.45, 0.014), (0.001, 0.018)], look, "z", sides=sides)
+        revolve(part, [(r * 0.94, -0.008), (r * 0.86, -0.012), (r * 0.80, -0.004)], GLOSS, "z", sides=sides)
+        revolve(part, [(r * 0.80, -0.004), (r * 0.62, 0.006), (r * 0.34, 0.012), (0.001, 0.014)], look, "z", sides=sides)
         self.h(node).merge(part, matrix=(frame(d), c))
 
     def wipers(self, z=None):

@@ -74,6 +74,7 @@ var _spin: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _slide: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _contacts: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 var _reversing := false
+var _shift := 0.0
 var _ray := PhysicsRayQueryParameters3D.new()
 
 
@@ -131,6 +132,8 @@ func _ready() -> void:
 	collision_mask = 0b1111
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = spec.centre_of_mass
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE  # air and rolling resistance are modelled below
+	linear_damp = 0.0
 	contact_monitor = true
 	max_contacts_reported = 4
 	continuous_cd = true
@@ -287,15 +290,17 @@ func _drive_force(dt: float) -> float:
 		rpm = clampf(wheel_rpm * gear_ratios[0] * final_drive, idle_rpm, redline_rpm)
 		return -brake * max_drive_force * 0.5 * clampf(1.0 + speed / 11.0, 0.0, 1.0) * strength
 	var target := wheel_rpm * gear_ratios[gear - 1] * final_drive
+	_shift = maxf(_shift - dt, 0.0)
 	if target > redline_rpm * 0.92 and gear < gear_ratios.size():
 		gear += 1
+		_shift = 0.18  # drive drops away while the clutch is in
 	elif gear > 1 and wheel_rpm * gear_ratios[gear - 2] * final_drive < redline_rpm * 0.62:
 		gear -= 1
 	target = maxf(wheel_rpm * gear_ratios[gear - 1] * final_drive, idle_rpm + throttle * 1400.0)
 	rpm = lerpf(rpm, minf(target, redline_rpm), 1.0 - exp(-14.0 * dt))
 	if target > redline_rpm * 1.02:
 		return 0.0
-	return clampf(throttle, 0.0, 1.0) * minf(max_drive_force, engine_power / maxf(absf(speed), 1.0)) * strength
+	return clampf(throttle, 0.0, 1.0) * minf(max_drive_force, engine_power / maxf(absf(speed), 1.0)) * strength * (0.2 if _shift > 0.0 else 1.0)
 
 
 func _report_impacts(state: PhysicsDirectBodyState3D) -> void:

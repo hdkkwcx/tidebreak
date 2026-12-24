@@ -6,9 +6,9 @@ extends Node3D
 
 const IDS := ["hatch", "saloon", "coupe", "sports", "pickup", "van", "taxi", "patrol"]
 const VIEWS := {
-	"front": [Vector3(-3.3, 1.25, -4.6), Vector3(0, 0.62, -0.5), 36.0],
-	"side": [Vector3(-9.0, 1.15, 0.0), Vector3(0, 0.72, 0), 32.0],
-	"rear": [Vector3(3.4, 1.7, 4.7), Vector3(0, 0.62, 0.5), 36.0],
+	"front": [Vector3(-3.3, 1.25, -4.6), Vector3(0, 0.66, -0.3), 28.0],
+	"side": [Vector3(-9.0, 1.15, 0.0), Vector3(0, 0.76, 0), 19.0],
+	"rear": [Vector3(3.4, 1.7, 4.7), Vector3(0, 0.66, 0.3), 28.0],
 	"nose": [Vector3(0.0, 1.0, -7.4), Vector3(0, 0.66, 0), 24.0],
 	"tail": [Vector3(0.0, 1.0, 7.4), Vector3(0, 0.66, 0), 24.0],
 	"face": [Vector3(-1.75, 0.95, -3.35), Vector3(-0.35, 0.6, -1.6), 40.0],
@@ -21,7 +21,7 @@ const VIEWS := {
 var camera := Camera3D.new()
 var current := 0
 var car: Car
-var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40"}
+var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40", "player": "0", "boom": "0"}
 var _sun := DirectionalLight3D.new()
 
 
@@ -63,6 +63,14 @@ func show_car(id: String) -> void:
 		car.throttle = 0.01
 		car.beacons = true
 		car.indicator = 2
+	if options.player == "1":
+		var ines := Player.new()
+		add_child(ines)
+		ines.enter_car(car)
+		ines.set_physics_process(false)
+		ines.rig.queue_free()
+	if options.boom == "1":
+		car.damage.explode.call_deferred()
 	if float(options.damage) > 0.0:
 		_batter.call_deferred(float(options.damage))
 
@@ -80,8 +88,11 @@ func look(view: String) -> void:
 	if v.is_empty():  # x_y_z_tx_ty_tz_fov
 		var n := view.split_floats("_")
 		v = [Vector3(n[0], n[1], n[2]), Vector3(n[3], n[4], n[5]), n[6]]
+	var fit := 1.0
+	if view in ["front", "side", "rear", "nose", "tail"]:
+		fit = maxf(car.body_size.z / 4.7, car.body_size.y / 1.55)
 	camera.fov = v[2]
-	camera.look_at_from_position(v[0], v[1])
+	camera.look_at_from_position(v[0] * fit, v[1] * fit)
 	# Keep the light over the viewer's shoulder so every side reads.
 	var from: Vector3 = v[0]
 	_sun.rotation_degrees = Vector3(-36, rad_to_deg(atan2(from.x, from.z)) + 42.0, 0)
@@ -116,8 +127,8 @@ func _light() -> void:
 	sky_material.sky_horizon_color = Color(0.74, 0.78, 0.82)
 	sky_material.ground_horizon_color = Color(0.42, 0.42, 0.42)
 	sky_material.ground_bottom_color = Color(0.16, 0.16, 0.16)
-	sky_material.sky_energy_multiplier = 0.02 if night else 1.0
-	sky_material.ground_energy_multiplier = 0.02 if night else 1.0
+	sky_material.sky_energy_multiplier = 0.10 if night else 1.0
+	sky_material.ground_energy_multiplier = 0.10 if night else 1.0
 	var sky := Sky.new()
 	sky.sky_material = sky_material
 	var environment := Environment.new()

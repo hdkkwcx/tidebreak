@@ -42,7 +42,7 @@ func hit(strength: float, at: Vector3, normal: Vector3, other: Object) -> void:
 	# Kerbs and landings scrape the floor without folding the bodywork.
 	var from_below := (car.global_basis.inverse() * normal).y > 0.75 and local.y < car.spec.wheel_radius
 	dent(local, car.global_basis.inverse() * normal, strength * (0.25 if from_below else 1.0))
-	lose((strength - 1.2) * (12.0 if from_below else 42.0) * 1420.0 / maxf(car.mass, 1.0) * 1.0)
+	lose((strength - 1.2) * (9.0 if from_below else 27.0))
 
 
 func take(info: DamageInfo) -> void:
@@ -146,6 +146,7 @@ func throw_panel(id: StringName, kick: Vector3) -> void:
 	collider.shape = shape
 	collider.position = box.get_center()
 	body.add_child(collider)
+	body.add_collision_exception_with(car)
 	var at := panel.global_transform.orthonormalized()
 	panel.get_parent().remove_child(panel)
 	body.add_child(panel)

@@ -831,6 +831,10 @@ class Body:
         base = np.stack([gu.ravel(), gv.ravel()], 1)
         edge = (base[:, 0] < 1e-6) | (base[:, 0] > lu - 1e-6) | (base[:, 1] < 1e-6) | (base[:, 1] > lv - 1e-6)
         verts, edges = [], []
+        if not self.simple:  # rows that keep the tight sill lip even
+            for ring in (0.5, 1.0, 1.35):
+                u = np.linspace(-0.01, lu + 0.01, 60)
+                self.curves.append((np.stack([u, np.full(60, shell.v_at(ring))], 1),))
         for curve in self.curves:
             closed = not isinstance(curve, tuple)
             c = curve if closed else curve[0]
@@ -1036,8 +1040,8 @@ class Body:
         part.grid(p, m / np.linalg.norm(m, axis=2, keepdims=True), look, wrap_u=closed)
         if not closed:
             for i, s in ((0, -1), (-1, 1)):
-                part.add([[p[i, 0], p[i, 2], p[i, 4]]][::1] if s < 0 else [[p[i, 4], p[i, 2], p[i, 0]]],
-                         np.broadcast_to(along[i] * s, (1, 3, 3)), look)
+                part.add([[p[i, 0], p[i, 1], p[i, 2]], [p[i, 0], p[i, 2], p[i, 4]], [p[i, 2], p[i, 3], p[i, 4]]],
+                         np.broadcast_to(along[i] * s, (3, 3, 3)), look)
         return part
 
     def text(self, part, words, centre, size, view, look, reverse=False, lift=0.003, stretch=1.0, shear=0.0):

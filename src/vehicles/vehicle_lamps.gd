@@ -97,7 +97,7 @@ func _aim(on: bool) -> void:
 		var beam := _beams[i]
 		beam.visible = i == 0 or mine
 		beam.shadow_enabled = mine
-		beam.position = car.spec.headlamp * Vector3((1.0 if i == 0 else -1.0) if mine else 0.0, 1, 1)
+		beam.position = car.spec.headlamp * Vector3((1.0 if i == 0 else -1.0) if mine else 0.0, 1, 1) + Vector3(0, 0, -0.28)
 		beam.spot_range = 48.0 if mine else 26.0
 		beam.spot_angle = 34.0 if mine else 40.0
 		beam.light_energy = 9.0 if mine else 6.0

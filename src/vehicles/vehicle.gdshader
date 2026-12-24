@@ -60,8 +60,8 @@ void fragment() {
 	rough = mix(rough, 0.9, dirt * 0.7);
 	metal *= 1.0 - dirt * 0.8;
 	// Scraped to primer and steel where it has been hit hard.
-	float scrape = smoothstep(0.35, 1.0, crumple) * smoothstep(0.52, 0.66, noise(local * vec3(9.0, 34.0, 7.0)));
-	colour = mix(colour, vec3(0.21, 0.205, 0.20), scrape * 0.8);
+	float scrape = smoothstep(0.45, 1.0, crumple) * smoothstep(0.60, 0.72, noise(local * vec3(14.0, 60.0, 9.0)) * 0.7 + noise(local * 23.0) * 0.3);
+	colour = mix(colour, vec3(0.13, 0.125, 0.12), scrape * 0.7);
 	rough = mix(rough, 0.55, scrape);
 	float soot = clamp(wear.z * (0.75 + 0.5 * patches), 0.0, 1.0);
 	colour = mix(colour, vec3(0.012, 0.011, 0.010) + vec3(0.05, 0.022, 0.01) * patches * patches, soot);
@@ -73,7 +73,7 @@ void fragment() {
 	float glow = 0.0;
 	if (channel > 0) {
 		float level[11] = float[](0.0, lamps_a.x * 9.0, lamps_a.y * 3.0, lamps_a.z * 1.6, lamps_a.w * 6.0, lamps_b.x * 4.0,
-				lamps_b.y * 5.0, lamps_b.z * 5.0, wear.x * 14.0, wear.y * 14.0, lamps_b.w * 2.2);
+				lamps_b.y * 5.0, lamps_b.z * 5.0, wear.x * 14.0, wear.y * 14.0, lamps_b.w * 0.9);
 		glow = level[channel];
 	}
 	ALBEDO = colour;

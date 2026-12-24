@@ -10,7 +10,7 @@ instance uniform vec4 push_d : instance_index(7) = vec4(0.0);
 instance uniform vec3 part_origin : instance_index(8) = vec3(0.0);
 
 float ripple(vec3 p) {
-	return sin(p.x * 21.0 + p.y * 9.0) * sin(p.y * 26.0 - p.z * 7.0) * sin(p.z * 19.0 + p.x * 5.0);
+	return sin(p.x * 10.0 + p.y * 7.0) * sin(p.y * 13.0 - p.z * 5.0 + 1.0) + 0.5 * sin(p.z * 17.0 + p.x * 9.0);
 }
 
 vec3 dent(vec3 p, vec4 at, vec4 push) {
@@ -19,7 +19,7 @@ vec3 dent(vec3 p, vec4 at, vec4 push) {
 	}
 	float d = distance(p, at.xyz) / at.w;
 	float f = 1.0 - smoothstep(0.0, 1.0, d);
-	return push.xyz * f * (1.0 + 0.55 * ripple(p));
+	return push.xyz * f * (1.0 + 0.38 * ripple(p));
 }
 
 vec3 all_dents(vec3 p) {
@@ -35,7 +35,7 @@ float apply_dents(inout vec3 vertex, inout vec3 normal) {
 	vec3 move = all_dents(p);
 	vec3 t = normalize(abs(normal.y) < 0.9 ? cross(normal, vec3(0, 1, 0)) : cross(normal, vec3(1, 0, 0)));
 	vec3 b = cross(normal, t);
-	const float e = 0.03;
+	const float e = 0.05;
 	vec3 dt = t * e + all_dents(p + t * e) - move;
 	vec3 db = b * e + all_dents(p + b * e) - move;
 	vec3 n = cross(dt, db);

@@ -8,6 +8,9 @@ const CORNER_GRIP := 6.5  # m/s2 the driver is willing to use in bends
 const BRAKING := 6.5
 const STEP := 5.0
 
+var top_speed := TOP_SPEED
+var corner_grip := CORNER_GRIP
+var look_ahead := 22  # points of the route searched for bends
 var graph: RoadGraph
 var rng := RandomNumberGenerator.new()
 
@@ -134,9 +137,9 @@ func _ahead(reach: float) -> Vector3:
 
 ## The fastest speed that still allows slowing for the bends ahead.
 func _bend_speed() -> float:
-	var limit := TOP_SPEED
+	var limit := top_speed
 	var travelled := 0.0
-	for i in range(2, mini(_path.size(), 22)):
+	for i in range(2, mini(_path.size(), look_ahead)):
 		var a := _path[i - 1] - _path[i - 2]
 		var b := _path[i] - _path[i - 1]
 		travelled += a.length()
@@ -147,7 +150,7 @@ func _bend_speed() -> float:
 		var turn := a.angle_to(b)
 		if turn > 0.05:
 			var radius := (a.length() + b.length()) * 0.5 / turn
-			var bend := maxf(sqrt(CORNER_GRIP * radius), 5.5)
+			var bend := maxf(sqrt(corner_grip * radius), 5.5)
 			limit = minf(limit, sqrt(bend * bend + 2.0 * BRAKING * 0.7 * maxf(travelled - 4.0, 0.0)))
 	return limit
 

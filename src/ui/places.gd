@@ -26,6 +26,12 @@ const TITLES := {
 	&"northshore_jetty": ["Northshore jetty", &"bollard", "Jetty"],
 	&"westshore_jetty": ["West shore jetty", &"bollard", "Jetty"],
 	&"north_quay_jetty": ["Yacht jetties", &"bollard", "Jetty"],
+	&"race_quay_dash": ["Quay Dash", &"flag", "Race"],
+	&"race_exchange_blocks": ["Exchange Blocks", &"flag", "Race"],
+	&"race_high_road": ["The High Road", &"flag", "Race"],
+	&"race_ashworks_ring": ["Ashworks Ring", &"flag", "Race"],
+	&"race_long_way": ["The Long Way Round", &"flag", "Race"],
+	&"race_skerries": ["Round the Skerries", &"flag", "Race"],
 	&"lighthouse": ["Lighthouse", &"light", "Lighthouse"],
 }
 

@@ -16,6 +16,7 @@ var travelled := 0.0  # metres along `points`
 var length := 0.0
 var plotted := 0  # goes up with each new plot, so drawings know when to rebuild
 
+var _given: PackedVector3Array = []  # a way laid down by a race, in place of the shortest by road
 var _since := INF
 
 
@@ -24,8 +25,16 @@ func is_set() -> bool:
 
 
 func set_target(at: Vector3, from: Vector3) -> void:
+	_given = PackedVector3Array()
 	target = at
 	plot(from)
+
+
+## A way that is already known.
+func follow(way: PackedVector3Array) -> void:
+	_given = way
+	target = way[-1]
+	plot(way[0])
 
 
 func clear() -> void:
@@ -42,7 +51,7 @@ func left() -> float:
 
 
 func plot(from: Vector3) -> void:
-	points = route_points(graph, from, target) if is_set() else PackedVector3Array()
+	points = PackedVector3Array() if not is_set() else route_points(graph, from, target) if _given.is_empty() else _given
 	length = 0.0
 	for i in range(1, points.size()):
 		length += _flat(points[i - 1], points[i])
@@ -55,7 +64,7 @@ func advance(delta: float, here: Vector3) -> void:
 	if not is_set():
 		return
 	_since += delta
-	if _flat(here, target) < ARRIVAL:
+	if _given.is_empty() and _flat(here, target) < ARRIVAL:
 		clear()
 		arrived.emit()
 		return

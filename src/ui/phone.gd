@@ -110,6 +110,7 @@ func show_home() -> void:
 	var mission := game.director.mission
 	_list_row("Notes", mission.title if mission else "Nothing in hand", "", show_notes)
 	_list_row("Work", "%d on offer" % _offers().size(), "", show_jobs)
+	_list_row("Races", "%d of %d won" % [game.races.wins(), Races.RACES.size()], "", show_races)
 	var stored := game.profile.garage.size()
 	_list_row("Your cars", "%d at %s" % [stored, CarDelivery.WORKS] if stored > 0 else "None at the garage", "", show_cars)
 	_list_row("Camera", "Stop the world and look at it", "", func() -> void: wants_camera.emit())
@@ -118,6 +119,35 @@ func show_home() -> void:
 	tide.custom_minimum_size = Vector2(0, 198)
 	tide.hour = game.profile.hour
 	column.add_child(tide)
+
+
+# ---- races -----------------------------------------------------------------------------------------------------------
+
+func show_races() -> void:
+	page("Races", "", show_home)
+	var first: Button
+	for id in Races.RACES:
+		var note: Dictionary = game.profile.races.get(id, {})
+		var row := _list_row(Races.RACES[id].title, "Not driven yet" if note.is_empty() else "Best %s, %s place" % [Races.time_text(note.best), Races.PLACES[note.place - 1]],
+			"Won" if note.get("place", 9) == 1 else "", show_race.bind(id))
+		first = first if first else row
+	first.grab_focus()
+
+
+func show_race(id: StringName) -> void:
+	var race := Races.RACES[id]
+	page(race.title, "By boat" if race.get("boat", false) else "Street race", show_races)
+	words(race.about, 24, UiStyle.INK)
+	var line := game.races.line_of(id)
+	words("%s, %d rivals" % [UiStyle.distance(line.length), race.rivals.size()], 23)
+	words("Fee %s marks. Prizes %s" % [UiStyle.grouped(race.fee), ", ".join([1, 2, 3].map(func(place: int) -> String: return UiStyle.grouped(game.races.prize(id, place))))], 23, UiStyle.BUFF)
+	if game.races.wins() < race.get("needs", 0):
+		words("Win %d other races first." % race.needs, 23)
+	gap(12)
+	button("Set a course to the start", func() -> void:
+		game.interface.set_waypoint(line.start.origin)
+		leave(), 28).grab_focus()
+	button("Back", go_back, 25)
 
 
 # ---- cars ------------------------------------------------------------------------------------------------------------

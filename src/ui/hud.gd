@@ -29,11 +29,14 @@ var course: Course
 var waypoint := Vector3.INF
 var delivery: Car  # her own car, on its way or waiting for her
 var launches: Array[Car] = []  # the same on the water
+var rivals: Array[Car] = []  # in a race
 var patrols: Array[Car] = []  # patrol cars out now, shown on the minimap while she is wanted
 ## Buttons worth pressing now: [action, what it does]. The interface refills this every frame.
 var prompts: Array[Array] = []
 ## A button to keep pressed: {text, share: 0 to 1}. Empty when there is nothing to hold.
 var hold := {}
+## The race in hand: {place, of, time, best, lap, laps, big}. Empty when there is none.
+var race := {}
 ## Shown above the objective, such as the mission's title.
 var kicker := ""
 
@@ -252,6 +255,11 @@ func _draw_chart() -> void:
 				if spot.length() < radius - 10.0:
 					_car_mark(on, centre + spot, car, UiStyle.RUST)
 	_dots(on, centre, &"guards", UiStyle.RUST)
+	for car in rivals:
+		if is_instance_valid(car) and not car.wrecked:
+			var spot := _chart.to_view(car.global_position) - centre
+			if spot.length() < radius - 10.0:
+				_car_mark(on, centre + spot, car, UiStyle.BUFF)
 	if is_instance_valid(delivery):
 		_car_mark(on, centre + (_chart.to_view(delivery.global_position) - centre).limit_length(radius - 10.0), delivery, UiStyle.BUFF)
 	if waypoint.is_finite():
@@ -324,6 +332,7 @@ func _draw_gauges() -> void:
 	elif weapon:
 		_draw_weapon()
 	_draw_centre()
+	_draw_race()
 	_draw_prompts()
 	_draw_hold()
 	_draw_passing()
@@ -590,6 +599,23 @@ func _is_noticed(who: Node3D) -> bool:
 	return camera != null and who.global_position.distance_to(from) < 160.0 and camera.is_position_in_frustum(who.global_position + Vector3.UP)
 
 
+## Top middle: her place, the lap and the clock, with her best time under it. The count at the start fills the middle.
+func _draw_race() -> void:
+	if race.is_empty():
+		return
+	var middle := _gauges.size.x * 0.5
+	UiStyle.plate(_gauges, Rect2(middle - 330, 36, 660, 96), UiStyle.SHADE, 200, 200)
+	var wide := UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle - 118, 104), race.place, 62, UiStyle.INK, 0.5)
+	UiStyle.write(_gauges, UiStyle.body(), Vector2(middle - 118 + wide * 0.5 + 10, 104), "of %d" % race.of, 24, UiStyle.DIM)
+	UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle + 52, 88), Races.time_text(race.time), 42, UiStyle.TEAL)
+	var under := "Lap %d of %d" % [race.lap, race.laps] if race.laps > 1 else ""
+	if race.best > 0.0:
+		under += ("   " if under != "" else "") + "Best %s" % Races.time_text(race.best)
+	UiStyle.write(_gauges, UiStyle.body(), Vector2(middle + 54, 118), under, 21, UiStyle.DIM)
+	if race.big != "":
+		UiStyle.write(_gauges, UiStyle.title(), Vector2(middle, _gauges.size.y * 0.42), race.big, 190, UiStyle.INK, 0.5, true)
+
+
 func _draw_prompts() -> void:
 	var wanted: Array = split_goal(goal).prompts + prompts
 	if wanted.is_empty():
@@ -598,14 +624,14 @@ func _draw_prompts() -> void:
 	var total := -44.0
 	for entry: Array in wanted:
 		var type: Vector2 = UiStyle.body().get_string_size(entry[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 25)
-		var cap := maxf(UiStyle.strong().get_string_size(UiStyle.cap_text(entry[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 17.0, 34.0)
+		var cap := maxf(UiStyle.strong().get_string_size(UiStyle.cap_text(entry[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 17.0, 34.0) if entry[0] != &"" else -12.0  # words alone
 		widths.append(type.x + cap + 12.0)
 		total += widths[-1] + 44.0
 	var y := _gauges.size.y * 0.775
 	var x := (_gauges.size.x - total) * 0.5
 	UiStyle.plate(_gauges, Rect2(x - 130, y - 28, total + 260, 56), UiStyle.SHADE, 130, 130)
 	for i in wanted.size():
-		var used := UiStyle.key_cap(_gauges, wanted[i][0], Vector2(x, y))
+		var used := UiStyle.key_cap(_gauges, wanted[i][0], Vector2(x, y)) if wanted[i][0] != &"" else -12.0
 		UiStyle.write(_gauges, UiStyle.body(), Vector2(x + used + 12, y + 9), wanted[i][1], 25, UiStyle.INK, 0.0, true)
 		x += widths[i] + 44.0
 

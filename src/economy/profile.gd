@@ -11,6 +11,8 @@ var weapons: Dictionary[StringName, Dictionary] = {}
 var garage: Array[Dictionary] = []
 ## Boats kept at the yard: {type, paint: Color, health: 0 to 1}. They lie at its jetty.
 var boats: Array[Dictionary] = []
+## Races driven: id -> {best: seconds, place: best place so far, runs}.
+var races: Dictionary[StringName, Dictionary] = {}
 var finished: Array[StringName] = []
 ## {"id": which outfit from Wardrobe}. Empty means her working clothes.
 var outfit := {}
@@ -53,7 +55,7 @@ func save(path: String) -> Error:
 	var data := {
 		"version": VERSION, "money": money, "weapons": weapons, "cars": [], "finished": finished, "outfit": outfit,
 		"position": position, "hour": hour, "weather": weather, "seconds_played": seconds_played,
-		"garage": garage, "boats": boats, "wardrobe": wardrobe, "armour": armour, "read": read, "job": job,
+		"garage": garage, "boats": boats, "races": races, "wardrobe": wardrobe, "armour": armour, "read": read, "job": job,
 	}
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
@@ -86,6 +88,7 @@ static func restore(path: String) -> Profile:
 		for type: StringName in data.cars:
 			profile.garage.append({"type": type, "paint": Color.TRANSPARENT, "health": 1.0, "tyres": &"harbour"})
 		profile.boats.assign(data.get("boats", []))
+		profile.races.assign(data.get("races", {}))
 		profile.finished.assign(data.finished)
 		profile.outfit = data.outfit
 		profile.wardrobe.assign(data.get("wardrobe", []))

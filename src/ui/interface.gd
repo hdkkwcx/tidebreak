@@ -246,6 +246,20 @@ func show_screen(what: String) -> void:
 			if parts.size() > 1:
 				phone.callv("show_" + parts[1], [StringName(parts[2])] if parts.size() > 2 else [])
 		"photo": photo.open()
+		"race":  # race:quay_dash:sports puts her on the grid, race:quay_dash only at the start line
+			var id := StringName(parts[1])
+			var start := game.races.line_of(id).start
+			game.prepare_ground.call(start.origin)
+			if parts.size() < 3:
+				game.player.place(start * Transform3D(Basis.IDENTITY, Vector3(3.0, 0.3, 6.0)))
+				return
+			var car := Car.create(StringName(parts[2]))
+			car.transform = start.translated(Vector3.UP * (0.3 if not car is Boat else -0.4))
+			game.add_child(car)
+			game.player.enter_car(car)
+			game.player.rig.yaw = car.rotation.y
+			if parts.size() < 4:
+				game.races.enter.call_deferred(id)
 		"own":  # own:coupe leaves a car in the garage, own:auk a boat at the yard
 			if CarSpec.BOATS.has(StringName(parts[1])):
 				game.profile.boats.append({"type": StringName(parts[1]), "paint": CarSpec.named(StringName(parts[1])).paints[game.profile.boats.size()], "health": 0.92})
@@ -296,6 +310,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			AudioDirector.play_ui(&"ui_open")
 			open_shop(place)
+			return
+		var race := game.races.offered()
+		if race != &"" and game.races.refusal(race) == "":
+			get_viewport().set_input_as_handled()
+			game.races.enter(race)
 
 
 # ---- waypoint --------------------------------------------------------------------------------------------------------
@@ -314,10 +333,16 @@ func clear_waypoint() -> void:
 
 ## The course leads to the waypoint if there is one, and otherwise to the objective.
 func _steer() -> void:
+	game.hud.waypoint = waypoint
+	var way := game.races.way_ahead()
+	if not way.is_empty():
+		if not course.is_set() or course.target != way[-1]:
+			course.tint = UiStyle.TEAL
+			course.follow(way)
+		return
 	var wanted := waypoint
 	if not wanted.is_finite() and Hud.split_goal(game.hud.goal).text != "":
 		wanted = game.hud.goal_at
-	game.hud.waypoint = waypoint
 	if not wanted.is_finite():
 		if course.is_set():
 			course.clear()
@@ -379,6 +404,14 @@ func _prompt(hud: Hud) -> void:
 	var shop := shop_here()
 	if shop != &"":
 		hud.prompts.append([&"interact", "Shop at %s" % Places.title(shop) if shop not in [&"garage", &"boatyard"] else Places.title(shop)])
+	var race := game.races.offered() if shop == &"" else &""
+	if race != &"":
+		var why := game.races.refusal(race)
+		var title: String = Races.RACES[race].title
+		if why == "":
+			hud.prompts.append([&"interact", "Race the %s for %s marks" % [title.trim_prefix("The "), UiStyle.grouped(Races.RACES[race].fee)]])
+		else:
+			hud.prompts.append([&"", "%s: %s" % [title, why.left(1).to_lower() + why.substr(1)]])
 	if game.player.cover and not game.player.aiming:
 		hud.prompts.append([&"cover", "Leave cover"])
 	elif is_instance_valid(_car_near) and game.player.car == null:
@@ -396,5 +429,6 @@ func _follow_mission() -> void:
 	_mission = game.director.mission
 	if _mission:
 		var title := _mission.title
+		var done := _mission
 		_mission.succeeded.connect(func(_id: StringName, reward: int) -> void:
-			game.hud.announce("Job done", title, "%s marks" % UiStyle.grouped(reward)))
+			game.hud.announce.callv(done.get_meta(&"closing", ["Job done", title, "%s marks" % UiStyle.grouped(reward)])))

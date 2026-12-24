@@ -29,6 +29,13 @@ lead (Ines Varga), story, look and music.
 ## Measured
 - Car: 0-100 km/h in 8.7 s, 100-0 in 31.0 m. Test block: 5.4 ms median frame.
 
+## In parallel worktrees (branches `worktree-agent-*`)
+City, vehicles, characters and audio. Merge each one only after reading its report, running all tests and looking at its captures.
+
+## Done on main, not yet wired into play
+- Health, weapons and hit resolution (`src/combat`), witness-based heat (`src/police/heat.gd`), saves (`src/economy/profile.gd`),
+  mission runner with checkpoints (`src/missions/mission.gd`).
+
 ## Next
-- Review the test block visually, then model the first original car and dress the characters in Blender.
-- Contracts are in `docs/INTERFACES.md`. City, vehicles, characters and audio are being built in parallel worktrees, then merged and checked together.
+- Traffic and pedestrian AI against `RoadGraph`, day/night and weather, HUD and minimap.
+- Then merge the four branches, build the main game scene and write the 8 missions against real places.

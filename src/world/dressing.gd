@@ -110,7 +110,7 @@ func _upper(lot: WorldMap.Lot, at: Transform3D, name: StringName, side: int, lev
 		&"terraces", &"northshore":
 			if roll < 0.24 and side == 0:
 				_parts.place(&"flowerbox", at * Transform3D(Basis.IDENTITY, Vector3(0, sill - 0.24, -0.16)))
-			elif roll < (0.38 if lot.district == &"terraces" else 0.28) and name != &"window_tall":
+			elif side != 1 and roll > 0.80 and roll < (0.90 if lot.district == &"terraces" else 0.84) and name != &"window_tall":
 				_parts.place(&"laundry", at * Transform3D(Basis.IDENTITY, Vector3(0, sill - 0.1, -0.36)))
 			elif roll > 0.95:
 				_parts.place(&"dish", at * Transform3D(Basis.IDENTITY, Vector3(1.1, 1.6, -0.3)))

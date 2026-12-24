@@ -61,6 +61,7 @@ var _light_timer := 0.0
 var _signal_timer := 0.0
 var _clock := 0.0
 var _water: MeshInstance3D
+var _growth: Image  # r how much grass grows, g (metres to the kerb + 8) / 16, b lushness; one pixel per ground sample
 
 
 static func chunk_of(at: Vector3) -> Vector2i:
@@ -224,6 +225,7 @@ func _build_base() -> void:
 			_chunks[chunk_of(middle)].buildings.append(Building.new(lot, map.seed))
 	var results: Array[Dictionary] = []
 	results.resize(list.size())
+	_growth = Image.create_empty(WorldMap.SIDE, WorldMap.SIDE, false, Image.FORMAT_RGB8)
 	var task := WorkerThreadPool.add_group_task(func(i: int) -> void: results[i] = _base_data(list[i]), list.size())
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	for i in list.size():
@@ -231,6 +233,7 @@ func _build_base() -> void:
 		var data := results[i]
 		if data.is_empty():
 			continue
+		_growth.blit_rect(data.growth, Rect2i(Vector2i.ZERO, data.growth.get_size()), chunk.key * int(CHUNK / WorldMap.CELL))
 		var ground := MeshInstance3D.new()
 		ground.mesh = data.ground
 		ground.position = chunk.origin
@@ -258,6 +261,7 @@ func _base_data(chunk: Chunk) -> Dictionary:
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colours := PackedColorArray()
+	var growth := PackedByteArray()
 	var highest := -INF
 	for iz in side:
 		for ix in side:
@@ -268,7 +272,11 @@ func _base_data(chunk: Chunk) -> Dictionary:
 			# Tuck the ground under road surfaces so it never shows through.
 			points.append(Vector3(ix * WorldMap.CELL, h - 0.4 * smoothstep(-0.6, -1.8, map.road_clearance(x, z)), iz * WorldMap.CELL))
 			normals.append(map.normal(x, z))
-			colours.append(_ground_cover(x, z, h))
+			var cover := _ground_cover(x, z, h)
+			colours.append(cover)
+			var grows := clampf(1.0 - cover.r * 2.4, 0.0, 1.0) * clampf(1.0 - cover.g * 2.4, 0.0, 1.0) * clampf(1.5 - cover.a * 2.2, 0.0, 1.0)
+			grows *= smoothstep(0.72, 0.84, normals[-1].y) * smoothstep(1.6, 2.4, h)
+			growth.append_array([int(grows * 255.0), int(clampf((map.road_clearance(x, z) + 8.0) / 16.0, 0.0, 1.0) * 255.0), int(cover.b * 255.0)])
 	var out := {}
 	if highest < -22.0:
 		return out
@@ -296,6 +304,7 @@ func _base_data(chunk: Chunk) -> Dictionary:
 	faces.append_array(road.faces())
 	chunk.ground_faces = faces
 	out["ground"] = mesh
+	out["growth"] = Image.create_from_data(side, side, false, Image.FORMAT_RGB8, growth)
 	var far := MeshBatch.new()
 	for building in chunk.buildings:
 		building.draw_far(far, chunk.origin)
@@ -399,7 +408,10 @@ func _plant(chunk: Chunk) -> void:
 
 func _build_water() -> void:
 	var image := Image.create_from_data(WorldMap.SIDE, WorldMap.SIDE, false, Image.FORMAT_RF, map.ground_bytes())
-	materials.water.set_shader_parameter("ground", ImageTexture.create_from_image(image))
+	var levels := ImageTexture.create_from_image(image)
+	materials.water.set_shader_parameter("ground", levels)
+	if DisplayServer.get_name() != "headless":
+		add_child(Meadow.new(self, levels, _growth))
 	materials.water.set_shader_parameter("half_size", WorldMap.HALF + WorldMap.CELL * 0.5)
 	# Rings of quads that grow with distance, following the viewer in whole steps.
 	var points := PackedVector3Array()

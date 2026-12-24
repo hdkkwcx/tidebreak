@@ -426,7 +426,7 @@ func _tuft() -> void:
 		var high := _random.randf_range(0.2, 0.42)
 		var bend := root + out * high * 0.25 + Vector3.UP * high * 0.6
 		var tip := root + out * high * 0.75 + Vector3.UP * high
-		var tint := Color(1.9, 2.3, 1.1).lerp(Color(3.0, 2.6, 1.3), _random.randf() * 0.7)
+		var tint := Color(0.75, 1.1, 0.42).lerp(Color(1.4, 1.2, 0.55), _random.randf() * 0.7)
 		var from := _leaves.points.size()
 		_leaves.quad(root - across, root + across, bend + across * 0.8, bend - across * 0.8, tint, spot, spot, spot, spot)
 		_leaves.quad(bend - across * 0.8, bend + across * 0.8, tip + across * 0.1, tip - across * 0.1, tint, spot, spot, spot, spot)

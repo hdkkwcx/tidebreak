@@ -27,15 +27,19 @@ void fragment() {
 	vec3 at = vec3(clamp(UV.x, 0.01, 2.99), clamp(UV.y, 0.01, 3.19), 0.0);
 	vec3 ray = normalize(-to_eye);
 	ray.z = min(ray.z, -0.001);
+	bool hall = shop && !stocked;
+	if (hall) { size.z = 14.0; }
 	// Nearest wall, floor or back of the room along the ray.
 	vec3 far_side = vec3(ray.x > 0.0 ? size.x : 0.0, ray.y > 0.0 ? size.y : 0.0, -size.z);
+	if (hall) { far_side.x = ray.x > 0.0 ? 200.0 : -200.0; }
 	vec3 t3 = (far_side - at) / (ray + vec3(equal(ray, vec3(0.0))) * 0.0001);
 	float t = min(t3.x, min(t3.y, t3.z));
 	vec3 hit = at + ray * t;
 	vec3 paint = mix(vec3(0.62, 0.55, 0.45), vec3(0.42, 0.52, 0.54), rand(seed));
 	if (office) { paint = vec3(0.6, 0.62, 0.62); }
 	if (industry) { paint = vec3(0.3, 0.3, 0.29); }
-	if (shop) { paint = 0.5 * mix(vec3(0.62, 0.5, 0.36), mix(vec3(0.3, 0.42, 0.42), vec3(0.55, 0.28, 0.22), step(0.6, rand(seed + 8.0))), step(0.4, rand(seed + 7.0))); }
+	if (hall) { paint = vec3(0.5, 0.52, 0.49); }
+	if (stocked) { paint = 0.5 * mix(vec3(0.62, 0.5, 0.36), mix(vec3(0.3, 0.42, 0.42), vec3(0.55, 0.28, 0.22), step(0.6, rand(seed + 8.0))), step(0.4, rand(seed + 7.0))); }
 	// What a shop sells sets the colours of its stock.
 	vec3 ware = mix(vec3(0.62, 0.45, 0.28), vec3(0.3, 0.46, 0.46), step(0.35, rand(seed + 12.0)));
 	ware = mix(ware, vec3(0.6, 0.57, 0.48), step(0.7, rand(seed + 12.0)));

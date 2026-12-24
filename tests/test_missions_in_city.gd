@@ -218,3 +218,110 @@ func test_steps_know_what_is_underfoot() -> void:
 	for wanted: StringName in found:
 		check(await on.call(found[wanted]) == wanted, "%s at %s sounds like %s" % [wanted, found[wanted], await on.call(found[wanted])])
 	_clean()
+
+
+func test_oduya_hands_over_a_wrench_before_the_guards() -> void:
+	_clean()
+	var world := await _city()
+	var game := world.game
+	var ines := game.player
+	game.director.start(&"shift_change")
+	check(not ines.weapons.any(func(owned: Weapon) -> bool: return owned.id == &"wrench"), "she had a wrench already")
+	var step := game.director.mission.current()
+	game.prepare_ground.call(step.at)
+	ines.place(Transform3D(Basis.IDENTITY, step.at + Vector3.UP * 0.2))
+	Input.action_press("interact")
+	await physics_frames(TICKS * 2)
+	Input.action_release("interact")
+	check(game.director.mission.index == 1, "step %d" % game.director.mission.index)
+	check(ines.weapons.filter(func(owned: Weapon) -> bool: return owned.id == &"wrench").size() == 1, "no wrench with the work clothes")
+	check(Profile.restore(SAVE).weapons.has(&"wrench"), "the wrench was not saved with the checkpoint")
+	check(ines.weapon().id == &"fists", "it jumped into her hand early")
+	game.director.mission.begin(3)
+	check(ines.weapon().id == &"wrench", "she faces the guards with %s" % ines.weapon().id)
+	check(game.director.guards.all(func(guard: Guard) -> bool: return guard.weapon.is_melee()), "the dock guards have guns")
+	# With a gun in her pocket the choice stays hers.
+	ines.held = 0
+	ines.give(&"pistol", 24)
+	ines.held = 0
+	game.director.mission.begin(3)
+	check(ines.weapon().id == &"fists", "her weapon was changed for her")
+	game.director._hand_over(&"wrench")
+	check(ines.weapons.size() == 3, "a second wrench")
+	game.director.abandon()
+	_clean()
+
+
+func test_a_finished_job_can_be_played_again() -> void:
+	_clean()
+	var world := await _city()
+	var game := world.game
+	for id in Story.ORDER.slice(0, 3):
+		game.profile.finish(id)
+	var finished := game.profile.finished.duplicate()
+	game.profile.money = 1000
+	var phone := game.interface.phone
+	phone.open()
+	phone.show_jobs()
+	phone.show_finished()
+	await get_tree().process_frame
+	phone.leave()
+	await physics_frames(TICKS)
+	game.director.replay(&"dead_reckoning")
+	check(game.director.mission != null and game.director.mission.id == &"dead_reckoning", "it did not start")
+	check(Profile.restore(SAVE).job.get("replay", false), "not saved as a second go")
+	var pay := game.director.mission.reward
+	check(pay == int(Story.MISSIONS[&"dead_reckoning"].reward * 0.25), "pays %d" % pay)
+	# Quit and come back in the middle of it.
+	game.director.abandon()
+	game.profile.job = {"id": &"dead_reckoning", "step": 0, "at": game.player.global_transform, "car": {}, "replay": true}
+	check(game.director.resume() and game.director.mission.reward == pay, "a second go did not survive quitting")
+	game.director.mission.begin(3)
+	var step := game.director.mission.current()
+	game.prepare_ground.call(step.at)
+	game.player.place(Transform3D(Basis.IDENTITY, step.at + Vector3.UP * 0.2))
+	await physics_frames(5)
+	game.director.mission.ring(&"oduya")
+	await physics_frames(TICKS / 4)
+	check(game.director.mission == null, "it did not end")
+	check(game.profile.money == 1000 + pay, "money is %d" % game.profile.money)
+	check(game.profile.finished == finished, "the story moved: %s" % [game.profile.finished])
+	check(game.director.offered() == Story.ORDER[3], "next is %s" % game.director.offered())
+	_clean()
+
+
+func test_people_walk_up_kerbs() -> void:
+	_clean()
+	var world := await _city()
+	var game := world.game
+	var ines := game.player
+	var roads := world.city._roads
+	var home: Vector3 = game.places[&"ferry_terminal"].origin
+	var near := roads.strips.filter(func(strip: RoadBuilder.Strip) -> bool: return strip.rise > 0.0 and strip.pavement > 2.0)
+	near.sort_custom(func(a: RoadBuilder.Strip, b: RoadBuilder.Strip) -> bool:
+		return a.centre[a.centre.size() / 2].distance_to(home) < b.centre[b.centre.size() / 2].distance_to(home))
+	for strip: RoadBuilder.Strip in near.slice(0, 3):
+		var i := strip.centre.size() / 2
+		var out := strip.right[i]
+		var kerb := strip.centre[i] + out * strip.out
+		game.prepare_ground.call(kerb)
+		ines.place(Transform3D(Basis.IDENTITY, kerb - out + Vector3.UP * 0.1))
+		ines.rig.yaw = atan2(-out.x, -out.z)
+		await physics_frames(TICKS / 3)
+		Input.action_press("move_forward")
+		await physics_frames(TICKS * 2 / 3)
+		Input.action_release("move_forward")
+		var past := (ines.global_position - kerb).dot(out)
+		check(past > 0.5, "Ines stopped %.2f m past the kerb at %s" % [past, kerb.snappedf(0.1)])
+		var officer := Constable.new()
+		officer.heat = game.heat
+		officer.position = kerb - out + Vector3.UP * 0.1
+		game.add_child(officer)
+		officer.set_physics_process(false)
+		for tick in TICKS * 2 / 3:
+			officer._move(kerb + out * 1.5, Constable.RUN, 1.0 / TICKS)
+			await get_tree().physics_frame
+		past = (officer.global_position - kerb).dot(out)
+		check(past > 0.5, "a constable stopped %.2f m past the kerb" % past)
+		officer.queue_free()
+	_clean()

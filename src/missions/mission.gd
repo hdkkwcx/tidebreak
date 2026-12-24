@@ -10,7 +10,8 @@ extends Node
 ##   use     at: Vector3, radius: float, seconds: float - hold interact at a spot. With call: StringName, ringing that contact
 ##           from within CALL_RANGE does it too, and away: String is what they say to a call from anywhere else
 ## Optional on any step: checkpoint: bool, limit: float (seconds), lines: Array of [speaker, text] said as it begins,
-## after: the same, said once it is done
+## after: the same, said once it is done, gives: StringName, a weapon she has from then on, guards: int, and armed: StringName, what they
+## carry instead of pistols
 
 signal step_started(index: int, step: Dictionary)
 signal line_spoken(speaker: String, text: String)

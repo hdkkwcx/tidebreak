@@ -234,20 +234,40 @@ func show_jobs() -> void:
 		var live: bool = game.director.mission == null and (not job.has("ready") or job.ready.call())
 		var row := _list_row(job.title, "Story" if job.get("story", false) else "Side job", UiStyle.grouped(job.pay), show_job.bind(job), live)
 		first = first if first else row
+	if not game.profile.finished.is_empty():
+		var again := _list_row("Finished jobs", "Play one again for a quarter of the pay", str(game.profile.finished.size()), show_finished, game.director.mission == null)
+		first = first if first else again
 	if first == null:
 		words("Nothing going. Try again when the tide turns.", 23)
 		first = button("Back", go_back, 25)
 	first.grab_focus()
 
 
+## Story jobs already done, to play again. Her money, cars and place in the story stay as they are.
+func show_finished() -> void:
+	page("Finished jobs", "", show_jobs)
+	var first: Button
+	for id in Story.ORDER:
+		if not game.profile.finished.has(id):
+			continue
+		var source := Story.MISSIONS[id]
+		var pay := int(source.reward * MissionDirector.REPLAY_SHARE)
+		var job := {"id": id, "title": source.title, "pay": pay, "again": true, "start": game.director.replay.bind(id),
+			"summary": "%s. You keep everything you have, and the story stays where it is." % source.steps[0].goal}
+		var row := _list_row(source.title, "Play again", UiStyle.grouped(pay), show_job.bind(job), game.director.mission == null)
+		first = first if first else row
+	first.grab_focus()
+
+
 func show_job(job: Dictionary) -> void:
-	page(job.title, "Story" if job.get("story", false) else "Side job", show_jobs)
+	var again: bool = job.get("again", false)
+	page(job.title, "Finished job" if again else ("Story" if job.get("story", false) else "Side job"), show_finished if again else show_jobs)
 	words(job.summary, 24, UiStyle.INK)
 	words("Pays %s marks" % UiStyle.grouped(job.pay), 24, UiStyle.BUFF)
 	gap(12)
 	var first: Button
 	if job.has("start") and game.director.mission == null and (not job.has("ready") or job.ready.call()):
-		first = button("Take the job", _take.bind(job), 28)
+		first = button("Play again" if again else "Take the job", _take.bind(job), 28)
 	if job.get("at", Vector3.INF).is_finite():
 		var course := button("Set a course there", func() -> void:
 			game.interface.set_waypoint(job.at)

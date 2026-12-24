@@ -68,7 +68,10 @@ func _ready() -> void:
 		push_error("Cannot load scene: " + options.scene)
 		get_tree().quit(1)
 		return
-	add_child(packed.instantiate())
+	var shown := packed.instantiate()
+	if shown is PortMaren:  # never the player's own save
+		(shown as PortMaren).game.director.save_path = "user://capture.save"
+	add_child(shown)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE  # a moving mouse must not turn the camera
 	_pose(options)
 	var frames := maxi(int(options.frames), 30)

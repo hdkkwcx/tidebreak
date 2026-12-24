@@ -11,6 +11,14 @@ Steps 1 to 4 from the user's first play (24 Dec 2026) are done. Ask the user how
 - Ringing Oduya near the safehouse, the "Hold E" bar, and story jobs that survive quitting.
 - Side jobs are still lost on quitting.
 
+Done after the user finished the story (24 Dec 2026), and not yet judged in play:
+- Nothing stands on a road or junction any more: `RoadBuilder.is_off_road()` checks the whole footprint before `City._furnish()` places a thing.
+- People walk up kerbs (`Footing.over_kerbs()`). Before this Ines had to jump onto pavements, and constables and guards could not follow her.
+- "Shift Change": Oduya's work clothes come with a deck wrench. The dock guards there carry wrenches instead of pistols; with pistols, a player with
+  only a wrench lost 10 fights of 10, and now a simple automatic player wins 30 of 30 with about two thirds of her health left.
+- Guards start only where they can reach her in a straight line.
+- Finished jobs can be played again from the phone (Work, Finished jobs) for a quarter of the pay.
+
 ## Decisions
 - Godot 4.8, typed GDScript, Forward+, Jolt physics at 120 Hz with physics interpolation.
 - Cars use a custom raycast suspension on `RigidBody3D`, not `VehicleBody3D`.
@@ -34,6 +42,7 @@ Steps 1 to 4 from the user's first play (24 Dec 2026) are done. Ask the user how
 ## Commands
 - Restore assets: `python3 tools/fetch_polyhaven.py`, then `godot --headless --path . --import`
 - Tests: `tests/run.sh [log file] [test_hud,test_menu]`; the second argument runs only those files
+- Dock fight, many times over: `godot --headless --fixed-fps 60 --path . res://scenes/fight_probe.tscn -- --tool=wrench --armed=wrench --times=10`
 - Screenshot: `godot --path . res://scenes/capture.tscn -- --scene=res://scenes/test_block.tscn --out=captures/block.png`
 - Play the test block: `godot --path . res://scenes/test_block.tscn`
 
@@ -49,7 +58,7 @@ Steps 1 to 4 from the user's first play (24 Dec 2026) are done. Ask the user how
 ## Known weak points
 - All audio is synthesised, and the user has only judged the footsteps. Driving and shooting have only been measured, not felt by a player.
 - Only the three shops, the boatyard and the safehouse can be entered.
-- The user has played about 30 minutes, into the second mission. Later missions have only been played automatically.
+- The user has finished the story (about 1 h 45 min played).
 - One slow launch (about 6 minutes) was seen once during development and never explained.
 
 ## Capture options

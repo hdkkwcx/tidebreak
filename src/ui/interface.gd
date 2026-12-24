@@ -343,6 +343,8 @@ func _prompt(hud: Hud) -> void:
 		hud.prompts.append([&"enter_vehicle", "Get in"])
 	elif game.player.car and _radio_hint > 0.0:
 		hud.prompts.append([&"radio_next", "Radio"])
+	if not game.director.guards.is_empty() and game.player.car == null and game.player.weapon().is_melee():
+		hud.prompts.append([&"fire", "Swing"])
 
 
 ## Announces the end of a mission, which otherwise only shows as money.

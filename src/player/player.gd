@@ -12,6 +12,7 @@ const SPRINT := 6.9
 const CROUCH := 1.7
 const JUMP := 4.9
 const GRAVITY := 13.5
+const STEEPEST := deg_to_rad(48)
 const REACH := 3.4
 const STAND_HEIGHT := 1.78
 const CROUCH_HEIGHT := 1.12
@@ -58,7 +59,7 @@ func _ready() -> void:
 	collision_layer = 1 << 1
 	collision_mask = 0b1111
 	floor_snap_length = 0.35
-	floor_max_angle = deg_to_rad(48)
+	floor_max_angle = STEEPEST
 	_capsule.radius = 0.31
 	_capsule.height = 1.78
 	_collider.shape = _capsule
@@ -159,6 +160,7 @@ func _walk(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, rig.yaw, 1.0 - exp(-20.0 * delta))
 	elif planar.length() > 0.3:
 		rotation.y = lerp_angle(rotation.y, atan2(-planar.x, -planar.z), 1.0 - exp(-13.0 * delta))
+	Footing.over_kerbs(self, STEEPEST, delta)
 	move_and_slide()
 	_push_props()
 	_animate(Vector3(velocity.x, 0, velocity.z).length())
@@ -391,6 +393,20 @@ func wake() -> void:
 	_action = 0.0
 	_model.stand_up()
 	_model.play(&"Stand", 0.0)
+
+
+## Takes up her best hand tool if she holds nothing and has no loaded gun to reach for. Returns whether she did.
+func ready_a_tool() -> bool:
+	if weapon().id != &"fists" or weapons.any(func(owned: Weapon) -> bool: return not owned.is_melee() and owned.loaded + owned.reserve > 0):
+		return false
+	var best := held
+	for i in weapons.size():
+		if weapons[i].is_melee() and weapons[i].damage > weapons[best].damage:
+			best = i
+	if best == held:
+		return false
+	held = best
+	return true
 
 
 func _switch(by: int) -> void:

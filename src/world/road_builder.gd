@@ -29,6 +29,7 @@ var map: WorldMap
 var strips: Array[Strip] = []
 var by_chunk: Dictionary[Vector2i, Array] = {}  # chunk -> [[strip, first segment, last segment + 1], ...]
 var junctions_by_chunk: Dictionary[Vector2i, PackedInt32Array] = {}
+var outlines: Array[PackedVector2Array] = []  # the tarmac of every junction
 
 
 func _init(from: WorldMap) -> void:
@@ -46,6 +47,10 @@ func _init(from: WorldMap) -> void:
 		var list: PackedInt32Array = junctions_by_chunk.get(key, PackedInt32Array())
 		list.append(j)
 		junctions_by_chunk[key] = list
+		var outline := PackedVector2Array()
+		for p in _ring(j, Vector3.ZERO):
+			outline.append(Vector2(p.x, p.z))
+		outlines.append(outline)
 
 
 func _strip(r: int) -> Strip:
@@ -77,6 +82,47 @@ func _strip(r: int) -> Strip:
 	for i in strip.centre.size() - 1:
 		strip.chunks.append(City.chunk_of((strip.centre[i] + strip.centre[i + 1]) * 0.5))
 	return strip
+
+
+## The kerb line round a junction, clockwise.
+func _ring(j: int, origin: Vector3) -> PackedVector3Array:
+	var arms: Array = map.arms[j]
+	var ring := PackedVector3Array()
+	for i in arms.size():
+		var one := _mouth(arms[i], origin)
+		var two := _mouth(arms[(i + 1) % arms.size()], origin)
+		ring.append(one.left)
+		ring.append_array(_bend(one.right, one.direction, two.left, two.direction))
+	return ring
+
+
+## True where cars drive. A negative margin forgives things that just touch the kerb.
+func is_tarmac(at: Vector3, margin := 0.0) -> bool:
+	var p := Vector2(at.x, at.z)
+	var here := City.chunk_of(at)
+	for x in range(here.x - 1, here.x + 2):
+		for y in range(here.y - 1, here.y + 2):
+			var key := Vector2i(x, y)
+			for j in junctions_by_chunk.get(key, PackedInt32Array()):
+				if Geometry2D.is_point_in_polygon(p, outlines[j]):
+					return true
+			for piece: Array in by_chunk.get(key, []):
+				var strip: Strip = piece[0]
+				for i in range(piece[1], piece[2]):
+					var a := strip.centre[i]
+					var b := strip.centre[i + 1]
+					if Geometry2D.get_closest_point_to_segment(p, Vector2(a.x, a.z), Vector2(b.x, b.z)).distance_to(p) < strip.out + margin:
+						return true
+	return false
+
+
+## True if a thing of this size, standing here, keeps all four corners off the road.
+func is_off_road(at: Transform3D, size: Vector3) -> bool:
+	var turn := at.basis.orthonormalized()
+	for corner: Vector2 in [Vector2.ZERO, Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
+		if is_tarmac(at.origin + turn * Vector3(corner.x * size.x, 0, corner.y * size.z), -0.1):
+			return false
+	return true
 
 
 func has_crossing(j: int) -> bool:

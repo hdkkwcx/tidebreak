@@ -66,6 +66,10 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   `counter` in `WorldMap.interiors` if there is one, or the pavement. The rules are in `src/economy/` (`Shop.items()`, `Shop.buy(id)`), apart from the panels.
 - `hud.hold` ({text, share}) shows "Hold E" with a bar; the mission director fills it in on every `use` step.
 - A story job is saved in `Profile.job` at each checkpoint, with her place and car, and `director.resume()` takes it up. Side jobs are not kept.
+- `director.replay(id)` plays a finished job again for `REPLAY_SHARE` of the pay, without moving the story. Steps can hand her a weapon (`gives`) and
+  choose what their guards carry (`armed`); a guard with a hand weapon closes in and swings.
+- Anything that walks calls `Footing.over_kerbs(self, STEEPEST, delta)` just before `move_and_slide()`, or kerbs stop it.
+- Anything placed beside a road should pass `RoadBuilder.is_off_road(transform, size)` first.
 - Saving: `game.interface.save_game()`. `Profile.collect` is called before each save, so weapons and armour are always current. Change clothes with
   `player.dress(Wardrobe.look(id))`.
 - A new full screen extends `Screen` (or `SheetScreen` for a list): it pauses the game, holds back the HUD and closes without the press reaching Ines.

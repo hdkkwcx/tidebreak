@@ -146,6 +146,25 @@ func test_cable_cabins_clear_everything() -> void:
 	city.free()
 
 
+func test_nothing_stands_on_the_road() -> void:
+	var city := City.new()
+	add_child(city)
+	var keys := city._roads.by_chunk.keys()
+	var task := WorkerThreadPool.add_group_task(func(i: int) -> void: city._build_near(city._chunks[keys[i]]), keys.size())
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	var seen := 0
+	for key: Vector2i in keys:
+		var placed: Dictionary = city._chunks[key].props
+		for prop: StringName in placed:
+			if prop == &"barrier" or not city.props.solid_size.has(prop):
+				continue
+			for at: Transform3D in placed[prop]:
+				seen += 1
+				check(city._roads.is_off_road(at, city.props.solid_size[prop]), "%s on the road at %s" % [prop, at.origin.snappedf(0.1)])
+	check(seen > 2000, "only %d things looked at" % seen)
+	city.free()
+
+
 static func city_point(radius: float, bearing: float) -> Vector3:
 	var p := WorldMap.polar(radius, bearing)
 	return Vector3(p.x, 0.0, p.y)

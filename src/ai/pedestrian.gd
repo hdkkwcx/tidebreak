@@ -7,6 +7,7 @@ signal gone(pedestrian: Pedestrian)
 enum Mood { STROLL, PAUSE, FLEE, DOWN }
 
 const GRAVITY := 13.5
+const STEEPEST := deg_to_rad(45)
 const FLEE_TIME := 9.0
 
 var path: PackedVector3Array = []
@@ -124,6 +125,8 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	if way.length() > 0.1:
 		rotation.y = lerp_angle(rotation.y, atan2(-way.x, -way.z), 1.0 - exp(-8.0 * delta))
+	if not _swims:
+		Footing.over_kerbs(self, STEEPEST, delta)
 	move_and_slide()
 	if model:
 		var moving := Vector2(velocity.x, velocity.z).length()

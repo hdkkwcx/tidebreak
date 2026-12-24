@@ -712,6 +712,14 @@ func _furnish(chunk: Chunk) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = hash([map.seed, chunk.key, "street"])
 	var add := func(prop: StringName, at: Transform3D) -> void: chunk.props.get_or_add(prop, []).append(at)
+	# Places a group [[prop, transform], ...] beside a lamp if all of it keeps off the road; near a junction the pavement may end first.
+	var beside := func(group: Array[Array]) -> bool:
+		for thing in group:
+			if not _roads.is_off_road(thing[1], props.solid_size[thing[0]]):
+				return false
+		for thing in group:
+			add.call(thing[0], thing[1])
+		return true
 	for piece: Array in _roads.by_chunk.get(chunk.key, []):
 		var strip: RoadBuilder.Strip = piece[0]
 		var road := map.graph.roads[strip.road]
@@ -729,14 +737,16 @@ func _furnish(chunk: Chunk) -> void:
 			if wide > 2.4:
 				if roll < 0.55:
 					# Bench with its back to the traffic, and a bin beside it.
-					add.call(&"bench", Transform3D(lamp.basis.rotated(Vector3.UP, PI), lamp.origin + x * 3.4 + out * 0.06))
-					add.call(&"bin", Transform3D(lamp.basis, lamp.origin + x * 5.0 + out * 0.1))
+					for side: float in [1.0, -1.0]:
+						if beside.call([[&"bench", Transform3D(lamp.basis.rotated(Vector3.UP, PI), lamp.origin + x * 3.4 * side + out * 0.06)],
+								[&"bin", Transform3D(lamp.basis, lamp.origin + x * 5.0 * side + out * 0.1)]] as Array[Array]):
+							break
 				elif roll < 0.8 and wide > 3.0:
-					add.call(&"planter", Transform3D(lamp.basis, lamp.origin - x * 4.5 + out * 0.2))
+					beside.call([[&"planter", Transform3D(lamp.basis, lamp.origin - x * 4.5 + out * 0.2)]] as Array[Array])
 				if road.district in [&"exchange", &"harbour"] and random.randf() < 0.22 and wide > 3.0:
-					add.call(&"kiosk", Transform3D(lamp.basis.rotated(Vector3.UP, PI), lamp.origin - x * 8.5 + out * 0.2))
+					beside.call([[&"kiosk", Transform3D(lamp.basis.rotated(Vector3.UP, PI), lamp.origin - x * 8.5 + out * 0.2)]] as Array[Array])
 				if random.randf() < 0.3:
-					add.call(&"cabinet", Transform3D(lamp.basis, lamp.origin + x * 9.0 + out * 0.05))
+					beside.call([[&"cabinet", Transform3D(lamp.basis, lamp.origin + x * 9.0 + out * 0.05)]] as Array[Array])
 			elif random.randf() < 0.35:
 				add.call(&"bin", Transform3D(lamp.basis, lamp.origin + x * 1.2))
 			if road.district == &"ashworks" or (road.district == &"harbour" and facts.kind == &"haul"):

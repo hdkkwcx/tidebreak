@@ -8,6 +8,7 @@ signal arrested
 enum Mood { PATROL, CHASE, SEARCH, DOWN }
 
 const GRAVITY := 13.5
+const STEEPEST := deg_to_rad(45)
 const SIGHT := 60.0
 const RUN := 5.9
 const ARREST_RANGE := 1.7
@@ -229,6 +230,8 @@ func _move(goal: Vector3, pace: float, delta: float) -> void:
 		velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	if way.length() > 0.2:
 		_face(way, delta)
+	if not _swims:
+		Footing.over_kerbs(self, STEEPEST, delta)
 	move_and_slide()
 	if model:
 		if _swims:

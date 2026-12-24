@@ -5,6 +5,7 @@ extends Node
 const OFFER_RANGE := 5.0
 const RETRY_DELAY := 2.5
 const LINE_TIME := 3.8
+const REPLAY_SHARE := 0.25  # what a job pays when it is played again
 const CAR_NEAR := 40.0  # a car she left within this distance is saved with a checkpoint
 
 var game: Game
@@ -34,14 +35,23 @@ func start(id: StringName) -> void:
 	run(Story.build(id, game.places))
 
 
+## Plays a finished job again from the start, for a quarter of the pay. The story itself stays where it is.
+func replay(id: StringName) -> void:
+	var again := Story.build(id, game.places)
+	again.reward = int(again.reward * REPLAY_SHARE)
+	run(again)
+
+
 ## Takes up the story job the profile was saved in, from its last checkpoint. False if there is none.
 func resume() -> bool:
 	var job := game.profile.job
-	if mission or not Story.MISSIONS.has(job.get("id", &"")) or game.profile.finished.has(job.id):
+	if mission or not Story.MISSIONS.has(job.get("id", &"")) or (game.profile.finished.has(job.id) and not job.get("replay", false)):
 		return false
 	var next := Story.build(job.id, game.places)
 	if next == null or job.step >= next.steps.size():
 		return false
+	if job.get("replay", false):
+		next.reward = int(next.reward * REPLAY_SHARE)
 	game.prepare_ground.call(job.at.origin)
 	game.player.place((job.at as Transform3D).translated(Vector3.UP * 0.1))
 	if not job.car.is_empty():
@@ -79,7 +89,8 @@ func _keep_job() -> void:
 	var job := game.profile.job
 	if job.get("id", &"") == mission.id and job.step == mission.checkpoint:
 		return  # a second try; what was saved the first time still holds
-	game.profile.job = {"id": mission.id, "step": mission.checkpoint, "at": _checkpoint_at, "car": _note_car()}
+	game.profile.job = {"id": mission.id, "step": mission.checkpoint, "at": _checkpoint_at, "car": _note_car(),
+		"replay": game.profile.finished.has(mission.id)}
 	game.interface.save_game()
 
 
@@ -174,7 +185,9 @@ func _update_hud() -> void:
 			hud.goal_at = step.at
 
 
-func _on_step(_index: int, step: Dictionary) -> void:
+func _on_step(index: int, step: Dictionary) -> void:
+	if index > 0 and mission.steps[index - 1].has("gives"):  # before the checkpoint is saved
+		_hand_over(mission.steps[index - 1].gives)
 	if step.get("checkpoint", false):
 		_checkpoint_at = Transform3D(Basis(Vector3.UP, game.player.global_rotation.y), game.player.global_position)
 		_keep_job()
@@ -183,17 +196,25 @@ func _on_step(_index: int, step: Dictionary) -> void:
 	if step.has("heat"):
 		game.heat.raise_to(step.heat, game.player.global_position)
 	if step.has("guards"):
-		_spawn_guards(step.guards)
+		_spawn_guards(step.guards, step.get("armed", &"pistol"))
+		if game.player.ready_a_tool():
+			Events.message.emit("The wrench is in your hand. For next time: Keel Street Arms, on the map, sells guns.", 7.0)
 
 
-func _spawn_guards(count: int) -> void:
+func _hand_over(weapon: StringName) -> void:
+	if not game.player.weapons.any(func(owned: Weapon) -> bool: return owned.id == weapon):
+		game.player.give(weapon)
+
+
+
+func _spawn_guards(count: int, armed: StringName) -> void:
 	_clear_guards()
 	var space := game.get_world_3d().direct_space_state
 	var room := SphereShape3D.new()
 	room.radius = 0.6
 	for i in count:
 		var spot := game.player.global_position
-		for attempt in 16:
+		for attempt in 60:
 			var way := Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(11.0, 20.0)
 			var above := game.player.global_position + Vector3(way.x, 6.0, way.y)
 			var ground := space.intersect_ray(PhysicsRayQueryParameters3D.create(above, above + Vector3.DOWN * 14.0, 1))
@@ -203,16 +224,25 @@ func _spawn_guards(count: int) -> void:
 			query.shape = room
 			query.transform.origin = ground.position + Vector3.UP
 			query.collision_mask = 0b111
-			if space.intersect_shape(query, 1).is_empty():
+			if space.intersect_shape(query, 1).is_empty() and _is_open(space, ground.position, game.player.global_position):
 				spot = ground.position
 				break
 		var guard := Guard.new()
 		guard.suspect = game.player
+		guard.weapon = Weapon.make(armed)
 		guard.rng.seed = _rng.randi()
 		guard.model = CharacterModel.create(CharacterModel.random_look(_rng, &"gang"))
 		guard.position = spot + Vector3.UP * 0.1
 		game.add_child(guard)
 		guards.append(guard)
+
+
+## Nothing between two spots at knee or chest height. A guard behind a wall could neither reach her nor be reached.
+static func _is_open(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> bool:
+	for high: float in [0.45, 1.3]:
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from + Vector3.UP * high, to + Vector3.UP * high, 1)).is_empty():
+			return false
+	return true
 
 
 func _clear_guards() -> void:

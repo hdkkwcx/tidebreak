@@ -83,6 +83,11 @@ func _clear_square() -> void:
 	var middle := WorldMap.polar(464.0, 68.0)
 	var out := (middle - WorldMap.BAY).normalized()
 	_reserve(middle, out.orthogonal(), Vector2(58, 50))
+	var level := 0.0
+	for i in 16:
+		var p := middle + Vector2.from_angle(TAU * i / 16.0) * 58.0
+		level += _map.height(p.x, p.y) / 16.0
+	_map.level_area(Transform3D(Basis.IDENTITY, Vector3(middle.x, level + WorldMap.PAVEMENT_RISE, middle.y - 27.0)), 54.0, 54.0)
 	# The container yard behind the quay cranes.
 	_reserve(Vector2(-210, 800), Vector2.RIGHT, Vector2(17, 72))
 

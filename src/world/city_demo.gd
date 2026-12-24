@@ -57,32 +57,37 @@ func _fly(delta: float) -> void:
 
 
 func _light() -> void:
-	_sun.rotation_degrees = Vector3(-36, 52, 0)
+	_sun.rotation_degrees = Vector3(-38, -42, 0)
 	_sun.light_color = Color(1.0, 0.91, 0.79).lerp(Color(0.45, 0.55, 0.8), night)
-	_sun.light_energy = lerpf(1.9, 0.09, night)
+	_sun.light_energy = lerpf(2.7, 0.22, night)
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_max_distance = 260.0
 	_sun.directional_shadow_blend_splits = true
-	_sun.shadow_bias = 0.04
-	_sun.shadow_normal_bias = 1.2
+	_sun.shadow_bias = 0.06
+	_sun.shadow_normal_bias = 2.2
 	add_child(_sun)
 	var sky := Sky.new()
 	var air := ProceduralSkyMaterial.new()
-	air.sky_top_color = Color(0.13, 0.30, 0.56).lerp(Color(0.006, 0.01, 0.024), night)
-	air.sky_horizon_color = Color(0.60, 0.71, 0.79).lerp(Color(0.03, 0.035, 0.055), night)
+	air.sky_top_color = Color(0.13, 0.30, 0.56).lerp(Color(0.012, 0.02, 0.05), night)
+	air.sky_horizon_color = Color(0.60, 0.71, 0.79).lerp(Color(0.075, 0.07, 0.095), night)
 	air.sky_curve = 0.13
 	air.ground_bottom_color = Color(0.10, 0.13, 0.15).lerp(Color(0.004, 0.006, 0.01), night)
-	air.ground_horizon_color = Color(0.45, 0.54, 0.60).lerp(Color(0.02, 0.025, 0.035), night)
+	air.ground_horizon_color = Color(0.60, 0.71, 0.79).lerp(Color(0.075, 0.07, 0.095), night)
 	air.sun_angle_max = 6.0
 	air.sun_curve = 0.08
+	air.energy_multiplier = lerpf(1.35, 1.0, night)
 	sky.sky_material = air
 	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	# Part sky light, part a warm constant that stands in for light bounced off streets and walls.
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.80, 0.77, 0.72).lerp(Color(0.25, 0.3, 0.45), night)
+	environment.ambient_light_sky_contribution = 0.45
+	environment.ambient_light_energy = lerpf(0.75, 0.42, night)
 	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
-	environment.tonemap_exposure = lerpf(1.0, 1.5, night)
+	environment.tonemap_exposure = lerpf(1.6, 1.5, night)
 	environment.ssao_enabled = true
 	environment.ssao_radius = 1.6
 	environment.ssao_intensity = 1.8
@@ -90,7 +95,7 @@ func _light() -> void:
 	environment.glow_intensity = 0.35
 	environment.glow_bloom = 0.02
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.62, 0.72, 0.8).lerp(Color(0.03, 0.04, 0.07), night)
+	environment.fog_light_color = Color(0.60, 0.71, 0.79).lerp(Color(0.05, 0.05, 0.07), night)
 	environment.fog_density = 0.00022
 	environment.fog_aerial_perspective = 0.6
 	environment.fog_sky_affect = 0.0

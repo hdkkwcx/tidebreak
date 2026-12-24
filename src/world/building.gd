@@ -32,7 +32,7 @@ const DOORS := [Color(0.13, 0.27, 0.28), Color(0.34, 0.13, 0.10), Color(0.12, 0.
 const SHEET := [Color(0.42, 0.52, 0.52), Color(0.60, 0.57, 0.50), Color(0.50, 0.30, 0.22), Color(0.36, 0.42, 0.46), Color(0.68, 0.68, 0.66)]
 ## Average look of each texture layer, for the far version.
 const LAYER_COLOUR := [Color(0.72, 0.72, 0.72), Color(0.7, 0.7, 0.7), Color(0.72, 0.72, 0.72), Color(0.62, 0.55, 0.49), Color(0.40, 0.28, 0.23),
-	Color(0.60, 0.30, 0.16), Color(0.36, 0.36, 0.33), Color(0.50, 0.48, 0.44), Color(0.70, 0.70, 0.70), Color(0.42, 0.24, 0.17),
+	Color(0.52, 0.25, 0.14), Color(0.36, 0.36, 0.33), Color(0.50, 0.48, 0.44), Color(0.70, 0.70, 0.70), Color(0.42, 0.24, 0.17),
 	Color(0.24, 0.22, 0.15), Color(0.71, 0.71, 0.71), Color(0.60, 0.55, 0.46), Color(0.48, 0.44, 0.38), Color(0.40, 0.38, 0.35),
 	Color(0.12, 0.10, 0.09), Color(0.19, 0.17, 0.15)]
 
@@ -64,7 +64,7 @@ func _init(on: WorldMap.Lot, city_seed: int) -> void:
 	lot = on
 	_random.seed = hash([city_seed, lot.id, "building"])
 	_paint(_pick(SEA), _random.randi_range(0, 2), Color(0.80, 0.78, 0.73), 0, _pick(DOORS), Color(1, 1, 1), 5)
-	plinth = MeshBatch.tint(Color(0.95, 0.95, 1.0) * 1.6, 16)
+	plinth = MeshBatch.tint(Color(0.8, 0.92, 1.15) * 1.6, 16)
 	metal = MeshBatch.tint(Color(0.10, 0.11, 0.12), 11)
 	match lot.style:
 		&"terrace": _terrace()
@@ -282,7 +282,7 @@ func _shed() -> void:
 func _villa() -> void:
 	var w := lot.width * 0.5
 	var modern := _random.randf() < 0.5
-	_paint(_pick([Color(0.88, 0.87, 0.83), Color(0.78, 0.79, 0.78), Color(0.84, 0.78, 0.68), Color(0.62, 0.70, 0.70)]), _random.randi_range(0, 1), Color(0.95, 0.95, 1.0) * 1.7 if modern else Color(0.80, 0.80, 0.76), 16 if modern else 0,
+	_paint(_pick([Color(0.88, 0.87, 0.83), Color(0.78, 0.79, 0.78), Color(0.84, 0.78, 0.68), Color(0.62, 0.70, 0.70)]), _random.randi_range(0, 1), Color(0.8, 0.92, 1.15) * 1.7 if modern else Color(0.80, 0.80, 0.76), 16 if modern else 0,
 			_pick(DOORS), Color(0.55, 0.55, 0.57) if modern else Color(1, 1, 1), 11 if modern else 7)
 	plinth_height = 0.35
 	var split := _random.randf_range(-0.15, 0.3) * w
@@ -649,7 +649,7 @@ func _plant(solid: MeshBatch, xf: Transform3D, top: Mass, stone: Color) -> void:
 func _portico(solid: MeshBatch, xf: Transform3D, body: Mass) -> void:
 	# Tapered basalt piers under a deep slab, with broad steps the full width of the entrance.
 	var half := minf((body.x1 - body.x0) * 0.36, 12.0)
-	var dark := MeshBatch.tint(Color(0.95, 0.95, 1.0) * 1.9, 16)
+	var dark := MeshBatch.tint(Color(0.8, 0.92, 1.15) * 1.9, 16)
 	var count := 7
 	for i in count:
 		var x := lerpf(-half, half, float(i) / (count - 1))
@@ -660,7 +660,7 @@ func _portico(solid: MeshBatch, xf: Transform3D, body: Mass) -> void:
 
 func _garden(solid: MeshBatch, xf: Transform3D) -> void:
 	# Low basalt wall between the garden and the pavement, open in front of the door and the garage.
-	var stone := MeshBatch.tint(Color(0.95, 0.95, 1.0) * 1.7, 16)
+	var stone := MeshBatch.tint(Color(0.8, 0.92, 1.15) * 1.7, 16)
 	var edge := -5.2
 	var w := lot.width * 0.5 + 2.4
 	for span: Vector2 in [Vector2(-w, masses[0].x0 * 0.35 - 0.9), Vector2(masses[0].x0 * 0.35 + 0.9, masses[1].x0 - 0.2)]:

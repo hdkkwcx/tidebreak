@@ -84,7 +84,7 @@ void fragment() {
 	float swash = 0.5 + 0.5 * sin(depth * 3.6 + TIME * 0.9 + lace * 5.0);
 	float foam = smoothstep(1.7, 0.0, depth) * smoothstep(0.34, 0.62, grain + swash * 0.22 + 0.1);
 	foam = max(foam, smoothstep(0.22, 0.02, depth));
-	foam = max(foam, smoothstep(0.24, 0.5, world.y / max(strength, 0.2)) * smoothstep(0.52, 0.72, grain) * strength * 0.6);
+	foam = max(foam, smoothstep(0.3, 0.62, world.y) * smoothstep(0.5, 0.72, grain) * 0.6);
 
 	ALBEDO = mix(deep * 0.6, vec3(0.62, 0.66, 0.66), foam);
 	EMISSION = under * (1.0 - foam) * smoothstep(40.0, 0.0, through);

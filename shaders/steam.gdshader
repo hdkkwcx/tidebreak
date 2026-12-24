@@ -5,12 +5,14 @@ uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D depth_map : hint_depth_texture, filter_nearest, repeat_disable;
 uniform float density = 0.75;
 varying float phase;
+varying flat vec2 span;
 
 void vertex() {
 	phase = INSTANCE_CUSTOM.x * 7.0 + MODEL_MATRIX[3].x * 0.37;
 	vec3 base = MODEL_MATRIX[3].xyz;
 	float wide = length(MODEL_MATRIX[0].xyz);
 	float high = length(MODEL_MATRIX[1].xyz);
+	span = vec2(wide, high);
 	vec3 to_eye = CAMERA_POSITION_WORLD - base;
 	vec3 side = normalize(vec3(to_eye.z, 0.0, -to_eye.x));
 	float up = 1.0 - UV.y;
@@ -22,11 +24,13 @@ void vertex() {
 
 void fragment() {
 	float up = 1.0 - UV.y;
-	vec2 p = vec2((UV.x - 0.5) * (0.35 + up * 0.8) + phase, UV.y * 0.55);
-	float n = texture(noise_map, p * 0.8 + vec2(0.0, TIME * 0.055)).r;
-	n = n * 0.62 + texture(noise_map, p * 2.1 + vec2(TIME * 0.012, TIME * 0.11)).r * 0.38;
+	// Billows keep their shape whatever the plume's proportions, and grow as they climb.
+	float grain = 0.55 / span.x;
+	vec2 p = vec2((UV.x - 0.5) * (0.35 + up * 1.5) * span.x, UV.y * span.y) * grain / (0.8 + up * 0.7);
+	float n = texture(noise_map, p * 0.7 + vec2(phase, TIME * 1.6 * grain)).r;
+	n = n * 0.6 + texture(noise_map, p * 1.9 + vec2(phase + TIME * 0.02, TIME * 3.4 * grain)).r * 0.4;
 	float edge = 1.0 - pow(abs(UV.x - 0.5) * 2.0, 1.6);
-	float body = smoothstep(0.32, 0.72, n + edge * 0.36 - up * 0.28);
+	float body = smoothstep(0.42, 0.78, n + edge * 0.34 - up * 0.2);
 	float a = body * edge * smoothstep(0.0, 0.06, up) * pow(1.0 - up, 1.1) * density;
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_map, SCREEN_UV).r, 1.0);
 	a *= clamp((VERTEX.z - behind.z / behind.w) * 0.5, 0.0, 1.0);

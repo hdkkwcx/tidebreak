@@ -15,12 +15,12 @@ func _init() -> void:
 	var source := Image.load_from_file(ProjectSettings.globalize_path("res://assets/models/island_tree_01/textures/island_tree_01_leaves_diff_1k.jpg"))
 	for variant in 2:
 		var middle := Vector2(CELL * (variant + 0.5), CELL * 0.5)
-		for i in (95 if variant == 0 else 52):
+		for i in (330 if variant == 0 else 190):
 			var angle := _random.randf() * TAU
-			var out := sqrt(_random.randf()) * CELL * 0.33
+			var out := sqrt(_random.randf()) * CELL * 0.42
 			var at := middle + Vector2.from_angle(angle) * out
-			_leaf(source, LEAVES[i % LEAVES.size()], at, angle + PI * 0.5 + _random.randfn(0.0, 0.5), _random.randf_range(0.2, 0.32) * (1.0 if variant == 0 else 1.25),
-					_random.randf_range(0.55, 1.05) * (0.7 + 0.45 * i / 95.0), Rect2(CELL * variant, 0, CELL, CELL))
+			_leaf(source, LEAVES[i % LEAVES.size()], at, angle + PI * 0.5 + _random.randfn(0.0, 0.5), _random.randf_range(0.11, 0.17) * (1.0 if variant == 0 else 1.2),
+					_random.randf_range(0.55, 1.05) * (0.6 + 0.5 * i / (330.0 if variant == 0 else 190.0)), Rect2(CELL * variant, 0, CELL, CELL))
 	_needles(Vector2(CELL * 0.5, CELL * 1.5))
 	_frond(Vector2(CELL * 1.5, CELL * 1.98))
 	_sheet.fix_alpha_edges()
@@ -42,7 +42,7 @@ func _leaf(source: Image, from: Rect2i, at: Vector2, angle: float, scale: float,
 			var c := source.get_pixelv(from.position + Vector2i(local))
 			if c.r + c.g + c.b < 0.16:
 				continue
-			_sheet.set_pixelv(Vector2i(p), Color(c.r * light, c.g * light, c.b * light, 1.0))
+			_sheet.set_pixelv(Vector2i(p), Color(c.r * light * 0.72, c.g * light * 0.95, c.b * light * 0.9, 1.0))
 
 
 func _stroke(a: Vector2, b: Vector2, wide_a: float, wide_b: float, colour: Color) -> void:

@@ -310,7 +310,6 @@ func _ground_cover(x: float, z: float, h: float) -> Color:
 	var clear := map.road_clearance(x, z)
 	var coast := map.coast_distance(Vector2(x, z))
 	var district := map.district_at(Vector3(x, h, z))
-	var near := smoothstep(26.0, 3.0, clear)
 	var paved := 0.0
 	var ash := 0.0
 	var lush := 0.35
@@ -319,7 +318,7 @@ func _ground_cover(x: float, z: float, h: float) -> Color:
 			paved = smoothstep(60.0, 30.0, clear)
 			ash = 0.5
 		&"exchange":
-			paved = near
+			paved = smoothstep(15.0, 7.0, clear)
 			lush = 0.75
 		&"terraces":
 			paved = smoothstep(9.0, 1.0, clear)
@@ -462,6 +461,7 @@ func _build_near(chunk: Chunk) -> void:
 		var shapes := building.solids(chunk.origin)
 		chunk.boxes.append_array(shapes.boxes)
 		chunk.hulls.append_array(shapes.hulls)
+	_grass(chunk)
 	for line in map.stairs:
 		if chunk_of((line[0] + line[1]) * 0.5) == chunk.key:
 			_stairs(chunk, solid, line)
@@ -474,12 +474,33 @@ func _build_near(chunk: Chunk) -> void:
 	for prop: StringName in chunk.trees:
 		chunk.props.get_or_add(prop, []).append_array(chunk.trees[prop])
 	for prop: StringName in chunk.props:
-		chunk.placed[prop] = _buffer(chunk.props[prop], chunk.origin, 0.25 if prop in [&"fig", &"parasol", &"palm", &"shrub"] else 0.0, prop == &"container")
+		chunk.placed[prop] = _buffer(chunk.props[prop], chunk.origin, 0.25 if prop in [&"fig", &"parasol", &"palm", &"shrub", &"tuft"] else 0.0, prop == &"container")
 		if props.solid_size.has(prop):
 			var size: Vector3 = props.solid_size[prop]
 			for at: Transform3D in chunk.props[prop]:
 				var local := Transform3D(at.basis.orthonormalized(), at.origin - chunk.origin)
 				chunk.boxes.append([local * Transform3D(Basis.IDENTITY, Vector3(0, size.y * 0.5, 0)), size])
+
+
+## Tufts of coarse grass on open ground, only in detailed chunks.
+func _grass(chunk: Chunk) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = hash([map.seed, chunk.key, "grass"])
+	var out: Array[Transform3D] = []
+	for i in 1500:
+		var x := chunk.origin.x + random.randf() * CHUNK
+		var z := chunk.origin.z + random.randf() * CHUNK
+		if map._detail_noise.get_noise_2d(x * 1.7, z * 1.7) < -0.12:
+			continue
+		var h := map.height(x, z)
+		if h < 2.6 or map.road_clearance(x, z) < 1.0:
+			continue
+		var cover := _ground_cover(x, z, h)
+		if cover.r > 0.45 or cover.g > 0.4 or cover.a > 0.6 or map.normal(x, z).y < 0.78 or map.is_built(x, z, 0.4):
+			continue
+		out.append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3(1, random.randf_range(0.7, 1.5), 1) * random.randf_range(0.8, 1.4)), Vector3(x, h - 0.05, z)))
+	if not out.is_empty():
+		chunk.props[&"tuft"] = out
 
 
 ## Transforms and tints as a MultiMesh buffer. vary is how far the tint may stray.
@@ -527,7 +548,7 @@ func _stairs(chunk: Chunk, solid: MeshBatch, line: PackedVector3Array) -> void:
 	var tread := 0.34
 	var flights := maxi(ceili(risers / 12.0), 1)
 	var landing := (length - risers * tread) / (flights + 1)
-	var stone := MeshBatch.tint(Color(0.95, 0.95, 1.0) * 2.0, 16)
+	var stone := MeshBatch.tint(Color(0.8, 0.92, 1.15) * 2.0, 16)
 	var top := MeshBatch.tint(Color(0.9, 0.9, 0.92), 14)
 	var pale := MeshBatch.tint(Color(0.75, 0.74, 0.7), 11)
 	var half := 1.7
@@ -667,7 +688,10 @@ func _plan_steps(chunk: Chunk) -> void:
 		chunk.steps.append(func() -> void:
 			var node := _scatter(prop, chunk.placed[prop])
 			if prop in [&"shrub", &"bin", &"bollard", &"bench", &"grate"]:
-				node.visibility_range_end = 150.0
+				node.visibility_range_end = 220.0
+			if prop == &"tuft":
+				node.visibility_range_end = 130.0
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			chunk.near.add_child(node))
 	if not chunk.signals.is_empty():
 		chunk.steps.append(_add_lenses.bind(chunk))
@@ -721,8 +745,8 @@ func _place_lights(at: Vector3) -> void:
 		var light := _lights[i]
 		light.visible = i < near.size()
 		if light.visible:
-			light.global_transform = Transform3D(Basis(near[i].basis.x, near[i].basis.z, -near[i].basis.y).orthonormalized(), near[i] * Vector3(0, 6.1, -1.6))
-			light.light_energy = 7.0 * night
+			light.global_transform = Transform3D(Basis(near[i].basis.x, -near[i].basis.z, near[i].basis.y).orthonormalized(), near[i] * Vector3(0, 6.1, -1.6))
+			light.light_energy = 9.0 * night
 
 
 ## What a driver on `road` arriving at `junction` sees: 0 stop, 1 prepare to stop, 2 go. Unsignalled junctions always say go.

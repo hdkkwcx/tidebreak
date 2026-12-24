@@ -23,7 +23,7 @@ var _one := Transform3D.IDENTITY
 var _iron := MeshBatch.tint(Color(0.13, 0.17, 0.17), 11)
 var _wood := MeshBatch.tint(Color(0.52, 0.36, 0.22), 11)
 var _pale := MeshBatch.tint(Color(0.75, 0.74, 0.7), 11)
-var _basalt := MeshBatch.tint(Color(0.95, 0.95, 1.0) * 1.8, 16)
+var _basalt := MeshBatch.tint(Color(0.8, 0.92, 1.15) * 1.9, 16)
 var _white := MeshBatch.tint(Color(1, 1, 1), 11)
 
 
@@ -50,6 +50,7 @@ func _init(materials: CityMaterials) -> void:
 	_parasol()
 	_palm()
 	_shrub()
+	_tuft()
 
 
 func _start() -> void:
@@ -389,8 +390,8 @@ func _palm() -> void:
 			var segments := 4
 			for s in segments:
 				var direction := (flat * cos(pitch) + Vector3.UP * sin(pitch)).normalized()
-				var next := at + direction * 0.85
-				var w := 0.95
+				var next := at + direction * 0.95
+				var w := 0.62
 				var v0 := 0.985 - 0.43 * s / segments
 				var v1 := 0.985 - 0.43 * (s + 1.0) / segments
 				var start := _leaves.points.size()
@@ -410,6 +411,15 @@ func _palm() -> void:
 				at = next
 				pitch -= 0.42
 		_finish(&"palm" if far == 0 else &"palm_far")
+
+
+## Coarse grass, planted densely near the viewer only.
+func _tuft() -> void:
+	_start()
+	for i in 4:
+		var turn := Basis(Vector3.UP, PI * i / 4.0 + 0.3)
+		_card(Vector3(cos(i * 2.0) * 0.12, 0.24, sin(i * 2.0) * 0.12), Vector3(0, -0.6, 0), 0.95, 0.62, 2, Color(1.5, 1.6, 0.9), 0.25, turn)
+	_finish(&"tuft")
 
 
 func _shrub() -> void:

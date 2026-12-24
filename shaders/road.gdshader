@@ -46,7 +46,7 @@ void fragment() {
 		vec3 old_s = texture(surface_layers, vec3(uv / LAYER_METRES[17], 17.0)).rgb;
 		// Newer resurfaced stretches over old cracked tarmac.
 		float patch_mask = smoothstep(0.48, 0.53, broad + (fine - 0.5) * 0.09);
-		colour = mix(old * vec3(0.6, 0.62, 0.66), vec3(dot(fresh, vec3(0.33))) * vec3(0.62, 0.62, 0.64), patch_mask);
+		colour = mix(old * vec3(0.44, 0.455, 0.48), vec3(dot(fresh, vec3(0.33))) * vec3(0.98, 0.98, 1.0), patch_mask);
 		surface = mix(old_s, fresh_s, patch_mask);
 		float lanes = round(COLOR.r * 8.0);
 		if (kind < 0.55 && lanes > 0.5) {
@@ -103,9 +103,9 @@ void fragment() {
 		surface = texture(surface_layers, vec3(uv, layer)).rgb;
 		if (kind < 0.75) {
 			// Dressed basalt kerbstones.
-			colour *= vec3(0.62, 0.64, 0.68) * (0.6 + 0.4 * smoothstep(0.0, 0.012, abs(fract(along) - 0.5) - 0.0));
+			colour *= vec3(0.42, 0.46, 0.54) * (0.6 + 0.4 * smoothstep(0.0, 0.012, abs(fract(along) - 0.5) - 0.0));
 		} else if (kind < 0.85) {
-			colour *= vec3(0.86, 0.88, 0.9);
+			colour *= vec3(0.56, 0.62, 0.72);
 		} else if (kind > 0.95) {
 			colour *= vec3(0.36, 0.36, 0.38);
 		}

@@ -75,9 +75,9 @@ void fragment() {
 	float awake = shop ? step(COLOR.b, 0.85) : (office ? step(COLOR.b, 0.42) : (industry ? step(COLOR.b, 0.35) : step(COLOR.b, 0.58)));
 	// Windows switch on one after another as evening falls.
 	float on = awake * smoothstep(COLOR.g * 0.6, COLOR.g * 0.6 + 0.12, night);
-	vec3 lamp = office || shop ? vec3(1.0, 0.86, 0.68) : mix(vec3(1.0, 0.62, 0.3), vec3(1.0, 0.8, 0.56), COLOR.r);
-	vec3 inside = room * depth_shade * mix(vec3(0.13, 0.14, 0.15) * daylight * (1.0 - night), lamp * 1.5, on);
-	vec3 screen = cloth * mix(vec3(0.3) * daylight * (1.0 - night), lamp * 0.85, on);
+	vec3 lamp = office || shop ? vec3(1.0, 0.8, 0.56) : mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.68, 0.36), COLOR.r);
+	vec3 inside = room * depth_shade * mix(vec3(0.13, 0.14, 0.15) * daylight * (1.0 - night), lamp * 1.15, on);
+	vec3 screen = cloth * mix(vec3(0.17) * daylight * (1.0 - night), lamp * 0.62, on);
 	vec3 seen = mix(inside, screen, cover);
 	float facing = clamp(normalize(to_eye).z, 0.0, 1.0);
 	EMISSION = seen * mix(0.35, 0.9, facing);

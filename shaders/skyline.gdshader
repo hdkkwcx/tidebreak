@@ -34,6 +34,6 @@ void fragment() {
 		ALBEDO = mix(COLOR.rgb, vec3(0.03, 0.036, 0.04), window);
 		ROUGHNESS = mix(0.85, 0.12, window * (1.0 - far));
 		SPECULAR = mix(0.3, 0.7, window);
-		EMISSION = mix(vec3(1.0, 0.62, 0.32), vec3(1.0, 0.82, 0.6), later) * window * lit * 0.95;
+		EMISSION = mix(vec3(1.0, 0.45, 0.14), vec3(1.0, 0.76, 0.48), later) * window * lit * 0.7;
 	}
 }

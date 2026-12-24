@@ -27,7 +27,7 @@ var _travel := 0.0
 var _ferry: AnimatableBody3D
 var _sail := 0.0
 
-var _basalt := MeshBatch.tint(Color(0.95, 0.95, 1.0) * 1.8, 16)
+var _basalt := MeshBatch.tint(Color(0.8, 0.92, 1.15) * 1.8, 16)
 var _concrete := MeshBatch.tint(Color(0.72, 0.72, 0.70), 11)
 var _pale := MeshBatch.tint(Color(0.84, 0.82, 0.76), 0)
 var _dark := MeshBatch.tint(Color(0.12, 0.14, 0.15), 11)
@@ -514,7 +514,7 @@ func _cable_car() -> void:
 ## Open station: basalt side walls, a swept roof and the great wheel under it.
 func _station(solid: MeshBatch, glass: MeshBatch, glow: MeshBatch, boxes: Array[Array], front: Transform3D, depth: float, out: Vector3) -> void:
 	var half := 7.6
-	_solid_box(solid, boxes, front, Vector3(-half - 1.2, -4.0, 0.6), Vector3(half + 1.2, 0.02, depth), _concrete)
+	_solid_box(solid, boxes, front, Vector3(-half - 1.2, -4.0, 0.6), Vector3(half + 1.2, 0.02, depth), MeshBatch.tint(Color(0.8, 0.82, 0.86), 13))
 	for x: float in [-half, half]:
 		_solid_box(solid, boxes, front, Vector3(x - 0.45, 0, 2.5), Vector3(x + 0.45, 3.1, depth - 1.5), _basalt)
 		for i in 5:
@@ -824,6 +824,19 @@ func _square() -> void:
 		if i % 2 == 0:
 			var spot := hub.origin + Vector3(cos(a + 0.26), 0, sin(a + 0.26)) * 23.0
 			palms.append(Transform3D(Basis(Vector3.UP, a), spot))
+	var figs: Array[Transform3D] = []
+	var shrubs: Array[Transform3D] = []
+	for i in 34:
+		var a := i * 2.399
+		var r := 29.0 + (i * 13 % 23)
+		var x := hub.origin.x + cos(a) * r
+		var z := hub.origin.z + sin(a) * r
+		# Leave the four walks clear.
+		if absf(sin(a * 2.0 + 0.55)) < 0.3 or _map.road_clearance(x, z) < 2.0:
+			continue
+		(figs if i % 3 else shrubs).append(Transform3D(Basis(Vector3.UP, a).scaled(Vector3.ONE * (0.9 + (i % 5) * 0.09)), _map.position_on_ground(x, z)))
+	_scatter(&"fig", figs, 0.2)
+	_scatter(&"shrub", shrubs, 0.2)
 	for i in 7:
 		var a := 0.3 + i * 0.13
 		var spot := hub.origin + Vector3(cos(a), 0, sin(a)) * (18.9 + (i % 2) * 0.2) + Vector3.UP * 0.16

@@ -212,7 +212,10 @@ func show_screen(what: String) -> void:
 				set_waypoint(game.places[StringName(parts[1])].origin)
 			map_screen.open()
 			map_screen._zoom = float(parts[2]) if parts.size() > 2 else map_screen._zoom
-		"shop": open_shop(StringName(parts[1]))
+		"shop":
+			open_shop(StringName(parts[1]))
+			if parts.size() > 2:
+				shop_screen._list(StringName(parts[2]))
 		_: push_error("No screen called " + what)
 
 

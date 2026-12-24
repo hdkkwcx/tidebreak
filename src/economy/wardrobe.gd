@@ -8,7 +8,7 @@ const OUTFITS := {
 		"pieces": {"sweater": [Color("24374a")], "jeans": [Color("566a80")], "boots_tall": [Color("3a271c")]}},
 	&"slipway": {"title": "Slipway", "detail": "Dungarees over a mustard tee, canvas trainers.", "price": 240, "pattern": 0.0,
 		"pieces": {"dungarees": [Color("2f4a52"), Color("c0912f"), Color("9a9ea1")], "trainers": [Color("d6d3cc"), Color("c9c7c2")]}},
-	&"terrace": {"title": "Terrace shirt", "detail": "Checked shirt and dark jeans, for days with no engine in them.", "price": 320, "pattern": 1.0,
+	&"terrace": {"title": "Terrace shirt", "detail": "Striped shirt and dark jeans, for days with no engine in them.", "price": 320, "pattern": 1.0,
 		"pieces": {"shirt": [Color("a34f3d"), Color("e2ddd3"), Color("37536b")], "jeans": [Color("222c3b")], "trainers": [Color("6c3a34"), Color("c9c7c2")]}},
 	&"night": {"title": "Night shift", "detail": "Hi-vis, hard hat and a bored face. The face is not included.", "price": 260, "pattern": 1.0,
 		"pieces": {"workshirt": [Color("3f4248")], "worktrousers_tucked": [Color("2c2e33")], "boots_tall": [Color("1c1917")],

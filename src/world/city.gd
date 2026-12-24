@@ -471,7 +471,7 @@ func _build_near(chunk: Chunk) -> void:
 	chunk.faces = chunk.ground_faces.duplicate()
 	for building in chunk.buildings:
 		building.signs = building.signs.slice(0, building.fixed_signs)
-		building.draw(solid, glass, signs, chunk.origin)
+		building.draw(solid, glass, signs, chunk.origin, map)
 		var shapes := building.solids(chunk.origin)
 		chunk.boxes.append_array(shapes.boxes)
 		chunk.hulls.append_array(shapes.hulls)

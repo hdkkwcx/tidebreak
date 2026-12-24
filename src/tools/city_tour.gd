@@ -70,9 +70,11 @@ func _ready() -> void:
 			var look: Transform3D = inside.counter
 			stops["till_" + place] = Transform3D(look.basis, look * Vector3(0.45, 1.75, 1.3))
 	var wanted: PackedStringArray = options.only.split(",", false)
+	var loose := 0
 	for text: String in options.at.split(";", false):
 		var at := text.split_floats(",")
-		wanted.append("at%d" % wanted.size())
+		wanted.append("at%d" % loose)
+		loose += 1
 		stops[wanted[-1]] = Transform3D(Basis.from_euler(Vector3(deg_to_rad(at[3]), deg_to_rad(at[2]), 0)), city.map.position_on_ground(at[0], at[1]) + Vector3.UP * at[4])
 	_camera.global_transform = stops.values()[0]
 	add_child(city)

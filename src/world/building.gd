@@ -64,7 +64,8 @@ func _init(on: WorldMap.Lot, city_seed: int) -> void:
 	lot = on
 	_random.seed = hash([city_seed, lot.id, "building"])
 	_paint(_pick(SEA), _random.randi_range(0, 2), Color(0.80, 0.78, 0.73), 0, _pick(DOORS), Color(1, 1, 1), 5)
-	plinth = MeshBatch.tint(Color(0.8, 0.92, 1.15) * 1.6, 16)
+	# Rough stone, cobbles set on edge or plain render, all paler than the island's black rock.
+	plinth = [MeshBatch.tint(Color(1.05, 0.98, 0.9), 14), MeshBatch.tint(Color(0.86, 0.9, 0.98), 14), MeshBatch.tint(Color(0.58, 0.58, 0.57), 11)][lot.id % 3]
 	metal = MeshBatch.tint(Color(0.10, 0.11, 0.12), 11)
 	match lot.style:
 		&"terrace": _terrace()
@@ -342,14 +343,14 @@ static func walls(mass: Mass) -> Array[Array]:
 	]
 
 
-func draw(solid: MeshBatch, glass: MeshBatch, sign_batch: MeshBatch, origin: Vector3) -> void:
+func draw(solid: MeshBatch, glass: MeshBatch, sign_batch: MeshBatch, origin: Vector3, land: WorldMap) -> void:
 	var xf := Transform3D(lot.transform.basis, lot.transform.origin - origin)
 	_random.seed = hash([lot.id, "bays"])
 	for mass in masses:
 		for side in walls(mass):
 			_facade(solid, glass, xf, mass, side)
 		_roof(solid, glass, xf, mass, true)
-	_ground_works(solid, xf)
+	_ground_works(solid, glass, xf, land)
 	_extras(solid, glass, xf)
 	for mark: Array in signs:
 		_sign(sign_batch, xf * (mark[0] as Transform3D), mark[1], mark[2], mark[3])
@@ -566,17 +567,77 @@ func _eaves(solid: MeshBatch, xf: Transform3D, x0: float, x1: float, z0: float, 
 	solid.rod(xf * Vector3(x0, ridge, middle), xf * Vector3(x1, ridge, middle), 0.13, roof, 6)
 
 
-## Basalt footing down to the lowest ground, and a plinth course.
-func _ground_works(solid: MeshBatch, xf: Transform3D) -> void:
-	var down := lot.footing - lot.transform.origin.y - 1.2
+## Where the ground falls away, the house keeps going down to meet it: painted wall with cellar windows and doors, on a
+## stone plinth that steps with the slope.
+func _ground_works(solid: MeshBatch, glass: MeshBatch, xf: Transform3D, land: WorldMap) -> void:
+	var one := lot.transform
 	for mass in masses:
 		if mass.y > 0.1:
 			continue
 		for side in walls(mass):
 			var wall_xf := xf * Transform3D(side[1], side[0])
-			var half: float = side[2] * 0.5
-			var at_door: bool = side[3] == 0
-			solid.box(wall_xf, Vector3(-half - 0.05, down, 0), Vector3(half + 0.05, 0.02 if at_door else plinth_height, 0.05), plinth, 1 + 2 + 4 + 16)
+			var world := one * Transform3D(side[1], side[0])
+			var length: float = side[2]
+			var half := length * 0.5
+			var front: bool = side[3] == 0
+			var count := maxi(roundi(length / mass.bay), 1)
+			var wide := length / count
+			var industrial := lot.style in [&"warehouse", &"shed"]
+			for i in count:
+				var x0 := i * wide - half
+				var x1 := x0 + wide
+				var ground := 0.0
+				for t: float in [0.0, 0.5, 1.0]:
+					var p := world * Vector3(lerpf(x0, x1, t), 0, 0.25)
+					ground = minf(ground, land.height(p.x, p.z) - world.origin.y)
+				var top := 0.02 if front else plinth_height
+				var out := 0.05
+				if ground + 0.7 < top:
+					top = ground + (1.1 if industrial else 0.7)
+				if top < 0.0:
+					# Exposed: wall above, stone below, a moulding where the ground floor starts.
+					solid.quad(wall_xf * Vector3(x0, top, 0), wall_xf * Vector3(x1, top, 0), wall_xf * Vector3(x1, 0, 0), wall_xf * Vector3(x0, 0, 0), wall,
+							Vector2(top - ground, 1), Vector2(top - ground, 1), Vector2(-ground, 1), Vector2(-ground, 1))
+					if top < -0.3:
+						solid.box(wall_xf, Vector3(x0 - 0.04, -0.12, 0), Vector3(x1 + 0.04, 0.05, 0.1), trim, 63 - 32, 3.0)
+					out = 0.09
+					var middle := (x0 + x1) * 0.5
+					if ground < -2.75 and (i + lot.id) % 3 == 0:
+						_cellar_door(solid, wall_xf, middle, ground + 0.05, minf(wide * 0.36, 0.95 if not industrial else 1.7), -ground - 0.55)
+						if front or not industrial:
+							out = 0.0
+					elif top < -1.05:
+						_cellar_window(solid, glass, wall_xf, middle, clampf(top + 0.45, top + 0.2, -0.95), minf(wide * 0.3, 0.62))
+				if out > 0.0:
+					solid.box(wall_xf, Vector3(x0 - 0.03, ground - 0.9, 0), Vector3(x1 + 0.03, top, out), plinth, 1 + 2 + 4 + 16, -ground)
+					if out > 0.08:
+						solid.box(wall_xf, Vector3(x0 - 0.05, top, 0), Vector3(x1 + 0.05, top + 0.08, out + 0.04), trim, 63 - 32, 3.0)
+				else:
+					solid.box(wall_xf, Vector3(x0 - 0.03, ground - 0.9, 0), Vector3(x1 + 0.03, ground + 0.04, 0.14), plinth, 1 + 2 + 4 + 16, -ground)
+
+
+func _cellar_window(solid: MeshBatch, glass: MeshBatch, wall_xf: Transform3D, x: float, y: float, half: float) -> void:
+	var high := y + 0.62
+	glass.quad(wall_xf * Vector3(x - half, y, 0.015), wall_xf * Vector3(x + half, y, 0.015), wall_xf * Vector3(x + half, high, 0.015), wall_xf * Vector3(x - half, high, 0.015),
+			Color(_random.randf(), _random.randf(), _random.randf(), 1.0), Vector2(1.5 - half, 1.4), Vector2(1.5 + half, 1.4), Vector2(1.5 + half, 2.0), Vector2(1.5 - half, 2.0))
+	solid.box(wall_xf, Vector3(x - half - 0.12, y - 0.1, 0), Vector3(x + half + 0.12, y, 0.1), trim, 63 - 32, 3.0)
+	solid.box(wall_xf, Vector3(x - half - 0.12, high, 0), Vector3(x + half + 0.12, high + 0.12, 0.07), trim, 63 - 32, 3.0)
+	for side: float in [-1.0, 1.0]:
+		solid.box(wall_xf, Vector3(x + side * (half + 0.05) - 0.05, y, 0), Vector3(x + side * (half + 0.05) + 0.05, high, 0.06), trim, 1 + 2 + 16, 3.0)
+	for i in 4:
+		var bar := lerpf(x - half, x + half, (i + 0.5) / 4.0)
+		solid.box(wall_xf, Vector3(bar - 0.012, y, 0.03), Vector3(bar + 0.012, high, 0.055), metal, 1 + 2 + 16, 3.0)
+
+
+func _cellar_door(solid: MeshBatch, wall_xf: Transform3D, x: float, y: float, half: float, tall: float) -> void:
+	var high := y + minf(tall, 2.25)
+	solid.box(wall_xf, Vector3(x - half, y, 0), Vector3(x + half, high, 0.05), accent, 63 - 32, 3.0, 0.8)
+	for i in 5:
+		var at := lerpf(x - half, x + half, i / 5.0)
+		solid.box(wall_xf, Vector3(at + 0.02, y + 0.06, 0.05), Vector3(at + half * 0.4 - 0.02, high - 0.06, 0.075), accent, 63 - 32, 3.0)
+	for side: float in [-1.0, 1.0]:
+		solid.box(wall_xf, Vector3(x + side * (half + 0.08) - 0.08, y, 0), Vector3(x + side * (half + 0.08) + 0.08, high, 0.13), trim, 1 + 2 + 16, 3.0)
+	solid.box(wall_xf, Vector3(x - half - 0.22, high, 0), Vector3(x + half + 0.22, high + 0.2, 0.2), trim, 63 - 32, 3.0)
 
 
 func _extras(solid: MeshBatch, glass: MeshBatch, xf: Transform3D) -> void:

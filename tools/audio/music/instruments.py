@@ -1,4 +1,5 @@
 """The players. Each instrument is `f(r, note, seconds, velocity) -> samples`, note as a MIDI number, tail included."""
+import os
 from functools import lru_cache
 
 from dsp import *
@@ -415,3 +416,8 @@ def scraper(r, note, seconds, v):
 
 def clave_tick(r):
     return modes(.02, [r.uniform(2300, 2700), 4100], [.008, .005], [1, .5], r, .0001)
+
+
+if os.environ.get("PLAYERS") == "recorded":  # the same tunes by the CC0 orchestra, see players.py
+    from .players import EVERY
+    globals().update(EVERY)

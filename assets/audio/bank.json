@@ -1645,6 +1645,45 @@
 				"foley/land_3.wav"
 			]
 		},
+		"pistol_real": {
+			"level": -11,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 14.0,
+			"reach": 260,
+			"voices": 6,
+			"pitch": 0.03,
+			"priority": 5,
+			"far": "pistol_real_far",
+			"far_from": 85,
+			"category": "gun",
+			"loop": false,
+			"files": [
+				"gun/pistol_real_1.wav",
+				"gun/pistol_real_2.wav",
+				"gun/pistol_real_3.wav",
+				"gun/pistol_real_4.wav",
+				"gun/pistol_real_5.wav",
+				"gun/pistol_real_6.wav"
+			]
+		},
+		"pistol_real_far": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 90.0,
+			"reach": 900,
+			"voices": 5,
+			"pitch": 0.04,
+			"priority": 4,
+			"category": "gun_far",
+			"loop": false,
+			"files": [
+				"gun_far/pistol_real_far_1.ogg",
+				"gun_far/pistol_real_far_2.ogg",
+				"gun_far/pistol_real_far_3.ogg"
+			]
+		},
 		"pistol_reload": {
 			"level": -22,
 			"bus": "Effects",
@@ -1792,6 +1831,45 @@
 				"impact/ricochet_6.wav"
 			]
 		},
+		"rifle_real": {
+			"level": -11,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 14.0,
+			"reach": 260,
+			"voices": 6,
+			"pitch": 0.03,
+			"priority": 5,
+			"far": "rifle_real_far",
+			"far_from": 85,
+			"category": "gun",
+			"loop": false,
+			"files": [
+				"gun/rifle_real_1.wav",
+				"gun/rifle_real_2.wav",
+				"gun/rifle_real_3.wav",
+				"gun/rifle_real_4.wav",
+				"gun/rifle_real_5.wav",
+				"gun/rifle_real_6.wav"
+			]
+		},
+		"rifle_real_far": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 90.0,
+			"reach": 900,
+			"voices": 5,
+			"pitch": 0.04,
+			"priority": 4,
+			"category": "gun_far",
+			"loop": false,
+			"files": [
+				"gun_far/rifle_real_far_1.ogg",
+				"gun_far/rifle_real_far_2.ogg",
+				"gun_far/rifle_real_far_3.ogg"
+			]
+		},
 		"rifle_reload": {
 			"level": -22,
 			"bus": "Effects",
@@ -1914,6 +1992,45 @@
 				"foley/shotgun_pump_3.wav"
 			]
 		},
+		"shotgun_real": {
+			"level": -11,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 14.0,
+			"reach": 260,
+			"voices": 6,
+			"pitch": 0.03,
+			"priority": 5,
+			"far": "shotgun_real_far",
+			"far_from": 85,
+			"category": "gun",
+			"loop": false,
+			"files": [
+				"gun/shotgun_real_1.wav",
+				"gun/shotgun_real_2.wav",
+				"gun/shotgun_real_3.wav",
+				"gun/shotgun_real_4.wav",
+				"gun/shotgun_real_5.wav",
+				"gun/shotgun_real_6.wav"
+			]
+		},
+		"shotgun_real_far": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 90.0,
+			"reach": 900,
+			"voices": 5,
+			"pitch": 0.04,
+			"priority": 4,
+			"category": "gun_far",
+			"loop": false,
+			"files": [
+				"gun_far/shotgun_real_far_1.ogg",
+				"gun_far/shotgun_real_far_2.ogg",
+				"gun_far/shotgun_real_far_3.ogg"
+			]
+		},
 		"shotgun_shell": {
 			"level": -22,
 			"bus": "Effects",
@@ -1998,6 +2115,45 @@
 			"loop": true,
 			"files": [
 				"signal/siren_close.wav"
+			]
+		},
+		"smg_real": {
+			"level": -11,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 14.0,
+			"reach": 260,
+			"voices": 6,
+			"pitch": 0.03,
+			"priority": 5,
+			"far": "smg_real_far",
+			"far_from": 85,
+			"category": "gun",
+			"loop": false,
+			"files": [
+				"gun/smg_real_1.wav",
+				"gun/smg_real_2.wav",
+				"gun/smg_real_3.wav",
+				"gun/smg_real_4.wav",
+				"gun/smg_real_5.wav",
+				"gun/smg_real_6.wav"
+			]
+		},
+		"smg_real_far": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 90.0,
+			"reach": 900,
+			"voices": 5,
+			"pitch": 0.04,
+			"priority": 4,
+			"category": "gun_far",
+			"loop": false,
+			"files": [
+				"gun_far/smg_real_far_1.ogg",
+				"gun_far/smg_real_far_2.ogg",
+				"gun_far/smg_real_far_3.ogg"
 			]
 		},
 		"splash": {

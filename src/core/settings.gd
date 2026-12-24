@@ -17,6 +17,7 @@ var ambience := 1.0
 var interface := 1.0
 var subtitles := 1  # small, medium, large
 var shake := true
+var recorded_guns := false  # until the user has compared them by ear
 
 
 static func restore(path := PATH) -> Settings:
@@ -31,6 +32,7 @@ static func restore(path := PATH) -> Settings:
 		for bus: String in ["music", "effects", "ambience", "interface"]:
 			settings.set(bus, clampf(float(file.get_value("audio", bus, 1.0)), 0.0, 1.0))
 		settings.subtitles = clampi(int(file.get_value("video", "subtitles", 1)), 0, 2)
+		settings.recorded_guns = bool(file.get_value("audio", "recorded_guns", false))
 		settings.shake = bool(file.get_value("video", "shake", true))
 	return settings
 
@@ -46,6 +48,7 @@ func save(path := PATH) -> Error:
 		file.set_value("audio", bus, get(bus))
 	file.set_value("video", "subtitles", subtitles)
 	file.set_value("video", "shake", shake)
+	file.set_value("audio", "recorded_guns", recorded_guns)
 	return file.save(path)
 
 
@@ -64,6 +67,7 @@ func apply(viewport: Viewport, environment: Environment = null) -> void:
 		AudioDirector.set_bus_level(bus.capitalize(), get(bus))
 	Hud.subtitle_size = Menu.SIZES[subtitles]
 	ScreenShake.enabled = shake
+	GameAudio.recorded_guns = recorded_guns
 	CameraRig.look_scale = look_speed
 	CameraRig.look_invert = invert_look
 	if DisplayServer.get_name() != "headless" and fullscreen != (DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN):

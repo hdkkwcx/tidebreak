@@ -8,6 +8,9 @@ const ENGINES := {
 	&"tern": &"four", &"warden": &"six",
 }
 const SHOTS := {&"pistol": &"pistol_shot", &"smg": &"pistol_shot", &"shotgun": &"shotgun_shot", &"rifle": &"rifle_shot"}
+const RECORDED := {&"pistol": &"pistol_real", &"smg": &"smg_real", &"shotgun": &"shotgun_real", &"rifle": &"rifle_real"}
+
+static var recorded_guns := false
 
 const RUNNING := 2.5  # m/s, where the jog takes over from the walk
 const SOAKED := 0.3  # of Weather.wetness
@@ -96,7 +99,7 @@ func _on_shot(traces: Array[Dictionary]) -> void:
 
 
 func _on_gun(muzzle: Vector3, _traces: Array[Dictionary], weapon: StringName) -> void:
-	AudioDirector.play_at(SHOTS.get(weapon, &"pistol_shot"), muzzle)
+	AudioDirector.play_at(RECORDED.get(weapon, &"pistol_real") if recorded_guns else SHOTS.get(weapon, &"pistol_shot"), muzzle)
 
 
 func _on_entered(car: Car) -> void:

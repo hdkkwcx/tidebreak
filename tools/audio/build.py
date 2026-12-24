@@ -16,7 +16,7 @@ import soundfile as sf
 import dsp
 from catalogue import CATEGORIES, SOUNDS
 
-import ambience, effects_foot, effects_gun, effects_object, engines, interface  # noqa: F401,E401  (register sounds)
+import ambience, effects_foot, effects_gun, effects_object, effects_recorded, engines, interface  # noqa: F401,E401  (register sounds)
 import music
 
 OUT = Path(__file__).resolve().parents[2] / "assets" / "audio"
@@ -37,10 +37,9 @@ def write(path, x, quality=QUALITY):
             f.write(x[start:start + 8192])
 
 
-def set_level(x, category, loop, target):
+def set_level(x, category, loop, target, ceiling=-1.5):
     """Same loudness within a category; peaks that stick out are limited rather than clipped."""
     measure = dsp.loudness if loop or category == "music" else dsp.burst_level
-    ceiling = -1.5
     for _ in range(4):
         x = x * dsp.db(target - measure(x))
         if loop:  # the limiter must see the join as continuous
@@ -65,7 +64,7 @@ def render(job):
     assert np.all(np.isfinite(x)), id
     target = sound.options.get("level", CATEGORIES[sound.category]["level"])
     if "stretch" not in sound.options:  # engine loops are levelled at their real speed before they are stretched
-        x = set_level(x, sound.category, sound.loop, target)
+        x = set_level(x, sound.category, sound.loop, target, sound.options.get("ceiling", -1.5))
     # Coding noise does not match across a loop's join; the finer setting keeps that step far below the sound.
     write(OUT / files_of(sound)[index], wrap_guard(x) if sound.loop and not sound.ogg else x, 0.6 if sound.loop else QUALITY)
     return f"{files_of(sound)[index]:44} {len(x) / dsp.SR:6.2f} s"
@@ -100,6 +99,7 @@ def write_bank():
     document = {"sounds": bank, "engines": engines.CHARACTERS, **music.describe()}
     for entry in bank.values():
         entry.pop("stretch", None)
+        entry.pop("ceiling", None)
         for file in entry["files"]:
             write_import(OUT / file, entry["loop"])
     for file, loop in music.files():

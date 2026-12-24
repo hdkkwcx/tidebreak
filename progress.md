@@ -4,10 +4,17 @@ Read this first when resuming. Tidebreak is an original open-world action game: 
 lead (Ines Varga), story, look and music.
 
 ## Current work list: parts 2 to 5, then a plan for a bigger island
-Agreed with the user on 24 Dec 2026. Status: parts 2 and 3 done; part 4 next, on branch `better-sound`.
+Agreed with the user on 24 Dec 2026. Status: parts 2 and 3 done; part 4 waits for choices and recordings; part 5 next, on branch `more-to-discover`.
 
 ### Waiting for the user
-- Download the firearm sound library (link below) to the Downloads folder, after checking that its page says CC0.
+- **Compare the sounds:** open `captures/listen/index.html`, press Old and New, pick, and paste the choices into the chat. In the game, Settings, Sound,
+  "Gunshots" switches between "Made here" and "Recorded" at once. The game keeps the old sounds until you choose.
+- **More recordings, if you like the recorded guns.** BigSoundBank asks programs not to fetch its files, but gives people one zip: make a free account,
+  add these to the favourites, then "Download favorites" as WAV into Downloads. Check that each page says "Free and Royalty Free".
+  - Car doors: https://bigsoundbank.com/s0971.html, https://bigsoundbank.com/s1276.html. Glass: https://bigsoundbank.com/s0148.html, https://bigsoundbank.com/s0771.html
+  - Engines: https://bigsoundbank.com/s0966.html, https://bigsoundbank.com/s0967.html, https://bigsoundbank.com/s1145.html, https://bigsoundbank.com/s0675.html
+  - Sports cars, 68 recordings, CC0: https://muted.io/performance-cars (the download is on Ko-fi and may ask for an e-mail address).
+  - Knocks and crunches for crashes, CC0: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
 - Play the three changed jobs (phone, Work, Finished jobs) and say how they feel: "High Line", "Shift Change", "Lee Shore".
 - Try the guns and the wrench: how the reloads, the camera kick and the hit reactions feel.
 - Listen to the two new boat sounds, `boat_wash` and `boat_slap`. They are synthesised, like the rest.
@@ -20,7 +27,6 @@ Agreed with the user on 24 Dec 2026. Status: parts 2 and 3 done; part 4 next, on
 ### While you are out
 - I work through parts 2, 3, 4 and 5 in order, without waiting for you between them.
 - Anything that needs you is set aside and listed at the top of `progress.md`, and I carry on with the rest.
-- **Needed from you:** open the [Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library), check that the page says CC0, and download the files to your Downloads folder. The site refuses my page reader, so I leave it to you.
 - **Also yours:** choosing between old and new sounds by ear.
 
 ### Part 2: Mission variety
@@ -67,6 +73,15 @@ Done on 24 Dec 2026:
 - Risk: few free engine recordings hold steady revs. If they do not loop cleanly, I will layer them over the current engines.
 - Music: keep our own tunes and replay them with recorded CC0 instruments, if I find a good set.
 - As with the footsteps, you hear old and new side by side, and nothing is replaced until you choose. I carry on with part 5 in the meantime.
+
+Done on 24 Dec 2026, as far as it goes without the user:
+- **Guns:** six near and three far versions of each, from 27 recorded shots. A close microphone gives the crack, one further out gives the tail. The submachine
+  gun has its own voice; until now it borrowed the pistol's. `cut_guns.py` cuts the takes, `effects_recorded.py` makes the sounds.
+- **Music:** `tools/fetch_orchestra.py` brings a CC0 orchestra, and `PLAYERS=recorded` hands Radio Capstan and The Lamp Room to it. The notes match the
+  synthesised versions (0.92 to 0.98 alike) and stay on the beat. Slackwater is electronic and stays. Rendered only to the listening page so far.
+- **Found on the way:** traffic locked itself up in junctions, 2.2 times a minute for 20 s or more. Drivers now book a junction before they enter it
+  and need room beyond it (`TrafficDriver._may_cross`): 0.2 a minute, and traffic is faster. `captures/lockups.sh` measures it.
+- **Engines, doors, glass, crashes:** wait for the recordings listed at the top. No CC0 source that programs may use had them.
 
 ### Part 5: More to discover
 - **Boats:** three kinds, moored around the harbour, to take, buy and keep at the boatyard. Police launches come at higher heat.

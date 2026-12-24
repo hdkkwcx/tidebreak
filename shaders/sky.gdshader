@@ -24,7 +24,7 @@ uniform sampler2D cover_map : filter_linear_mipmap, repeat_enable;
 uniform sampler3D detail_map : filter_linear, repeat_enable;
 
 const float BASE = 900.0;
-const float DEEP = 1100.0;
+const float DEEP = 620.0;
 const float PLANET = 900000.0;  // smaller than life, so clouds sink towards the horizon
 
 float hash31(vec3 p) {
@@ -41,18 +41,18 @@ float to_shell(float up, float height) {
 // p.y is the share of the way up through the layer.
 float density(vec2 at, float h, bool fine) {
 	float broad = textureLod(cover_map, at / 15000.0, 0.0).r;
-	float lumps = textureLod(cover_map, at / 4700.0 + 0.31, 0.0).r;
+	float lumps = textureLod(cover_map, at / 5600.0 + 0.31, 0.0).r;
 	float mass = broad * 0.55 + lumps * 0.45;
-	float d = mass - mix(0.68, 0.2, cover);
+	float d = mass - mix(0.61, 0.2, cover);
 	// Flat bases, and only the thickest parts reach the top.
-	d -= h * h * mix(0.2, 0.08, cover);
-	d *= smoothstep(0.0, 0.1, h);
+	d -= h * h * mix(0.17, 0.05, cover);
 	if (fine && d > 0.0) {
 		vec3 q = vec3(at.x, h * DEEP, at.y);
-		float rough = textureLod(detail_map, q / 1500.0, 0.0).r * 0.65 + textureLod(detail_map, q / 470.0, 0.0).r * 0.35;
-		d -= rough * mix(0.16, 0.1, cover);
+		float rough = textureLod(detail_map, q / 2300.0, 0.0).r * 0.55 + textureLod(detail_map, q / 790.0, 0.0).r * 0.3
+				+ textureLod(detail_map, q / 260.0, 0.0).r * 0.15;
+		d -= rough * mix(0.24, 0.12, cover);
 	}
-	return clamp(d * 9.0, 0.0, 1.0);
+	return clamp(d * 9.0, 0.0, 1.0) * smoothstep(0.0, 0.08, h);
 }
 
 vec4 clouds(vec3 eye, float jitter, int steps) {
@@ -76,7 +76,7 @@ vec4 clouds(vec3 eye, float jitter, int steps) {
 		// How much cloud stands between here and the sun.
 		float above = density(at + lean * 0.14 * DEEP, min(h + 0.14, 1.0), true) + 1.7 * density(at + lean * 0.4 * DEEP, min(h + 0.4, 1.0), false);
 		float lit = exp(-above * 1.9) + 0.22 * exp(-above * 0.5);
-		vec3 tone = cloud_shade * mix(0.62, 1.15, h) + cloud_light * lit * mix(edge_glow, 1.0, d * 0.6);
+		vec3 tone = cloud_shade * mix(0.62, 1.15, h) * mix(1.25, 0.7, smoothstep(0.35, 0.65, textureLod(cover_map, at / 7000.0, 0.0).r) * cover) + cloud_light * lit * mix(edge_glow, 1.0, d * 0.6);
 		tone += vec3(0.75, 0.82, 1.0) * flash * (0.25 + 2.5 * pow(max(dot(eye, flash_direction), 0.0), 6.0));
 		float part = 1.0 - exp(-d * optical * mix(1.0, 1.6, cover));
 		colour += tone * part * clear;
@@ -139,8 +139,8 @@ vec3 air(vec3 eye) {
 void sky() {
 	vec3 eye = EYEDIR;
 	if (AT_HALF_RES_PASS) {
-		float jitter = AT_CUBEMAP_PASS ? 0.5 : fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-		vec4 c = clouds(eye, jitter, AT_CUBEMAP_PASS ? 6 : 16);
+		float jitter = AT_CUBEMAP_PASS ? 0.5 : fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))) + floor(TIME * 60.0) * 0.618034);
+		vec4 c = clouds(eye, jitter, AT_CUBEMAP_PASS ? 8 : 28);
 		COLOR = c.rgb;
 		ALPHA = c.a;
 	} else {

@@ -45,6 +45,9 @@ func _ready() -> void:
 	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	environment.ambient_light_sky_contribution = 1.0
+	environment.tonemap_agx_contrast = 1.45
+	environment.adjustment_enabled = true
+	environment.adjustment_saturation = 1.08
 	environment.ssao_enabled = true
 	environment.ssao_radius = 1.6
 	environment.ssao_intensity = 1.8
@@ -85,23 +88,23 @@ func apply() -> void:
 
 	var sun_tint := Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.5, 0.22), low * low)
 	_sun.light_color = sun_tint
-	_sun.light_energy = smoothstep(-0.03, 0.22, height) * lerpf(4.2, 0.35, dull) * (1.0 - mist * 0.6)
+	_sun.light_energy = smoothstep(-0.03, 0.22, height) * lerpf(5.2, 0.35, dull) * (1.0 - mist * 0.6)
 	_sun.light_angular_distance = lerpf(0.5, 4.0, maxf(dull, mist))
 	_sun.visible = _sun.light_energy > 0.001
 	# The moon takes over once the sun is down, so only one of them ever casts shadows.
-	_moon.light_energy = smoothstep(-0.03, -0.16, height) * lerpf(0.4, 0.1, dull)
+	_moon.light_energy = smoothstep(-0.03, -0.16, height) * lerpf(0.8, 0.25, dull)
 	_moon.visible = _moon.light_energy > 0.001 and not _sun.visible
 
 	var warm := low * (1.0 - dull * 0.85)
-	var zenith := Color(0.006, 0.011, 0.03).lerp(Color(0.085, 0.24, 0.6), day)
+	var zenith := Color(0.006, 0.011, 0.03).lerp(Color(0.06, 0.18, 0.48), day)
 	zenith = zenith.lerp(Color(0.16, 0.2, 0.42), warm * 0.55)
-	var horizon := Color(0.035, 0.042, 0.075).lerp(Color(0.62, 0.77, 0.92), day)
+	var horizon := Color(0.035, 0.042, 0.075).lerp(Color(0.5, 0.64, 0.78), day)
 	horizon = horizon.lerp(Color(0.95, 0.5, 0.27) * (0.25 + 0.75 * day), warm * 0.8)
-	var grey := Color(0.022, 0.026, 0.036).lerp(Color(0.5, 0.55, 0.6), day)
+	var grey := Color(0.022, 0.026, 0.036).lerp(Color(0.42, 0.46, 0.5), day)
 	zenith = zenith.lerp(grey * 0.8, dull * 0.9)
 	horizon = horizon.lerp(grey, maxf(dull * 0.9, mist * 0.7))
 	# Streets and walls in the sun light the shade beside them.
-	var bounce := sun_tint * Color(0.95, 0.85, 0.74) * _sun.light_energy * 0.13 * (0.35 + 0.65 * clampf(height * 1.6, 0.0, 1.0)) + horizon * 0.28
+	var bounce := sun_tint * Color(0.95, 0.85, 0.74) * _sun.light_energy * 0.1 * (0.35 + 0.65 * clampf(height * 1.6, 0.0, 1.0)) + horizon * lerpf(1.5, 0.28, day)
 	var towards := Color(1.0, 0.97, 0.92).lerp(Color(1.0, 0.46, 0.2), low * low)
 	_sky.set_shader_parameter("sun_direction", to_sun)
 	_sky.set_shader_parameter("moon_direction", to_moon)
@@ -119,15 +122,15 @@ func apply() -> void:
 	_sky.set_shader_parameter("star_turn", hour / 24.0 * TAU)
 	_sky.set_shader_parameter("drift", _drift)
 
-	environment.ambient_light_energy = lerpf(5.0, 1.5, day)
+	environment.ambient_light_energy = lerpf(5.0, 1.45, day)
 	environment.fog_light_color = horizon
 	# A light sea haze; the engine's default is thick enough to hide the city.
-	environment.volumetric_fog_density = 0.0012 + overcast * 0.002 + mist * 0.03
+	environment.volumetric_fog_density = 0.0005 + overcast * 0.002 + mist * 0.03
 	environment.volumetric_fog_albedo = Color(0.86, 0.9, 0.93)
 	environment.volumetric_fog_length = 160.0
 	environment.volumetric_fog_sky_affect = 0.0
-	environment.fog_density = 0.00022 + overcast * 0.0006 + mist * 0.006
-	environment.tonemap_exposure = lerpf(1.75, 1.35, day)
+	environment.fog_density = 0.00016 + overcast * 0.0006 + mist * 0.006
+	environment.tonemap_exposure = lerpf(2.0, 1.75, day)
 
 
 ## Colours above are mixed as linear light, which is how the shader wants them.

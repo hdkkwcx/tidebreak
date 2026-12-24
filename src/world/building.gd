@@ -92,7 +92,7 @@ func _init(on: WorldMap.Lot, city_seed: int) -> void:
 
 ## Gives the ground floor its own storey with real openings, and one sign centred over the door.
 func _open_up() -> void:
-	var spec := Interiors.ROOMS[lot.place]
+	var spec := Interiors.spec_of(lot.place)
 	var body := masses[0]
 	body.room = true
 	awnings = false
@@ -117,7 +117,9 @@ func _open_up() -> void:
 		body.ground = &"window_tall"
 		return  # its sign hangs from the portico
 	signs.clear()
-	var shop := lot.place in [&"gun_shop", &"clothes_shop", &"bar"]
+	if Interiors.SAME_AS.has(lot.place):
+		return
+	var shop := Interiors.kind(lot.place) in [&"gun_shop", &"clothes_shop", &"bar"]
 	if shop:
 		signs.append([Transform3D(Basis(Vector3.UP, PI), Vector3(0, body.rise * 2.75 / FacadeKit.H + 0.36, -0.285)), 5.6, 0.52, _sign_index()])
 	elif lot.style == &"warehouse":
@@ -161,7 +163,7 @@ func _terrace() -> void:
 	var setback := lot.floors >= 3 and _random.randf() < 0.3
 	var body := _mass(-w, w, 0.0, lot.depth, 0.0, lot.floors - (1 if setback else 0), 3.05)
 	body.bay = _random.randf_range(2.5, 3.1)
-	shops = _random.randf() < (0.3 if lot.road >= 0 and lot.width > 9.0 else 0.0) or lot.place == &"gun_shop"
+	shops = _random.randf() < (0.3 if lot.road >= 0 and lot.width > 9.0 else 0.0) or Interiors.kind(lot.place) == &"gun_shop"
 	body.ground = &"shop" if shops else &"door"
 	body.front = _pick([[&"window_shutters"], [&"balcony_shutters", &"window_shutters"], [&"balcony"], [&"window_tall"], [&"window", &"balcony", &"window"], [&"window_shutters", &"window_small"]])
 	body.back = [&"window", &"blank", &"window_small"]
@@ -223,7 +225,7 @@ func _warehouse() -> void:
 	body.roof = &"sawtooth" if _random.randf() < 0.45 else &"gable"
 	body.pitch = 0.3
 	extras.append("vents")
-	if lot.place == &"boatyard" or lot.place == &"garage" or _random.randf() < 0.4:
+	if lot.place == &"boatyard" or Interiors.kind(lot.place) == &"garage" or _random.randf() < 0.4:
 		signs.append([Transform3D(Basis(Vector3.UP, PI), Vector3(0, body.rise - 1.15, -0.12)), minf(lot.width * 0.5, 9.0), 1.0, _sign_index()])
 
 
@@ -571,13 +573,16 @@ func _office() -> void:
 
 
 func _sign_index() -> int:
-	match lot.place:
+	match Interiors.kind(lot.place):
 		&"boatyard": return -3
 		&"garage": return -4
 		&"gun_shop": return -5
 		&"clothes_shop": return -6
 		&"bar": return CityMaterials.SHOP_NAMES.find("Pilot's Rest")
-	return _random.randi_range(0, CityMaterials.SHOP_NAMES.size() - 1)
+	var index := _random.randi_range(0, CityMaterials.SHOP_NAMES.size() - 1)
+	if lot.transform.origin.x > PortMaren.FAR_SIDE and CityMaterials.SHOP_NAMES[index] in ["Pilot's Rest", "Maren Ferry Tickets"]:
+		index = 8  # those two belong to Port Maren
+	return index
 
 
 ## The four walls of a mass: [middle of the wall at its foot, basis (right, up, out), length, is front, is back].
@@ -611,7 +616,7 @@ func draw(parts: CityParts) -> void:
 	_drawn = []
 	if masses[0].room:
 		_doorway(parts, xf)
-		(PublicRooms.new() if lot.place in PublicRooms.PLACES else Interiors.new()).furnish(parts, lot)
+		(PublicRooms.new() if Interiors.kind(lot.place) in PublicRooms.PLACES else Interiors.new()).furnish(parts, lot)
 	_solids(parts)
 
 
@@ -683,13 +688,13 @@ func _facade(parts: CityParts, xf: Transform3D, mass: Mass, side: Array) -> void
 
 ## Half the width of the room behind the front.
 func _room_half() -> float:
-	return Interiors.ROOMS[lot.place].get("wide", lot.width) * 0.5
+	return Interiors.spec_of(lot.place).get("wide", lot.width) * 0.5
 
 
 func _open_bay(i: int, count: int) -> StringName:
 	if i == count / 2:
 		return &"gate" if lot.style == &"warehouse" else &"entry"
-	match lot.place:
+	match Interiors.kind(lot.place):
 		&"safehouse": return &"window_clear"
 		&"garage", &"boatyard": return &"clerestory" if i % 2 else &"roller"
 	return &"shop_clear"
@@ -706,10 +711,10 @@ func _hole(mass: Mass, name: StringName, wide: float) -> Rect2:
 
 ## The inside face of one bay of the front wall.
 func _line_bay(solid: MeshBatch, wall_xf: Transform3D, x: float, wide: float, hole: Rect2) -> void:
-	var top: float = Interiors.ROOMS[lot.place].ceiling
+	var top: float = Interiors.spec_of(lot.place).ceiling
 	var z := -Interiors.WALL
 	var u := Vector2(5, 1)
-	var spec := Interiors.ROOMS[lot.place]
+	var spec := Interiors.spec_of(lot.place)
 	var face := func(x0: float, x1: float, y0: float, y1: float) -> void:
 		for band: Array in [[0.0, spec.dado_high, spec.dado], [spec.dado_high, top, spec.wall]]:
 			var a := maxf(y0, band[0])
@@ -732,7 +737,7 @@ func _line_bay(solid: MeshBatch, wall_xf: Transform3D, x: float, wide: float, ho
 
 ## Door leaves folded back, a lamp over the step, and a small ramp wherever the pavement slopes away from the sill.
 func _doorway(parts: CityParts, front: Transform3D) -> void:
-	var set_back: float = Interiors.ROOMS[lot.place].get("set_back", 0.0)
+	var set_back: float = Interiors.spec_of(lot.place).get("set_back", 0.0)
 	var xf := front * Transform3D(Basis.IDENTITY, Vector3(0, 0, set_back))
 	var mass := masses[0]
 	var solid := parts.solid
@@ -1225,7 +1230,7 @@ func _solids(parts: CityParts) -> void:
 
 ## Walls, floor and ceiling round the room, with the doorway left open.
 func _room_solids(parts: CityParts, front: Transform3D, mass: Mass, low: float) -> void:
-	var spec := Interiors.ROOMS[lot.place]
+	var spec := Interiors.spec_of(lot.place)
 	var deep: float = spec.depth
 	var ceiling: float = spec.ceiling
 	var t := Interiors.WALL

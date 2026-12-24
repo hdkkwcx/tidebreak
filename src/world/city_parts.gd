@@ -15,6 +15,9 @@ var hulls: Array[PackedVector3Array] = []
 var faces := PackedVector3Array()
 var props: Dictionary[StringName, Array] = {}  # prop -> transforms in the world
 var rooms: Array[Dictionary] = []  # see Interiors.furnish
+var lamps: Array[Transform3D] = []  # street lamps besides those along the roads
+var words: Array[Array] = []  # [text, transform in the chunk, height, colour, how brightly it shines at night, typeface]
+var spots: Array[DailyLife.Spot] = []  # where people do something, in the world
 
 
 func place(prop: StringName, at: Transform3D) -> void:

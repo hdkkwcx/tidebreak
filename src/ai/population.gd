@@ -17,6 +17,9 @@ var rng := RandomNumberGenerator.new()
 ## Replaced by the game with ones that pick real models.
 var make_car := func() -> Car: return Car.new()
 var make_look := func() -> CharacterModel: return null
+var make_car_of := func(_mix: StringName) -> Car: return make_car.call()
+var make_look_of := func(_role: StringName) -> CharacterModel: return make_look.call()
+var life := DailyLife.new()
 
 var cars: Array[Car] = []
 var people: Array[Pedestrian] = []
@@ -25,10 +28,17 @@ var _wait := 0.0
 var _near_roads := PackedInt32Array()
 var _near_steps: Array[Vector2i] = []  # footpath index, segment index
 var _surveyed_at := Vector3.INF
+var _spots: Dictionary[int, Pedestrian] = {}  # who holds a spot, by its ticket
+var _doors: Array = []
 var _path_boxes: Array[AABB] = []  # the room round each footpath from which its people can be met
 
 const ATTEMPTS := 10
 const SURVEY_STEP := 18.0
+const SPOT_REACH := 115.0
+const UNNOTICED := 62.0  # from here on nobody sees that someone was not there before
+const FROM_DOOR := 0.3  # share of the people who come out of a house rather than along the street
+const DOOR_NEAR := 7.0
+const CORNER := 14.0  # how far apart two pavements may end for someone to walk on from one to the other
 
 
 func _ready() -> void:
@@ -45,11 +55,18 @@ func _physics_process(delta: float) -> void:
 	_recycle()
 	if not _surveyed_at.is_finite() or _surveyed_at.distance_to(focus.global_position) > SURVEY_STEP:
 		_survey()
+	life.district = life.district_at.call(focus.global_position)
+	var most_people := roundi(max_people * life.people())
+	var most_cars := roundi(max_cars * life.cars())
+	if DailyLife.PEOPLE.has(life.district):
+		_thin_out(most_people, most_cars)
+	if _take_spots(most_people):
+		return
 	for attempt in ATTEMPTS:
-		if cars.size() < max_cars and not _near_roads.is_empty() and _spawn_car():
+		if cars.size() < most_cars and not _near_roads.is_empty() and _spawn_car():
 			break
 	for attempt in ATTEMPTS:
-		if people.size() < max_people and not _near_steps.is_empty() and _spawn_person():
+		if people.size() < most_people and not _near_steps.is_empty() and _spawn_person():
 			break
 
 
@@ -58,6 +75,7 @@ func _survey() -> void:
 	_surveyed_at = focus.global_position
 	_near_roads.clear()
 	_near_steps.clear()
+	_doors = life.doors_near.call(_surveyed_at, people_ring.y)
 	if graph:
 		for id in graph.roads_near(_surveyed_at, car_ring.y):
 			if graph.shut.has(id):
@@ -78,6 +96,75 @@ func _survey() -> void:
 		for i in range(1, footpaths[p].size()):
 			if _segment_distance(footpaths[p][i - 1], footpaths[p][i]) < people_ring.y:
 				_near_steps.append(Vector2i(p, i))
+
+
+## The hour has turned and fewer are about than there were: one at a time goes, where nobody looks.
+func _thin_out(most_people: int, most_cars: int) -> void:
+	if people.size() > most_people:
+		for person in people:
+			if person.mood == Pedestrian.Mood.STROLL and not _in_view(person.global_position):
+				people.erase(person)
+				person.queue_free()
+				break
+	if cars.size() > most_cars:
+		for car in cars:
+			if is_instance_valid(car) and car.driver == null and not _in_view(car.global_position):
+				cars.erase(car)
+				car.queue_free()
+				break
+
+
+## Fills the benches, stalls and stops near by whose hour it is, and empties those whose hour has passed. True if someone was placed.
+func _take_spots(most: int) -> bool:
+	for ticket: int in _spots.keys():
+		if not is_instance_valid(_spots[ticket]) or _spots[ticket].is_queued_for_deletion() or _spots[ticket].pose == &"":
+			_spots.erase(ticket)
+	for at: DailyLife.Spot in life.spots_near.call(focus.global_position, SPOT_REACH):
+		var open := at.open(life.hour, life.day, life.wet)
+		var holder: Pedestrian = _spots.get(at.ticket)
+		if holder:
+			if not open and not _noticed(at.at.origin):
+				_spots.erase(at.ticket)
+				people.erase(holder)
+				holder.queue_free()
+			continue
+		if not open or people.size() >= maxi(most, 12) or _noticed(at.at.origin) or at.at.origin.distance_to(focus.global_position) < 8.0:
+			continue
+		var person := Pedestrian.new()
+		person.rng.seed = at.ticket
+		person.pose = at.clip
+		person.model = make_look_of.call(at.role)
+		person.transform = at.at
+		add_child(person)
+		people.append(person)
+		_spots[at.ticket] = person
+		return true
+	return false
+
+
+## Where someone at the end of a pavement goes on to: round the corner or over the street. [path, step, backwards], or empty.
+func onward(path: PackedVector3Array, at_end: bool, rng_of: RandomNumberGenerator) -> Array:
+	var here := path[-1] if at_end else path[0]
+	var choices: Array[Array] = []
+	var seen := {}
+	for near in _near_steps:
+		if seen.has(near.x) or footpaths[near.x] == path:
+			continue
+		seen[near.x] = true
+		var other := footpaths[near.x]
+		if other[0].distance_to(here) < CORNER:
+			choices.append([other, 0, false])
+		if other[-1].distance_to(here) < CORNER:
+			choices.append([other, other.size() - 1, true])
+	return [] if choices.is_empty() else choices[rng_of.randi_range(0, choices.size() - 1)]
+
+
+## A door someone on this stretch of pavement may turn in at.
+func door_by(at: Vector3) -> Vector3:
+	for door: Transform3D in _doors:
+		if door.origin.distance_squared_to(at) < DOOR_NEAR * DOOR_NEAR:
+			return door.origin
+	return Vector3.INF
 
 
 func _segment_distance(a: Vector3, b: Vector3) -> float:
@@ -142,7 +229,7 @@ func _spawn_car() -> bool:
 	for node in get_tree().get_nodes_in_group("cars"):
 		if (node as Node3D).global_position.distance_to(spot.origin) < 14.0:
 			return false
-	var car: Car = make_car.call()
+	var car: Car = make_car_of.call(life.mix(spot.origin))
 	car.transform = spot.translated(Vector3.UP * 0.3)
 	add_child(car)
 	car.linear_velocity = -spot.basis.z * road.speed_limit * 0.6
@@ -168,22 +255,52 @@ func _on_stranded(car: Car) -> void:
 		car.queue_free()
 
 
+## Someone steps out of a house and joins the pavement in front of it.
+func _spawn_at_door() -> bool:
+	var door: Transform3D = _doors[rng.randi_range(0, _doors.size() - 1)]
+	if not _in_ring(door.origin, people_ring) or _noticed(door.origin):
+		return false
+	var best := DOOR_NEAR
+	var step := Vector2i(-1, 0)
+	for near in _near_steps:
+		var away := Geometry3D.get_closest_point_to_segment(door.origin, footpaths[near.x][near.y - 1], footpaths[near.x][near.y]).distance_to(door.origin)
+		if away < best:
+			best = away
+			step = near
+	if step.x < 0:
+		return false
+	_walker(door.origin, footpaths[step.x], step.y)
+	return true
+
+
 func _spawn_person() -> bool:
+	if not _doors.is_empty() and rng.randf() < FROM_DOOR:
+		return _spawn_at_door()
 	var pick := _near_steps[rng.randi_range(0, _near_steps.size() - 1)]
 	var path := footpaths[pick.x]
 	var segment := pick.y
 	var spot := path[segment - 1].lerp(path[segment], rng.randf())
-	if not _in_ring(spot, people_ring) or _in_view(spot):
+	if not _in_ring(spot, people_ring) or (_in_view(spot) if _doors.is_empty() else _noticed(spot)):
 		return false
+	_walker(spot, path, segment)
+	return true
+
+
+func _walker(at: Vector3, path: PackedVector3Array, segment: int) -> void:
 	var person := Pedestrian.new()
 	person.rng.seed = rng.randi()
 	person.path = path
 	person.step = segment
-	person.model = make_look.call()
-	person.position = spot + Vector3.UP * 0.1
+	person.model = make_look_of.call(life.role(rng, at))
+	person.position = at + Vector3.UP * 0.1
+	if not _doors.is_empty():
+		person.town = self
+		person.errand = rng.randf_range(20.0, 150.0)
+		person.gone.connect(func(who: Pedestrian) -> void:
+			people.erase(who)
+			who.queue_free())
 	add_child(person)
 	people.append(person)
-	return true
 
 
 ## Someone dragged from their car lands beside it and runs. A calm one gets out on the pavement side and walks on.
@@ -220,3 +337,7 @@ func _in_view(at: Vector3) -> bool:
 	if camera == null or at.distance_to(camera.global_position) > 160.0:
 		return false
 	return camera.is_position_in_frustum(at + Vector3.UP)
+
+
+func _noticed(at: Vector3) -> bool:
+	return _in_view(at) and at.distance_to(get_viewport().get_camera_3d().global_position) < UNNOTICED

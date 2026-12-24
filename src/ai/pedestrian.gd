@@ -23,6 +23,11 @@ var silenced := false  # read by Heat: a downed witness never finishes a call
 ## Optional, so the behaviour can be tested without a model.
 var model: CharacterModel
 
+## For those with somewhere to go: they walk on from street to street, and after so many seconds turn in at a door.
+var town: Population
+var errand := 0.0
+
+var _door := Vector3.INF
 var _backwards := false
 var _swims := false
 var _timer := 0.0
@@ -61,6 +66,7 @@ func flee(from: Vector3) -> void:
 	if mood == Mood.DOWN:
 		return
 	_danger = from
+	_door = Vector3.INF
 	_timer = FLEE_TIME
 	mood = Mood.FLEE
 
@@ -118,7 +124,14 @@ func _physics_process(delta: float) -> void:
 				mood = Mood.STROLL
 				_rejoin()
 		Mood.STROLL:
-			if path.size() > 1:
+			errand -= delta
+			if _door.is_finite():
+				way = _door - global_position
+				pace = stroll_pace
+				if Vector2(way.x, way.z).length() < 0.5 or _timer < -25.0:
+					gone.emit(self)
+					return
+			elif path.size() > 1:
 				way = path[step] - global_position
 				pace = stroll_pace
 				if Vector2(way.x, way.z).length() < 0.7:
@@ -147,7 +160,18 @@ func _physics_process(delta: float) -> void:
 
 func _next_step() -> void:
 	step += -1 if _backwards else 1
+	if town and errand < 0.0:
+		_door = town.door_by(global_position)
+		_timer = 0.0
+		if _door.is_finite():
+			return
 	if step < 0 or step >= path.size():
+		var next := town.onward(path, step > 0, rng) if town else []
+		if not next.is_empty():
+			path = next[0]
+			step = next[1]
+			_backwards = next[2]
+			return
 		_backwards = not _backwards
 		step = clampi(step, 0, path.size() - 1)
 		mood = Mood.PAUSE

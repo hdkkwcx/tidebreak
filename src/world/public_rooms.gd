@@ -10,7 +10,7 @@ const BOTTLE := [Color(0.10, 0.30, 0.18), Color(0.42, 0.20, 0.07), Color(0.62, 0
 
 
 func _fit_out() -> void:
-	match _lot.place:
+	match kind(_lot.place):
 		&"hospital": _hospital()
 		&"bar": _bar()
 

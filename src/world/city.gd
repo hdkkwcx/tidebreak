@@ -47,6 +47,8 @@ class Chunk:
 	var hulls: Array[PackedVector3Array] = []
 	var faces := PackedVector3Array()
 	var rooms: Array[Dictionary] = []
+	var words: Array[Array] = []
+	var spots: Array[DailyLife.Spot] = []
 	var lamps: Array[Transform3D] = []
 	var signals: Array[Array] = []  # [junction, road, transform]
 	var lenses: MultiMesh
@@ -79,6 +81,8 @@ var _chunks: Dictionary[Vector2i, Chunk] = {}
 var _lights: Array[SpotLight3D] = []
 var _light_timer := 0.0
 var _signal_timer := 0.0
+var _neons: Array[Label3D] = []
+var _neon_night := -1.0
 var _clock := 0.0
 var _water: MeshInstance3D
 var _live: Dictionary[Vector2i, Chunk] = {}  # those with details, or getting them
@@ -261,6 +265,11 @@ func _process(delta: float) -> void:
 	if _signal_timer <= 0.0:
 		_signal_timer = 0.2
 		_show_signals()
+		if absf(night - _neon_night) > 0.04:
+			_neon_night = night
+			_neons.assign(_neons.filter(func(words: Variant) -> bool: return is_instance_valid(words)))
+			for words in _neons:
+				words.modulate = _neon(words)
 
 
 func _physics_process(delta: float) -> void:
@@ -434,6 +443,8 @@ func _drop(chunk: Chunk) -> void:
 	chunk.signals = []
 	chunk.placed = {}
 	chunk.rooms = []
+	chunk.words = []
+	chunk.spots = []
 	if chunk.near:
 		chunk.near.queue_free()
 		chunk.near = null
@@ -896,11 +907,15 @@ func _build_near(chunk: Chunk) -> void:
 	for piece: Array in _roads.by_chunk.get(chunk.key, []):
 		if map.graph.roads[(piece[0] as RoadBuilder.Strip).road].raised:
 			Viaduct.draw(solid, parts.faces, parts.boxes, map, piece[0], piece[1], piece[2], chunk.origin)
+	_build_more(chunk, parts, solid)
 	chunk.boxes = parts.boxes
 	chunk.hulls = parts.hulls
 	chunk.faces = parts.faces
 	chunk.props = parts.props
 	chunk.rooms = parts.rooms
+	chunk.words = parts.words
+	chunk.spots = parts.spots
+	chunk.lamps.append_array(parts.lamps)
 	for room in chunk.rooms:
 		var furniture := ArrayMesh.new()
 		(room.mesh as MeshBatch).add_to(furniture, materials.furniture)
@@ -926,6 +941,33 @@ func _build_near(chunk: Chunk) -> void:
 			for at: Transform3D in chunk.props[prop]:
 				var local := Transform3D(at.basis.orthonormalized(), at.origin - chunk.origin)
 				chunk.boxes.append([local * Transform3D(Basis.IDENTITY, Vector3(0, size.y * 0.5, 0)), size, PropKit.MADE_OF.get(prop, &"metal")])
+
+
+## What else a child class has in a chunk. Runs on a worker thread.
+func _build_more(_chunk: Chunk, _parts: CityParts, _solid: MeshBatch) -> void:
+	pass
+
+
+## The spots of the detailed chunks near a point. See DailyLife.
+func spots_near(at: Vector3, reach: float) -> Array:
+	var out := []
+	for chunk in _around(at, reach):
+		if chunk.ready:
+			for spot in chunk.spots:
+				if spot.at.origin.distance_squared_to(at) < reach * reach:
+					out.append(spot)
+	return out
+
+
+## Where people stand who have just stepped out of a house near a point.
+func doors_near(at: Vector3, reach: float) -> Array:
+	var out := []
+	for chunk in _around(at, reach):
+		for building in chunk.buildings:
+			var door := building.lot.transform * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.7))
+			if building.lot.place == &"" and door.origin.distance_squared_to(at) < reach * reach:
+				out.append(door)
+	return out
 
 
 ## Tufts of coarse grass on open ground, only in detailed chunks.
@@ -1170,6 +1212,8 @@ func _plan_steps(chunk: Chunk) -> void:
 			chunk.near.add_child(node))
 	for room in chunk.rooms:
 		chunk.steps.append_array(Interiors.attach_steps(room, chunk.near))
+	for sign: Array in chunk.words:
+		chunk.steps.append(_add_words.bind(chunk, sign))
 	if not chunk.signals.is_empty():
 		chunk.steps.append(_add_lenses.bind(chunk))
 	chunk.steps.append(func() -> void:
@@ -1202,6 +1246,33 @@ func _plan_steps(chunk: Chunk) -> void:
 			node.visible = false
 		chunk.ready = true
 		chunk_ready.emit(chunk.key))
+
+
+## Lettering that is not on the painted sheet: names over gates, neon, notices.
+func _add_words(chunk: Chunk, sign: Array) -> void:
+	var words := Label3D.new()
+	words.text = sign[0]
+	words.font = UiStyle.title() if sign[5] == &"title" else UiStyle.name_face() if sign[5] == &"script" else UiStyle.strong()
+	words.font_size = 96
+	words.pixel_size = float(sign[2]) / 70.0
+	words.outline_size = 0
+	words.modulate = sign[3]
+	words.shaded = sign[4] <= 0.0
+	words.double_sided = false
+	words.transform = sign[1]
+	words.visibility_range_end = 60.0 + float(sign[2]) * 220.0
+	words.set_meta(&"lit", sign[4])
+	chunk.near.add_child(words)
+	if sign[4] > 0.0:
+		words.set_meta(&"colour", sign[3])
+		words.modulate = _neon(words)
+		_neons.append(words)
+
+
+func _neon(words: Label3D) -> Color:
+	var strength := lerpf(1.0, 1.0 + float(words.get_meta(&"lit")), night)
+	var colour: Color = words.get_meta(&"colour")
+	return Color(colour.r * strength, colour.g * strength, colour.b * strength)
 
 
 static func _shape(body: StaticBody3D, shape: Shape3D, at: Transform3D) -> void:

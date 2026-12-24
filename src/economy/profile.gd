@@ -23,6 +23,7 @@ var armour := 0.0
 var read: Array[StringName] = []  # messages already opened on the phone
 var position := Vector3.ZERO
 var hour := 8.0
+var day := 0  # days since a Monday
 var weather := &"clear"
 var seconds_played := 0.0
 ## The story job in hand, as it stood at its last checkpoint: {id, step, at: Transform3D, car}. Empty when there is none.
@@ -56,7 +57,7 @@ func save(path: String) -> Error:
 	collect.call()
 	var data := {
 		"version": VERSION, "money": money, "weapons": weapons, "cars": [], "finished": finished, "outfit": outfit,
-		"position": position, "hour": hour, "weather": weather, "seconds_played": seconds_played,
+		"position": position, "hour": hour, "day": day, "weather": weather, "seconds_played": seconds_played,
 		"garage": garage, "boats": boats, "races": races, "letters": letters, "letter_gifts": letter_gifts, "wardrobe": wardrobe, "armour": armour, "read": read, "job": job,
 	}
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
@@ -101,6 +102,7 @@ static func restore(path: String) -> Profile:
 		profile.job = data.get("job", {})
 		profile.position = data.position
 		profile.hour = data.hour
+		profile.day = data.get("day", 0)
 		profile.weather = data.get("weather", &"clear")
 		profile.seconds_played = data.seconds_played
 		return profile

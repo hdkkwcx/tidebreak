@@ -70,6 +70,11 @@ func _ready() -> void:
 	signals.world = self
 	game.population.signals = signals
 	game.population.make_car = func() -> Car: return Car.create(CarSpec.random(_rng).id)
+	game.population.make_car_of = func(mix: StringName) -> Car: return Car.create(CarSpec.random(_rng, mix).id)
+	var life := game.population.life
+	life.district_at = atlas.district_at
+	life.spots_near = func(at: Vector3, reach: float) -> Array: return skelmar.spots_near(at, reach) if skelmar else []
+	life.doors_near = func(at: Vector3, reach: float) -> Array: return skelmar.doors_near(at, reach) if skelmar else []
 
 	var home := city.map.places[&"boatyard"]
 	for argument in OS.get_cmdline_user_args():
@@ -93,11 +98,15 @@ func _ready() -> void:
 	add_child(gates)
 	city.focus = game.player  # only once she is in the world
 	keepers.game = game
-	keepers.map = city.map
+	keepers.map = atlas
 	keepers.is_ready = is_loaded
 	add_child(keepers)
 	game.counters.is_open = keepers.is_open
-	game.counters.set_hour = func(hour: float) -> void: day.hour = hour
+	game.counters.set_hour = func(hour: float) -> void:
+		if hour < day.hour:
+			game.profile.day += 1
+		game.profile.hour = hour
+		day.hour = hour
 	game.menu.environment = day.environment
 	game.menu.settings.apply(get_viewport(), day.environment)
 	_park_near(start)
@@ -151,6 +160,7 @@ func _welcome(island: SkelmarCity) -> void:
 	skelmar.focus = city.focus
 	add_child(skelmar)
 	atlas.add(skelmar.map, true)
+	game.places.merge(skelmar.map.places)
 
 
 ## Puts Ines where a saved game left her, or outside the boatyard for a new one, and hands the view back to her.
@@ -199,7 +209,12 @@ func _process(delta: float) -> void:
 		skelmar.focus = city.focus
 	elif _planning.is_started() and not _planning.is_alive():
 		_welcome(_planning.wait_to_finish())
+	if day.hour < game.profile.hour - 12.0:
+		game.profile.day += 1  # past midnight
 	game.profile.hour = day.hour
+	game.population.life.hour = day.hour
+	game.population.life.day = game.profile.day
+	game.population.life.wet = day.weather.kind in [&"rain", &"storm"]
 	game.profile.weather = day.weather.kind
 	_wait -= delta
 	if _wait > 0.0:
@@ -219,7 +234,7 @@ func _process(delta: float) -> void:
 func _surface(at: Vector3) -> StringName:
 	var room := atlas.interior_at(at)
 	if room != &"":
-		return &"wood" if room == KeeperRoom.PLACE or Interiors.has(room) and Interiors.ROOMS[room].floor == &"boards" else &"stone"
+		return &"wood" if room == KeeperRoom.PLACE or Interiors.has(room) and Interiors.spec_of(room).floor == &"boards" else &"stone"
 	var below := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.5, 1))
 	if not below.is_empty() and below.collider.has_meta(&"underfoot"):
 		return below.collider.get_meta(&"underfoot")
@@ -256,7 +271,8 @@ func _park_near(here: Vector3) -> void:
 		# Appear out of sight, except when the game has only just started.
 		if is_inside_tree() and Engine.get_process_frames() > 30 and game.population._in_view(spot.origin):
 			continue
-		var car := Car.create(CarSpec.random(_rng).id)
+		var kind: StringName = atlas.parking_mix.get(i, &"")
+		var car := Car.create(kind if CarSpec.IDS.has(kind) else CarSpec.random(_rng, kind if kind != &"" else game.population.life.mix(spot.origin)).id)
 		car.transform = spot.translated(Vector3.UP * 0.25)
 		car.handbrake = true
 		add_child(car)

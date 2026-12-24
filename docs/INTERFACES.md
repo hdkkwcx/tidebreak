@@ -42,6 +42,9 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `RoadGraph.shut_road(id, closed)` keeps traffic and routes off a road. `route(from, to, true)` ignores that: police and getaways use it.
 - `Crossing` holds the numbers of the bridge, `SkelmarMap` those of the island. `SkelmarMap.at()` and `local()` turn island coordinates into world ones and back.
 - `Ladder.stand(foot, high, landing)` makes something climbable; take it out of `Ladder.all` when it goes. `Ladder.draw()` builds its look.
+- `SkelmarSites.TABLE` lists the plots with something of their own; a builder gets a `SiteKit` (boxes, paving, lamps, lettering, spots, tables). It runs on a worker thread.
+- `SiteKit.spot(...)` adds a `DailyLife.Spot`: a clip, a role, hours and days. `Population` puts someone there when it is time.
+- `Interiors.SAME_AS` lets a place on Skelmar use the room of one in Port Maren. Compare `Interiors.kind(place)`, not the place itself.
 - Tests build Port Maren alone unless they set `PortMaren.alone = false` first.
 
 ## Physics layers

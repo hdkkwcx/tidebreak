@@ -29,6 +29,19 @@ class Arm:
 	var pavement: float
 	var trim := 2.0
 
+## A plot with something of its own on it, see SiteKit.
+class Site:
+	var id: StringName
+	var kind: StringName
+	var front: Transform3D  # like a lot's
+	var width: float
+	var depth: float
+	var road := -1
+
+	func middle() -> Vector3:
+		return front * Vector3(0, 0, depth * 0.5)
+
+
 ## Ground reserved for a building or a landmark. Local -Z faces the road, origin at the middle of the front edge.
 class Lot:
 	var transform: Transform3D
@@ -76,6 +89,8 @@ var places: Dictionary[StringName, Transform3D] = {}
 var footpaths: Array[PackedVector3Array] = []
 var stairs: Array[PackedVector3Array] = []  # the footpaths that climb between streets
 var parking: Array[Transform3D] = []
+var parking_mix: Dictionary[int, StringName] = {}  # a type or a mix of cars for some of them, else what is usual there
+var sites: Array[Site] = []
 var lots: Array[Lot] = []
 var interiors: Dictionary[StringName, Dictionary] = {}  # place -> marked spots of a room Ines can enter, see Interiors.plan
 

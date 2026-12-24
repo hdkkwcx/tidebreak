@@ -19,6 +19,7 @@ const PAD_BUTTONS := {
 	"reload": JOY_BUTTON_X, "cover": JOY_BUTTON_RIGHT_SHOULDER, "phone": JOY_BUTTON_DPAD_UP,
 	"map": JOY_BUTTON_BACK, "pause": JOY_BUTTON_START, "radio_next": JOY_BUTTON_DPAD_RIGHT,
 	"weapon_next": JOY_BUTTON_DPAD_DOWN, "weapon_previous": JOY_BUTTON_DPAD_LEFT,
+	"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B,  # the engine binds these to keys only
 	"map_next": JOY_BUTTON_X, "photo_left": JOY_BUTTON_LEFT_SHOULDER, "photo_right": JOY_BUTTON_RIGHT_SHOULDER,
 	"photo_rise": JOY_BUTTON_DPAD_UP, "photo_sink": JOY_BUTTON_DPAD_DOWN, "photo_take": JOY_BUTTON_A,
 }

@@ -56,7 +56,9 @@ func _ready() -> void:
 	director.game = self
 	add_child(director)
 	menu.settings = Settings.restore()
-	menu.quit_to_desktop.connect(func() -> void: get_tree().quit())
+	menu.quit_to_desktop.connect(func() -> void:
+		interface.save_game()
+		get_tree().quit())
 	add_child(menu)
 	add_child(ShotEffects.new())
 	audio.game = self

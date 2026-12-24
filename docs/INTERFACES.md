@@ -43,6 +43,23 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   `play_ui(id)`, `set_radio(station)`, `next_station()`, `stations()`, `now_playing()`, `set_score(on)`, signal `station_changed`.
   Sound ids are in `assets/audio/bank.json`. `GameAudio` (`src/audio/game_audio.gd`) connects play to sound.
 
+## Interface
+- `game.interface` (`src/ui/interface.gd`) owns the map, phone, shops, photo mode and course, and fills in the HUD.
+- Side work: append to `game.interface.phone.jobs` a dictionary with `id`, `title`, `summary`, `pay` and `start: Callable`; optional `at: Vector3`
+  (lets her set a course there) and `ready: Callable -> bool`. `start` is called once the phone is away and the game runs again.
+- Waypoint: `set_waypoint(at)`, `clear_waypoint()`, `waypoint` (INF when unset). The course follows the waypoint, or else `hud.goal_at` while `hud.goal` has words.
+  `Course.route_points(graph, from, to)` gives a route along the roads for anything else that needs one.
+- HUD: `goal`, `goal_at`, `kicker` (line above the goal), `prompts` ([action, words], refilled every frame by the interface), `say(text, seconds)`,
+  `note(over, text)` for small notices, `announce(over, title, under)` for large ones. Three spaces in `goal` set off a timer or a percentage,
+  and "Interact to ..." becomes a button prompt.
+- Shops: `open_shop(&"gun_shop" | &"clothes_shop" | &"garage")`, `shop_here()`. `counter_at: Callable(place) -> Vector3` says where she is served: the room's
+  `counter` in `WorldMap.interiors` if there is one, or the pavement. The rules are in `src/economy/` (`Shop.items()`, `Shop.buy(id)`), apart from the panels.
+- Saving: `game.interface.save_game()`. `Profile.collect` is called before each save, so weapons and armour are always current. Change clothes with
+  `player.dress(Wardrobe.look(id))`.
+- A new full screen extends `Screen` (or `SheetScreen` for a list): it pauses the game, holds back the HUD and closes without the press reaching Ines.
+- Colours, lettering and key caps come from `UiStyle`. Draw a prompt with `UiStyle.key_cap(on, action, at)`, which follows the device in use.
+- The title only shows when `PortMaren` is the running scene. `-- --play` skips it; `-- --title` forces it in a capture.
+
 ## Events
 Game-wide signals live in the `Events` autoload (`src/core/events.gd`).
 

@@ -6,12 +6,12 @@ var hour := 8.0
 
 
 func _init() -> void:
-	custom_minimum_size = Vector2(620, 330)
+	custom_minimum_size = Vector2(620, 316)
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
 func _draw() -> void:
-	var plot := Rect2(0, 44, size.x, 190)
+	var plot := Rect2(0, 44, size.x, size.y - 126.0)
 	UiStyle.write(self, UiStyle.name_face(), Vector2(0, 26), "Tide at Port Maren", 30, UiStyle.INK)
 	UiStyle.write(self, UiStyle.figures(), Vector2(size.x, 26), UiStyle.clock(hour), 30, UiStyle.TEAL, 1.0)
 	for i in 9:  # every three hours

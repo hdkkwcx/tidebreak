@@ -4,10 +4,11 @@ extends SheetScreen
 ## Shown when the game is started by itself. Tests and captures place the city in another scene and go straight into play;
 ## `--title` asks for the title there, and `--play` skips it in the game.
 
-const FLIGHT: Array[Vector3] = [Vector3(40, 46, 800), Vector3(-150, 30, 640), Vector3(-190, 34, 500), Vector3(-60, 44, 330),
-	Vector3(120, 40, 330), Vector3(280, 34, 440), Vector3(300, 30, 610), Vector3(200, 38, 770)]
-const GAZE := Vector3(60, 22, 560)
-const PACE := 5.0
+const FLIGHT: Array[Vector3] = [Vector3(-60, 24, 640), Vector3(-20, 19, 540), Vector3(60, 22, 500), Vector3(150, 28, 560),
+	Vector3(160, 34, 660), Vector3(50, 32, 710)]
+const BAY := Vector3(40, 0, 600)
+const SHORE := 300.0  # from the middle of the bay to the waterfront
+const PACE := 3.0
 const HOUR := 17.1
 const FADE := 0.9
 
@@ -42,17 +43,19 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	hints = [[&"ui_accept", "Select"], [&"ui_cancel", "Back"]]
+	hints = [[&"ui_accept", "Select"]]
 	_shade.color = Color.TRANSPARENT
 	var style := StyleBoxTexture.new()  # the sheet fades into the view instead of ending at a line
 	var fade := GradientTexture2D.new()
 	fade.gradient = Gradient.new()
-	fade.gradient.set_color(0, Color(UiStyle.DEEP, 0.96))
+	fade.gradient.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
+	fade.gradient.set_color(0, Color(UiStyle.DEEP, 0.95))
 	fade.gradient.set_color(1, Color(UiStyle.DEEP, 0.0))
-	fade.gradient.add_point(0.55, Color(UiStyle.DEEP, 0.84))
+	fade.gradient.add_point(0.3, Color(UiStyle.DEEP, 0.84))
+	fade.gradient.add_point(0.65, Color(UiStyle.DEEP, 0.36))
 	style.texture = fade
 	style.content_margin_left = 110
-	style.content_margin_right = 190
+	style.content_margin_right = 620
 	style.content_margin_top = 360
 	style.content_margin_bottom = 84
 	_sheet.add_theme_stylebox_override("panel", style)
@@ -68,7 +71,7 @@ func _ready() -> void:
 		var at := FLIGHT[i % FLIGHT.size()]
 		var pull := (FLIGHT[(i + 1) % FLIGHT.size()] - FLIGHT[(i - 1 + FLIGHT.size()) % FLIGHT.size()]) / 6.0
 		_curve.add_point(at, -pull, pull)
-	_camera.fov = 48.0
+	_camera.fov = 40.0
 	_camera.far = 9000.0
 	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	world.add_child(_camera)
@@ -104,8 +107,9 @@ func _process(delta: float) -> void:
 func _fly(delta: float) -> void:
 	_travelled = fposmod(_travelled + delta * PACE, _curve.get_baked_length())
 	var at := _curve.sample_baked(_travelled, true)
-	var ahead := _curve.sample_baked(fposmod(_travelled + 90.0, _curve.get_baked_length()), true)
-	_camera.look_at_from_position(at, ahead.lerp(GAZE, 0.72))
+	# The gaze wanders along the waterfront, from the terraces to the towers and back.
+	var way := sin(_travelled / _curve.get_baked_length() * TAU) * 0.55 + 0.12
+	_camera.look_at_from_position(at, BAY + Vector3(sin(way), 0.055, -cos(way)) * SHORE)
 
 
 func _draw_mark() -> void:
@@ -128,7 +132,7 @@ func go_back() -> void:
 
 
 func show_title() -> void:
-	set_width(920)
+	set_width(1330)
 	page("Port Maren")
 	_head.visible = false
 	_mark.visible = true

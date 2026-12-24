@@ -149,6 +149,39 @@ func test_phone_reads_messages_and_starts_jobs() -> void:
 	_clean()
 
 
+func test_everything_can_be_reached_with_a_gamepad() -> void:
+	var game := await _start()
+	var button := func(which: JoyButton) -> void:
+		for down: bool in [true, false]:
+			var event := InputEventJoypadButton.new()
+			event.button_index = which
+			event.pressed = down
+			event.pressure = float(down)
+			await _send(event)
+	await button.call(JOY_BUTTON_START)
+	check(game.menu.visible and UiStyle.pad, "Start does not pause")
+	check(UiStyle.cap_text(&"jump") == "Lower", "hints still show %s" % UiStyle.cap_text(&"jump"))
+	await button.call(JOY_BUTTON_DPAD_DOWN)
+	check((_focus() as Button).text == "Map", "down leads to %s" % _focus())
+	await button.call(JOY_BUTTON_A)
+	check(game.interface.map_screen.visible and not game.menu.visible, "the menu does not lead to the map")
+	await button.call(JOY_BUTTON_X)
+	await button.call(JOY_BUTTON_A)
+	check(game.interface.waypoint.is_finite(), "no waypoint from the gamepad")
+	await button.call(JOY_BUTTON_B)
+	await physics_frames(6)
+	check(not get_tree().paused and not game.player.crouching, "the map did not close, or the button also made her crouch")
+	await button.call(JOY_BUTTON_DPAD_UP)
+	check(game.interface.phone.visible, "the phone did not open")
+	await button.call(JOY_BUTTON_DPAD_UP)
+	check(game.interface.phone.visible, "up put the phone away")
+	await button.call(JOY_BUTTON_B)
+	await physics_frames(6)
+	check(not game.interface.phone.visible and not get_tree().paused, "the phone did not close")
+	_world.queue_free()
+	_clean()
+
+
 func test_messages_keep_up_with_the_story() -> void:
 	var finished: Array[StringName] = []
 	var seen := 0

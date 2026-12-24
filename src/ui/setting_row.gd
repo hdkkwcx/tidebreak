@@ -38,7 +38,7 @@ static func level(name: String, now: float, from: float, to: float, by: float, o
 
 
 func _init() -> void:
-	custom_minimum_size.y = 52
+	custom_minimum_size.y = 49
 	pressed.connect(_on_pressed)
 
 

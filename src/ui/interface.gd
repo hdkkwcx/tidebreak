@@ -49,6 +49,11 @@ func _ready() -> void:
 	phone.wants_camera.connect(func() -> void:
 		phone.close()
 		photo.open())
+	game.menu.can_quit_to_title = get_tree().current_scene is PortMaren
+	game.menu.quit_to_title.connect(func() -> void:
+		save_game()
+		game.menu.close()
+		get_tree().reload_current_scene())
 	game.menu.wants_phone.connect(func() -> void:
 		game.menu.close()
 		phone.open())

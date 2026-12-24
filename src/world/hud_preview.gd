@@ -38,4 +38,22 @@ func _ready() -> void:
 	hud.goal = "Bring the van down to the boatyard slip"
 	hud.goal_at = Vector3(-90, 0, -300)
 	add_child(hud)
+	hud.course = Course.new()
+	hud.course.graph = graph
+	hud.course.set_target(hud.goal_at, player.global_position)
+	hud.waypoint = Vector3(150, 0, -60)
+	Events.district_entered.emit(&"harbour")
+	hud.note("Message from Oduya", "From up here your yard is the only light on the west quay. Go to bed.")
+	hud.announce("Story", "Slack Water")
+	hud._hurts.append({"way": Vector3(-1, 0, 0.4), "left": 60.0})
+	hud._mark_left = 60.0
+	hud._district_left = 4.0
+	Events.money_changed.emit(12960)
+	for i in 60:
+		await get_tree().process_frame
+	hud._card_left = 4.0
+	hud._district_left = 4.0
+	hud._mark_left = 0.3
+	hud._notes[0].left = 5.0
+	hud._money_left = 3.0
 	hud.say("Ines: Tide turns in ten minutes. We're loading now or not at all.", 60.0)

@@ -1,7 +1,7 @@
 # Asset credits
 
 Tidebreak is an original game. Its name, setting, characters, story, code and music are its own.
-Every external asset is listed here with its source and licence. Only CC0 sources are accepted.
+Every external asset is listed here with its source and licence. Only CC0 sources are accepted, except for lettering, which may also be under the SIL Open Font License.
 
 ## Characters and animation (CC0 1.0)
 - Universal Animation Library and Universal Animation Library 2, by Quaternius: https://quaternius.com
@@ -71,6 +71,13 @@ Every external asset is listed here with its source and licence. Only CC0 source
 - https://polyhaven.com/a/modular_chainlink_fence
 - https://polyhaven.com/a/modular_electricity_poles
 - https://polyhaven.com/a/outdoor_table_chair_set_01
+
+## Lettering (SIL Open Font License 1.1)
+- Archivo, copyright 2020 The Archivo Project Authors: https://github.com/Omnibus-Type/Archivo
+  - `assets/fonts/archivo/archivo.ttf`, unmodified, with its licence beside it in `OFL.txt`.
+- Libre Caslon Text, copyright 2018 The Libre Caslon Text Project Authors: https://github.com/thundernixon/Libre-Caslon
+  - `assets/fonts/libre_caslon/upright.ttf` and `italic.ttf`, unmodified, with their licence beside them in `OFL.txt`.
+- Both were downloaded from https://github.com/google/fonts. The licence allows bundling with the game; the files must not be sold by themselves.
 
 ## Sound and music
 - Every sound and piece of music is synthesised by the scripts in `tools/audio/`. No recordings or samples are used.

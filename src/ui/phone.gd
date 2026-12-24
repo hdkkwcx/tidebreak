@@ -111,9 +111,9 @@ func show_home() -> void:
 	_list_row("Notes", mission.title if mission else "Nothing in hand", "", show_notes)
 	_list_row("Work", "%d on offer" % _offers().size(), "", show_jobs)
 	_list_row("Camera", "Stop the world and look at it", "", func() -> void: wants_camera.emit())
-	gap(16)
+	gap(2)
 	var tide := TidePlot.new()
-	tide.custom_minimum_size = Vector2(0, 310)
+	tide.custom_minimum_size = Vector2(0, 246)
 	tide.hour = game.profile.hour
 	column.add_child(tide)
 

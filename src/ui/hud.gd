@@ -367,7 +367,7 @@ func _draw_objective() -> void:
 		return
 	var font := UiStyle.body()
 	var lines := _wrap(font, parts.text, 27, 520.0)
-	var height := (72.0 if parts.extra != "" or goal_at.is_finite() else 46.0) + lines.size() * 34.0
+	var height := (80.0 if parts.extra != "" or goal_at.is_finite() else 46.0) + lines.size() * 34.0
 	UiStyle.plate(_gauges, Rect2(0, 36, 680, height), UiStyle.SHADE, 0, 340)
 	_gauges.draw_rect(Rect2(MARGIN - 20, 50, 4, height - 28), UiStyle.TEAL)
 	UiStyle.write(_gauges, UiStyle.label(), Vector2(MARGIN, 70), kicker if kicker != "" else "Objective", 20, UiStyle.TEAL)

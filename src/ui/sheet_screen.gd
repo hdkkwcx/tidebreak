@@ -23,7 +23,7 @@ func _init() -> void:
 	style.border_width_right = 2
 	style.content_margin_left = 64
 	style.content_margin_right = 52
-	style.content_margin_top = 72
+	style.content_margin_top = 60
 	style.content_margin_bottom = 84
 	_sheet.add_theme_stylebox_override("panel", style)
 	_sheet.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
@@ -98,7 +98,7 @@ func words(text: String, size := 24, tint := UiStyle.DIM) -> Label:
 
 func section(text: String) -> void:
 	var line := text_line(text, 21, UiStyle.TEAL, UiStyle.label())
-	line.custom_minimum_size.y = 46
+	line.custom_minimum_size.y = 42
 	line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	column.add_child(line)
 

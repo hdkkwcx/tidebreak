@@ -78,7 +78,7 @@ vec4 clouds(vec3 eye, float jitter, int count) {
 		float above = density(at + lean * 0.14 * DEEP, min(h + 0.14, 1.0), true) + 1.7 * density(at + lean * 0.4 * DEEP, min(h + 0.4, 1.0), false);
 		float lit = exp(-above * 1.9) + 0.22 * exp(-above * 0.5);
 		vec3 tone = cloud_shade * mix(0.62, 1.15, h) * mix(1.25, 0.7, smoothstep(0.35, 0.65, textureLod(cover_map, at / 7000.0, 0.0).r) * cover) + cloud_light * lit * mix(edge_glow, 1.0, d * 0.6);
-		tone += vec3(0.75, 0.82, 1.0) * flash * (0.25 + 2.5 * pow(max(dot(eye, flash_direction), 0.0), 6.0));
+		tone += vec3(0.75, 0.82, 1.0) * flash * (0.1 + 0.8 * pow(max(dot(eye, flash_direction), 0.0), 6.0));
 		float part = 1.0 - exp(-d * optical * mix(1.0, 1.6, cover));
 		colour += tone * part * clear;
 		clear *= 1.0 - part;
@@ -159,7 +159,7 @@ void sky() {
 			colour += sun_colour * 9.0 * smoothstep(0.99992, 0.99996, toward) * (1.0 - haze);
 		}
 		colour = colour * (1.0 - c.a) + c.rgb;
-		colour += vec3(0.6, 0.7, 1.0) * flash * 0.12;
+		colour += vec3(0.6, 0.7, 1.0) * flash * 0.05;
 		if (AT_CUBEMAP_PASS) {
 			// Light has bounced about a street before it reaches the shade, which takes the edge off the blue.
 			colour = mix(colour, vec3(dot(colour, vec3(0.3, 0.55, 0.15))), 0.4);

@@ -158,12 +158,12 @@ func apply() -> void:
 	environment.ambient_light_color = bounce.lerp(horizon, 0.35).linear_to_srgb()
 	environment.fog_light_color = horizon.linear_to_srgb()
 	# A light sea haze; the engine's default is thick enough to hide the city.
-	environment.volumetric_fog_density = 0.0005 + overcast * 0.002 + mist * 0.006
+	environment.volumetric_fog_density = 0.0005 + overcast * 0.002 + mist * 0.005
 	environment.volumetric_fog_albedo = Color(0.86, 0.9, 0.93)
 	environment.volumetric_fog_ambient_inject = lerpf(0.25, 0.6, day) * maxf(mist, dull * 0.4)  # without it fog in the shade is black smoke
 	environment.volumetric_fog_length = 160.0
 	environment.volumetric_fog_sky_affect = mist
-	environment.fog_density = 0.00016 + overcast * 0.0006 + mist * (0.0045 if environment.volumetric_fog_enabled else 0.012)
+	environment.fog_density = 0.00016 + overcast * 0.0006 + mist * (0.0035 if environment.volumetric_fog_enabled else 0.012)
 	environment.fog_sun_scatter = 0.12 * (1.0 - mist)
 	environment.tonemap_exposure = lerpf(2.0, 1.6, day)
 

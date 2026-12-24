@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 	_light.visible = flash > 0.01
 	_light.light_energy = flash * 1.6
 	_bolt.visible = flash > 0.03 and _bolt.mesh != null
-	(_bolt.material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1) * flash
+	(_bolt.material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1) * flash * 9.0  # vertex colours stop at 1
 
 
 ## Brightness from 0 to 1 at a time since the strike.
@@ -98,11 +98,11 @@ func _draw_bolt(foot: Vector3, way: Vector3) -> ImmediateMesh:
 	var width := foot.distance_to(top) * 0.004
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var path := _crooked(top, foot, side, 6)
-	_ribbon(mesh, path, side, width, 6.0)
+	_ribbon(mesh, path, side, width, 1.0)
 	for i in 5:
 		var from := path[_random.randi_range(6, path.size() - 20)]
 		var end := from + side * _random.randf_range(90.0, 230.0) * (1.0 if i % 2 else -1.0) + Vector3.DOWN * _random.randf_range(60.0, 220.0)
-		_ribbon(mesh, _crooked(from, end, side, 4), side, width * 0.45, 2.2)
+		_ribbon(mesh, _crooked(from, end, side, 4), side, width * 0.45, 0.45)
 	mesh.surface_end()
 	return mesh
 

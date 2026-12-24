@@ -3,6 +3,7 @@ extends RefCounted
 ## Particle emitters for vehicles, built in code around one soft puff texture.
 
 static var _puff: Texture2D
+static var _drops: Texture2D
 
 
 static func puff() -> Texture2D:
@@ -22,6 +23,31 @@ static func puff() -> Texture2D:
 		image.generate_mipmaps()
 		_puff = ImageTexture.create_from_image(image)
 	return _puff
+
+
+## A scatter of fine drops, so that spray breaks up instead of looking like wool.
+static func drops() -> Texture2D:
+	if _drops == null:
+		var random := RandomNumberGenerator.new()
+		random.seed = 11
+		var level := PackedFloat32Array()
+		level.resize(128 * 128)
+		for i in 170:
+			var out := absf(random.randfn(0.0, 0.42))
+			var at := Vector2(63.5, 63.5) + Vector2.from_angle(random.randf() * TAU) * minf(out, 0.95) * 60.0
+			var size := random.randf_range(1.0, 3.6) * (1.15 - minf(out, 1.0) * 0.6)
+			for y in range(maxi(int(at.y - size - 1), 0), mini(int(at.y + size + 2), 128)):
+				for x in range(maxi(int(at.x - size - 1), 0), mini(int(at.x + size + 2), 128)):
+					var there := y * 128 + x
+					level[there] = minf(level[there] + smoothstep(size, size * 0.35, Vector2(x, y).distance_to(at)) * 0.8, 1.0)
+		var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+		for y in 128:
+			for x in 128:
+				var mist := smoothstep(1.0, 0.0, Vector2(x - 63.5, y - 63.5).length() / 60.0) * 0.16
+				image.set_pixel(x, y, Color(1, 1, 1, maxf(level[y * 128 + x], mist)))
+		image.generate_mipmaps()
+		_drops = ImageTexture.create_from_image(image)
+	return _drops
 
 
 static func _cloud(amount: int, seconds: float, size: float, colours: Gradient, glow := 0.0) -> GPUParticles3D:
@@ -44,6 +70,7 @@ static func _cloud(amount: int, seconds: float, size: float, colours: Gradient, 
 	particles.process_material = process
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = puff()
+	material.render_priority = 1  # after the sea, which would paint over it
 	material.vertex_color_use_as_albedo = true
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
@@ -92,6 +119,30 @@ static func tyre_smoke() -> GPUParticles3D:
 	process.initial_velocity_max = 1.2
 	process.gravity = Vector3(0, 0.7, 0)
 	_grow(process, 0.5, 2.6)
+	return fx
+
+
+## Water thrown up by a bow, or in a burst when a hull slaps down.
+static func spray(amount := 170, wide := 0.2, burst := false, side := 1.0) -> GPUParticles3D:
+	var white := Color(0.93, 0.96, 0.97)
+	var fx := _cloud(amount, 0.85, 0.62, _ramp([[0.0, Color(white, 0.0)], [0.06, Color(white, 0.55)], [0.45, Color(white, 0.30)], [1.0, Color(white, 0.0)]]))
+	var process: ParticleProcessMaterial = fx.process_material
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process.emission_box_extents = Vector3(wide, 0.05, 0.7)
+	process.direction = Vector3(0.8 * side, 0.62, -0.25) if not burst else Vector3(0, 1, -0.3)
+	process.spread = 17.0 if not burst else 62.0
+	process.initial_velocity_min = 1.8
+	process.initial_velocity_max = 5.6
+	process.gravity = Vector3(0, -9.8, 0)
+	process.damping_min = 0.6
+	process.damping_max = 1.6
+	process.scale_min = 0.4
+	_grow(process, 0.45, 1.9)
+	((fx.draw_pass_1 as QuadMesh).material as StandardMaterial3D).albedo_texture = drops()
+	if burst:
+		fx.one_shot = true
+		fx.explosiveness = 0.9
+		fx.emitting = false
 	return fx
 
 

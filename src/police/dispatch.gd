@@ -1,14 +1,19 @@
 class_name Dispatch
 extends Node3D
 ## Sends the constabulary after Ines: officers on foot, patrol cars with crews, and road blocks at the higher heat levels.
+## Out on the water they send launches instead.
 
 const ON_FOOT: Array[int] = [0, 1, 2, 3, 4, 5]
 const CARS: Array[int] = [0, 1, 2, 3, 4, 5]
+const LAUNCHES: Array[int] = [0, 1, 1, 2, 3, 3]
 const MOST_OFFICERS := 12
 const FOOT_RING := Vector2(38.0, 85.0)
 const CAR_RING := Vector2(85.0, 210.0)
 const BLOCK_RANGE := Vector2(110.0, 190.0)
 const BLOCK_WAIT := 28.0
+const LAUNCH_RING := Vector2(130.0, 215.0)
+const LAUNCH_INTERVAL := 12.0
+const LAUNCH_RELIEF := 55.0  # before another takes the place of one she has lost
 const LOST := 330.0
 const INTERVAL := 0.4
 const CAR_INTERVAL := 3.0
@@ -26,16 +31,20 @@ var is_ready := func(_at: Vector3) -> bool: return true
 
 var constables: Array[Constable] = []
 var cars: Array[Car] = []
+var launches: Array[Car] = []
 
 var _rng := RandomNumberGenerator.new()
 var _wait := 0.0
 var _car_wait := 0.0
 var _block_wait := 8.0
+var _launch_wait := 0.0
+var _launches_sent := 0
 
 
 func _physics_process(delta: float) -> void:
 	_wait -= delta
 	_car_wait -= delta
+	_launch_wait -= delta
 	if heat.level >= 4:
 		_block_wait -= delta
 	if _wait > 0.0:
@@ -43,6 +52,13 @@ func _physics_process(delta: float) -> void:
 	_wait = INTERVAL
 	_recycle()
 	if heat.level == 0:
+		_launches_sent = 0
+		_launch_wait = 0.0
+		return
+	if at_sea():
+		if _launch_wait <= 0.0 and launches.size() < LAUNCHES[heat.level] and _send_launch():
+			_launches_sent += 1
+			_launch_wait = LAUNCH_INTERVAL if _launches_sent < LAUNCHES[heat.level] else LAUNCH_RELIEF
 		return
 	if on_duty() < ON_FOOT[heat.level] + _crews_out() * 2 and on_duty() < MOST_OFFICERS:
 		_send_on_foot()
@@ -50,6 +66,11 @@ func _physics_process(delta: float) -> void:
 		_car_wait = CAR_INTERVAL
 	if heat.level >= 4 and _block_wait <= 0.0 and _block_road():
 		_block_wait = BLOCK_WAIT
+
+
+## Whether she is out on the water, where nobody on land can follow.
+func at_sea() -> bool:
+	return player.get("car") is Boat or player.get("swimming") == true and Sea.depth(player.global_position.x, player.global_position.z) > 3.0
 
 
 ## Officers still on their feet.
@@ -79,6 +100,10 @@ func stand_down() -> void:
 		if is_instance_valid(car) and car.driver == null:
 			car.queue_free()
 	cars.clear()
+	for launch in launches:
+		if is_instance_valid(launch) and launch.driver == null:
+			launch.queue_free()
+	launches.clear()
 
 
 func _crews_out() -> int:
@@ -113,6 +138,79 @@ func _recycle() -> void:
 		if (apart > LOST or (heat.level == 0 and apart > 45.0) or (driver == null and apart > 90.0) or (driver and driver.is_jammed())) and not in_view.call(car.global_position):
 			car.queue_free()
 			cars.remove_at(i)
+
+
+	_recycle_launches(here)
+
+
+func _recycle_launches(here: Vector3) -> void:
+	for i in range(launches.size() - 1, -1, -1):
+		var launch := launches[i]
+		if not is_instance_valid(launch):
+			launches.remove_at(i)
+			continue
+		if launch.driver != null:
+			launches.remove_at(i)  # taken; it belongs to the player now
+			continue
+		var helm := helm_of(launch)
+		if heat.level == 0 and helm:
+			helm.stand_down()
+		var apart := launch.global_position.distance_to(here)
+		if launch.wrecked and apart < 90.0 and launch.flooded < 9.0:
+			continue
+		if apart > LOST or (heat.level == 0 and apart > 60.0 and not in_view.call(launch.global_position)) or launch.wrecked or apart > 230.0 and not in_view.call(launch.global_position):
+			launch.queue_free()
+			launches.remove_at(i)
+
+
+static func helm_of(launch: Car) -> LaunchDriver:
+	for child in launch.get_children():
+		if child is LaunchDriver and not child.is_queued_for_deletion():
+			return child
+	return null
+
+
+## A launch with a helmsman and a gunner comes from open water, out of sight if there is such a place.
+func _send_launch() -> bool:
+	for attempt in 40:
+		var way := Vector2.from_angle(_rng.randf() * TAU)
+		var out := _rng.randf_range(LAUNCH_RING.x, LAUNCH_RING.y)
+		var spot := player.global_position + Vector3(way.x, 0, way.y) * out
+		spot.y = 0.0
+		if attempt < 28 and in_view.call(spot) or Sea.depth(spot.x, spot.z) < 4.0 or not _is_clear(spot, 25.0) or not _is_open_water(spot):
+			continue
+		var launch := Boat.create(&"warden") as Boat
+		var ahead := (heat.last_seen - spot) * Vector3(1, 0, 1)
+		launch.transform = Transform3D(Basis.looking_at(ahead.normalized(), Vector3.UP), spot + Vector3.DOWN * launch.spec.draft)
+		add_child(launch)
+		launch.linear_velocity = ahead.normalized() * 10.0
+		launches.append(launch)
+		_seat_officer(launch)
+		var helm := LaunchDriver.new()
+		helm.heat = heat
+		helm.suspect = player
+		helm.rng.seed = _rng.randi()
+		helm.told = heat.unseen_for < 6.0
+		helm.arrested.connect(arrested.emit)
+		helm.gunner = make_uniform.call()
+		if helm.gunner:
+			launch.add_child(helm.gunner)
+			helm.gunner.position = Vector3(0.62, 0.78, 1.55)
+			helm.gunner.move(0.0)
+		launch.add_child(helm)
+		return true
+	return false
+
+
+## Nothing solid, a skerry or the ferry, where a launch is to appear.
+func _is_open_water(at: Vector3) -> bool:
+	var room := SphereShape3D.new()
+	room.radius = 9.0
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = room
+	query.transform.origin = at + Vector3.UP * 2.0
+	query.collision_mask = 0b101
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func _send_on_foot() -> void:

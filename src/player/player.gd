@@ -472,6 +472,7 @@ func nearest_car() -> Car:
 
 func enter_car(next: Car) -> void:
 	car = next
+	swimming = false
 	car.driver = self
 	rig.car = car
 	velocity = Vector3.ZERO
@@ -516,6 +517,8 @@ func place(at: Transform3D) -> void:
 
 ## Driver's side first, then passenger side, then the roof, whichever has room to stand.
 func _exit_spot(from: Car) -> Vector3:
+	if from is Boat:
+		return (from as Boat).way_ashore(_capsule)
 	var side := from.body_size.x * 0.5 + 0.75
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = _capsule

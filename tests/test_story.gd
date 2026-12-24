@@ -13,7 +13,7 @@ func _places() -> Dictionary[StringName, Transform3D]:
 
 
 func test_every_step_is_complete() -> void:
-	var needs := {"reach": ["place", "radius"], "use": ["place", "radius", "seconds"], "wait": ["seconds"], "flag": ["flag", "count"], "escape": ["heat"], "slip": ["place", "radius", "seen_goal"]}
+	var needs := {"reach": ["place", "radius"], "use": ["place", "radius", "seconds"], "wait": ["seconds"], "flag": ["flag", "count"], "escape": ["heat"], "slip": ["place", "radius", "seen_goal"], "board": ["place", "berth", "boat"]}
 	check(Story.ORDER.size() == 8 and Story.MISSIONS.size() == 8, "expected 8 missions")
 	for id in Story.ORDER:
 		check(PLACES.has(Story.MISSIONS[id].start), "%s starts nowhere" % id)
@@ -23,6 +23,8 @@ func test_every_step_is_complete() -> void:
 				check(step.has(key) or key == "place" and step.has("where"), "%s: '%s' lacks %s" % [id, step.goal, key])
 			if step.has("place"):
 				check(PLACES.has(step.place), "%s: unknown place %s" % [id, step.place])
+			if step.has("berth"):
+				check(Berths.JETTIES.has(step.berth), "%s: unknown jetty %s" % [id, step.berth])
 
 
 func test_all_eight_missions_can_be_finished_in_order() -> void:
@@ -43,6 +45,7 @@ func test_all_eight_missions_can_be_finished_in_order() -> void:
 			var step := mission.current()
 			state.position = step.get("at", state.position)
 			state.in_car = step.get("by_car", false)
+			state.afloat = step.kind == "board"
 			state.using = step.kind == "use"
 			state.heat = 0
 			state.seen = true  # the bonus for staying unseen is no part of the sum

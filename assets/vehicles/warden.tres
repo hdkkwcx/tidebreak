@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/warden.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"warden"
+display_name = "Skerrow Warden"
+model = ExtResource("2")
+price = 0
+traffic_weight = 0.0
+health = 1500.0
+paints = Array[Color]([Color(0.62, 0.65, 0.67, 0.1)])
+body_size = Vector3(2.68, 1.4, 8.6)
+wheel_positions = Array[Vector3]([Vector3(-1.05, 0.0, -2.8), Vector3(1.05, 0.0, -2.8), Vector3(-1.05, 0.0, 3.0), Vector3(1.05, 0.0, 3.0)])
+wheel_radius = 0.335
+wheel_width = 0.225
+seat = Vector3(0, 1.30, 0.20)
+recline = 4.0
+steering = Vector3(0, 1.62, -0.42)
+column = -28.0
+pedals = Vector2(0.90, -0.42)
+headlamp = Vector3(0.55, 3.1, -1.3)
+beacons = true
+mass = 2100.0
+centre_of_mass = Vector3(0, 0.72, 0.15)
+drag_area = 2.4
+engine_power = 215000.0
+max_drive_force = 11500.0
+gear_ratios = Array[float]([3.6, 2.2, 1.5, 1.12, 0.86])
+final_drive = 3.6
+idle_rpm = 700.0
+redline_rpm = 5600.0
+front_drive_share = 0.0
+ride_frequency = 1.55
+damping = 0.42
+travel = 0.3
+anti_roll = 10000.0
+grip = 1.06
+rear_grip = 1.02
+brake_force = 16500.0
+max_steer = 0.5
+draft = 0.55
+hull_drag = Vector2(120, 42)
+turn_rate = 0.85

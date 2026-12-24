@@ -11,6 +11,7 @@ static var look_invert := false
 
 var target: Node3D
 var car: Car
+var _swell := 0.0
 var aiming := false
 var yaw := 0.0
 var pitch := -0.18
@@ -72,6 +73,10 @@ func _process(delta: float) -> void:
 		var xf := car.get_global_transform_interpolated()
 		focus = xf.origin + Vector3.UP * 1.45
 		wanted_distance = 6.4 + clampf(car.speed * 0.03, 0.0, 1.6)
+		if car is Boat:  # further off for a longer hull, and steady while the boat bobs
+			_swell = lerpf(_swell, xf.origin.y, 1.0 - exp(-2.5 * delta)) if absf(_swell - xf.origin.y) < 3.0 else xf.origin.y
+			focus.y = _swell + 2.1
+			wanted_distance += (car.body_size.z - 4.4) * 0.8
 		wanted_fov = 64.0 + clampf(absf(car.speed) * 0.32, 0.0, 16.0)
 		shoulder = 0.0
 		if _since_look > 1.4 and car.linear_velocity.length() > 3.0:

@@ -9,8 +9,8 @@ const ORDER: Array[StringName] = [
 ]
 
 ## Missions whose steps have changed since saves were first kept, with the number of steps they had. A job saved in the
-## middle of an older version starts again from its beginning.
-const OLD_STEPS: Dictionary[StringName, int] = {&"high_line": 4, &"shift_change": 5}
+## middle of an older version starts again from its beginning. 0 where the number stayed the same but the steps did not.
+const OLD_STEPS: Dictionary[StringName, int] = {&"high_line": 4, &"shift_change": 0, &"lee_shore": 5}
 
 ## Places are marked at a building's front door, facing the road. People stand on the pavement in front of it.
 const STAND := Vector3(0, 0, -2.2)
@@ -107,7 +107,12 @@ const MISSIONS: Dictionary[StringName, Dictionary] = {
 			{"goal": "Clear the lighthouse", "kind": "flag", "flag": &"guard_down", "count": 6, "guards": 6, "checkpoint": true},
 			{"goal": "Break open the keeper's safe", "kind": "use", "place": &"lighthouse", "offset": Vector3(4, 0, 0), "radius": 3.0, "seconds": 5.0,
 				"after": [["Ines", "Every bribe, every yard, in his own neat handwriting."]]},
-			{"goal": "Lose the constables on the coast road", "kind": "escape", "heat": 3, "checkpoint": true},
+			{"goal": "Take the keeper's boat from the jetty", "kind": "board", "where": &"berth", "berth": &"lighthouse", "boat": &"tern", "heat": 3, "checkpoint": true,
+				"lines": [["Lind", "They have closed the coast road at both ends. Can you see a boat?"], ["Ines", "Down at the jetty. The keeper won't be needing it."]]},
+			{"goal": "Shake off the police launches", "kind": "escape", "heat": 3, "checkpoint": true,
+				"lines": [["Lind", "Launches, coming round the head. They draw more water than you do, and they hate rocks."]]},
+			{"goal": "Bring the boat home to the boatyard jetty", "kind": "reach", "where": &"berth", "berth": &"boatyard", "radius": 16.0, "checkpoint": true,
+				"after": [["Teodor", "You went out in a car and came back in a boat. I won't ask."]]},
 			{"goal": "Hide the ledger at the safehouse", "kind": "use", "place": &"safehouse", "radius": 4.0, "seconds": 1.0},
 		],
 	},

@@ -113,6 +113,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if Sea.map == map:
+		Sea.map = null
 	for chunk: Chunk in _chunks.values():
 		if chunk.job >= 0:
 			WorkerThreadPool.wait_for_task_completion(chunk.job)
@@ -143,6 +145,8 @@ func load_around(at: Vector3, distance := 90.0) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	materials.water.set_shader_parameter("clock", Sea.clock)
+	BoatWake.look().set_shader_parameter("clock", Sea.clock)
 	var viewer: Node3D = focus if is_instance_valid(focus) else get_viewport().get_camera_3d()
 	if viewer:
 		_stream(viewer.global_position)
@@ -155,6 +159,10 @@ func _process(delta: float) -> void:
 	if _signal_timer <= 0.0:
 		_signal_timer = 0.2
 		_show_signals()
+
+
+func _physics_process(delta: float) -> void:
+	Sea.clock += delta
 
 
 func _distance(chunk: Chunk, at: Vector3) -> float:
@@ -488,10 +496,13 @@ func _plant(chunk: Chunk) -> void:
 func _build_water() -> void:
 	var image := Image.create_from_data(WorldMap.SIDE, WorldMap.SIDE, false, Image.FORMAT_RF, map.ground_bytes())
 	var levels := ImageTexture.create_from_image(image)
-	materials.water.set_shader_parameter("ground", levels)
+	Sea.map = map
+	for look: ShaderMaterial in [materials.water, BoatWake.look()]:
+		look.set_shader_parameter("ground", levels)
+		look.set_shader_parameter("half_size", WorldMap.HALF + WorldMap.CELL * 0.5)
+	BoatWake.look().set_shader_parameter("noise_map", materials.water.get_shader_parameter("noise_map"))
 	if DisplayServer.get_name() != "headless":
 		add_child(Meadow.new(self, levels, _growth))
-	materials.water.set_shader_parameter("half_size", WorldMap.HALF + WorldMap.CELL * 0.5)
 	# Rings of quads that grow with distance, following the viewer in whole steps.
 	var points := PackedVector3Array()
 	var indices := PackedInt32Array()

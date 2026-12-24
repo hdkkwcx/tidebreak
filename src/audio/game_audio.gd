@@ -5,6 +5,7 @@ extends Node
 const ENGINES := {
 	&"hatch": &"four", &"saloon": &"four", &"coupe": &"six", &"sports": &"six",
 	&"pickup": &"diesel", &"van": &"diesel", &"taxi": &"diesel", &"patrol": &"six",
+	&"tern": &"four", &"warden": &"six",
 }
 const SHOTS := {&"pistol": &"pistol_shot", &"smg": &"pistol_shot", &"shotgun": &"shotgun_shot", &"rifle": &"rifle_shot"}
 

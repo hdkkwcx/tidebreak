@@ -4,6 +4,7 @@ extends Resource
 
 const FOLDER := "res://assets/vehicles/"
 const IDS: Array[StringName] = [&"hatch", &"saloon", &"coupe", &"sports", &"pickup", &"van", &"taxi", &"patrol"]
+const BOATS: Array[StringName] = [&"tern", &"warden"]
 
 @export var id: StringName
 @export var display_name := ""
@@ -46,6 +47,14 @@ const IDS: Array[StringName] = [&"hatch", &"saloon", &"coupe", &"sports", &"pick
 @export var rear_grip := 1.0  ## Rear grip relative to the front. Below 1 the tail steps out sooner.
 @export var brake_force := 15500.0
 @export var max_steer := 0.62
+@export_group("Afloat")
+@export var draft := 0.0  ## How deep a boat sits. 0 for everything with wheels.
+@export var hull_drag := Vector2(60.0, 13.0)  ## Newtons per m/s and per (m/s)^2 ahead; sets the top speed.
+@export var turn_rate := 0.95  ## Radians a second at full helm.
+
+
+func is_boat() -> bool:
+	return draft > 0.0
 
 
 static func named(which: StringName) -> CarSpec:

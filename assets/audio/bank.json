@@ -120,6 +120,38 @@
 				"ambience/amb_wind.ogg"
 			]
 		},
+		"boat_slap": {
+			"level": -14,
+			"bus": "Effects",
+			"volume": -2,
+			"unit": 8.0,
+			"reach": 90,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/boat_slap_1.wav",
+				"impact/boat_slap_2.wav",
+				"impact/boat_slap_3.wav"
+			]
+		},
+		"boat_wash": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 90,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/boat_wash.wav"
+			]
+		},
 		"body_fall": {
 			"level": -16,
 			"bus": "Effects",

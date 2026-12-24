@@ -44,9 +44,14 @@ func build(scene: PackedScene, mounts: Array[Vector3]) -> void:
 		if id == &"Wheel":
 			_add_wheels(mesh.mesh, mounts)
 			continue
+		if id == &"Lid":
+			mesh.material_override = _lid()
 		mesh.owner = null
 		mesh.get_parent().remove_child(mesh)
 		add_child(mesh)
+		if id == &"Lid":
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			continue
 		_adopt(mesh)
 		if id == &"Far":
 			_far = mesh
@@ -62,6 +67,17 @@ func build(scene: PackedScene, mounts: Array[Vector3]) -> void:
 			if id == &"Interior" or id == &"Steering" or id.begins_with("Lights"):
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	source.free()
+
+
+## Hides the sea inside an open boat. Drawn before the water, which shares its pass.
+static func _lid() -> ShaderMaterial:
+	if not _materials.has("Lid"):
+		material("Detail")
+		var lid := ShaderMaterial.new()
+		lid.shader = preload("res://shaders/hull_lid.gdshader")
+		lid.render_priority = -1
+		_materials["Lid"] = lid
+	return _materials["Lid"]
 
 
 func _adopt(mesh: MeshInstance3D) -> void:

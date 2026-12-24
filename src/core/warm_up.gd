@@ -25,8 +25,12 @@ func _draw_all() -> void:
 		return
 	var ahead := camera.global_position - camera.global_basis.z * 9.0
 	global_position = Vector3(ahead.x, camera.global_position.y - 6.0, ahead.z)
-	for effect: GPUParticles3D in [VehicleFx.fire(), VehicleFx.tyre_smoke(), VehicleFx.engine_smoke(false), VehicleFx.engine_smoke(true)]:
+	for effect: GPUParticles3D in [VehicleFx.fire(), VehicleFx.tyre_smoke(), VehicleFx.engine_smoke(false), VehicleFx.engine_smoke(true), VehicleFx.spray()]:
 		add_child(effect)
+	var foam := MeshInstance3D.new()
+	foam.mesh = PlaneMesh.new()
+	foam.material_override = BoatWake.look()
+	add_child(foam)
 	VehicleFx.explosion(self, global_position)
 	if shots:
 		shots._flash(global_position)

@@ -28,6 +28,7 @@ var hour := 8.0
 var course: Course
 var waypoint := Vector3.INF
 var delivery: Car  # her own car, on its way or waiting for her
+var launches: Array[Car] = []  # the same on the water
 var patrols: Array[Car] = []  # patrol cars out now, shown on the minimap while she is wanted
 ## Buttons worth pressing now: [action, what it does]. The interface refills this every frame.
 var prompts: Array[Array] = []
@@ -245,7 +246,7 @@ func _draw_chart() -> void:
 			ChartMarks.draw(on, Places.mark(id), centre + spot, 7.5)
 	if heat and heat.level > 0:
 		_dots(on, centre, &"police", UiStyle.RUST)
-		for car in patrols:
+		for car: Car in patrols + launches:
 			if is_instance_valid(car) and _is_noticed(car):
 				var spot := _chart.to_view(car.global_position) - centre
 				if spot.length() < radius - 10.0:
@@ -504,7 +505,7 @@ func _draw_speed() -> void:
 	UiStyle.plate(_gauges, Rect2(right - 420, bottom - 122, 420 + MARGIN, 150), UiStyle.SHADE, 200, 0)
 	var number := UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle, bottom - 48), str(roundi(pace)), 66, UiStyle.INK, 0.5)
 	UiStyle.write(_gauges, UiStyle.body(), Vector2(middle + number * 0.5 + 10, bottom - 48), "km/h", 21, UiStyle.DIM)
-	UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle - number * 0.5 - 18, bottom - 48), "R" if car.is_reversing() else str(car.gear), 27, UiStyle.TEAL, 1.0)
+	UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle - number * 0.5 - 18, bottom - 48), "R" if car.is_reversing() else "" if car is Boat else str(car.gear), 27, UiStyle.TEAL, 1.0)
 	var pixels := 3.4
 	for v in range(maxi(int((pace - 45.0) / 5.0) * 5, 0), int(pace + 45.0) + 1, 5):
 		var x := middle + (v - pace) * pixels

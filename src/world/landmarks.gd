@@ -56,6 +56,8 @@ func _ready() -> void:
 	_lighthouse()
 	_square()
 	_moorings()
+	_jetties()
+	_skerries()
 	_vents()
 
 
@@ -491,6 +493,69 @@ func _moorings() -> void:
 	_place(solid, null, null, boxes, self, true, &"wood")
 	_scatter(&"boat", boats, 0.12)
 	_scatter(&"yacht", yachts, 0.06)
+
+
+## Jetties for boats that can be taken out: planks on piles, a ramp from the quay where there is one, a lamp at the end.
+func _jetties() -> void:
+	var solid := MeshBatch.new()
+	var glow := MeshBatch.new()
+	var boxes: Array[Array] = []
+	for id in Berths.JETTIES:
+		var jetty := Berths.JETTIES[id]
+		var xf := Berths.frame(id)
+		var from := 6.0 if jetty.ramp else -5.0
+		_solid_box(solid, boxes, xf, Vector3(-1.4, 0.22, from), Vector3(1.4, Berths.DECK, jetty.long), _wood)
+		if jetty.ramp:
+			var slope := Transform3D(xf.basis * Basis(Vector3.RIGHT, atan2(2.9, 9.0)), xf * Vector3(0, 2.05, 3.2))
+			_solid_box(solid, boxes, slope, Vector3(-0.9, -0.08, -4.9), Vector3(0.9, 0.04, 4.9), _wood)
+			for x: float in [-0.88, 0.88]:
+				solid.rod(slope * Vector3(x, 1.0, -4.8), slope * Vector3(x, 1.0, 4.8), 0.03, _green, 6)
+				for z: float in [-4.8, -1.6, 1.6, 4.8]:
+					solid.rod(slope * Vector3(x, 0, z), slope * Vector3(x, 1.0, z), 0.025, _green, 5)
+		for z in range(2 if from < 0.0 else 8, int(jetty.long) + 1, 6):
+			for side: float in [-1.0, 1.0]:
+				var foot := Transform3D(xf.basis, xf * Vector3(side * 1.55, 0, z))
+				solid.column(foot, 0.15, 0.15, minf(_map.height(foot.origin.x, foot.origin.z), 0.0) - 1.5, 1.5 if z % 12 == 2 else 1.05, 7, _wood, true)
+		# Planks show as dark gaps across the deck.
+		for z in range(int(from) + 1, int(jetty.long), 1):
+			solid.box(xf, Vector3(-1.38, Berths.DECK, z), Vector3(1.38, Berths.DECK + 0.006, z + 0.035), _dark, 4, 0.0)
+		var post := Transform3D(xf.basis, xf * Vector3(-1.2, 0, jetty.long - 0.5))
+		solid.column(post, 0.06, 0.05, Berths.DECK, 3.5, 7, _green, true)
+		solid.column(post, 0.2, 0.05, 3.62, 3.85, 9, _green, true)
+		_glow_box(glow, post, Vector3(-0.1, 3.42, -0.1), Vector3(0.1, 3.62, 0.1), Color(1, 0.8, 0.5), 0.5, 7.0)
+	_place(solid, null, glow, boxes, self, true, &"wood")
+
+
+## Bundles of six-sided basalt columns broken off at different heights, the island's rock standing in the sea.
+func _skerries() -> void:
+	var solid := MeshBatch.new()
+	var boxes: Array[Array] = []
+	var random := RandomNumberGenerator.new()
+	random.seed = _map.seed + 113
+	var wet := MeshBatch.tint(Color(0.16, 0.19, 0.17), 11)
+	var dark := MeshBatch.tint(Color(0.30, 0.29, 0.29), 11)
+	var across := 1.55  # from one column to the next
+	for rock in Berths.SKERRIES:
+		var bed := _map.height(rock.x, rock.y) - 2.0
+		var rings := ceili(rock.z / across)
+		var peak := Vector2.from_angle(random.randf() * TAU) * rock.z * 0.28  # steep on one side, broken down on the other
+		for q in range(-rings, rings + 1):
+			for r in range(-rings, rings + 1):
+				var out := Vector2(across * (q + r * 0.5), across * 0.866 * r)
+				if out.length() > rock.z * random.randf_range(0.9, 1.08):
+					continue
+				var away := out.distance_to(peak) / (rock.z * 1.25)
+				var top := rock.w * (1.0 - away ** 1.5) + random.randf_range(-0.07, 0.07) * rock.w - 0.3
+				top = maxf(snappedf(top, 0.45) + random.randf_range(-0.12, 0.12), random.randf_range(-0.5, 0.5))
+				var column := Transform3D(Basis(Vector3.UP, PI / 6.0 + random.randf_range(-0.05, 0.05)), Vector3(rock.x + out.x, 0, rock.y + out.y))
+				solid.column(column, across * 0.57, across * 0.56, minf(bed, -3.0) if out.length() > rock.z - across * 1.6 else -1.0, minf(0.6, top), 6, wet, top <= 0.6)
+				if top > 0.6:
+					solid.column(column, across * 0.56, across * 0.53, 0.6, top, 6, dark if random.randf() < 0.4 else _basalt, true)
+		# Solid enough for boats and climbers as a wide foot and a narrower top.
+		for part: Array in [[1.55, 0.35], [0.95, 0.72]]:
+			boxes.append([Transform3D(Basis(Vector3.UP, 0.4), Vector3(rock.x + peak.x * part[1] * 0.6, (rock.w * part[1] + bed) * 0.5, rock.y + peak.y * part[1] * 0.6)),
+				Vector3(rock.z * part[0], rock.w * part[1] - bed, rock.z * part[0])])
+	_place(solid, null, null, boxes)
 
 
 # --- Cable car ---------------------------------------------------------------------------------------------------

@@ -21,6 +21,8 @@ var _failed_for := -1.0
 var _checkpoint_at := Transform3D.IDENTITY
 var _rng := RandomNumberGenerator.new()
 var _ride: Car  # the last car she drove
+var _boat: Boat  # left at a jetty for a job
+var _checkpoint_boat := {}  # the boat she was in at the checkpoint, or nothing
 var _met: CharacterModel  # someone from the story who stands here for this step
 
 
@@ -73,6 +75,7 @@ func resume() -> bool:
 			game.player.enter_car(_ride)
 	run(next, job.step)
 	_checkpoint_at = job.at
+	_checkpoint_boat = job.car if game.player.car is Boat else {}
 	return true
 
 
@@ -145,7 +148,7 @@ func abandon() -> void:
 func _state() -> Dictionary:
 	var player := game.player
 	return {
-		"position": player.global_position, "in_car": player.car != null, "heat": game.heat.level,
+		"position": player.global_position, "in_car": player.car != null, "afloat": player.car is Boat, "heat": game.heat.level,
 		"speed": player.car.linear_velocity.length() if player.car else 0.0,
 		"using": Input.is_action_pressed("interact") and not player.health.dead,
 		"seen": seen, "foes": guards.filter(func(guard: Guard) -> bool: return is_instance_valid(guard) and not guard.health.dead).size(),
@@ -211,11 +214,13 @@ func _on_step(index: int, step: Dictionary) -> void:
 		_hand_over(mission.steps[index - 1].gives)
 	if step.get("checkpoint", false):
 		_checkpoint_at = Transform3D(Basis(Vector3.UP, game.player.global_rotation.y), game.player.global_position)
+		_checkpoint_boat = _note_car() if game.player.car is Boat else {}
 		_keep_job()
 	if step.get("clears_heat", false):
 		game.heat.clear()
 	if step.has("heat"):
 		game.heat.raise_to(step.heat, game.player.global_position)
+		game.heat.spotted(game.player.global_position)  # a search that was about to end starts again
 	_say_goodbye()
 	if step.has("meets"):
 		_meet(step.meets)
@@ -223,6 +228,8 @@ func _on_step(index: int, step: Dictionary) -> void:
 		_start_chase(step.quarry)
 	elif step.get("where", &"") == &"quarry" and quarry and is_instance_valid(quarry.car):
 		step.at = quarry.car.global_position
+	if step.has("berth"):
+		_moor(step)
 	if step.has("sentries"):
 		_post_sentries(step)
 	if step.has("guards"):
@@ -296,6 +303,19 @@ func _clear_quarry(at_once := true) -> void:
 	if is_instance_valid(quarry):
 		quarry.clear(at_once)
 	quarry = null
+
+
+## Marks a jetty and, if the step brings a boat, ties it up there, unless she is already in one.
+func _moor(step: Dictionary) -> void:
+	step.at = Berths.landing(step.berth)
+	if not step.has("boat") or game.player.car is Boat:
+		return
+	if is_instance_valid(_boat) and _boat.driver == null:
+		_boat.queue_free()
+	_boat = Boat.create(step.boat) as Boat
+	_boat.transform = Berths.mooring(step.berth).translated(Vector3.DOWN * _boat.spec.draft)
+	_boat.handbrake = true
+	game.add_child(_boat)
 
 
 ## Someone from the story waits beside her, turned her way.
@@ -401,6 +421,12 @@ func _retry() -> void:
 	game.prepare_ground.call(_checkpoint_at.origin)
 	player.wake()
 	player.place(_checkpoint_at.translated(Vector3.UP * 0.1))
+	if not _checkpoint_boat.is_empty():  # out at sea she needs it back
+		if is_instance_valid(_ride) and _ride is Boat:
+			_ride.queue_free()
+		_ride = _make_car(_checkpoint_boat)
+		_ride.health = maxf(_ride.health, _ride.spec.health * 0.7)
+		player.enter_car(_ride)
 	mission.retry()
 
 

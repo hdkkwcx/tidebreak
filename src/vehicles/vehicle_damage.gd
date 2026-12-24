@@ -42,7 +42,8 @@ func hit(strength: float, at: Vector3, normal: Vector3, other: Object) -> void:
 	# Kerbs and landings scrape the floor without folding the bodywork.
 	var from_below := (car.global_basis.inverse() * normal).y > 0.75 and local.y < car.spec.wheel_radius
 	dent(local, car.global_basis.inverse() * normal, strength * (0.25 if from_below else 1.0))
-	lose((strength - 1.2) * (9.0 if from_below else 27.0))
+	# The sea gives way behind a hull, so a knock costs a boat less.
+	lose((strength - 1.2) * (9.0 if from_below else 14.0 if car is Boat else 27.0))
 
 
 func take(info: DamageInfo) -> void:
@@ -293,7 +294,7 @@ func _blast(centre: Vector3) -> void:
 		if body is RigidBody3D:
 			body.apply_impulse((away.normalized() + Vector3.UP * 0.6) * minf(body.mass, 1200.0) * 7.0 * strength)
 		if body.has_method("take_damage"):
-			body.take_damage(DamageInfo.make(BLAST_DAMAGE * strength * (2.2 if body is Car else 1.0), &"fire", centre, away.normalized(), _culprit))
+			body.take_damage(DamageInfo.make(BLAST_DAMAGE * strength * (2.2 if body is Car else 1.0), &"fire", centre, away.normalized(), _culprit if is_instance_valid(_culprit) else null))
 
 
 ## A person struck by the moving car.

@@ -33,6 +33,9 @@ func test_every_objective_has_room_and_ground() -> void:
 		for step in mission.steps:
 			if not step.has("at"):
 				continue
+			if step.has("berth"):
+				step.at = Berths.landing(step.berth)
+				step.radius = 4.0
 			var at: Vector3 = step.at
 			world.city.load_around(at)
 			world.game.player.place(Transform3D(Basis.IDENTITY, at + Vector3(0, 30, 0)))  # the city streams around her
@@ -57,7 +60,7 @@ func test_every_objective_has_room_and_ground() -> void:
 			for r in graph.roads:
 				for i in range(1, r.points.size()):
 					road = minf(road, Geometry3D.get_closest_point_to_segment(at, r.points[i - 1], r.points[i]).distance_to(at))
-			check(road < (step.radius + 6.0 if step.get("by_car", false) else 45.0), "%s: %.0f m from a road" % [name, road])
+			check(step.has("berth") or road < (step.radius + 6.0 if step.get("by_car", false) else 45.0), "%s: %.0f m from a road" % [name, road])
 		mission.free()
 	_clean()
 
@@ -87,6 +90,14 @@ func test_all_eight_missions_play_through_in_the_city() -> void:
 				continue
 			if step.has("at"):
 				game.prepare_ground.call(step.at)
+			if step.kind == "board":
+				game.player.place(Transform3D(Basis.IDENTITY, step.at + Vector3.UP * 0.2))
+				await physics_frames(TICKS / 2)
+				check(game.player.nearest_car() is Boat, "no boat within reach of the jetty")
+				if game.player.nearest_car():
+					game.player.enter_car(game.player.nearest_car())
+				await physics_frames(TICKS / 2)
+				continue
 			if step.get("by_car", false):
 				if game.player.car == null:
 					car.linear_velocity = Vector3.ZERO

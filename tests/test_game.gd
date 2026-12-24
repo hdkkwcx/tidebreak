@@ -127,7 +127,7 @@ func test_guards_count_and_defeat_returns_to_the_checkpoint() -> void:
 	var game: Game = (await _start()).game
 	var director := game.director
 	director.start(&"shift_change")
-	director.mission.begin(3)
+	director.mission.begin(2)
 	var place := game.player.global_position
 	check(director.guards.size() == 3, "%d guards" % director.guards.size())
 	director.guards[0].take_damage(DamageInfo.make(500.0, &"bullet", place, Vector3.FORWARD, game.player))
@@ -138,5 +138,5 @@ func test_guards_count_and_defeat_returns_to_the_checkpoint() -> void:
 	check(not director.mission.running and director.guards.is_empty(), "defeat did not end the attempt")
 	director._retry()
 	await physics_frames(10)
-	check(director.mission.index == 3 and director.guards.size() == 3, "retry at step %d" % director.mission.index)
+	check(director.mission.index == 2 and director.guards.size() == 3, "retry at step %d" % director.mission.index)
 	check(game.player.global_position.distance_to(place) < 2.0, "retried %.1f m away" % game.player.global_position.distance_to(place))

@@ -1,43 +1,20 @@
 shader_type spatial;
 render_mode cull_back, depth_draw_always;
 // The sea. Depth comes from the island's height map, so colour, wave size and shore foam agree at any distance.
-uniform sampler2D ground : filter_linear, repeat_disable;  // metres above sea level
+#include "res://shaders/sea_waves.gdshaderinc"
 uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D depth_map : hint_depth_texture, filter_nearest, repeat_disable;
-uniform float half_size = 1026.0;
 uniform float night = 0.0;
 
 varying vec3 world;
 varying float shallow;
 
-const vec4 WAVES[5] = {
-	vec4(0.86, 0.51, 47.0, 0.34), vec4(0.98, -0.17, 29.0, 0.22), vec4(0.45, 0.89, 17.0, 0.12),
-	vec4(-0.31, 0.95, 9.7, 0.06), vec4(0.71, -0.71, 5.9, 0.035) };
-
-float ground_at(vec2 p) {
-	vec2 uv = p / (half_size * 2.0) + 0.5;
-	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return -34.0; }
-	return texture(ground, uv).r;
-}
-
-// Swell dies away in shallow water and inside the bay.
-float calm(vec2 p, float depth) {
-	float bay = smoothstep(430.0, 240.0, length((p - vec2(50.0, 640.0)) * vec2(1.0, 0.8)));
-	return clamp(depth / 9.0, 0.06, 1.0) * mix(1.0, 0.24, bay);
-}
-
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float depth = max(-ground_at(world.xz), 0.0);
 	float strength = calm(world.xz, depth) * smoothstep(1500.0, 500.0, length(world.xz - CAMERA_POSITION_WORLD.xz));
-	vec3 move = vec3(0.0);
-	for (int i = 0; i < 5; i++) {
-		vec4 wave = WAVES[i];
-		float k = TAU / wave.z;
-		float f = k * dot(wave.xy, world.xz) - sqrt(9.8 * k) * TIME;
-		move += vec3(-wave.x * sin(f) * 0.7, cos(f), -wave.y * sin(f) * 0.7) * wave.w * strength;
-	}
+	vec3 move = swell(world.xz, strength);
 	VERTEX += move;
 	world += move;
 	shallow = depth;
@@ -53,7 +30,7 @@ void fragment() {
 	for (int i = 0; i < 5; i++) {
 		vec4 wave = WAVES[i];
 		float k = TAU / wave.z;
-		slope += wave.xy * k * wave.w * sin(k * dot(wave.xy, world.xz) - sqrt(9.8 * k) * TIME) * strength;
+		slope += wave.xy * k * wave.w * sin(k * dot(wave.xy, world.xz) - sqrt(9.8 * k) * clock) * strength;
 	}
 	float e = 0.012;
 	vec2 a = world.xz * 0.11 + vec2(TIME * 0.021, TIME * 0.013);

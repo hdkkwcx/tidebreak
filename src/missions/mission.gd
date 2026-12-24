@@ -4,6 +4,7 @@ extends Node
 ##
 ## Step keys: goal (text shown), kind, and what that kind needs:
 ##   reach   at: Vector3, radius: float, by_car: bool (optional), slow: bool (optional, must be nearly stopped)
+##   board   finished when she is at the helm of a boat
 ##   wait    seconds: float
 ##   flag    flag: StringName, count: int (optional) - finished by calling raise_flag
 ##   escape  finished when heat is back to 0
@@ -15,7 +16,8 @@ extends Node
 ## after: the same, said once it is done, gives: StringName, a weapon she has from then on, guards: int, and armed: StringName, what they
 ## carry instead of pistols, quarry: StringName, the kind of car of someone to chase, and meets: StringName, who from Cast is there.
 ## sentries: Array[PackedVector2Array], rounds for guards on watch (see FerryHall.ROUNDS), who stay for the steps after it.
-## A step with where: &"quarry" instead of a place happens at the car that was chased.
+## boat: StringName, a boat that waits for her at the jetty named by berth: StringName (see Berths.JETTIES).
+## A step with where: &"berth" is at that jetty. A step with where: &"quarry" instead of a place happens at the car that was chased.
 
 signal step_started(index: int, step: Dictionary)
 signal line_spoken(speaker: String, text: String)
@@ -36,7 +38,7 @@ var step_time := 0.0
 var use_time := 0.0
 
 ## Set by the game: () -> Dictionary with position: Vector3, in_car: bool, heat: int, using: bool.
-var read_state := func() -> Dictionary: return {"position": Vector3.ZERO, "in_car": false, "heat": 0, "using": false}  # and seen: bool, foes: int, while guards are on watch
+var read_state := func() -> Dictionary: return {"position": Vector3.ZERO, "in_car": false, "heat": 0, "using": false}  # and afloat: bool in a boat, seen: bool, foes: int, while guards are on watch
 
 var _flags: Dictionary[StringName, int] = {}
 var _called := false
@@ -148,6 +150,8 @@ func _is_done(step: Dictionary) -> bool:
 			if step.get("slow", false) and state.get("speed", 0.0) > 2.0:
 				return false
 			return state.position.distance_to(step.at) <= step.radius
+		"board":
+			return state.get("afloat", false)
 		"wait":
 			return step_time >= step.seconds
 		"flag":

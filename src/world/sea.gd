@@ -1,9 +1,38 @@
 class_name Sea
 extends RefCounted
-## What the sea does to things that end up in it. The surface is y = 0 everywhere.
+## What the sea does to things that end up in it. For swimmers and cars the surface is y = 0 everywhere; boats ride the
+## waves that shaders/sea_waves.gdshaderinc draws.
 
 const FLOAT_DEPTH := 1.1  # feet below the surface when a person floats
 const DEEP := 1.05  # feet this deep means swimming
+## Direction x and z, length and height. The same numbers as in the shader.
+const WAVES: Array[Vector4] = [Vector4(0.86, 0.51, 47.0, 0.34), Vector4(0.98, -0.17, 29.0, 0.22), Vector4(0.45, 0.89, 17.0, 0.12),
+	Vector4(-0.31, 0.95, 9.7, 0.06), Vector4(0.71, -0.71, 5.9, 0.035)]
+
+static var clock := 0.0  ## Seconds, moved on by the city, which hands it to the shaders as well.
+static var map: WorldMap
+
+
+## Metres of water at a place, 34 outside the map.
+static func depth(x: float, z: float) -> float:
+	if map == null or absf(x) > WorldMap.HALF or absf(z) > WorldMap.HALF:
+		return 34.0
+	return maxf(-map.height(x, z), 0.0)
+
+
+## How much of the full swell reaches a place: little in the shallows and inside the bay.
+static func strength(x: float, z: float) -> float:
+	var bay := smoothstep(430.0, 240.0, Vector2(x - 50.0, (z - 640.0) * 0.8).length())
+	return clampf(depth(x, z) / 9.0, 0.06, 1.0) * lerpf(1.0, 0.24, bay)
+
+
+## Height of the water at a place, waves included.
+static func height(x: float, z: float) -> float:
+	var sum := 0.0
+	for wave in WAVES:
+		var k := TAU / wave.z
+		sum += cos(k * (wave.x * x + wave.y * z) - sqrt(9.8 * k) * clock) * wave.w
+	return sum * strength(x, z)
 
 
 static func is_swimming(feet: float, already: bool) -> bool:

@@ -50,6 +50,7 @@ func _ready() -> void:
 		phone.close()
 		photo.open())
 	game.hud.patrols = game.dispatch.cars
+	game.hud.launches = game.dispatch.launches
 	game.menu.can_quit_to_title = get_tree().current_scene is PortMaren
 	game.menu.quit_to_title.connect(func() -> void:
 		save_game()
@@ -191,7 +192,7 @@ func make_shop(place: StringName) -> Shop:
 			for node in get_tree().get_nodes_in_group("cars"):
 				var at := (node as Node3D).global_position
 				var away: float = minf(at.distance_to(counter_at.call(place)), at.distance_to(game.places[place] * Story.STAND))
-				if garage.car == null and away < nearest and not _is_job_car(node as Car) and (node as Car).driver == null and not (node as Car).engine_on:
+				if garage.car == null and not node is Boat and away < nearest and not _is_job_car(node as Car) and (node as Car).driver == null and not (node as Car).engine_on:
 					nearest = away
 					garage.car = node
 			shop = garage
@@ -346,7 +347,7 @@ func _prompt(hud: Hud) -> void:
 	if game.player.cover and not game.player.aiming:
 		hud.prompts.append([&"cover", "Leave cover"])
 	elif is_instance_valid(_car_near) and game.player.car == null:
-		hud.prompts.append([&"enter_vehicle", "Get in"])
+		hud.prompts.append([&"enter_vehicle", "Get aboard" if _car_near is Boat else "Get in"])
 	elif game.player.car and _radio_hint > 0.0:
 		hud.prompts.append([&"radio_next", "Radio"])
 	if not game.director.guards.is_empty() and game.player.car == null and game.player.weapon().is_melee():

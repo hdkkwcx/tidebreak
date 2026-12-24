@@ -257,6 +257,29 @@ def _(r, i):
     return low + 0.5 * hiss
 
 
+@sound("boat_wash", "engine", loop=True, reach=90)
+def _(r, i):
+    """Water torn open by a hull: a broad rush, a hollow rumble under the bottom and loose drops."""
+    n = count(4.0)
+    rush = ring_shape(n, band(380, 3600, 1, -4), r) * ring_lfo(n, r, .7, 1, 3, 16)
+    hollow = ring_shape(n, band(60, 260, 1, -2), r) * ring_lfo(n, r, .55, 1, 3, 12)
+    drops = np.zeros(n)
+    ring_add(drops, grains(r, 4.0, 900, 1500, 7000, (0.0004, 0.002), None, 2.5))
+    return rush + 0.8 * hollow + 0.16 * drops / np.std(drops)
+
+
+@sound("boat_slap", "impact", 3, reach=90)
+def _(r, i):
+    """The flat of a hull landing on a wave."""
+    out = silence(1.3)
+    f = r.uniform(68, 88)
+    add(out, modes(0.6, [f, f * 1.72, f * 2.9], [.22, .14, .08], [1, .6, .35], r, 0.002), 0, 1.0)
+    add(out, bp(noise(r, 0.5), 180, 2200, 1) * decay(0.5, 0.25, 0.003), 0, 0.7)
+    env = curve(1.2, [(0, 0), (0.05, 1), (0.4, .35), (1.2, 0)])
+    add(out, bp(noise(r, 1.2), 700, 6000, 1) * env, 0.02, 0.32)
+    return fade(out, 0.001, 0.4)
+
+
 # ---- horns ------------------------------------------------------------------------------------------------
 
 def _horn(r, seconds, notes, brightness, buzz):

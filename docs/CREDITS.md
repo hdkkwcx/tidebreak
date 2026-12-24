@@ -5,13 +5,20 @@ Every external asset is listed here with its source and licence. Only CC0 source
 
 ## Characters and animation (CC0 1.0)
 - Universal Animation Library and Universal Animation Library 2, by Quaternius: https://quaternius.com
-- Base mesh, morph targets and bone weights from MPFB, by the MakeHuman team. "These assets have been released under CC0 1.0 Universal":
-  https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md
-- Garments, shoes, hair, eyes and skin maps from the MakeHuman system assets (CC0), refitted, cut apart and recoloured without their logos:
-  https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
-- Fisherman sweater, suits, long skirt and ankle boots by toigo (CC0), from the MakeHuman community packs:
-  https://static.makehumancommunity.org/assets/assetpacks.html (shirts01, suits01, skirts01, shoes01)
-- `tools/blender/build_characters.py` downloads these and refuses any file whose own header does not state CC0.
+- Human base mesh, morph targets and bone weights: MPFB by the MakeHuman team, https://github.com/makehumancommunity/mpfb2
+  - Licence files: `LICENSE.md` section C ("These assets have been released under CC0 1.0 Universal") and the full CC0 text in `LICENSE.ASSETS.md`.
+  - Only data files are used. The add-on's GPL program code is neither included nor run.
+- MakeHuman system assets (CC0): https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+  - Clothing: male_casualsuit01, 03, 04, 05, male_worksuit01, female_casualsuit01, female_elegantsuit01, shoes01, shoes02.
+  - Hair: short01 to short04, afro01, bob01, bob02, ponytail01, braid01, long01. Skin: the young, middleage and old maps for both sexes.
+  - Eyes, eyelashes01, eyebrow001, 003, 006, 010.
+  - Every one of these states in its own files: "This asset was explicitly released as CC0 in september 2020."
+- Community garments by MargaretToigo, marked "license CC0" in their own mesh and fitting files and listed as CC0 by the archive:
+  - toigo_fisherman_sweater http://www.makehumancommunity.org/node/1187, toigo_male_suit_3 http://www.makehumancommunity.org/node/1733,
+    toigo_female_suit_2 http://www.makehumancommunity.org/node/1739, toigo_long_full_skirt http://www.makehumancommunity.org/node/1727,
+    toigo_ankle_boots_male http://www.makehumancommunity.org/node/1743
+- Logos on the source clothing textures are removed; only shading is kept. Hats, vests, straps, belt and tool roll are modelled for this project.
+- `tools/blender/build_characters.py` downloads these and refuses any garment, shoe or hair file whose own header does not state CC0.
 
 ## Textures and props (CC0 1.0), from Poly Haven
 - https://polyhaven.com/a/asphalt_02

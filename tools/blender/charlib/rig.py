@@ -190,3 +190,52 @@ def write_clips(w, source, paths):
                 out["channels"].append({"sampler": len(out["samplers"]) - 1, "target": {"node": target[name], "path": kind}})
             w.json["animations"].append(out)
     return seen, dropped
+
+
+def gait_speeds(source, path):
+    """Ground speed in m/s that each travelling clip is animated for, from how fast the planted foot slides back."""
+    g = Reader(path)
+    nodes = g.json["nodes"]
+    speeds = {}
+    for clip in g.json["animations"]:
+        name = clip["name"].replace("_Loop", "")
+        if not name.startswith(("Walk", "Jog", "Sprint", "Crouch_Fwd", "Zombie_Walk")):
+            continue
+        tracks, end = {}, 0.0
+        for channel in clip["channels"]:
+            sampler = clip["samplers"][channel["sampler"]]
+            t = g.accessor(sampler["input"])
+            end = max(end, float(t[-1]))
+            bone = nodes[channel["target"]["node"]].get("name", "")
+            tracks[(RENAME.get(bone, bone), channel["target"]["path"])] = (t, g.accessor(sampler["output"]))
+        times = np.linspace(0, end, 121)
+        rot, pos = {}, {}
+        for bone in source.names:
+            parent = source.parent[bone]
+            rest_r = source.rot[bone] if parent is None else source.rot[parent].T @ source.rot[bone]
+            rest_p = source.pos[bone] if parent is None else source.rot[parent].T @ (source.pos[bone] - source.pos[parent])
+            r = np.repeat(rest_r[None], len(times), 0)
+            p = np.repeat(rest_p[None], len(times), 0)
+            if (bone, "rotation") in tracks:
+                t, q = tracks[(bone, "rotation")]
+                q = q.astype(float)
+                flips = np.cumprod(np.where((q[1:] * q[:-1]).sum(1) < 0, -1, 1))
+                q[1:] *= flips[:, None]
+                q = np.stack([np.interp(times, t, q[:, k]) for k in range(4)], 1)
+                r = quat_matrix(q / np.linalg.norm(q, axis=1, keepdims=True))
+            if (bone, "translation") in tracks:
+                t, v = tracks[(bone, "translation")]
+                p = np.stack([np.interp(times, t, v[:, k]) for k in range(3)], 1)
+            if parent is None:
+                rot[bone], pos[bone] = r, p
+            else:
+                rot[bone] = rot[parent] @ r
+                pos[bone] = pos[parent] + np.einsum("nij,nj->ni", rot[parent], p)
+        slides = []
+        for side in "lr":
+            foot = pos[f"ball_{side}"]
+            low = foot[:, 1] < foot[:, 1].min() + 0.012
+            back = -np.gradient(foot[:, 2], times)
+            slides.append(back[low & (back > 0)])
+        speeds[name] = round(float(np.median(np.concatenate(slides))), 3)
+    return speeds

@@ -61,8 +61,10 @@ def tuck(piece, body_tree, most, mask):
     return piece
 
 
-def hem(piece, thickness=0.005, depth=0.03):
-    """Gives open edges a turned-in hem, so cloth has thickness and no see-through backs at cuffs and collars."""
+def hem(piece, thickness=0.005, depth=0.03, body_tree=None):
+    """Gives open edges a turned-in hem, so cloth has thickness and no see-through backs at cuffs and collars.
+
+    Edges that already turn in (their cloth faces the skin) are left alone; `body_tree` finds them."""
     c = piece.corners
     directed = np.concatenate([c[:, [0, 1]], c[:, [1, 2]], c[:, [2, 3]], c[:, [3, 0]]])
     face = np.tile(np.arange(len(c)), 4)
@@ -73,9 +75,16 @@ def hem(piece, thickness=0.005, depth=0.03):
     _, inverse, count = np.unique(key, axis=0, return_inverse=True, return_counts=True)
     open_edge = count[inverse.reshape(-1)] == 1
     edges, face, slot = directed[open_edge], face[open_edge], slot[open_edge]
+    normals = piece.compute_normals(weld=False)
+    if body_tree is not None and len(edges):
+        rim = np.unique(edges)
+        _, skin = nearest(body_tree, piece.verts[rim])
+        faces_out = np.zeros(len(piece.verts), bool)
+        faces_out[rim] = (normals[rim] * skin).sum(1) > 0.1
+        good = faces_out[edges].all(1)
+        edges, face, slot = edges[good], face[good], slot[good]
     if not len(edges):
         return piece
-    normals = piece.compute_normals()
     rim = np.unique(edges)
     # The direction back into the cloth, away from the opening.
     centre = piece.verts[c].mean(1)
@@ -106,12 +115,26 @@ def hem(piece, thickness=0.005, depth=0.03):
                 np.concatenate([piece.weights, piece.weights[rim], piece.weights[rim]]),
                 None if piece.colour is None else np.concatenate([piece.colour, piece.colour[rim], piece.colour[rim]]))
     # Keep the outer cloth's shading as it was; only the new rings get their own normals.
-    fresh = out.compute_normals()
-    fresh[:base] = normals
+    fresh = np.zeros((len(out.verts), 3))
+    fresh[:base] = piece.compute_normals()
     fresh[base:base + len(rim)] = -into * 0.8 - n * 0.6
     fresh[base + len(rim):] = -n
     out.normals = fresh / np.maximum(np.linalg.norm(fresh, axis=1, keepdims=True), 1e-9)
     return out
+
+
+def even_rim(piece, rounds=10):
+    """Straightens the stepped edge left by cutting a piece along its faces."""
+    e, count = piece.edges()
+    e = e[count == 1]
+    degree = np.bincount(e.ravel(), minlength=len(piece.verts))
+    rim = degree == 2
+    for _ in range(rounds):
+        total = np.zeros_like(piece.verts)
+        np.add.at(total, e[:, 0], piece.verts[e[:, 1]])
+        np.add.at(total, e[:, 1], piece.verts[e[:, 0]])
+        piece.verts[rim] = piece.verts[rim] * 0.4 + total[rim] / 2 * 0.6
+    return piece
 
 
 class Wardrobe:
@@ -232,7 +255,7 @@ class Skull:
 
     def __init__(self, body, head):
         tree = bvh(head)
-        self.body, self.centre = body, body.head_centre + [0, 0.01, 0]
+        self.body, self.centre = body, body.head_centre
         self.columns = 32
         self.turn = np.linspace(0, 2 * np.pi, self.columns, endpoint=False)
         self.rise = np.radians([-15, 0, 12, 24, 36, 48, 60, 72, 83])
@@ -278,12 +301,12 @@ class Skull:
         return np.array(out)
 
 
-HAT_LINE = (0.022, 0.022)  # height at the ears and forward tilt shared by all hats and by hair clipping
+HAT_LINE = (0.010, 0.020)  # height at the ears and forward tilt shared by all hats and by hair clipping
 
 
 def hat_height(body, points):
     """Metres above the plane where hats sit. Hair above it is hidden while a hat is worn."""
-    d = points - (body.head_centre + [0, 0.01, 0])
+    d = points - (body.head_centre)
     return d[:, 1] - (HAT_LINE[0] + HAT_LINE[1] * np.clip(d[:, 2] / 0.095, -1.2, 1.2))
 
 
@@ -374,7 +397,7 @@ def constable_cap(body, skull):
     front = skull.ring(HAT_LINE[0] + 0.018, HAT_LINE[1], 0.016)[0]
     plate = box(body, "Head", front, np.eye(3), (0.034, 0.024, 0.006), 0.6)
     return _hat(body, skull, [(face_outward(grid(np.array(rows), (1.0, 0.5)), skull.centre), 0, 0), (face_outward(grid(band, (1.2, 0.2)), skull.centre), 1, 0),
-                              (_peak(skull, HAT_LINE[0] + 0.001, HAT_LINE[1], 0.012, 0.05, 0.95, 0.024), 1, 0), (plate, 0, 1)])
+                              (_peak(skull, HAT_LINE[0] + 0.001, HAT_LINE[1], 0.012, 0.05, 0.95, 0.013), 1, 0), (plate, 0, 1)])
 
 
 def vest(body, tee, body_tree, out, cut):
@@ -387,11 +410,12 @@ def vest(body, tee, body_tree, out, cut):
     round_neck = np.hypot(centre[:, 0], (centre[:, 2] - neck[2])) < cut
     vee = (centre[:, 2] > neck[2]) & (np.abs(centre[:, 0]) < np.clip((centre[:, 1] - (neck[1] - 0.24)) * 0.45, 0, 1))
     keep = (arm[p.corners].mean(1) < 0.4) & ~(round_neck & (centre[:, 1] > neck[1] - 0.08)) & ~vee
-    p = p.keep_faces(keep)
+    p = even_rim(p.keep_faces(keep), 14)
     p.verts = p.smooth(p.verts, 6, 0.5)
     p.verts += p.compute_normals() * out
     clearance(p, body_tree, out + 0.006)
     p.verts = p.smooth(p.verts, 2, 0.4)
+    even_rim(p, 8)
     p.weights = p.smooth(p.weights, 4)
     return paint(p)
 

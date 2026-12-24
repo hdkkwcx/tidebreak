@@ -96,7 +96,11 @@ def painted(out, name, piece, painter, base=None, size=1024):
     n[~inside] = [0, 0, 1]
     n[:, :, :2] += maps["normal"][:, :, :2]
     n /= np.linalg.norm(n, axis=2, keepdims=True)
-    im.save(out / f"{name}.webp", im.fill_out(np.stack([maps["shade"] * 0.5, maps["pattern"], maps["ao"]], 2), inside), 100)
+    packed = im.fill_out(np.stack([maps["shade"] * 0.5, maps["pattern"], maps["ao"]], 2), inside)
+    if not inside[-24:, :24].any():  # a plain corner for pouches and other added parts
+        packed[-24:, :24] = [0.5, 0, 1]
+        n[-24:, :24] = [0, 0, 1]
+    im.save(out / f"{name}.webp", packed, 100)
     im.save(out / f"{name}_n.webp", n * 0.5 + 0.5, 100)
 
 

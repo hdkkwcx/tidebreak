@@ -27,6 +27,24 @@ from charlib.garments import SYSTEM, clearance, hem, paint, select, tuck  # noqa
 from charlib.gltf import Reader, Writer  # noqa: E402
 from charlib.mesh import Piece, write_mesh  # noqa: E402
 
+# What the game needs to know about this body set. CharacterModel holds no names of its own, so another set only needs
+# another folder with a manifest like this one.
+SET = {
+    "clips": "res://assets/characters/clips.glb",
+    "textures": "res://assets/characters/textures/",
+    "lead": "ines",
+    # Garments that leave forearms or shins bare, and the skin pieces that then show. The first entry is the fallback.
+    "skin_pieces": [{"mesh": "hands", "unless": ["tee", "dungarees", "ines_jacket"]}, {"mesh": "arms", "with": ["tee", "dungarees", "ines_jacket"]},
+                    {"mesh": "legs", "with": ["skirt", "skirt_long"]}],
+    "gloss": {"hard": 0.85, "boots": 0.45, "shoes01": 0.5, "shoes02": 0.3},
+    "always_patterned": ["hivis", "duty", "ines_jacket"],
+    # Skin maps by sex, origin and age. Tones up to `to` use the map, tinted between the two colours.
+    "skins": [{"to": 0.55, "map": "skin_{sex}_{origin}_{age}.jpg", "from_tint": [1.02, 1.0, 1.0], "to_tint": [0.62, 0.49, 0.40], "mean": [0.62, 0.43, 0.33]},
+              {"to": 1.0, "map": "skin_{sex}_african_{age}.jpg", "from_tint": [1.75, 1.55, 1.45], "to_tint": [0.95, 0.92, 0.9], "mean": [0.20, 0.115, 0.075]}],
+    "ages": [[34, "young"], [60, "middleage"], [200, "old"]],
+    "faces": "face_{brow}.webp", "pores": "skin_n.webp", "eyes": "eye_{eyes}.webp", "lashes": "lash.webp",
+}
+
 CACHE = ROOT / "build/makehuman"
 OUT = ROOT / "assets/characters"
 TEXTURES = OUT / "textures"
@@ -104,13 +122,13 @@ class Builder:
         def top(piece, least=0.010, hem_at=True):
             low = people.smoothstep(waist + 0.10, waist - 0.02, piece.verts[:, 1])
             clearance(piece, tree, least + 0.009 * low)
-            return hem(piece) if hem_at else piece
+            return hem(piece, body_tree=tree) if hem_at else piece
 
         def bottom(piece):
             clearance(piece, tree, 0.006)
             high = people.smoothstep(waist - 0.07, waist - 0.01, piece.verts[:, 1])
             tuck(piece, tree, 0.007, high)
-            return hem(piece, 0.004)
+            return hem(piece, 0.004, body_tree=tree)
 
         field = fit("male_casualsuit05")
         coat = top(paint(labels(field, [236])), 0.018)
@@ -145,7 +163,7 @@ class Builder:
         overall = fit("male_worksuit01")
         bib = clearance(paint(labels(overall, [1119, 3616, 3665, 3714])), tree, 0.014)
         under = clearance(paint(labels(overall, [0]), b=1), tree, 0.007)
-        out["dungarees"] = (Piece.join([hem(bib), hem(under)]), "overall")
+        out["dungarees"] = (Piece.join([hem(bib, body_tree=tree), hem(under, body_tree=tree)]), "overall")
 
         suit_file = "toigo_female_suit_2" if woman else "toigo_male_suit_3"
         suit = self.wardrobe.fit(body, f"suits01/clothes/{suit_file}/{suit_file}.mhclo")
@@ -175,9 +193,12 @@ class Builder:
         out["worktrousers_tucked"] = (self.tucked(body, bottom(paint(work.copy()))), "denim")
 
         # Over-layers modelled here.
-        shell = clearance(tee.copy(), tree, 0.012)
-        out["hivis"] = (hem(g.vest(body, shell, tree, 0.024, 0.115), 0.006, 0.02), "hivis")
-        duty = g.vest(body, shell, tree, 0.026, 0.10)
+        # Always grown from the men's shirt, whose UV layout the vest maps are painted for.
+        shell = clearance(labels(fit("male_casualsuit04"), [0]), tree, 0.012)
+        tops = [g.bvh(out[name][0]) for name in ("workshirt", "sweater", "shirt", "tee")]
+        clear = lambda p: [clearance(p, t, 0.007) for t in tops] and p
+        out["hivis"] = (hem(clear(g.vest(body, shell, tree, 0.024, 0.115)), 0.006, 0.02), "hivis")
+        duty = clear(g.vest(body, shell, tree, 0.026, 0.10))
         out["duty"] = (Piece.join([hem(duty, 0.008, 0.02)] + self.duty_kit(body, duty)), "duty")
         belt = self.belt(body, g.bvh(out["trousers"][0]))
         out["dutybelt"] = (belt, "weave")
@@ -288,7 +309,7 @@ class Builder:
             keep &= fore[inner.corners].mean(1) < 0.4
         inner = inner.keep_faces(keep)
         self.ines_coat = coat.copy()
-        jacket = Piece.join([hem(paint(coat), 0.007, 0.035), hem(paint(inner, b=1))])
+        jacket = Piece.join([hem(paint(coat), 0.007, 0.035, skin_tree), hem(paint(inner, b=1), body_tree=skin_tree)])
         out["ines_jacket"] = (jacket, "ines_jacket")
         shell = g.bvh(jacket)
         # A canvas tool roll slung across the back on a single strap.
@@ -368,6 +389,7 @@ class Builder:
             chest = p.weights * 0
             chest[:, body.index["spine_03"]] = 1
             p.weights = p.weights * (1 - drop[:, None]) + chest * drop[:, None]
+            p.verts[:, 2] -= 0.02 * drop  # room for collars and vests
         p.colour = np.zeros((len(p.verts), 4))
         p.colour[:, 2] = np.clip(g.hat_height(body, p.verts) / 0.08 + 0.5, 0, 1)
         p.colour[:, 3] = 1
@@ -609,10 +631,10 @@ class Builder:
             card = self.wardrobe.fit(man, f"makehuman_system_assets/eyebrows/{style}/{style}.mhclo")
             picture = im.load(self.data.packs / f"makehuman_system_assets/eyebrows/{style}/{style}.png")
             brows.append(np.clip(im.blur(project(where, inside, card, picture[:, :, 3]), 0.5) * strength * 1.15, 0, 1))
-        d = head.verts - man.head_centre
+        d = head.verts - man.hairline_centre
         mouth = man.data.cube(man.raw, "joint-mouth") * 0.1 - [0, man.ground * 0.1, 0]
         rise = head.verts[:, 1] - mouth[1]
-        front = people.smoothstep(0.0, 0.05, head.verts[:, 2] - man.head_centre[2] + 0.055)
+        front = people.smoothstep(0.0, 0.05, head.verts[:, 2] - man.hairline_centre[2] + 0.055)
         jaw = people.smoothstep(0.035 + np.abs(d[:, 0]) * 0.62, 0.018 + np.abs(d[:, 0]) * 0.55, rise) * people.smoothstep(-0.088, -0.062, rise) * front
         lips = np.exp(-(rise / 0.0125) ** 2 - (d[:, 0] / 0.030) ** 2) * (d[:, 2] > 0.05)
         beard = np.clip(jaw * (1 - lips * 1.3), 0, 1)
@@ -700,6 +722,9 @@ def main():
     if chosen == ["textures"]:
         b.textures()
         return
+    manifest = {**SET, **manifest, **SET}
+    if "only" not in options:
+        manifest["gaits"] = {**rig.gait_speeds(b.source, OUT / "ual1.glb"), **rig.gait_speeds(b.source, OUT / "ual2.glb")}
     for name in chosen:
         manifest["bodies"][name] = b.build(name, 100 + list(people.BODIES).index(name))
     manifest_path.write_text(json.dumps(manifest, indent=1) + "\n")

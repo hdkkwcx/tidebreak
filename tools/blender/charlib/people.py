@@ -88,7 +88,9 @@ class Body:
         for i, b in enumerate(data.bone_names):
             self.weights[:, self.index[{"head": "Head"}.get(b, b)]] = data.weights[:, i]
         self.neck = self.pos["neck_01"]
-        self.head_centre = self.pos["Head"] + [0, 0.075, 0.0]
+        self.hairline_centre = self.pos["Head"] + [0, 0.075, 0.0]
+        crown = self.metres(raw)[:mh.BODY_END, 1].max()
+        self.head_centre = np.array([0, crown - 0.105, self.pos["Head"][2] + 0.008])
         self.eye = (data.cube(raw, "joint-l-eye") + data.cube(raw, "joint-r-eye")) / 2 * 0.1 - [0, self.ground * 0.1, 0]
         faces = data.base.groups == "body"
         self.faces, self.face_uvs = data.base.faces[faces], data.base.uvs[data.base.face_uvs[faces]]
@@ -108,7 +110,7 @@ class Body:
 
     def scalp(self, points):
         """1 where head hair grows, 0 on the face and neck, soft at the hairline."""
-        d = points - self.head_centre
+        d = points - self.hairline_centre
         flat = np.hypot(d[:, 0], d[:, 2])
         rise = np.degrees(np.arctan2(d[:, 1], flat))
         facing = np.degrees(np.arctan2(np.abs(d[:, 0]), d[:, 2]))  # 0 front, 180 back
@@ -152,7 +154,7 @@ class Body:
             side = centre[:, 0] * sign > 0
             if kind == "legs":
                 knee, ankle = self.pos[f"calf_{s}"][1], self.pos[f"foot_{s}"][1]
-                keep |= side & (centre[:, 1] < knee + 0.16) & (centre[:, 1] > ankle + 0.07) & (np.abs(centre[:, 0]) < 0.45)
+                keep |= side & (centre[:, 1] < knee + 0.09) & (centre[:, 1] > ankle + 0.07) & (np.abs(centre[:, 0]) < 0.45)
                 continue
             arm = sum(p.weights[:, i] for b, i in self.index.items() if b.endswith("_" + s) and
                       b.split("_")[0] in ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky"))

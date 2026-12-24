@@ -1,0 +1,500 @@
+class_name CharacterModel
+extends Node3D
+## A dressed, animated person facing -Z, built from a look dictionary (see CharacterLooks).
+##
+## Near the camera it is drawn in full with foot placement and head turning. Further off it switches to one merged
+## low-detail mesh and animates less often, so a street of people stays affordable.
+
+signal clip_finished(clip: String)
+signal ragdoll_settled
+
+## The body set in use. A set is a folder with body_<id>.glb files and a manifest.json that names everything else:
+## clips, textures, skin tones, garments. Pointing this at another folder is all it takes to change sets.
+const FOLDER := "res://assets/characters/"
+const HAT_CUT := 0.5
+const NEAR := 16.0  ## metres up to which every frame is animated and feet are placed
+const FAR := 30.0  ## metres beyond which the merged mesh is used
+
+var look := {}
+var skeleton: Skeleton3D
+var poser: CharacterPoser
+var ragdoll: CharacterRagdoll
+## Keeps full detail and full animation rate at any distance. Set for the player.
+var always_near := false
+
+var _rig := Node3D.new()
+var _animation := AnimationPlayer.new()
+var _notifier := VisibleOnScreenNotifier3D.new()
+var _full: Array[MeshInstance3D] = []
+var _merged: MeshInstance3D
+var _hand: BoneAttachment3D
+var _debt := 0.0
+var _until_check := 0.0
+var _distance := 0.0
+var _info := {}
+
+static var _manifest := {}
+static var _library: AnimationLibrary
+static var _bodies := {}
+static var _materials := {}
+
+
+static func create(from: Dictionary) -> CharacterModel:
+	var model := CharacterModel.new()
+	model._build(from)
+	return model
+
+
+static func ines() -> Dictionary:
+	return CharacterLooks.ines()
+
+
+static func random_look(rng: RandomNumberGenerator, role: StringName) -> Dictionary:
+	return CharacterLooks.random(rng, role, manifest().bodies, manifest().lead)
+
+
+static func manifest() -> Dictionary:
+	if _manifest.is_empty():
+		_manifest = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + "manifest.json"))
+	return _manifest
+
+
+static func library() -> AnimationLibrary:
+	if _library == null:
+		var scene: Node = (load(manifest().clips) as PackedScene).instantiate()
+		_library = (scene.get_node("AnimationPlayer") as AnimationPlayer).get_animation_library("")
+		scene.free()
+	return _library
+
+
+## What is wrong with a look, or an empty string if it can be built.
+static func look_error(candidate: Dictionary) -> String:
+	var body: Dictionary = manifest().bodies.get(candidate.get("body", ""), {})
+	if body.is_empty():
+		return "unknown body"
+	if candidate.head < 0 or candidate.head >= body.heads.size():
+		return "unknown head"
+	if candidate.hair != "" and not candidate.hair in body.hair:
+		return "no hair " + candidate.hair
+	var covers := {"top": 0, "bottom": 0, "shoes": 0}
+	for piece: String in candidate.outfit:
+		if not body.pieces.has(piece):
+			return "no piece " + piece
+		for slot in _slots(piece):
+			covers[slot] += 1
+	for slot: String in covers:
+		if covers[slot] != 1:
+			return "%d pieces on %s" % [covers[slot], slot]
+	return ""
+
+
+## Which of top, bottom and shoes a garment covers. Hats, vests, belts and straps cover none.
+static func _slots(piece: String) -> Array[String]:
+	match piece:
+		"dungarees":
+			return ["top", "bottom"]
+		"jacket", "tee", "shirt", "sweater", "workshirt", "suit", "ines_jacket":
+			return ["top"]
+		"jeans", "skirt", "skirt_long", "worktrousers", "worktrousers_tucked", "trousers":
+			return ["bottom"]
+		"shoes", "trainers", "boots", "boots_tall":
+			return ["shoes"]
+	return []
+
+
+# ---- Playing clips ---------------------------------------------------------------------------------------------------
+
+func play(clip: StringName, blend := 0.2, rate := 1.0) -> void:
+	if not _animation.has_animation(clip):
+		push_error("Missing animation clip: " + clip)
+		return
+	if _animation.current_animation != clip:
+		_animation.play(clip, blend)
+	_animation.speed_scale = rate
+
+
+## Starts a clip from its beginning even if it is already playing.
+func restart(clip: StringName, blend := 0.1, rate := 1.0) -> void:
+	if _animation.current_animation == clip:
+		_animation.seek(0.0)
+	play(clip, blend, rate)
+
+
+func has_clip(clip: StringName) -> bool:
+	return _animation.has_animation(clip)
+
+
+func current_clip() -> StringName:
+	return _animation.current_animation
+
+
+## Metres per second a travelling clip covers on this body at rate 1, or 0 if it stays in place.
+func clip_speed(clip: StringName) -> float:
+	return float(manifest().gaits.get(String(clip), 0.0)) * skeleton.motion_scale * _rig.scale.y
+
+
+## Plays the right gait for a ground speed, at the rate that keeps planted feet still.
+func move(pace: float, crouching := false, blend := 0.2) -> void:
+	if crouching:
+		if pace < 0.2:
+			play(&"Crouch_Idle", blend)
+		else:
+			play(&"Crouch_Fwd", blend, clampf(pace / clip_speed(&"Crouch_Fwd"), 0.5, 2.6))
+	elif pace < 0.2:
+		play(&"Idle", blend)
+	else:
+		# A little overlap between gaits, so a pace near the boundary does not flicker.
+		var clip := &"Walk"
+		if pace > (6.4 if current_clip() == &"Sprint" else 6.8):
+			clip = &"Sprint"
+		elif pace > (2.3 if current_clip() == &"Jog_Fwd" else 2.7):
+			clip = &"Jog_Fwd"
+		play(clip, blend, clampf(pace / clip_speed(clip), 0.45, 2.2))
+
+
+# ---- Layers ----------------------------------------------------------------------------------------------------------
+
+## Raises a pistol over whatever the legs are doing. Pitch is up-positive, yaw left-positive, both relative to the body.
+func aim(on: bool, pitch := 0.0, yaw := 0.0) -> void:
+	poser.aiming = on
+	poser.aim_pitch = pitch
+	poser.aim_yaw = yaw
+	poser.wake()
+
+
+func fire() -> void:
+	poser.overlay(&"Pistol_Shoot")
+
+
+func reload() -> void:
+	poser.overlay(&"Pistol_Reload")
+
+
+## Rocks the body away from a blow. Direction is the way the blow travels, in world space; strength 1 is a bullet.
+func flinch(direction: Vector3, strength := 1.0) -> void:
+	poser.push(_rig.global_basis.orthonormalized().inverse() * direction, strength)
+
+
+func look_toward(point: Vector3) -> void:
+	poser.look_point = point
+	poser.looking = true
+	poser.wake()
+
+
+func stop_looking() -> void:
+	poser.looking = false
+
+
+## Goes limp. `velocity` carries over the movement; `blow` is an impulse in newton seconds at a world position.
+func go_limp(velocity := Vector3.ZERO, blow := Vector3.ZERO, at := Vector3.INF) -> void:
+	if ragdoll:
+		return
+	_show_full(true)
+	poser.active = false
+	_animation.pause()
+	ragdoll = CharacterRagdoll.new()
+	skeleton.add_child(ragdoll)
+	ragdoll.settled.connect(ragdoll_settled.emit)
+	ragdoll.start(velocity, blow, at)
+
+
+## Ends a ragdoll and returns to clips.
+func stand_up() -> void:
+	if ragdoll == null:
+		return
+	ragdoll.queue_free()
+	ragdoll = null
+	poser.active = true
+	skeleton.reset_bone_poses()
+	restart(&"LayToIdle", 0.0)
+
+
+## Follows the right hand; children sit in the palm. Weapons point along the attachment's -Z.
+func hand_attachment() -> BoneAttachment3D:
+	if _hand == null:
+		_hand = BoneAttachment3D.new()
+		skeleton.add_child(_hand)
+		_hand.bone_name = "hand_r"
+	return _hand
+
+
+# ---- Building --------------------------------------------------------------------------------------------------------
+
+func _build(from: Dictionary) -> void:
+	look = from
+	var error := look_error(look)
+	if not error.is_empty():
+		push_error("Bad look, using a default: " + error)
+		look = CharacterLooks.ines()
+	_info = manifest().bodies[look.body]
+	var body := _body(look.body)
+	_rig.rotation.y = PI  # the skeleton faces +Z
+	_rig.scale = Vector3.ONE * float(look.get("scale", 1.0))
+	add_child(_rig)
+	skeleton = body.skeleton.duplicate()
+	skeleton.name = "Skeleton3D"
+	skeleton.motion_scale = _info.hip
+	# Rendered every frame from clips, so the physics interpolator must leave it alone.
+	skeleton.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_rig.add_child(skeleton)
+	_dress(body)
+	_rig.add_child(_animation)
+	_animation.add_animation_library(&"", library())
+	_animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_animation.animation_finished.connect(func(clip: StringName) -> void: clip_finished.emit(String(clip)))
+	poser = CharacterPoser.new()
+	skeleton.add_child(poser)
+	poser.setup(self)
+	_notifier.aabb = AABB(Vector3(-0.9, -0.1, -0.9), Vector3(1.8, 2.2, 1.8))
+	add_child(_notifier)
+	_until_check = randf() * 0.25
+	play(&"Idle", 0.0)
+	_animation.seek(randf() * 2.0, true)
+
+
+static func _body(id: String) -> Dictionary:
+	if _bodies.has(id):
+		return _bodies[id]
+	var scene: Node = (load(FOLDER + "body_%s.glb" % id) as PackedScene).instantiate()
+	var bones: Skeleton3D = scene.find_children("*", "Skeleton3D", true, false)[0]
+	var body := {"meshes": {}, "skin": null}
+	for child in bones.get_children():
+		var instance := child as MeshInstance3D
+		if instance:
+			body.meshes[String(instance.name)] = instance.mesh
+			body.skin = instance.skin
+		bones.remove_child(child)
+		child.free()
+	bones.get_parent().remove_child(bones)
+	bones.owner = null
+	scene.free()
+	body.skeleton = bones
+	_bodies[id] = body
+	return body
+
+
+func _dress(body: Dictionary) -> void:
+	for piece in _piece_names():
+		var instance := _add_mesh(body.meshes[piece], body.skin)
+		_full.append(instance)
+		var colours: Array = look.outfit.get(piece, [])
+		for i in colours.size():
+			instance.set_instance_shader_parameter(["colour_a", "colour_b", "colour_c"][i], colours[i])
+		if not colours.is_empty():
+			instance.set_instance_shader_parameter("pattern", 1.0 if piece in manifest().always_patterned else float(look.pattern))
+		else:
+			_tint_person(instance)
+		for surface in instance.mesh.get_surface_count():
+			instance.set_surface_override_material(surface, _material(instance.mesh.surface_get_material(surface).resource_name))
+	skeleton.position.y = _lift()
+
+
+func _tint_person(instance: MeshInstance3D) -> void:
+	instance.set_instance_shader_parameter("skin_tint", _skin().tint)
+	instance.set_instance_shader_parameter("hair_colour", look.hair_colour)
+	instance.set_instance_shader_parameter("beard", look.beard)
+	instance.set_instance_shader_parameter("scalp", 0.35 if look.hair == "" else 1.0)
+	if _hatted():
+		instance.set_instance_shader_parameter("hat_cut", HAT_CUT)
+
+
+## Every mesh to show: head, the skin that clothes leave bare, hair and the outfit.
+func _piece_names() -> Array[String]:
+	var names: Array[String] = ["head_%d" % look.head]
+	for part: Dictionary in manifest().skin_pieces:
+		if part.has("with") and _wears_any(part.with) or part.has("unless") and not _wears_any(part.unless):
+			names.append(part.mesh)
+	if look.hair != "":
+		names.append("hair_" + look.hair)
+	for piece: String in look.outfit:
+		names.append(piece)
+	return names
+
+
+func _wears_any(pieces: Array) -> bool:
+	return pieces.any(func(piece: String) -> bool: return look.outfit.has(piece))
+
+
+func _hatted() -> bool:
+	return look.outfit.keys().any(func(piece: String) -> bool: return piece.begins_with("hat_"))
+
+
+## Height the soles add.
+func _lift() -> float:
+	for piece: String in look.outfit:
+		if _info.lift.has(piece):
+			return _info.lift[piece]
+	return 0.0
+
+
+func _add_mesh(mesh: Mesh, skin: Skin) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.skin = skin
+	skeleton.add_child(instance)
+	instance.skeleton = NodePath("..")
+	return instance
+
+
+## The skin map and tint for this look's tone.
+func _skin() -> Dictionary:
+	var age := ""
+	for band: Array in manifest().ages:
+		if _info.age <= band[0]:
+			age = band[1]
+			break
+	var origin := "asian" if _info.heads[look.head] == "asian" else "caucasian"
+	var low := 0.0
+	for range_: Dictionary in manifest().skins:
+		if look.tone <= range_.to or range_.to >= 1.0:
+			var tint := _colour(range_.from_tint).lerp(_colour(range_.to_tint), clampf(inverse_lerp(low, range_.to, look.tone), 0.0, 1.0))
+			var file: String = (range_.map as String).format({"sex": _info.sex, "origin": origin, "age": age})
+			return {"map": file, "tint": tint, "mean": _colour(range_.mean)}
+		low = range_.to
+	return {}
+
+
+static func _colour(from: Array) -> Color:
+	return Color(from[0], from[1], from[2])
+
+
+func _material(kind: String) -> Material:
+	var key := kind
+	if kind == "skin":
+		key = "%s/%d" % [_skin().map, look.brow]
+	elif kind == "eye":
+		key = "eye/%s" % look.eyes
+	if _materials.has(key):
+		return _materials[key]
+	var made: Material
+	if kind == "skin":
+		made = _shader_material("skin", {"albedo_map": _skin().map, "face_map": (manifest().faces as String).format(look), "pores": manifest().pores})
+	elif kind == "eye" or kind == "lash":
+		var plain := StandardMaterial3D.new()
+		plain.albedo_texture = _texture((manifest().eyes as String).format(look) if kind == "eye" else manifest().lashes)
+		plain.roughness = 0.12 if kind == "eye" else 0.9
+		plain.metallic_specular = 0.6 if kind == "eye" else 0.1
+		if kind == "lash":
+			plain.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			plain.alpha_scissor_threshold = 0.35
+			plain.cull_mode = BaseMaterial3D.CULL_DISABLED
+		made = plain
+	elif kind.begins_with("hair_"):
+		made = _shader_material("hair", {"map": kind + ".webp"})
+	else:
+		made = _shader_material("cloth", {"map": kind + ".webp", "normals": kind + "_n.webp"})
+		(made as ShaderMaterial).set_shader_parameter("gloss", manifest().gloss.get(kind, 0.0))
+	_materials[key] = made
+	return made
+
+
+static func _shader_material(shader: String, maps: Dictionary) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://src/player/shaders/%s.gdshader" % shader)
+	for parameter: String in maps:
+		material.set_shader_parameter(parameter, _texture(maps[parameter]))
+	return material
+
+
+static func _texture(file: String) -> Texture2D:
+	return load(manifest().textures + file)
+
+
+# ---- Distance --------------------------------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	_until_check -= delta
+	if _until_check <= 0.0:
+		_until_check = 0.25
+		_check_distance()
+	if ragdoll:
+		return
+	_debt += delta
+	var step := 0.0
+	if not always_near:
+		if not _notifier.is_on_screen():
+			step = 0.2  # keeps shadows and clip timing roughly right
+		elif _distance > 60.0:
+			step = 0.065
+		elif _distance > NEAR:
+			step = 0.030
+	if _debt >= step:
+		_animation.advance(_debt)
+		poser.elapsed = _debt
+		_debt = 0.0
+
+
+func _check_distance() -> void:
+	var camera := get_viewport().get_camera_3d()
+	_distance = global_position.distance_to(camera.global_position) if camera else 0.0
+	var wide := _distance * (camera.fov / 62.0 if camera else 1.0)  # zooming in brings detail back
+	_show_full(always_near or ragdoll != null or wide < (FAR if _merged == null or not _merged.visible else FAR - 3.0))
+	poser.place_feet = always_near or wide < NEAR
+
+
+func _show_full(on: bool) -> void:
+	if not on and _merged == null:
+		_merged = _add_mesh(_merge(), _body(look.body).skin)
+		_merged.material_override = _far_material()
+	if _merged:
+		_merged.visible = not on
+	for instance in _full:
+		instance.visible = on
+
+
+static func _far_material() -> Material:
+	if not _materials.has("far"):
+		_materials.far = _shader_material("far", {})
+	return _materials.far
+
+
+## Joins the low-detail version of every worn piece into one mesh with the colours baked in.
+func _merge() -> ArrayMesh:
+	var body := _body(look.body)
+	var points := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colours := PackedColorArray()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var indices := PackedInt32Array()
+	var skin: Color = _skin().mean * _skin().tint
+	for piece in _piece_names():
+		var hair := piece.begins_with("hair_")
+		if hair and _hatted():
+			continue
+		var kind := "far_head" if piece.begins_with("head_") else "far_" + piece
+		var arrays: Array = (body.meshes[kind] as Mesh).surface_get_arrays(0)
+		var start := points.size()
+		points.append_array(arrays[Mesh.ARRAY_VERTEX])
+		normals.append_array(arrays[Mesh.ARRAY_NORMAL])
+		bones.append_array(arrays[Mesh.ARRAY_BONES])
+		weights.append_array(arrays[Mesh.ARRAY_WEIGHTS])
+		for index: int in arrays[Mesh.ARRAY_INDEX]:
+			indices.append(start + index)
+		var worn: Array = look.outfit.get(piece, [look.hair_colour if hair else skin])
+		var tones: Array[Color] = []
+		for colour: Color in worn:
+			tones.append(colour.srgb_to_linear())
+		if not look.outfit.has(piece) and not hair:
+			tones[0] = skin
+		var regions: Variant = arrays[Mesh.ARRAY_COLOR]
+		if tones.size() == 1 or regions == null or hair:
+			var plain := PackedColorArray()
+			plain.resize(points.size() - start)
+			plain.fill(tones[0])
+			colours.append_array(plain)
+		else:
+			for region: Color in regions:
+				var colour := tones[0].lerp(tones[1], region.r)
+				colours.append(colour.lerp(tones[2], region.g) if tones.size() > 2 else colour)
+	var merged: Array = []
+	merged.resize(Mesh.ARRAY_MAX)
+	merged[Mesh.ARRAY_VERTEX] = points
+	merged[Mesh.ARRAY_NORMAL] = normals
+	merged[Mesh.ARRAY_COLOR] = colours
+	merged[Mesh.ARRAY_BONES] = bones
+	merged[Mesh.ARRAY_WEIGHTS] = weights
+	merged[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, merged)
+	return mesh

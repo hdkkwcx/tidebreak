@@ -86,6 +86,7 @@ var _basing: Array[Chunk] = []  # those whose ground is being made
 var _outline: Dictionary[Vector2i, MeshInstance3D] = {}
 var _cover: ImageTexture
 var _cover_age := -1.0  # seconds since the growth map changed, or below 0 if it is up to date
+var _cover_job := -1
 var _sweep := 0.0
 var _based: Dictionary[Vector2i, Chunk] = {}  # those with their own ground, or getting it
 var _outlines: Array[ArrayMesh] = []  # made ahead by prepare() on a partial map, as are the next four
@@ -201,6 +202,9 @@ func _notification(what: int) -> void:
 func _exit_tree() -> void:
 	if Sea.map == map:
 		Sea.map = null
+	if _cover_job >= 0:
+		WorkerThreadPool.wait_for_task_completion(_cover_job)
+		_cover_job = -1
 	for chunk: Chunk in _chunks.values():
 		if chunk.base_job >= 0:
 			WorkerThreadPool.wait_for_task_completion(chunk.base_job)
@@ -332,9 +336,15 @@ func _stream_base(at: Vector3, delta: float) -> void:
 		_finish_base(_basing.pop_front())  # one a frame is enough
 	if _cover_age >= 0.0:
 		_cover_age += delta
-		if _cover_age > 1.0 and _cover:
-			_cover.update(_growth)
+		if _cover_age > 1.0 and _cover and _cover_job < 0 and apart(at) < 200.0:
 			_cover_age = -1.0
+			var now := _growth.duplicate() as Image
+			_cover_job = WorkerThreadPool.add_task(func() -> void: _cover = ImageTexture.create_from_image(now), false, "grass map")  # too big to send in a frame
+	if _cover_job >= 0 and WorkerThreadPool.is_task_completed(_cover_job):
+		WorkerThreadPool.wait_for_task_completion(_cover_job)
+		_cover_job = -1
+		if _meadow:
+			_meadow.use_cover(_cover)
 	_sweep -= delta
 	if _sweep > 0.0:
 		return

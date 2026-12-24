@@ -13,6 +13,8 @@ const MIXES := {
 }
 const BOATS: Array[StringName] = [&"tern", &"auk", &"gannet", &"warden"]
 
+static var _kept: Dictionary[StringName, CarSpec] = {}  # held on to, or every draw from a mix reads models from the disk
+
 @export var id: StringName
 @export var display_name := ""
 @export var model: PackedScene
@@ -66,7 +68,9 @@ func is_boat() -> bool:
 
 
 static func named(which: StringName) -> CarSpec:
-	return load(FOLDER + which + ".tres")
+	if not _kept.has(which):
+		_kept[which] = load(FOLDER + which + ".tres")
+	return _kept[which]
 
 
 ## How often a type turns up in a mix, compared with the others in it.

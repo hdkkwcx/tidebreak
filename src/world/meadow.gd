@@ -44,6 +44,11 @@ func _add(spacing: float, side: int, inner: float, blade: float, tall: float, bl
 	_patches.append(node)
 
 
+func use_cover(cover: Texture2D) -> void:
+	for patch in _patches:
+		(patch.material_override as ShaderMaterial).set_shader_parameter("cover", cover)
+
+
 ## A few blades and one flower, described by numbers the shader turns into shapes.
 func _clump(blades: int, joints: int) -> ArrayMesh:
 	var random := RandomNumberGenerator.new()

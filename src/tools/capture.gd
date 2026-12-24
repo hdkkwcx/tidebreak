@@ -15,6 +15,13 @@ func _pose(options: Dictionary) -> void:
 		player.rig.yaw = deg_to_rad(float(options.yaw))
 	if options.pitch != "":
 		player.rig.pitch = deg_to_rad(float(options.pitch))
+	if options.heat != "":
+		(player.get_parent() as Game).heat.raise_to(int(options.heat), player.global_position)
+	if options.drive != "":
+		var car := Car.create(StringName(options.drive))
+		car.transform = player.global_transform.translated_local(Vector3(0, 0.4, -5)).rotated_local(Vector3.UP, PI / 2.0)
+		player.get_parent().add_child(car)
+		player.enter_car(car)
 	for action: String in options.press.split(",", false):
 		Input.action_press(action)
 	if options.show != "" and player.get_parent() is Game:
@@ -45,7 +52,7 @@ func _drive(game: Game, type: StringName) -> void:
 
 
 func _ready() -> void:
-	var options := {"scene": "", "out": "captures/capture.png", "frames": "180", "yaw": "", "pitch": "", "weapon": "", "press": "", "show": ""}
+	var options := {"scene": "", "out": "captures/capture.png", "frames": "180", "yaw": "", "pitch": "", "weapon": "", "press": "", "show": "", "heat": "", "drive": ""}
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		if pair.size() == 2:

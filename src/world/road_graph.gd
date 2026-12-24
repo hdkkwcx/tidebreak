@@ -74,3 +74,38 @@ func nearest_junction(at: Vector3) -> int:
 			best = i
 			best_distance = distance
 	return best
+
+
+func route_length(way: PackedInt32Array) -> float:
+	var length := 0.0
+	for i in range(1, way.size()):
+		length += roads[road_joining(way[i - 1], way[i])].length
+	return length
+
+
+## The shortest road between two neighbouring junctions, or -1.
+func road_joining(from: int, to: int) -> int:
+	var best := -1
+	for id in links[from]:
+		var road := roads[id]
+		if (road.a == to or road.b == to) and road.a != road.b and (best < 0 or road.length < roads[best].length):
+			best = id
+	return best
+
+
+## The road closest to a point: its id, how far along it from end a, and the distance away.
+func nearest_road(at: Vector3) -> Dictionary:
+	var best := {"road": -1, "along": 0.0, "distance": INF}
+	for id in roads.size():
+		var points := roads[id].points
+		# No point on the road is further from its first point than its length, so most roads need no closer look.
+		if points[0].distance_to(at) - roads[id].length > best.distance:
+			continue
+		var along := 0.0
+		for i in range(1, points.size()):
+			var near := Geometry3D.get_closest_point_to_segment(at, points[i - 1], points[i])
+			var distance := near.distance_to(at)
+			if distance < best.distance:
+				best = {"road": id, "along": along + points[i - 1].distance_to(near), "distance": distance}
+			along += points[i - 1].distance_to(points[i])
+	return best

@@ -39,7 +39,7 @@ func test_heat_brings_constables_and_defeat_recovers() -> void:
 	game.heat._report(&"trial", game.player.global_position, 12.0)
 	check(game.heat.level == 3, "level %d" % game.heat.level)
 	await physics_frames(TICKS * 8)
-	check(game.constables.size() >= 2, "%d constables came" % game.constables.size())
+	check(game.dispatch.constables.size() >= 2, "%d constables came" % game.dispatch.constables.size())
 	var before := game.profile.money
 	game.player.take_damage(DamageInfo.make(1000.0, &"fall", Vector3.ZERO, Vector3.DOWN))
 	await physics_frames(int(TICKS * 3.3))

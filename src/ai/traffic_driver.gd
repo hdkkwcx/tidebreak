@@ -25,6 +25,7 @@ var off_line := 0.0
 
 var _car: Car
 var _stuck := 0.0
+var _yield := 0.0  # how far it has pulled over for a siren, 0 to 1
 var _probe := BoxShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
 
@@ -62,13 +63,17 @@ func _physics_process(delta: float) -> void:
 	# Look less far ahead in junctions, so tight turns are followed instead of cut.
 	var in_turn := distance > _exit_distance() - 3.0 or distance < INSET + 4.0
 	var ahead := 2.6 + speed * (0.24 if in_turn else 0.55)
-	var local := _car.global_transform.affine_inverse() * _sample(distance + ahead).origin
+	var lane_point := _sample(distance + ahead)
+	_yield = lerpf(_yield, 1.0 if _siren_near() else 0.0, 1.0 - exp(-2.0 * delta))
+	var local := _car.global_transform.affine_inverse() * (lane_point.origin + lane_point.basis.x * _yield * 1.1)
 	var angle := atan2(local.x, maxf(-local.z, 0.1))
 	var wheel := atan(2.0 * _car.body_size.z * 0.61 * sin(angle) / ahead)
 	_car.steer = clampf(wheel * (1.0 + speed * 0.055) / _car.max_steer, -1.0, 1.0)
 	_car.handbrake = false
 
 	var wanted := _wanted_speed(speed)
+	if _yield > 0.5:
+		wanted = minf(wanted, 4.0)
 	var error := wanted - speed
 	if wanted < 0.3 and speed < 0.8:
 		# Hold with the handbrake: the foot brake means reverse at a standstill.
@@ -83,6 +88,16 @@ func _physics_process(delta: float) -> void:
 	if next_road < 0 and distance > _exit_distance() - 3.0 or _stuck > STUCK_AFTER:
 		_stuck = 0.0
 		stranded.emit()
+
+
+## True while a patrol car with its siren on comes up from behind.
+func _siren_near() -> bool:
+	for patrol in PursuitDriver.active:
+		var other := patrol.get_parent() as Car
+		var offset := other.global_position - _car.global_position
+		if offset.length() < 60.0 and offset.dot(_car.global_basis.z) > 0.0 and other.speed > 4.0:
+			return true
+	return false
 
 
 func _wanted_speed(speed: float) -> float:

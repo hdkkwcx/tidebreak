@@ -12,6 +12,7 @@ const SIGHT := 60.0
 const RUN := 5.9
 const ARREST_RANGE := 1.7
 const ARREST_TIME := 1.6
+const CAR_ARREST_RANGE := 2.9  # from the middle of a stopped car
 const FIRE_RANGE := 32.0
 const SHOT_DAMAGE := 9.0
 const MAX_SHOOTERS := 3  # at once, so a crowd is dangerous but not instantly fatal
@@ -119,10 +120,14 @@ func _chase(delta: float) -> void:
 			_shoot(delta, distance)
 		return
 	_reset_aim(false)
-	_move(suspect.global_position if distance > ARREST_RANGE * 0.8 else Vector3.INF, RUN, delta)
-	# An arrest needs the suspect on foot, close and nearly still for a moment.
+	var theirs := suspect.get("car") as Car
+	var reach := CAR_ARREST_RANGE if theirs else ARREST_RANGE
+	_move(suspect.global_position if distance > reach * 0.8 else Vector3.INF, RUN, delta)
+	# An arrest needs the suspect close and nearly still for a moment, on foot or in a stopped car.
 	var pace: Vector3 = suspect.get("velocity") if suspect.get("velocity") != null else Vector3.ZERO
-	if distance < ARREST_RANGE and suspect.get("car") == null and pace.length() < 2.0:
+	if theirs:
+		pace = theirs.linear_velocity
+	if distance < reach and pace.length() < (1.0 if theirs else 2.0):
 		hold += delta
 		if hold >= ARREST_TIME:
 			hold = 0.0

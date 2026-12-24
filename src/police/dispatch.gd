@@ -39,6 +39,9 @@ var _car_wait := 0.0
 var _block_wait := 8.0
 var _launch_wait := 0.0
 var _launches_sent := 0
+var _paths_near: Array[PackedVector3Array] = []
+var _paths_from := Vector3.INF
+var _paths_known := 0
 
 
 func _physics_process(delta: float) -> void:
@@ -214,10 +217,12 @@ func _is_open_water(at: Vector3) -> bool:
 
 
 func _send_on_foot() -> void:
-	if footpaths.is_empty():
+	if _paths_from.distance_to(player.global_position) > 30.0 or _paths_known != footpaths.size():
+		_find_paths()
+	if _paths_near.is_empty():
 		return
 	for attempt in 24:
-		var path := footpaths[_rng.randi_range(0, footpaths.size() - 1)]
+		var path := _paths_near[_rng.randi_range(0, _paths_near.size() - 1)]
 		if path.size() < 2:
 			continue
 		var segment := _rng.randi_range(1, path.size() - 1)
@@ -227,6 +232,18 @@ func _send_on_foot() -> void:
 			continue
 		_place_constable(spot)
 		return
+
+
+## The footpaths officers could come along, out of all there are on both islands.
+func _find_paths() -> void:
+	_paths_from = player.global_position
+	_paths_known = footpaths.size()
+	_paths_near.clear()
+	for path in footpaths:
+		for at in path:
+			if at.distance_to(_paths_from) < FOOT_RING.y + 45.0:
+				_paths_near.append(path)
+				break
 
 
 func _place_constable(spot: Vector3) -> Constable:
@@ -245,8 +262,11 @@ func _place_constable(spot: Vector3) -> Constable:
 
 
 func _send_car() -> bool:
+	var near := graph.roads_near(player.global_position, CAR_RING.y)
+	if near.is_empty():
+		return false
 	for attempt in 30:
-		var id := _rng.randi_range(0, graph.roads.size() - 1)
+		var id := near[_rng.randi_range(0, near.size() - 1)]
 		var road := graph.roads[id]
 		if road.length < 20.0:
 			continue
@@ -312,8 +332,11 @@ func _block_road() -> bool:
 	if theirs == null or theirs.linear_velocity.length() < 8.0:
 		return false
 	var ahead := theirs.linear_velocity.normalized()
+	var near := graph.roads_near(theirs.global_position, BLOCK_RANGE.y)
+	if near.is_empty():
+		return false
 	for attempt in 30:
-		var id := _rng.randi_range(0, graph.roads.size() - 1)
+		var id := near[_rng.randi_range(0, near.size() - 1)]
 		var road := graph.roads[id]
 		if road.length < 40.0:
 			continue
@@ -325,13 +348,26 @@ func _block_road() -> bool:
 		var centre := spot.origin - spot.basis.x * road.lane_width * 0.5
 		if in_view.call(centre) or not is_ready.call(centre) or not _is_clear(centre, 12.0):
 			continue
-		var away := spot.basis.z * signf(spot.basis.z.dot(offset))
-		for side: float in [-1.0, 1.0]:
-			var across := Transform3D(Basis.looking_at(spot.basis.x * side, Vector3.UP).rotated(Vector3.UP, side * 0.25), centre + spot.basis.x * side * 2.7)
-			var car := _place_car(across)
-			car.handbrake = true
-			car.beacons = true
-			if on_duty() < MOST_OFFICERS:
-				_place_constable(across.origin + away * 3.2)
+		_bar(Transform3D(spot.basis, centre), spot.basis.z * signf(spot.basis.z.dot(offset)))
 		return true
 	return false
+
+
+## Two patrol cars nose to nose across a road, and officers on the far side of them.
+func _bar(at: Transform3D, away: Vector3) -> void:
+	for side: float in [-1.0, 1.0]:
+		var across := Transform3D(Basis.looking_at(at.basis.x * side, Vector3.UP).rotated(Vector3.UP, side * 0.25), at.origin + at.basis.x * side * 2.7)
+		var car := _place_car(across)
+		car.handbrake = true
+		car.beacons = true
+		if on_duty() < MOST_OFFICERS:
+			_place_constable(across.origin + away * 3.2)
+
+
+## Bars a given spot, such as the end of the bridge, unless cars stand there. `away` points to the side the officers take.
+func bar(at: Transform3D, away: Vector3) -> bool:
+	if not is_ready.call(at.origin) or not _is_clear(at.origin, 8.0):
+		return false
+	_bar(at, away)
+	_block_wait = BLOCK_WAIT
+	return true

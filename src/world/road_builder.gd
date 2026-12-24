@@ -37,16 +37,19 @@ func _init(from: WorldMap) -> void:
 	for r in map.graph.roads.size():
 		strips.append(_strip(r))
 	for strip in strips:
+		if map.info[strip.road].apart:
+			continue
 		var first := 0
 		for i in strip.chunks.size():
 			if i + 1 == strip.chunks.size() or strip.chunks[i + 1] != strip.chunks[first]:
 				by_chunk.get_or_add(strip.chunks[first], []).append([strip, first, i + 1])
 				first = i + 1
 	for j in map.graph.junctions.size():
-		var key := City.chunk_of(map.graph.junctions[j])
+		var key := map.chunk_of(map.graph.junctions[j])
 		var list: PackedInt32Array = junctions_by_chunk.get(key, PackedInt32Array())
-		list.append(j)
-		junctions_by_chunk[key] = list
+		if map.covers(map.graph.junctions[j].x, map.graph.junctions[j].z):
+			list.append(j)
+			junctions_by_chunk[key] = list
 		var outline := PackedVector2Array()
 		for p in _ring(j, Vector3.ZERO):
 			outline.append(Vector2(p.x, p.z))
@@ -80,7 +83,7 @@ func _strip(r: int) -> Strip:
 		ahead.y = 0.0
 		strip.right.append(ahead.cross(Vector3.UP).normalized())
 	for i in strip.centre.size() - 1:
-		strip.chunks.append(City.chunk_of((strip.centre[i] + strip.centre[i + 1]) * 0.5))
+		strip.chunks.append(map.chunk_of((strip.centre[i] + strip.centre[i + 1]) * 0.5))
 	return strip
 
 
@@ -99,7 +102,7 @@ func _ring(j: int, origin: Vector3) -> PackedVector3Array:
 ## True where cars drive. A negative margin forgives things that just touch the kerb.
 func is_tarmac(at: Vector3, margin := 0.0) -> bool:
 	var p := Vector2(at.x, at.z)
-	var here := City.chunk_of(at)
+	var here := map.chunk_of(at)
 	for x in range(here.x - 1, here.x + 2):
 		for y in range(here.y - 1, here.y + 2):
 			var key := Vector2i(x, y)
@@ -126,7 +129,7 @@ func is_off_road(at: Transform3D, size: Vector3) -> bool:
 
 
 func has_crossing(j: int) -> bool:
-	return map.graph.signalled[j] or (map.graph.links[j].size() > 2 and map.district_at(map.graph.junctions[j]) == &"exchange")
+	return map.graph.signalled[j] or (map.graph.links[j].size() > 2 and map.district_at(map.graph.junctions[j]) in [&"exchange", &"mercery"])
 
 
 ## Adds everything in a chunk. origin is the chunk corner. solid false skips kerbs, for the far version.
@@ -144,7 +147,7 @@ func _shade(road: RoadGraph.Road, facts: WorldMap.RoadInfo, kind: float) -> Colo
 func _surface_kind(j_or_road_district: StringName, raised: bool) -> float:
 	if not raised:
 		return GRAVEL
-	return COBBLED if j_or_road_district in [&"terraces", &"harbour"] else PAVED
+	return COBBLED if j_or_road_district in [&"terraces", &"harbour", &"cut", &"court"] else PAVED
 
 
 func _road(strip: Strip, first: int, end: int, origin: Vector3, batch: MeshBatch, detail: bool) -> void:

@@ -11,11 +11,29 @@ const WAVES: Array[Vector4] = [Vector4(0.86, 0.51, 47.0, 0.34), Vector4(0.98, -0
 
 static var clock := 0.0  ## Seconds, moved on by the city, which hands it to the shaders as well.
 static var map: WorldMap
+## Where boats and swimmers may go besides the sea round Port Maren: [from, to, metres round the line between them].
+static var waters: Array[Array] = []
+
+
+## How far a point lies beyond the waters of the islands, as a push back towards them. Zero inside. `reach` is the range round Port Maren.
+static func adrift(x: float, z: float, reach: float) -> Vector3:
+	var at := Vector2(x, z)
+	var back := -at.normalized() * (at.length() - reach)
+	if at.length() <= reach:
+		return Vector3.ZERO
+	for water in waters:
+		var near := Geometry2D.get_closest_point_to_segment(at, water[0], water[1])
+		var out: float = at.distance_to(near) - water[2]
+		if out <= 0.0:
+			return Vector3.ZERO
+		if out < back.length():
+			back = (near - at).normalized() * out
+	return Vector3(back.x, 0, back.y)
 
 
 ## Metres of water at a place, 34 outside the map.
 static func depth(x: float, z: float) -> float:
-	if map == null or absf(x) > WorldMap.HALF or absf(z) > WorldMap.HALF:
+	if map == null or not map.covers(x, z):
 		return 34.0
 	return maxf(-map.height(x, z), 0.0)
 

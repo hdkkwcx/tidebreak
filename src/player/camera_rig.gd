@@ -90,6 +90,9 @@ func _process(delta: float) -> void:
 		var xf := car.get_global_transform_interpolated()
 		focus = xf.origin + Vector3.UP * 1.45
 		wanted_distance = 6.4 + clampf(car.speed * 0.03, 0.0, 1.6)
+		if car is not Boat:  # over and behind a lorry's load box, not up against it
+			wanted_distance += maxf(car.body_size.z - 5.5, 0.0) * 1.3
+			focus.y += maxf(car.body_size.y - 2.3, 0.0) * 2.0
 		if car is Boat:  # further off for a longer hull, and steady while the boat bobs
 			_swell = lerpf(_swell, xf.origin.y, 1.0 - exp(-2.5 * delta)) if absf(_swell - xf.origin.y) < 3.0 else xf.origin.y
 			focus.y = _swell + 2.1

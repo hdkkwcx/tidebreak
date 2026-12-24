@@ -1,0 +1,190 @@
+class_name SkelmarMap
+extends WorldMap
+## The second island. Its plan is written in metres from MIDDLE, x to the east and z to the south; `at()` and `local()` turn
+## that into places in the world and back.
+
+const MIDDLE := Vector2(3980, -100)
+const REACH := Vector2(1650, 1550)  # half the island's width and depth
+const BRIDGEHEAD := Vector2(-1590, 60)
+const HILL := Vector2(270, -400)  # Court Hill
+const HILL_HIGH := 36.0
+const SNOW := 205.0  # snow lies above this
+## The Cut runs from the north-west shore to the south one.
+const CANAL: Array[Vector2] = [Vector2(-1330, -1330), Vector2(-1090, -960), Vector2(-850, -700), Vector2(-715, -430), Vector2(-655, -140), Vector2(-650, 60),
+	Vector2(-655, 250), Vector2(-650, 440), Vector2(-640, 640), Vector2(-610, 900), Vector2(-575, 1150), Vector2(-560, 1700)]
+const CANAL_HALF := 12.0
+const CANAL_BED := -4.6
+## [middle, width, height] of the mountains.
+const PEAKS: Array[Array] = [[Vector2(240, -1160), Vector2(230, 170), 205.0], [Vector2(-170, -1090), Vector2(170, 150), 120.0], [Vector2(640, -1190), Vector2(190, 150), 150.0],
+	[Vector2(930, -960), Vector2(170, 160), 105.0], [Vector2(420, -980), Vector2(150, 90), 70.0]]
+const RESERVOIR := Vector2(690, -960)
+const RESERVOIR_LEVEL := 78.0
+const DISTRICTS_HERE: Array[StringName] = [&"landfall", &"cut", &"mercery", &"court", &"southside", &"hollin", &"acre", &"saltmarsh", &"glassback"]
+
+
+static func at(p: Vector2) -> Vector2:
+	return p + MIDDLE
+
+
+static func local(x: float, z: float) -> Vector2:
+	return Vector2(x, z) - MIDDLE
+
+
+static func plan(with_seed: int) -> SkelmarMap:
+	var map := SkelmarMap.new()
+	map.seed = with_seed
+	map.low = Vector2(2048, -2048)
+	map.samples = 1025
+	map._set_noise(map._coast_noise, with_seed + 101, 0.0031, 3)
+	map._set_noise(map._hill_noise, with_seed + 111, 0.0052, 4)
+	map._set_noise(map._detail_noise, with_seed + 123, 0.03, 3)
+	SkelmarStreets.new(map).build()
+	map.shape()
+	map.settle(SkelmarLots.new(map))
+	Crossing.join_east(map)
+	return map
+
+
+## Metres from the middle of the canal.
+static func canal_distance(p: Vector2) -> float:
+	if p.x < -1500.0 or p.x > -400.0:
+		return 999.0
+	var best := INF
+	for i in range(1, CANAL.size()):
+		if p.y < minf(CANAL[i - 1].y, CANAL[i].y) - 400.0 or p.y > maxf(CANAL[i - 1].y, CANAL[i].y) + 400.0:
+			continue
+		best = minf(best, Geometry2D.get_closest_point_to_segment(p, CANAL[i - 1], CANAL[i]).distance_to(p))
+	return best
+
+
+## The middle of the canal at a z.
+static func canal_x(z: float) -> float:
+	for i in range(1, CANAL.size()):
+		if z <= CANAL[i].y:
+			return lerpf(CANAL[i - 1].x, CANAL[i].x, clampf((z - CANAL[i - 1].y) / (CANAL[i].y - CANAL[i - 1].y), 0.0, 1.0))
+	return CANAL[-1].x
+
+
+func _outer(p: Vector2) -> float:
+	var n := pow(pow(absf(p.x) / REACH.x, 2.4) + pow(absf(p.y) / REACH.y, 2.4), 1.0 / 2.4)
+	var calm := smoothstep(120.0, 420.0, p.distance_to(BRIDGEHEAD))  # the bridge needs its shore where it is
+	return (1.0 - n) * 1600.0 + _coast_noise.get_noise_2d(p.x, p.y) * 170.0 * calm - 28.0
+
+
+## Metres inland from the sea (x) and from the canal (y).
+func coast_distance(p: Vector2) -> Vector2:
+	var here := p - MIDDLE
+	return Vector2(_outer(here), canal_distance(here) - CANAL_HALF)
+
+
+func natural_height(x: float, z: float) -> float:
+	var p := local(x, z)
+	var inland := _outer(p)
+	if inland < 0.0:
+		return maxf(-34.0, inland * 0.12 + minf(inland + 30.0, 0.0) * 0.1) - 0.15
+	var canal := canal_distance(p) - CANAL_HALF
+	if canal < 0.0:
+		return maxf(CANAL_BED, canal * 1.7)
+	var hills := _hill_noise.get_noise_2d(x, z)
+	var detail := _detail_noise.get_noise_2d(x, z)
+	var cliff := smoothstep(-0.2, 0.3, _coast_noise.get_noise_2d(x * 0.6 + 900.0, z * 0.6)) * smoothstep(900.0, 600.0, p.y)
+	var high := smoothstep(-600.0, -1050.0, p.y)  # 1 in the mountains
+	var landing := 1.0 - smoothstep(130.0, 420.0, p.distance_to(BRIDGEHEAD))  # the bridge comes ashore on a bluff
+	cliff = maxf(cliff, landing)
+	var rise := lerpf(minf(inland * 0.07, 4.0), minf(inland * lerpf(1.1, 1.5, landing), 9.0 + hills * 6.0 * (1.0 - landing)), cliff)
+	var land := rise + smoothstep(30.0, 420.0, inland) * 4.0
+	# Landfall stands on a shelf over its shore, the farmland rolls, the marsh hardly rises out of the sea.
+	land += 6.0 * smoothstep(-960.0, -1180.0, p.x) * smoothstep(lerpf(20.0, 45.0, landing), 120.0, inland)
+	var acre := smoothstep(680.0, 960.0, p.x) * (1.0 - high)
+	land += acre * (4.0 + hills * 9.0) * smoothstep(20.0, 220.0, inland)
+	# Court Hill, flat on top.
+	var away := p.distance_to(HILL)
+	land += HILL_HIGH * (1.0 - smoothstep(70.0, 470.0, away))
+	# The mountains, with ridges that run down from the tops.
+	var mountain := 0.0
+	for peak in PEAKS:
+		var d: Vector2 = (p - peak[0]) / peak[1]
+		mountain += float(peak[2]) * exp(-d.length_squared() * 0.62)
+	var ridge := 1.0 - absf(hills) * 2.0
+	mountain *= 0.82 + ridge * 0.3
+	land += mountain * smoothstep(0.0, 170.0, inland) + high * (hills * 16.0 + detail * 3.0) * smoothstep(30.0, 200.0, inland)
+	# The valley behind the dam.
+	var lake := 1.0 - smoothstep(70.0, 210.0, ((p - RESERVOIR) * Vector2(0.75, 1.0)).length())
+	land = lerpf(land, RESERVOIR_LEVEL - 16.0, lake)
+	var marsh := smoothstep(760.0, 900.0, p.y + hills * 60.0) * smoothstep(-520.0, -420.0, p.x) * smoothstep(1180.0, 980.0, p.x)
+	land = lerpf(land, 0.55 + hills * 1.5 + detail * 0.7, marsh)
+	# Level quays along the canal, and level ground under the business district.
+	var basin := smoothstep(140.0, 60.0, canal) * smoothstep(-720.0, -560.0, p.y) * (1.0 - marsh) * smoothstep(1000.0, 850.0, p.y)
+	land = lerpf(land, QUAY_HEIGHT, basin)
+	var flat := smoothstep(70.0, 0.0, _outside(p, Rect2(-560, -130, 590, 560)))
+	land = lerpf(land, 5.0, flat * (1.0 - basin))
+	land += detail * 0.4 * (1.0 - flat) * (1.0 - basin) * (1.0 - marsh)
+	return maxf(land, minf(inland * 0.05, 0.35))
+
+
+static func _outside(p: Vector2, area: Rect2) -> float:
+	return Vector2(maxf(maxf(area.position.x - p.x, p.x - area.end.x), 0.0), maxf(maxf(area.position.y - p.y, p.y - area.end.y), 0.0)).length()
+
+
+func district_at(position: Vector3) -> StringName:
+	return district_of(local(position.x, position.z))
+
+
+static func district_of(p: Vector2) -> StringName:
+	if p.y > 790.0 and p.x > -500.0 and p.x < 1080.0:
+		return &"saltmarsh"
+	if p.y < -830.0 or (p.y < -620.0 and (p.x < -150.0 or p.x > 640.0)):
+		return &"glassback"
+	if p.x < -910.0:
+		return &"landfall"
+	if p.x < -480.0:
+		return &"cut"
+	if p.x < 60.0 and p.y > -135.0 and p.y < 270.0:
+		return &"mercery"
+	if p.distance_to(HILL) < 500.0 and p.y < 40.0:
+		return &"court"
+	if p.x > 770.0:
+		return &"hollin" if p.y > 95.0 and p.y < 690.0 and p.x < 1230.0 else &"acre"
+	return &"court" if p.y < 40.0 else &"southside"
+
+
+## What the ground is covered with, as City._ground_cover() asks: paving, black sand, lushness, ash.
+func cover(x: float, z: float, h: float) -> Color:
+	var clear := road_clearance(x, z)
+	var p := local(x, z)
+	var paved := 0.0
+	var ash := 0.0
+	var lush := 0.6
+	match district_of(p):
+		&"landfall":
+			paved = smoothstep(34.0, 14.0, clear)
+			ash = 0.35
+			lush = 0.4
+		&"cut":
+			paved = maxf(smoothstep(60.0, 30.0, clear), smoothstep(60.0, 40.0, canal_distance(p)))
+			ash = 0.4
+		&"mercery":
+			paved = smoothstep(70.0, 50.0, clear)
+			lush = 0.8
+		&"court":
+			paved = smoothstep(12.0, 3.0, clear)
+			lush = 0.78
+		&"southside":
+			paved = smoothstep(9.0, 2.0, clear)
+			lush = 0.72
+		&"hollin":
+			lush = 0.85
+		&"acre":
+			lush = 0.74
+		&"saltmarsh":
+			lush = 0.52
+		&"glassback":
+			lush = 0.5
+			ash = 0.25
+	if h > 55.0:
+		ash = maxf(ash, smoothstep(60.0, 120.0, h) * 0.8)
+	var sand := smoothstep(4.0, 2.4, h) if district_of(p) not in [&"cut", &"saltmarsh"] else 0.0
+	if h < 0.2:
+		sand = 1.0
+		paved = 0.0
+	return Color(clampf(paved, 0, 1), clampf(sand, 0, 1), lush, clampf(ash, 0, 1))

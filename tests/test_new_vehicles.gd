@@ -1,0 +1,143 @@
+extends RoadCase
+## The lorry, the farm truck, the grand tourer and the tram, and which streets they turn up in.
+
+const ADDED: Array[StringName] = [&"lorry", &"farm_truck", &"tourer"]
+## Forty draws made before there was more than one mix. Port Maren's traffic must stay as it was.
+const TOWN_DRAWS := "hatch,taxi,hatch,saloon,hatch,taxi,pickup,saloon,taxi,van,van,saloon,taxi,taxi,saloon,saloon,taxi,coupe,pickup,taxi,van,pickup,van,hatch,taxi,coupe,saloon,taxi,hatch,van,taxi,coupe,saloon,hatch,van,hatch,taxi,saloon,van,pickup"
+const TOWN_STATE := 4712234840564507626
+
+
+func test_port_maren_draws_the_same_cars_as_before() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261224
+	var drawn := PackedStringArray()
+	for i in 40:
+		drawn.append(CarSpec.random(rng).id)
+	check(",".join(drawn) == TOWN_DRAWS, "drew %s" % ",".join(drawn))
+	check(rng.state == TOWN_STATE, "used the dice differently")
+	for id in ADDED:
+		check(CarSpec.weight(id) == 0.0, "%s is in Port Maren's traffic" % id)
+
+
+func test_each_mix_has_its_own_cars() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var often := {&"docks": &"lorry", &"farm": &"farm_truck", &"city": &"saloon"}
+	for mix: StringName in CarSpec.MIXES:
+		for id: StringName in CarSpec.MIXES[mix]:
+			check(CarSpec.IDS.has(id), "%s asks for a %s" % [mix, id])
+		var count := {}
+		for i in 2000:
+			var id := CarSpec.random(rng, mix).id
+			count[id] = count.get(id, 0) + 1
+		var most: StringName = count.keys().reduce(func(a: StringName, b: StringName) -> StringName: return a if count[a] >= count[b] else b)
+		check(most == often[mix], "%s is mostly %s" % [mix, most])
+		check(count.size() == CarSpec.MIXES[mix].size(), "%s drew only %s" % [mix, count])
+		check(not count.has(&"patrol"), "%s has police in its ordinary traffic" % mix)
+	check(CarSpec.weight(&"tourer", &"city") > 0.0, "no tourer in the city")
+
+
+func test_drivers_keep_them_in_lane() -> void:
+	for id in ADDED:
+		var graph := _loop()
+		var car := Car.create(id)
+		car.transform = graph.lane_transform(0, true, 0, 20.0).translated(Vector3.UP * 0.1)
+		add_child(car)
+		var driver := TrafficDriver.new()
+		driver.graph = graph
+		car.add_child(driver)
+		driver.start(0, true, 0, 20.0)
+		var worst := 0.0
+		var steepest := 1.0
+		for i in TICKS * 60:
+			await physics_frames(1)
+			worst = maxf(worst, driver.off_line)
+			steepest = minf(steepest, car.global_basis.y.y)
+		print("     %-10s %d roads in 60 s, %.2f m worst drift" % [id, driver.roads_driven, worst])
+		check(driver.roads_driven >= 3, "%s drove only %d roads" % [id, driver.roads_driven])
+		check(worst < 1.3, "%s drifted %.2f m from its lane" % [id, worst])
+		check(steepest > 0.98, "%s leaned over" % id)
+		for child in get_children():
+			child.queue_free()
+		await physics_frames(2)
+
+
+func test_fits_between_the_lines() -> void:
+	for id in ADDED:
+		check(CarSpec.named(id).body_size.x < RoadGraph.Road.new().lane_width - 0.9, "%s is too wide for a lane" % id)
+
+
+func test_a_lorry_is_boarded_at_the_cab() -> void:
+	_floor()
+	var lorry := Car.create(&"lorry")
+	add_child(lorry)
+	var ines := Player.new()
+	add_child(ines)
+	await physics_frames(TICKS)
+	ines.place(Transform3D(Basis.IDENTITY, lorry.to_global(Vector3(-2.0, 0.1, -2.6))))
+	await physics_frames(5)
+	check(ines.nearest_car() == lorry, "no way in at the cab door")
+	ines.place(Transform3D(Basis.IDENTITY, lorry.to_global(Vector3(0.0, 0.1, 5.0))))
+	await physics_frames(5)
+	check(ines.nearest_car() == null, "got in from behind")
+	ines.enter_car(lorry)
+	await physics_frames(5)
+	ines.leave_car()
+	await physics_frames(TICKS / 2)
+	var at := lorry.to_local(ines.global_position)
+	check(absf(at.x) > lorry.body_size.x * 0.5 and at.y < 0.5, "left standing at %v" % at)
+
+
+func test_they_sound_like_something() -> void:
+	for id in CarSpec.IDS:
+		check(GameAudio.ENGINES.has(id) and EngineSound.characters().has(GameAudio.ENGINES[id]), "%s has no engine sound" % id)
+
+
+func test_the_tram_model() -> void:
+	var tram := TramModel.create()
+	add_child(tram)
+	for part in ["Body", "Glass", "Interior", "LightsFront", "LightsRear", "Pantograph", "Far", "DoorFrontFore", "DoorFrontAft", "DoorRearFore", "DoorRearAft"]:
+		check(tram.has_node(part), "the tram has no %s" % part)
+	var found := {}
+	for mesh: MeshInstance3D in tram.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			var material := mesh.mesh.surface_get_material(i)
+			for slot in ["Paint", "Detail", "Glass"]:
+				if material == VehicleModel.material(slot):
+					found[slot] = true
+	check(found.size() == 3, "slots found: %s" % [found.keys()])
+	var size := (tram.get_node("Body") as MeshInstance3D).get_aabb()
+	check(absf(size.size.z - TramModel.LENGTH) < 0.1 and absf(size.size.x - 2.4) < 0.05 and absf(size.end.y - 3.3) < 0.05, "body measures %v" % size.size)
+	check(absf(size.position.y) < 0.02 and absf(size.get_center().z) < 0.02, "its origin is not at rail level in the middle")
+	var bow := tram.get_node("Pantograph") as MeshInstance3D
+	check(absf(bow.position.y + bow.get_aabb().end.y - TramModel.WIRE) < 0.02, "the collector reaches %.2f m" % (bow.position.y + bow.get_aabb().end.y))
+	# The boxes given for walking about in block the walls, not the doorways.
+	check(tram.hulls.size() == 8, "%d hulls" % tram.hulls.size())
+	var door := Vector3(1.16, 1.2, TramModel.DOORWAYS[0].x + 0.7)
+	check(_inside(tram, door) == 0 and _inside(tram, door * Vector3(1, 1, -1)) == 0, "a doorway is blocked")
+	check(_inside(tram, door * Vector3(-1, 1, 1)) == 1 and _inside(tram, Vector3(1.16, 1.2, 0.0)) == 1, "a wall is open")
+	check(_inside(tram, Vector3(0, TramModel.FLOOR - 0.05, 0)) == 1 and _inside(tram, Vector3(0, TramModel.FLOOR + 0.05, 0)) == 0, "the floor is not at %.2f m" % TramModel.FLOOR)
+	var fore := tram.get_node("DoorFrontFore") as MeshInstance3D
+	var aft := tram.get_node("DoorFrontAft") as MeshInstance3D
+	check(_gap(fore, aft) < 0.03, "shut doors leave a gap of %.2f m" % _gap(fore, aft))
+	tram.open_doors(1.0)
+	check(_gap(fore, aft) > 1.2, "open doors leave only %.2f m" % _gap(fore, aft))
+	tram.open_doors(0.0)
+	check(_gap(fore, aft) < 0.03, "the doors did not shut again")
+	tram.show_destination("7  COURT HILL")
+	tram.light(true, true)
+	check(tram.find_children("*", "Label3D", false, false).size() == 2, "no route boards")
+
+
+func _inside(tram: TramModel, point: Vector3) -> int:
+	var count := 0
+	for hull in tram.hulls:
+		var box := AABB(hull[0], Vector3.ZERO)
+		for corner in hull:
+			box = box.expand(corner)
+		count += int(box.has_point(point))
+	return count
+
+
+func _gap(fore: MeshInstance3D, aft: MeshInstance3D) -> float:
+	return (aft.position.z + aft.get_aabb().position.z) - (fore.position.z + fore.get_aabb().end.z)

@@ -11,7 +11,9 @@ Read `progress.md` first: state of play, next work list, weak points, capture op
 - Test everything: `tests/parallel.sh` (about 2 minutes, eight files at a time), or `tests/run.sh` in one process. Some files only: `tests/run.sh captures/tests.log test_story,test_menu`
 - After adding a `class_name` or an asset: `godot --headless --path . --import`
 - Picture of the game: `godot --path . res://scenes/capture.tscn -- --scene=res://scenes/port_maren.tscn --out=captures/x.png --frames=600 --hour=10`
-- Frame times: `godot --path . res://scenes/bench.tscn -- --seconds=60 --hour=11`
+- Several pictures of either island in one run: `godot --path . res://scenes/look.tscn -- --out=captures/x --hour=10 "--eyes=x,y,z,yaw,pitch;..."`
+- Skelmar's plan as a chart with figures: `godot --headless --path . res://scenes/plan_print.tscn -- --skelmar`
+- Frame times: `godot --path . res://scenes/bench.tscn -- --seconds=60 --hour=11` (add `--on=bridge` or `--on=G11:G21` for a road of Skelmar)
 - Build the app: `godot --headless --path . --export-release macOS build/Tidebreak.app`
 - Restore the downloaded textures and models, which Git ignores: `python3 tools/fetch_polyhaven.py`, then import
 

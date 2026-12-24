@@ -135,7 +135,7 @@ func _chase(delta: float) -> void:
 	var pace: Vector3 = suspect.get("velocity") if suspect.get("velocity") != null else Vector3.ZERO
 	if theirs:
 		pace = theirs.linear_velocity
-	if distance < reach and pace.length() < (1.0 if theirs else 2.0):
+	if distance < reach and absf(suspect.global_position.y - global_position.y) < 2.5 and pace.length() < (1.0 if theirs else 2.0):
 		hold += delta
 		if hold >= ARREST_TIME:
 			hold = 0.0

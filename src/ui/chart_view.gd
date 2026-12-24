@@ -16,7 +16,7 @@ var course: Course
 
 var marks := Control.new()
 
-static var _meshes := {}  # built once for each city: graph instance id -> [roads, blocks, heights]
+static var _meshes := {}  # built once for each city: graph instance id and its roads -> [roads, blocks, [heights, square] of each region]
 
 var _ground := ColorRect.new()
 var _blocks := MeshInstance2D.new()
@@ -53,16 +53,34 @@ func _init() -> void:
 func show_city(graph: RoadGraph, map: WorldMap = null) -> void:
 	if graph == null:
 		return
-	var key := graph.get_instance_id()
+	var key := [graph.get_instance_id(), graph.roads.size()]  # a second island adds to the same graph
 	if not _meshes.has(key):
 		_meshes.clear()
-		_meshes[key] = [_ribbons(graph), _footprints(map) if map else null, _heights(map) if map else null]
+		_meshes[key] = _drawn(graph, map)
 	var made: Array = _meshes[key]
 	_casing.mesh = made[0]
 	_roads.mesh = made[0]
 	_blocks.mesh = made[1]
-	_ground.material.set_shader_parameter("has_heights", made[2] != null)
-	_ground.material.set_shader_parameter("heights", made[2])
+	_ground.material.set_shader_parameter("has_heights", not made[2].is_empty())
+	for i in (made[2] as Array).size():
+		_ground.material.set_shader_parameter(["heights", "heights_two"][i], made[2][i][0])
+		_ground.material.set_shader_parameter(["square", "square_two"][i], made[2][i][1])
+
+
+static func _drawn(graph: RoadGraph, map: WorldMap) -> Array:
+	return [_ribbons(graph), _footprints(map) if map else null, _grounds(map)]
+
+
+## Draws the chart anew in a thread after the world has grown, and shows it when it is done.
+func show_grown(graph: RoadGraph, map: WorldMap) -> void:
+	var made := [[]]
+	var task := WorkerThreadPool.add_task(func() -> void: made[0] = _drawn(graph, map), false, "chart")
+	while not WorkerThreadPool.is_task_completed(task):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+	_meshes.clear()
+	_meshes[[graph.get_instance_id(), graph.roads.size()]] = made[0]
+	show_city(graph, map)
 
 
 func refresh() -> void:
@@ -174,7 +192,17 @@ static func _footprints(map: WorldMap) -> ArrayMesh:
 	return tool.commit()
 
 
+static func _grounds(map: WorldMap) -> Array[Array]:
+	var out: Array[Array] = []
+	if map is Atlas:
+		for region in (map as Atlas).regions:
+			out.append_array(_grounds(region.map))
+	elif map:
+		out.append([_heights(map), Vector3(map.low.x, map.low.y, map.samples)])
+	return out
+
+
 static func _heights(map: WorldMap) -> ImageTexture:
-	var image := Image.create_from_data(WorldMap.SIDE, WorldMap.SIDE, false, Image.FORMAT_RF, map.ground_bytes())
+	var image := Image.create_from_data(map.samples, map.samples, false, Image.FORMAT_RF, map.ground_bytes())
 	image.convert(Image.FORMAT_RH)
 	return ImageTexture.create_from_image(image)

@@ -230,7 +230,7 @@ func _steam() -> void:
 func _engine() -> Vector3:
 	var front := car.spec.wheel_positions[0].z
 	var rear := car.spec.wheel_positions[2].z
-	return Vector3(0, car.spec.body_size.y * 0.66, rear * 0.8 if car.spec.id == &"sports" else front)
+	return Vector3(0, minf(car.spec.body_size.y * 0.66, 1.5), rear * 0.8 if car.spec.id == &"sports" else front)
 
 
 func ignite() -> void:
@@ -311,7 +311,7 @@ func run_over(person: Node3D, velocity: Vector3) -> void:
 
 ## Roof beacons share a shader slot with soot and dirt.
 func show_wear(beacon_a: float, beacon_b: float) -> void:
-	var next := Vector4(beacon_a, beacon_b, _soot, 0.0)
+	var next := Vector4(beacon_a, beacon_b, _soot, car.spec.grime)
 	if next != _wear:
 		_wear = next
 		car.model.put(&"wear", next)

@@ -294,10 +294,13 @@ func _kerb(from: Vector3, near: float, far: float) -> Transform3D:
 	var graph := game.graph
 	var best := Transform3D(Basis.IDENTITY, from)
 	var best_miss := INF
+	var ids := graph.roads_near(from, far)
+	if ids.is_empty():
+		ids = PackedInt32Array(range(graph.roads.size()))
 	for attempt in 80:
-		var id := rng.randi_range(0, graph.roads.size() - 1)
+		var id := ids[rng.randi_range(0, ids.size() - 1)]
 		var road := graph.roads[id]
-		if road.length < 30.0:
+		if road.length < 30.0 or road.raised:
 			continue
 		var spot := graph.lane_transform(id, rng.randf() < 0.5, road.lanes - 1, rng.randf_range(12.0, road.length - 12.0))
 		var distance := spot.origin.distance_to(from)

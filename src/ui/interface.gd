@@ -26,6 +26,7 @@ var counter_at := func(place: StringName) -> Vector3:
 
 var _scan := 0.0
 var _car_near: Car
+var _ladder: Ladder  # within reach
 var _radio_hint := 0.0
 var _mission: Mission
 var _rung := {}  # messages already announced
@@ -347,6 +348,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if box >= 0:
 			get_viewport().set_input_as_handled()
 			game.letters.open(box)
+			return
+		if _ladder:
+			get_viewport().set_input_as_handled()
+			game.player.take_ladder(_ladder)
+			_ladder = null
 
 
 # ---- waypoint --------------------------------------------------------------------------------------------------------
@@ -413,6 +419,7 @@ func _process(delta: float) -> void:
 	if _scan <= 0.0:
 		_scan = 0.15
 		hud.finds = game.letters.near()
+		_ladder = Ladder.near(game.player.global_position) if game.player.car == null and game.player.ladder == null and not game.player.health.dead else null
 		_car_near = game.player.nearest_car() if game.player.car == null and not game.player.health.dead else null
 	hud.prompts.clear()
 	_prompt(hud)
@@ -450,6 +457,8 @@ func _prompt(hud: Hud) -> void:
 		hud.prompts.append(game.counters.prompt(counter))
 	if game.letters.offered() >= 0:
 		hud.prompts.append([&"interact", "Open the old letter box"])
+	if _ladder:
+		hud.prompts.append([&"interact", "Climb down" if _ladder.from_top(game.player.global_position) else "Climb the ladder"])
 	if game.player.cover and not game.player.aiming:
 		hud.prompts.append([&"cover", "Leave cover"])
 	elif is_instance_valid(_car_near) and game.player.car == null:

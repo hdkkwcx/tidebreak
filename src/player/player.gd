@@ -40,12 +40,15 @@ var cover: Cover  # what she is sheltering behind, if anything
 var height := STAND_HEIGHT  # how tall she stands now; enemies look for and aim at what shows
 
 var swimming := false
+var ladder: Ladder  # the one she is on
 
 var _climb_from := Vector3.INF
 var _climb_to := Vector3.INF
 var _climb_time := 0.0
 var _climb_length := 0.0
 var _pushing := 0.0
+var _climbed := 0.0  # metres up the ladder
+var _climb_pose: ClimbPose
 var _leaving := 0.0
 var _edge := 0.0  # side of the shelter that is open: -1, 0 or 1
 var _shelter_at := Vector3.ZERO
@@ -115,6 +118,9 @@ func _physics_process(delta: float) -> void:
 		if _climb_to.is_finite():
 			_climb(delta)
 			return
+		if ladder:
+			_on_ladder(delta)
+			return
 		swimming = Sea.is_swimming(global_position.y, swimming)
 		aiming = Input.is_action_pressed("aim") and not weapon().is_melee() and not swimming
 		if swimming:
@@ -175,10 +181,10 @@ func _swim(delta: float) -> void:
 	var pace := SWIM_FAST if Input.is_action_pressed("sprint") else SWIM
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	var way := wish.limit_length(1.0) * pace
-	var out := Vector2(global_position.x, global_position.z).length()
-	if out > CURRENT_RANGE:
-		way -= Vector3(global_position.x, 0, global_position.z).normalized() * minf((out - CURRENT_RANGE) * 0.12, 6.0)
-		if out < CURRENT_RANGE + 1.0:
+	var back := Sea.adrift(global_position.x, global_position.z, CURRENT_RANGE)
+	if back != Vector3.ZERO:
+		way += back.normalized() * minf(back.length() * 0.12, 6.0)
+		if back.length() < 1.0:
 			Events.message.emit("The current out here is too strong to swim against.", 3.0)
 	flat = flat.move_toward(way, 5.0 * delta)
 	if _air_time > 0.3 and velocity.y < -3.0:
@@ -215,6 +221,47 @@ func _start_climb(lowest: float, highest: float) -> bool:
 	_model.restart(&"ClimbUp_1m_RM", 0.1)
 	AudioDirector.play_at(&"cloth", global_position)
 	return true
+
+
+## Takes hold of a ladder, at its foot or from the landing at its top.
+func take_ladder(which: Ladder) -> void:
+	if car or health.dead or ladder:
+		return
+	if cover:
+		_leave_cover()
+	crouching = false
+	ladder = which
+	_climbed = which.high - 0.9 if which.from_top(global_position) else 0.3
+	_collider.disabled = true
+	velocity = Vector3.ZERO
+	_air_time = 0.0
+	_model.aim(false)
+	_model.play(&"Stand", 0.15)
+	_climb_pose = ClimbPose.on(self, _model)
+	global_transform = Transform3D(which.foot.basis, which.foot * Vector3(0, _climbed, 0))
+	reset_physics_interpolation()
+
+
+## Forward climbs, back goes down, sprinting is quicker. Jumping lets go.
+func _on_ladder(delta: float) -> void:
+	var wish := Input.get_axis("move_back", "move_forward")
+	var before := _climbed
+	_climbed += wish * (3.4 if Input.is_action_pressed("sprint") else 1.9) * delta
+	if _climb_pose:
+		_climb_pose.climbed = _climbed
+	if floorf(before / (Ladder.RUNG * 2.0)) != floorf(_climbed / (Ladder.RUNG * 2.0)):
+		AudioDirector.play_step(&"metal", global_position, 0.35)
+	global_transform = Transform3D(ladder.foot.basis, ladder.foot * Vector3(0, _climbed, 0))
+	if _climbed >= ladder.high:
+		_leave_ladder(ladder.top)
+	elif _climbed <= 0.0 or Input.is_action_just_pressed("jump"):
+		_leave_ladder(ladder.foot * Vector3(0, maxf(_climbed, 0.0) + 0.02, 0))
+
+
+func _leave_ladder(at: Vector3) -> void:
+	var facing := ladder.foot.basis
+	place(Transform3D(facing, at))
+	_model.move(0.0)
 
 
 ## Up first, then over the edge.
@@ -471,6 +518,8 @@ func nearest_car() -> Car:
 	for node in get_tree().get_nodes_in_group("cars"):
 		var candidate := node as Car
 		var distance := candidate.global_position.distance_to(global_position)
+		if candidate is not Boat and candidate.body_size.z > 6.0:  # the cab of a lorry is far from its middle
+			distance = candidate.to_global(candidate.spec.seat * Vector3(0, 0, 1)).distance_to(global_position)
 		if distance < best_distance and candidate.driver == null:
 			best = candidate
 			best_distance = distance
@@ -514,6 +563,10 @@ func leave_car() -> void:
 ## whatever it touches, so she stays intangible until the move has settled.
 func place(at: Transform3D) -> void:
 	cover = null
+	ladder = null
+	if is_instance_valid(_climb_pose):
+		_climb_pose.queue_free()
+		_climb_pose = null
 	_climb_to = Vector3.INF
 	_collider.disabled = true
 	_settling = 3
@@ -536,7 +589,7 @@ func _exit_spot(from: Car) -> Vector3:
 		query.transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.92)
 		if get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
 			return spot
-	return from.global_position + Vector3.UP * 1.7
+	return from.global_position + Vector3.UP * maxf(1.7, from.body_size.y + 0.05)
 
 
 func _drive() -> void:

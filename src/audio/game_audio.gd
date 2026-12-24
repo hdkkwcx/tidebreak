@@ -5,6 +5,7 @@ extends Node
 const ENGINES := {
 	&"hatch": &"four", &"saloon": &"four", &"coupe": &"six", &"sports": &"six",
 	&"pickup": &"diesel", &"van": &"diesel", &"taxi": &"diesel", &"patrol": &"six",
+	&"lorry": &"diesel", &"farm_truck": &"diesel", &"tourer": &"six",
 	&"tern": &"four", &"warden": &"six",
 }
 ## Chosen by the user by ear: "real" ones are recordings.

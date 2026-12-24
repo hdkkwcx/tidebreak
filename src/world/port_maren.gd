@@ -1,12 +1,20 @@
 class_name PortMaren
 extends Node3D
-## The game itself: the city, the time of day, and every gameplay system running in it.
+## The game itself: the city, the bridge and the second island, the time of day, and every gameplay system running in it.
 
 const START_HOUR := 8.5
 const PARKED_RANGE := 130.0
 const MAX_PARKED := 14
 
+const FAR_SIDE := 1650.0  # x east of which Skelmar has to be there before anyone stands
+
+static var alone := false  ## Tests set this to leave out the second island, which takes seconds to plan.
+
 var city := City.new()
+var skelmar: SkelmarCity  # null until it is ready
+var bridge: GreatBridge
+var gates: BridgeGates
+var atlas: Atlas  # both islands and the bridge as one map
 var game := Game.new()
 var day := DayCycle.new()
 var keepers := Shopkeepers.new()
@@ -15,19 +23,26 @@ var _rng := RandomNumberGenerator.new()
 var _parked: Dictionary[int, Car] = {}  # parking spot -> car
 var _district := &""
 var _wait := 0.0
+var _planning := Thread.new()
 
 
 ## Traffic obeys the same lamps the player sees.
 class CitySignals extends TrafficSignals:
-	var city: City
+	var world: PortMaren
 
 	func may_go(junction: int, _heading: Vector3, road := -1) -> bool:
-		return road < 0 or not graph.signalled.get(junction, false) or city.signal_state(junction, road) == 2
+		if road < 0 or not graph.signalled.get(junction, false):
+			return true
+		var region := world.atlas.region_of_junction(junction)
+		var there := world.city if region.map == world.city.map else world.skelmar
+		return there == null or there.signal_state(junction - region.first_junction, road - region.first_road) == 2
 
 
 func _ready() -> void:
 	_rng.randomize()
 	city.map = WorldMap.create(city.city_seed)
+	Crossing.join_west(city.map)
+	atlas = Atlas.over(city.map)
 	var saved := Profile.restore(game.director.save_path)
 	if saved:
 		game.profile = saved
@@ -41,18 +56,18 @@ func _ready() -> void:
 			day.weather.set_now(StringName(argument.trim_prefix("--weather=")))
 	add_child(day)
 
-	game.map = city.map
-	game.graph = city.map.graph
-	game.footpaths = city.map.footpaths
+	game.map = atlas
+	game.graph = atlas.graph
+	game.footpaths = atlas.footpaths
 	game.places = city.map.places.duplicate()
 	for id in Berths.LANDINGS:
 		game.places[StringName(id + "_jetty")] = Transform3D(Berths.frame(id).basis, Berths.landing(id))
 	game.audio.surface_at = _surface
-	game.floor_at = func(at: Vector3) -> float: return city.map.height(at.x, at.z)
-	game.prepare_ground = func(at: Vector3) -> void: city.load_around(at)
-	game.dispatch.is_ready = func(at: Vector3) -> bool: return city.is_loaded(at)
+	game.floor_at = func(at: Vector3) -> float: return atlas.height(at.x, at.z)
+	game.prepare_ground = load_around
+	game.dispatch.is_ready = is_loaded
 	var signals := CitySignals.new()
-	signals.city = city
+	signals.world = self
 	game.population.signals = signals
 	game.population.make_car = func() -> Car: return Car.create(CarSpec.random(_rng).id)
 
@@ -66,12 +81,20 @@ func _ready() -> void:
 	game.player.rotation.y = home.basis.get_euler().y
 	city.night = day.night
 	add_child(city)
-	city.load_around(start)
+	Sea.map = atlas
+	Sea.waters = []
+	bridge = GreatBridge.new(city)
+	add_child(bridge)
+	if not alone:
+		_planning.start(SkelmarCity.plan.bind(city, city.city_seed), Thread.PRIORITY_LOW)
+	load_around(start)
 	add_child(game)
+	gates = BridgeGates.new(bridge, game)
+	add_child(gates)
 	city.focus = game.player  # only once she is in the world
 	keepers.game = game
 	keepers.map = city.map
-	keepers.is_ready = func(at: Vector3) -> bool: return city.is_loaded(at)
+	keepers.is_ready = is_loaded
 	add_child(keepers)
 	game.counters.is_open = keepers.is_open
 	game.counters.set_hour = func(hour: float) -> void: day.hour = hour
@@ -86,6 +109,50 @@ func _ready() -> void:
 		_resume()
 
 
+func _exit_tree() -> void:
+	if _planning.is_started():
+		_planning.wait_to_finish().free()
+	if Sea.map == atlas:
+		Sea.map = null
+		Sea.waters = []
+
+
+## Which island's city a place belongs to.
+func city_at(at: Vector3) -> City:
+	return skelmar if skelmar and at.x > FAR_SIDE else city
+
+
+## Whether there is solid ground at a place: a detailed chunk, or the bridge.
+func is_loaded(at: Vector3) -> bool:
+	return bridge != null and bridge.is_on(at) or city_at(at).is_loaded(at)
+
+
+## Makes the ground near a point solid before returning, and the second island with it if that is where it lies.
+func load_around(at: Vector3) -> void:
+	if at.x > FAR_SIDE and skelmar == null and _planning.is_started():
+		_welcome(_planning.wait_to_finish())
+	city_at(at).load_around(at)
+
+
+## Boats and swimmers may cross once the bridge is open. Until then the current brings them back, as it always has.
+func _open_waters() -> void:
+	var open := skelmar != null and not gates.shut
+	if open == Sea.waters.is_empty():
+		Sea.waters.clear()
+		if open:
+			Sea.waters.append([Vector2(700, -40), Vector2(2500, -40), 600.0])
+			Sea.waters.append([SkelmarMap.MIDDLE - Vector2(300, 0), SkelmarMap.MIDDLE + Vector2(300, 0), 1900.0])
+
+
+## The second island joins the scene and the map.
+func _welcome(island: SkelmarCity) -> void:
+	skelmar = island
+	skelmar.night = day.night
+	skelmar.focus = city.focus
+	add_child(skelmar)
+	atlas.add(skelmar.map, true)
+
+
 ## Puts Ines where a saved game left her, or outside the boatyard for a new one, and hands the view back to her.
 func enter(profile: Profile) -> void:
 	var home := city.map.places[&"boatyard"]
@@ -93,12 +160,14 @@ func enter(profile: Profile) -> void:
 	day.hour = profile.hour if profile.position != Vector3.ZERO else START_HOUR
 	_restore_weather(profile)
 	game.profile = profile
-	city.load_around(start)
+	load_around(start)
 	game.player.place(Transform3D(Basis(Vector3.UP, home.basis.get_euler().y), start + Vector3.UP * 0.2))
 	game.player.rig.yaw = game.player.rotation.y
 	game.player.rig.camera.make_current()
 	game.interface.restore()
 	city.focus = game.player
+	if skelmar:
+		skelmar.focus = game.player
 	game.population.focus = game.player
 	_park_near(start)
 	_resume()
@@ -125,15 +194,21 @@ func _restore_weather(profile: Profile) -> void:
 
 func _process(delta: float) -> void:
 	city.night = day.night
+	if skelmar:
+		skelmar.night = day.night
+		skelmar.focus = city.focus
+	elif _planning.is_started() and not _planning.is_alive():
+		_welcome(_planning.wait_to_finish())
 	game.profile.hour = day.hour
 	game.profile.weather = day.weather.kind
 	_wait -= delta
 	if _wait > 0.0:
 		return
 	_wait = 0.5
+	_open_waters()
 	var here := game.player.global_position
-	AudioDirector.sheltered = city.map.interior_at(here) != &""
-	var district := city.map.district_at(here)
+	AudioDirector.sheltered = atlas.interior_at(here) != &""
+	var district := atlas.district_at(here)
 	if district != _district:
 		_district = district
 		Events.district_entered.emit(district)
@@ -142,7 +217,7 @@ func _process(delta: float) -> void:
 
 ## What is under her feet, as it is drawn there: a room's floor, a jetty or deck, the sea, a road, or open ground.
 func _surface(at: Vector3) -> StringName:
-	var room := city.map.interior_at(at)
+	var room := atlas.interior_at(at)
 	if room != &"":
 		return &"wood" if room == KeeperRoom.PLACE or Interiors.has(room) and Interiors.ROOMS[room].floor == &"boards" else &"stone"
 	var below := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.5, 1))
@@ -150,11 +225,11 @@ func _surface(at: Vector3) -> StringName:
 		return below.collider.get_meta(&"underfoot")
 	if at.y < 0.05:
 		return &"water"
-	var above := at.y - city.map.height(at.x, at.z)
-	if city.map.road_clearance(at.x, at.z) <= 0.0:
+	var above := at.y - atlas.height(at.x, at.z)
+	if atlas.road_clearance(at.x, at.z) <= 0.0:
 		# Pavements belong to the road corridor, but stand a kerb's height above it.
 		return &"stone" if above > WorldMap.PAVEMENT_RISE * 0.5 else &"tarmac"
-	return &"stone" if above > 0.3 else city.ground_sound(at.x, at.z)  # steps, walls and roofs
+	return &"stone" if above > 0.3 else city_at(at).ground_sound(at.x, at.z)  # steps, walls and roofs
 
 
 ## Keeps a few parked cars near the player, and clears those left far behind.
@@ -170,11 +245,11 @@ func _park_near(here: Vector3) -> void:
 	for which: String in ["car", "target"]:
 		if game.profile.job.get(which, {}).has("at"):
 			kept.append(game.profile.job[which].at.origin)
-	for i in city.map.parking.size():
+	for i in atlas.parking.size():
 		if _parked.size() >= MAX_PARKED:
 			return
-		var spot := city.map.parking[i]
-		if _parked.has(i) or spot.origin.distance_to(here) > PARKED_RANGE or not city.is_loaded(spot.origin):
+		var spot := atlas.parking[i]
+		if _parked.has(i) or spot.origin.distance_to(here) > PARKED_RANGE or not is_loaded(spot.origin):
 			continue
 		if kept.any(func(at: Vector3) -> bool: return spot.origin.distance_to(at) < 6.0):
 			continue

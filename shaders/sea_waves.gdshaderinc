@@ -2,6 +2,9 @@
 // float: change both together.
 uniform sampler2D ground : filter_linear, repeat_disable;  // metres above sea level
 uniform float half_size = 1026.0;
+uniform sampler2D ground_two : filter_linear, repeat_disable;  // the second island, once it is there
+uniform vec2 middle_two = vec2(0.0);
+uniform float half_two = 0.0;
 uniform float clock = 0.0;  // seconds, the same as Sea.clock
 
 const vec4 WAVES[5] = {
@@ -10,7 +13,11 @@ const vec4 WAVES[5] = {
 
 float ground_at(vec2 p) {
 	vec2 uv = p / (half_size * 2.0) + 0.5;
-	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return -34.0; }
+	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) {
+		uv = (p - middle_two) / (max(half_two, 1.0) * 2.0) + 0.5;
+		if (half_two < 1.0 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return -34.0; }
+		return textureLod(ground_two, uv, 0.0).r;
+	}
 	return textureLod(ground, uv, 0.0).r;
 }
 

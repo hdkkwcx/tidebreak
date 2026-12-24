@@ -69,7 +69,7 @@ func _ready() -> void:
 	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_curtain)
-	if game.map:
+	if _has_courses():
 		for id in RACES:
 			game.places[place_of(id)] = line_of(id).start
 
@@ -81,6 +81,11 @@ func _exit_tree() -> void:
 
 static func place_of(id: StringName) -> StringName:
 	return StringName("race_" + id)
+
+
+## False on the proving grounds, which have none of the streets the races run through.
+func _has_courses() -> bool:
+	return game.map != null and game.map.names.has("K1")
 
 
 func line_of(id: StringName) -> RaceLine:
@@ -103,7 +108,7 @@ func prize(id: StringName, place: int) -> int:
 
 ## The race whose start line she is at, or an empty name.
 func offered() -> StringName:
-	if game.map == null or running != &"" or game.director.mission or game.player.health.dead:
+	if not _has_courses() or running != &"" or game.director.mission or game.player.health.dead:
 		return &""
 	for id in RACES:
 		if line_of(id).start.origin.distance_to(game.player.global_position) < REACH:
@@ -438,7 +443,7 @@ func _clear() -> void:
 ## She stands by the start line while Ines is near and no race is on.
 func _tend_starter(delta: float) -> void:
 	_wait -= delta
-	if _wait > 0.0 or game.map == null:
+	if _wait > 0.0 or not _has_courses():
 		return
 	_wait = 0.5
 	var here := game.player.global_position

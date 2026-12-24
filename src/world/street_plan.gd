@@ -175,19 +175,4 @@ func _road(a: int, b: int, line: PackedVector2Array, kind: StringName) -> void:
 		points.append(Vector3(p.x, 0, p.y))
 	points[0] = _map.graph.junctions[a]
 	points[count] = _map.graph.junctions[b]
-	var values: Array = WorldMap.KINDS[kind]
-	var road := RoadGraph.Road.new()
-	road.a = a
-	road.b = b
-	road.points = points
-	road.lanes = values[0]
-	road.lane_width = values[1]
-	road.speed_limit = values[4]
-	road.district = _map.district_at(points[count / 2])
-	_map.graph.add_road(road)
-	var facts := WorldMap.RoadInfo.new()
-	facts.kind = kind
-	facts.pavement = values[2]
-	facts.parking = values[3]
-	facts.half_width = road.lanes * road.lane_width + (2.3 if facts.parking else 0.35)
-	_map.info.append(facts)
+	_map.add_road(kind, a, b, points)

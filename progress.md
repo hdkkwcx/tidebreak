@@ -24,8 +24,10 @@ Agreed with the user on 24 Dec 2026. Status: parts 2, 3 and 5 done; part 4 has t
 **Approved by the user on 24 Dec 2026:** `docs/SKELMAR.md` is the plan to follow. It takes the place of `docs/SECOND_ISLAND.md` where the two differ; that
 file still holds the details of the districts, the bridge, the story and the limits. The user asked for all seven stages without waiting for approval between them.
 1. [x] Side jobs survive quitting: `SideJobs.note()` and `resume()`, with her place, her car, the passenger or the fetched car, the time and the toughs left.
-2. [ ] An overpass in the test block, then two regions and a bare bridge.
-3. [ ] The real bridge.
+2. [x] An overpass in the test block, then two regions and a bare bridge. Skelmar's land, streets and about 2,000 plain houses stand too, planned on a thread
+   while Port Maren runs (it joins after 3 to 5 s, no frame over 25 ms).
+3. [x] The real bridge: `GreatBridge` (basalt towers, fans of stays, ladder to a platform on the first tower), `BridgeGates` (shut until the story ends, 15 marks
+   toll, closed by the police at four stars; an arm breaks when hit fast), `Ships`. Beside `main` at the same moment: 11.3 against 11.5 ms, then 9.4 against 9.2 ms.
 4. [ ] Landfall and The Cut, with daily life.
 5. [ ] Court Hill, business district, trams, high school, public buildings, then Long Acre and its suburb.
 6. [ ] Saltmarsh and The Glassback.

@@ -36,12 +36,23 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `NORMAL_MAP` takes the packed 0 to 1 form. Never pass it an unpacked normal: that lights surfaces from the wrong side.
 - `Game` (`src/core/game.gd`) owns `player`, `heat`, `population`, `hud`, `menu`, `audio`, `director` (missions) and `profile` (the save).
 
+### Two islands
+- `Atlas` is the whole world as one map: roads, footpaths, heights, districts. `game.graph` is its graph. It starts as Port Maren and `grown` fires when Skelmar joins,
+  so do not keep sizes. Port Maren's ids come first; the bridge is its last road. `PortMaren.city_at(at)` gives the city a place belongs to.
+- `RoadGraph.shut_road(id, closed)` keeps traffic and routes off a road. `route(from, to, true)` ignores that: police and getaways use it.
+- `Crossing` holds the numbers of the bridge, `SkelmarMap` those of the island. `SkelmarMap.at()` and `local()` turn island coordinates into world ones and back.
+- `Ladder.stand(foot, high, landing)` makes something climbable; take it out of `Ladder.all` when it goes. `Ladder.draw()` builds its look.
+- Tests build Port Maren alone unless they set `PortMaren.alone = false` first.
+
 ## Physics layers
 1 world, 2 characters, 3 vehicles, 4 props, 5 hitboxes, 6 triggers.
 
 ## Vehicles
 - `Car` (`src/vehicles/car.gd`) owns the simulation. Drivers write `throttle`, `brake`, `steer`, `handbrake`.
-- `Car.create(type, colour)`; types hatch, saloon, coupe, sports, pickup, van, taxi, patrol. `CarSpec.random(rng)`, `CarSpec.named(id)`.
+- `Car.create(type, colour)`; types hatch, saloon, coupe, sports, pickup, van, taxi, patrol, lorry, farm_truck, tourer. `CarSpec.named(id)`.
+- `CarSpec.random(rng, mix)` draws a type for a place: `town` (Port Maren, the default), `docks`, `farm` or `city`, listed in `CarSpec.MIXES`.
+- `TramModel.create(colour)` (`src/vehicles/tram_model.gd`) is the tram's looks only: `open_doors(0 to 1)`, `light(running, night, braking, indicator)`,
+  `show_destination(words)`, `hulls` (boxes that leave the doorways open), and its measures as constants (`FLOOR`, `WIRE`, `BOGIES`, `DOORWAYS`).
 - A person driving is `driver`. A `TrafficDriver` instead sets `engine_on`, so its car can still be taken. `is_running()` covers both.
 - Also `health`, `wrecked`, `beacons`, `indicator`, `is_reversing()`, `wheel_slide(i)`; signals `impact`, `damaged`, `caught_fire`, `exploded`.
 - `Boat` extends `Car`: `Car.create(&"tern")` or `(&"warden")` makes one, and everything that takes a `Car` takes it. `wet`, `afloat()`, `way_ashore()`,

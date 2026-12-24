@@ -127,7 +127,7 @@ func _front(r: int, side: float) -> void:
 		if style.is_empty():
 			at += 20.0
 			continue
-		var shape: Array = SHAPES[style]
+		var shape := _shape_of(style)
 		var width := minf(_random.randf_range(shape[0], shape[1]), end - at)
 		var depth := _random.randf_range(shape[2], shape[3])
 		if width < shape[0] * 0.8:
@@ -144,6 +144,11 @@ func _front(r: int, side: float) -> void:
 			width = maxf(width * 0.85, shape[0] * 0.8)
 			depth *= 0.88
 		at += width + _random.randf_range(shape[6], shape[7]) if placed else 3.0
+
+
+## [width range, depth range, setback range, gap range, floors range]
+func _shape_of(style: StringName) -> Array:
+	return SHAPES[style]
 
 
 func _style(district: StringName, kind: StringName, at: Vector2) -> StringName:

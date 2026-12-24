@@ -78,6 +78,13 @@ func _init(on: WorldMap.Lot, city_seed: int) -> void:
 		&"shed": _shed()
 		&"villa": _villa()
 		&"civic": _civic()
+		&"canal_house": _canal_house()
+		&"tenement": _tenement()
+		&"arcade": _arcade()
+		&"motel": _motel()
+		&"house": _house()
+		&"farmhouse": _farmhouse()
+		&"office": _office()
 	if Interiors.has(lot.place):
 		_open_up()
 	fixed_signs = signs.size()
@@ -358,6 +365,209 @@ func _civic() -> void:
 	extras.append("portico")
 	extras.append("plant")
 	signs.append([Transform3D(Basis(Vector3.UP, PI), Vector3(0, 7.75, -0.06)), 10.0, 0.95, -2 if lot.place == &"hospital" else -1])
+
+
+# --- Skelmar -----------------------------------------------------------------------------------------------------
+
+const BRICK := [Color(1, 1, 1), Color(0.82, 0.78, 0.76), Color(1.08, 0.92, 0.82), Color(0.7, 0.66, 0.66)]
+const SANDSTONE := [Color(0.86, 0.78, 0.64), Color(0.80, 0.72, 0.62), Color(0.74, 0.72, 0.68), Color(0.88, 0.83, 0.74)]
+
+
+## Tall and narrow, gable to the water, with a loading door over the street door.
+func _canal_house() -> void:
+	var w := lot.width * 0.5
+	var brick := _random.randf() < 0.7
+	_paint(_pick(BRICK) if brick else _pick(SEA), 4 if brick else _random.randi_range(0, 2), Color(0.82, 0.80, 0.74), 11, _pick(DOORS), Color(1, 1, 1) * _random.randf_range(0.75, 1.0), 7 if _random.randf() < 0.7 else 5)
+	plinth_height = 0.7
+	var body := _mass(-w, w, 0.0, lot.depth, 0.0, lot.floors, _random.randf_range(3.0, 3.3))
+	body.bay = _random.randf_range(2.4, 2.9)
+	shops = _random.randf() < 0.42
+	body.ground = &"shop" if shops else (&"door" if _random.randf() < 0.7 else &"roller")
+	body.front = _pick([[&"window_tall"], [&"window"], [&"window_tall", &"window_shutters", &"window_tall"], [&"window_tall", &"balcony", &"window_tall"]])
+	body.back = [&"window", &"window_small"]
+	body.band = 0.0 if _random.randf() < 0.6 else 0.12
+	var roll := _random.randf()
+	body.roof = &"front_gable" if roll < 0.72 else (&"hip" if roll < 0.86 else &"flat")
+	body.pitch = _random.randf_range(0.7, 1.05) if body.roof == &"front_gable" else 0.5
+	extras.append("chimney")
+	awnings = shops and _random.randf() < 0.5
+
+
+## Long brick or sandstone fronts, shops below and flats above.
+func _tenement() -> void:
+	var w := lot.width * 0.5
+	var brick := _random.randf() < 0.6
+	_paint(_pick(BRICK) if brick else _pick(SANDSTONE), 4 if brick else 11, Color(0.80, 0.76, 0.68), 11, _pick(DOORS), Color(0.5, 0.5, 0.52), 7)
+	plinth_height = 0.6
+	shops = _random.randf() < 0.4
+	var body := _mass(-w, w, 0.0, lot.depth, 0.0, lot.floors, 3.15)
+	body.bay = _random.randf_range(2.7, 3.2)
+	body.ground = &"shop" if shops else &"door"
+	body.front = _pick([[&"window_tall"], [&"window", &"window", &"balcony"], [&"window_tall", &"window"], [&"window"], [&"window_wide", &"window", &"window"]])
+	body.back = [&"window", &"balcony", &"window_small"]
+	body.sides = [&"blank", &"window_small", &"blank"]
+	body.band = 0.14 if _random.randf() < 0.6 else 0.0
+	body.roof = &"flat" if _random.randf() < 0.55 else &"hip"
+	body.parapet = 1.0
+	body.pitch = 0.4
+	extras.append("chimney")
+	extras.append("tank" if _random.randf() < 0.4 else "plant" if body.roof == &"flat" else "chimney")
+	awnings = shops and _random.randf() < 0.6
+
+
+## The old stone streets round the hill: a high shop floor, tall windows above it and a deep cornice.
+func _arcade() -> void:
+	var w := lot.width * 0.5
+	_paint(_pick(SANDSTONE), 11 if _random.randf() < 0.7 else 0, Color(0.88, 0.85, 0.77), 11, _pick(DOORS), Color(0.46, 0.5, 0.5), 7)
+	plinth_height = 0.5
+	shops = _random.randf() < 0.72
+	var ground := _mass(-w, w, 0.0, lot.depth, 0.0, 1, 4.6)
+	ground.bay = 4.0
+	ground.ground = &"shop" if shops else &"door_double"
+	ground.front = [&"window_tall"]
+	ground.sides = [&"window_tall", &"blank"]
+	ground.back = [&"door", &"blank"]
+	ground.roof = &"none"
+	ground.band = 0.42
+	var upper := _mass(-w, w, 0.0, lot.depth, 4.6, lot.floors - 1, 3.6)
+	upper.bay = _random.randf_range(2.9, 3.4)
+	upper.front = _pick([[&"window_tall"], [&"balcony", &"window_tall", &"window_tall"], [&"window_tall", &"balcony"]])
+	upper.sides = [&"window_tall", &"blank", &"window"]
+	upper.back = [&"window"]
+	upper.band = 0.22
+	var roll := _random.randf()
+	upper.roof = &"hip" if roll < 0.6 else &"flat"
+	upper.pitch = 0.6
+	upper.parapet = 1.2
+	extras.append("chimney")
+	awnings = shops and _random.randf() < 0.45
+
+
+## Two floors of rooms behind galleries, set back behind their parking.
+func _motel() -> void:
+	var w := lot.width * 0.5
+	_paint(_pick([Color(0.86, 0.80, 0.70), Color(0.70, 0.80, 0.78), Color(0.85, 0.72, 0.64), Color(0.80, 0.80, 0.76)]), 1, Color(0.35, 0.42, 0.42), 11, _pick(DOORS), Color(0.5, 0.5, 0.5), 11)
+	plinth_height = 0.3
+	var office := w - 7.5
+	var rooms := _mass(-w, office, 1.0, lot.depth, 0.0, lot.floors, 3.0)
+	rooms.bay = 3.7
+	rooms.ground = &"window_wide"
+	rooms.front = [&"balcony"]
+	rooms.back = [&"window_small", &"blank"]
+	rooms.band = 0.18
+	rooms.parapet = 0.5
+	var desk := _mass(office, w, 0.0, lot.depth - 1.0, 0.0, 1, 4.2)
+	desk.ground = &"shop"
+	desk.bay = 3.7
+	desk.sides = [&"window_wide"]
+	desk.parapet = 1.4
+	shops = true
+	extras.append("plant")
+	signs.append([Transform3D(Basis(Vector3.UP, PI), Vector3((office + w) * 0.5, 4.7, -0.12)), 6.0, 0.8, _sign_index()])
+
+
+## A family house with its garage, a hedge and a lawn.
+func _house() -> void:
+	var w := lot.width * 0.5
+	var walls: Array = [Color(0.90, 0.88, 0.82), Color(0.78, 0.82, 0.80), Color(0.86, 0.80, 0.70), Color(0.72, 0.76, 0.80), Color(0.84, 0.76, 0.70)]
+	var brick := _random.randf() < 0.35
+	_paint(_pick(BRICK) if brick else _pick(walls), 4 if brick else 1, Color(0.90, 0.89, 0.85), 11, _pick(DOORS), Color(1, 1, 1) * _random.randf_range(0.8, 1.0), 7 if _random.randf() < 0.55 else 5)
+	plinth_height = 0.35
+	var flip := -1.0 if _random.randf() < 0.5 else 1.0
+	var split := w - 3.9
+	var main := _mass(minf(-w * flip, split * flip), maxf(-w * flip, split * flip), 0.0, lot.depth, 0.0, lot.floors, 2.9)
+	main.bay = 2.8
+	main.ground = &"door"
+	main.front = _pick([[&"window_wide"], [&"window_shutters"], [&"window", &"window_wide"]])
+	main.back = [&"window_wide", &"window"]
+	main.sides = [&"window", &"blank"]
+	main.roof = &"gable" if _random.randf() < 0.65 else &"hip"
+	main.pitch = _random.randf_range(0.55, 0.8)
+	var garage := _mass(minf(w * flip, split * flip), maxf(w * flip, split * flip), 1.4, lot.depth - 1.5, 0.0, 1, 2.9)
+	garage.bay = 4.0
+	garage.ground = &"roller"
+	garage.front = [&"roller"]
+	garage.back = [&"window_small"]
+	garage.roof = &"front_gable" if _random.randf() < 0.5 else &"flat"
+	garage.pitch = 0.5
+	garage.parapet = 0.3
+	extras.append("chimney")
+	extras.append("garden")
+
+
+func _farmhouse() -> void:
+	var w := lot.width * 0.5
+	var stone := _random.randf() < 0.5
+	_paint(_pick(SANDSTONE) if stone else Color(0.88, 0.86, 0.80), 3 if stone else 1, Color(0.82, 0.80, 0.74), 11, _pick(DOORS), Color(0.8, 0.8, 0.82), 7)
+	plinth_height = 0.5
+	var main := _mass(-w, w * 0.35, 0.0, lot.depth, 0.0, 2, 2.9)
+	main.bay = 3.0
+	main.ground = &"door"
+	main.front = [&"window_shutters"]
+	main.back = [&"window", &"blank"]
+	main.roof = &"gable"
+	main.pitch = 0.72
+	var barn := _mass(w * 0.35, w, 0.6, lot.depth, 0.0, 1, 3.4)
+	barn.ground = &"roller"
+	barn.bay = 4.0
+	barn.front = [&"roller"]
+	barn.back = [&"blank"]
+	barn.roof = &"gable"
+	barn.pitch = 0.6
+	extras.append("chimney")
+	extras.append("garden")
+
+
+## A tower of the Mercery. Four ways of standing up, so that the skyline is not one building many times.
+func _office() -> void:
+	var w := lot.width * 0.5
+	var form := lot.id % 4
+	var glassy := form != 1
+	_paint(_pick(STONE), 11, _pick([Color(0.20, 0.24, 0.26), Color(0.34, 0.30, 0.25), Color(0.52, 0.54, 0.54), Color(0.16, 0.22, 0.27)]) if glassy else Color(0.72, 0.70, 0.64), 11, Color(0.16, 0.17, 0.18), Color(0.4, 0.4, 0.42), 11)
+	use = 0.33
+	shops = true
+	plinth_height = 0.4
+	var hall := _mass(-w, w, 0.0, lot.depth, 0.0, 1, 6.4)
+	hall.ground = &"shop"
+	hall.sides = [&"shop", &"shop", &"blank"]
+	hall.back = [&"roller", &"blank"]
+	hall.bay = 4.8
+	hall.roof = &"terrace"
+	hall.band = 0.5
+	var skin: Array = [&"curtain"] if glassy else [&"fins"]
+	var left := lot.floors - 2
+	var shaft := func(x0: float, x1: float, z0: float, z1: float, y: float, floors: int, roof: StringName) -> Mass:
+		var mass := _mass(x0, x1, z0, z1, y, floors, 3.7)
+		mass.front = skin
+		mass.back = skin
+		mass.sides = skin
+		mass.bay = 4.6
+		mass.roof = roof
+		mass.parapet = 1.4
+		return mass
+	var y := 6.4
+	match form:
+		0:  # slender, with a lower wing in front
+			var wing: Mass = shaft.call(-w + 1.0, w - 1.0, 1.0, lot.depth * 0.42, y, maxi(left / 3, 2), &"terrace")
+			wing.front = [&"window_wide"]
+			shaft.call(-w + 3.0, w - 3.0, lot.depth * 0.42, lot.depth - 1.0, y, left, &"flat")
+		1:  # three steps back
+			for step in 3:
+				var floors := left / 2 if step == 0 else (left / 3 if step == 1 else left - left / 2 - left / 3)
+				var inset := 1.4 + step * 2.6
+				y = (shaft.call(-w + inset, w - inset, inset, lot.depth - inset, y, maxi(floors, 1), &"terrace" if step < 2 else &"flat") as Mass).top()
+		2:  # two shafts of unequal height side by side
+			shaft.call(-w + 1.2, 0.6, 1.4, lot.depth - 3.4, y, left, &"flat")
+			shaft.call(0.6, w - 1.2, 3.4, lot.depth - 1.4, y, maxi(left * 3 / 4, 2), &"terrace")
+		3:  # one clean shaft with a recessed top
+			var most: Mass = shaft.call(-w + 1.8, w - 1.8, 1.8, lot.depth - 1.8, y, maxi(left - 3, 2), &"terrace")
+			var crown: Mass = shaft.call(-w + 5.0, w - 5.0, 5.0, lot.depth - 5.0, most.top(), 3, &"flat")
+			crown.front = [&"window_wide"]
+			crown.sides = [&"window_wide"]
+			crown.back = [&"window_wide"]
+	extras.append("plant")
+	if form != 2 or lot.floors > 30:
+		extras.append("mast")
 
 
 func _sign_index() -> int:
@@ -827,7 +1037,7 @@ func _cellar_door(solid: MeshBatch, wall_xf: Transform3D, x: float, y: float, ha
 
 func _extras(solid: MeshBatch, glass: MeshBatch, xf: Transform3D) -> void:
 	var top := masses[masses.size() - 1]
-	var body := masses[0]
+	var body := masses[1] if lot.style == &"arcade" else masses[0]
 	var stone := MeshBatch.tint(Color(0.55, 0.55, 0.55), 11)
 	for extra in extras:
 		match extra:

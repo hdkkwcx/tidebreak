@@ -21,6 +21,7 @@ class Mass:
 	var bay := 3.0
 	var band := 0.0  # string course at every floor
 	var parapet := 0.9
+	var room := false  # there is a real room behind the ground floor
 
 	func top() -> float:
 		return y + floors * rise
@@ -76,7 +77,40 @@ func _init(on: WorldMap.Lot, city_seed: int) -> void:
 		&"shed": _shed()
 		&"villa": _villa()
 		&"civic": _civic()
+	if Interiors.has(lot.place):
+		_open_up()
 	fixed_signs = signs.size()
+
+
+## Gives the ground floor its own storey with real openings, and one sign centred over the door.
+func _open_up() -> void:
+	var spec := Interiors.ROOMS[lot.place]
+	var body := masses[0]
+	body.room = true
+	awnings = false
+	if body.floors > 1 and lot.place != &"boatyard":
+		var upper := _mass(body.x0, body.x1, body.z0, body.z1, spec.rise, body.floors - 1, body.rise)
+		for part: StringName in [&"roof", &"pitch", &"front", &"back", &"sides", &"bay", &"band", &"parapet"]:
+			upper.set(part, body.get(part))
+		body.floors = 1
+		body.roof = &"none"
+		# Anything standing on the old roof moves up with it.
+		for mass in masses:
+			if mass != upper and mass.y > 0.1:
+				mass.y += spec.rise - body.rise
+		masses.erase(upper)
+		masses.insert(1, upper)
+	body.rise = spec.rise
+	body.bay = spec.bay
+	body.band = 0.0
+	body.back = [&"blank"]
+	body.sides = [] if lot.style != &"warehouse" else [&"clerestory", &"blank"]
+	signs.clear()
+	var shop := lot.place in [&"gun_shop", &"clothes_shop"]
+	if shop:
+		signs.append([Transform3D(Basis(Vector3.UP, PI), Vector3(0, body.rise * 2.75 / FacadeKit.H + 0.36, -0.285)), 5.6, 0.52, _sign_index()])
+	elif lot.style == &"warehouse":
+		signs.append([Transform3D(Basis(Vector3.UP, PI), Vector3(0, body.rise * 2.56 / FacadeKit.H + 0.62, -0.17)), 8.0, 0.85, _sign_index()])
 
 
 func _pick(from: Array) -> Variant:
@@ -343,20 +377,30 @@ static func walls(mass: Mass) -> Array[Array]:
 	]
 
 
-func draw(solid: MeshBatch, glass: MeshBatch, sign_batch: MeshBatch, origin: Vector3, land: WorldMap) -> void:
-	var xf := Transform3D(lot.transform.basis, lot.transform.origin - origin)
+func draw(parts: CityParts) -> void:
+	var solid := parts.solid
+	var glass := parts.glass
+	var xf := Transform3D(lot.transform.basis, lot.transform.origin - parts.origin)
 	_random.seed = hash([lot.id, "bays"])
+	if masses[0].room:
+		parts.lining = MeshBatch.new()
 	for mass in masses:
 		for side in walls(mass):
-			_facade(solid, glass, xf, mass, side)
+			_facade(parts, xf, mass, side)
 		_roof(solid, glass, xf, mass, true)
-	_ground_works(solid, glass, xf, land)
+	_ground_works(solid, glass, xf, parts.land)
 	_extras(solid, glass, xf)
 	for mark: Array in signs:
-		_sign(sign_batch, xf * (mark[0] as Transform3D), mark[1], mark[2], mark[3])
+		_sign(parts.signs, xf * (mark[0] as Transform3D), mark[1], mark[2], mark[3])
+	if masses[0].room:
+		_doorway(parts, xf)
+		Interiors.new().furnish(parts, lot)
+	_solids(parts)
 
 
-func _facade(solid: MeshBatch, glass: MeshBatch, xf: Transform3D, mass: Mass, side: Array) -> void:
+func _facade(parts: CityParts, xf: Transform3D, mass: Mass, side: Array) -> void:
+	var solid := parts.solid
+	var glass := parts.glass
 	var foot: Vector3 = side[0]
 	var turn: Basis = side[1]
 	var length: float = side[2]
@@ -393,6 +437,9 @@ func _facade(solid: MeshBatch, glass: MeshBatch, xf: Transform3D, mass: Mass, si
 						name = &"door_double" if count > 3 else &"door"
 				elif mass.ground == &"roller" and i % 3 == 2:
 					name = &"door" if i == 2 else &"clerestory"
+			var open := mass.room and ground and facing == 0
+			if open:
+				name = _open_bay(i, count)
 			if ground and name in [&"balcony", &"balcony_shutters", &"loggia"]:
 				name = &"window"
 			elif name == &"balcony" and facing != 0:
@@ -404,7 +451,10 @@ func _facade(solid: MeshBatch, glass: MeshBatch, xf: Transform3D, mass: Mass, si
 			for slot in 4:
 				solid.stamp(bay[slot], place, turned, colours[slot], shift)
 			var pane: MeshBatch = bay[FacadeKit.Slot.GLASS]
-			if not pane.is_empty():
+			if open:
+				parts.clear.stamp(pane, place, turned, Color.WHITE, Vector2.ZERO)
+				_line_bay(parts.lining, wall_xf, (i + 0.5) * wide - length * 0.5, wide, _hole(mass, name, wide))
+			elif not pane.is_empty():
 				glass.stamp(pane, place, turned, Color(_random.randf(), _random.randf(), _random.randf(), room), Vector2.ZERO)
 		if mass.band > 0.0 and (level > 0 or mass.floors == 1):
 			var line := y if level > 0 else mass.rise - mass.band
@@ -413,10 +463,126 @@ func _facade(solid: MeshBatch, glass: MeshBatch, xf: Transform3D, mass: Mass, si
 		_shopfronts(solid, wall_xf, mass, length, count, wide)
 
 
+func _open_bay(i: int, count: int) -> StringName:
+	if i == count / 2:
+		return &"gate" if lot.style == &"warehouse" else &"entry"
+	match lot.place:
+		&"safehouse": return &"window_clear"
+		&"garage", &"boatyard": return &"clerestory" if i % 2 else &"roller"
+	return &"shop_clear"
+
+
+## The opening of a bay at its real size, x from the middle of the bay. Empty when the bay is closed.
+func _hole(mass: Mass, name: StringName, wide: float) -> Rect2:
+	if not kit.holes.has(name):
+		return Rect2()
+	var hole := kit.holes[name]
+	var grow := Vector2(wide / 3.0, mass.rise / FacadeKit.H)
+	return Rect2(hole.position * grow, hole.size * grow)
+
+
+## The inside face of one bay of the front wall.
+func _line_bay(solid: MeshBatch, wall_xf: Transform3D, x: float, wide: float, hole: Rect2) -> void:
+	var top: float = Interiors.ROOMS[lot.place].ceiling
+	var z := -Interiors.WALL
+	var u := Vector2(5, 1)
+	var spec := Interiors.ROOMS[lot.place]
+	var face := func(x0: float, x1: float, y0: float, y1: float) -> void:
+		for band: Array in [[0.0, spec.dado_high, spec.dado], [spec.dado_high, top, spec.wall]]:
+			var a := maxf(y0, band[0])
+			var b := minf(y1, band[1])
+			if x1 - x0 > 0.005 and b - a > 0.005:
+				solid.quad(wall_xf * Vector3(x1, a, z), wall_xf * Vector3(x0, a, z), wall_xf * Vector3(x0, b, z), wall_xf * Vector3(x1, b, z),
+						MeshBatch.tint(band[2], 11), u, u, u, u)
+	var left := x - wide * 0.5
+	var right := x + wide * 0.5
+	if hole.size.x < 0.01:
+		face.call(left, right, 0.0, top)
+		return
+	var a := x + hole.position.x
+	var b := x + hole.end.x
+	face.call(left, a, 0.0, top)
+	face.call(b, right, 0.0, top)
+	face.call(a, b, 0.0, hole.position.y)
+	face.call(a, b, minf(hole.end.y, top), top)
+
+
+## Door leaves folded back, a lamp over the step, and a small ramp wherever the pavement slopes away from the sill.
+func _doorway(parts: CityParts, xf: Transform3D) -> void:
+	var mass := masses[0]
+	var solid := parts.solid
+	var count := maxi(roundi((mass.x1 - mass.x0) / mass.bay), 1)
+	var wide := (mass.x1 - mass.x0) / count
+	var gate := lot.style == &"warehouse"
+	var hole := _hole(mass, &"gate" if gate else &"entry", wide)
+	var half := hole.size.x * 0.5
+	var u := Vector2(3, 0.95)
+	if not gate:
+		# Folded right back against the inside of the wall, out of everybody's way.
+		var z0 := Interiors.WALL + 0.02
+		var high := hole.size.y * 0.83
+		solid.box(xf, Vector3(half + 0.02, 0.02, z0), Vector3(half * 2.9, high, z0 + 0.05), accent, 63, 3.0)
+		for panel: Array in [[0.12, 0.42], [0.48, 0.94]]:
+			solid.box(xf, Vector3(half + 0.14, high * float(panel[0]), z0 + 0.05), Vector3(half * 2.9 - 0.12, high * float(panel[1]), z0 + 0.065), accent, 63 - 32, 3.0, 0.8)
+		solid.box(xf, Vector3(half * 2.9 - 0.09, 0.98, z0 + 0.05), Vector3(half * 2.9 - 0.05, 1.2, z0 + 0.1), MeshBatch.tint(Color(0.7, 0.54, 0.26), 11), 63, 3.0)
+	# Pavement height across the opening, measured where the ramp starts.
+	const RUN := 0.8
+	var stone := MeshBatch.tint(Color(0.62, 0.62, 0.6), 11 if not gate else 10)
+	var steps := 8
+	var reach := half + (0.35 if gate else 0.12)
+	var level := func(x: float, z: float) -> float:
+		return parts.land.pavement_level(lot.road, lot.transform * Vector3(x, 0, z)) - lot.transform.origin.y
+	for i in steps:
+		var x0 := lerpf(-reach, reach, float(i) / steps)
+		var x1 := lerpf(-reach, reach, (i + 1.0) / steps)
+		var rows: Array[Array] = []
+		for x: float in [x0, x1]:
+			var y: float = level.call(x, -0.05)
+			# Below the sill the ramp lies outside; above it, inside.
+			if y <= 0.0:
+				rows.append([Vector3(x, float(level.call(x, -RUN)) - 0.005, -RUN), Vector3(x, 0.012, 0.0), Vector3(x, 0.012, RUN)])
+			else:
+				rows.append([Vector3(x, float(level.call(x, -RUN)) - 0.005, -RUN), Vector3(x, y + 0.006, 0.0), Vector3(x, 0.012, RUN)])
+		for k in 2:
+			var a: Vector3 = rows[1][k]
+			var b: Vector3 = rows[0][k]
+			var c: Vector3 = rows[0][k + 1]
+			var d: Vector3 = rows[1][k + 1]
+			solid.quad(xf * a, xf * b, xf * c, xf * d, stone, u, u, u, u)
+			parts.faces.append_array([xf * a, xf * c, xf * b, xf * a, xf * d, xf * c])
+	if gate:
+		_dropped_kerb(parts, xf, reach)
+	var lamp := Vector3(half + 0.55, hole.size.y * 0.92, -0.02)
+	solid.box(xf, lamp + Vector3(-0.05, -0.05, -0.12), lamp + Vector3(0.05, 0.05, 0.02), metal, 63, 3.0)
+	parts.light(xf, lamp + Vector3(-0.08, -0.26, -0.24), lamp + Vector3(0.08, -0.04, -0.08), Color(1.0, 0.78, 0.5), 0.6, 4.0)
+
+
+## Steel wedges in the gutter so that cars roll up onto the pavement.
+func _dropped_kerb(parts: CityParts, xf: Transform3D, reach: float) -> void:
+	var facts := parts.land.info[lot.road]
+	var kerb := -facts.pavement
+	var plate := MeshBatch.tint(Color(0.75, 0.75, 0.78), 10)
+	var u := Vector2(3, 1)
+	var steps := 6
+	for i in steps:
+		var p: Array[Vector3] = []
+		for t: float in [float(i) / steps, (i + 1.0) / steps]:
+			var x := lerpf(-reach - 0.3, reach + 0.3, t)
+			var y := parts.land.pavement_level(lot.road, lot.transform * Vector3(x, 0, kerb)) - lot.transform.origin.y
+			p.append(Vector3(x, y + 0.008, kerb + 0.12))
+			p.append(Vector3(x, y - WorldMap.PAVEMENT_RISE + 0.004, kerb - 0.42))
+		parts.solid.quad(xf * p[3], xf * p[1], xf * p[0], xf * p[2], plate, u, u, u, u)
+		parts.faces.append_array([xf * p[3], xf * p[0], xf * p[1], xf * p[3], xf * p[2], xf * p[0]])
+
+
 func _shopfronts(solid: MeshBatch, wall_xf: Transform3D, mass: Mass, length: float, count: int, wide: float) -> void:
 	# Split the front into units of two or three bays, each with its own fascia, sign and perhaps an awning.
 	var at := 0
 	var high := mass.rise * 2.75 / FacadeKit.H + 0.05
+	if mass.room:
+		solid.box(wall_xf, Vector3(-length * 0.5 + 0.1, high, 0), Vector3(length * 0.5 - 0.1, high + 0.62, 0.26), accent, 63 - 32, mass.y)
+		solid.box(wall_xf, Vector3(-length * 0.5 + 0.05, high + 0.62, 0), Vector3(length * 0.5 - 0.05, high + 0.7, 0.36), trim, 63 - 32, mass.y)
+		return
 	while at < count:
 		var span := mini(_random.randi_range(2, 3), count - at)
 		if count - at - span == 1:
@@ -424,18 +590,18 @@ func _shopfronts(solid: MeshBatch, wall_xf: Transform3D, mass: Mass, length: flo
 		var x0 := at * wide - length * 0.5 + 0.1
 		var x1 := (at + span) * wide - length * 0.5 - 0.1
 		var paint: Color = _pick(DOORS)
-		solid.box(wall_xf, Vector3(x0, high, 0), Vector3(x1, high + 0.62, 0.14), MeshBatch.tint(paint, 11), 63 - 32, mass.y)
-		solid.box(wall_xf, Vector3(x0 - 0.05, high + 0.62, 0), Vector3(x1 + 0.05, high + 0.7, 0.26), trim, 63 - 32, mass.y)
+		solid.box(wall_xf, Vector3(x0, high, 0), Vector3(x1, high + 0.62, 0.26), MeshBatch.tint(paint, 11), 63 - 32, mass.y)
+		solid.box(wall_xf, Vector3(x0 - 0.05, high + 0.62, 0), Vector3(x1 + 0.05, high + 0.7, 0.36), trim, 63 - 32, mass.y)
 		if signs.size() < 6:
 			var name := _sign_index()
 			var width := minf(x1 - x0 - 0.3, 5.6)
-			var local := Transform3D(Basis(Vector3.UP, PI), Vector3(-(x0 + x1) * 0.5, high + 0.31, mass.z0 - 0.155))
+			var local := Transform3D(Basis(Vector3.UP, PI), Vector3(-(x0 + x1) * 0.5, high + 0.31, mass.z0 - 0.275))
 			local.origin.x += (mass.x0 + mass.x1) * 0.5
 			signs.append([local, width, 0.52, name])
 		if awnings and _random.randf() < 0.75:
 			var cloth := MeshBatch.tint(_pick([Color(0.62, 0.30, 0.22), Color(0.25, 0.45, 0.45), Color(0.78, 0.70, 0.52), Color(0.32, 0.38, 0.30)]), 11)
-			var a := Vector3(x0 + 0.05, high - 0.05, 0.12)
-			var b := Vector3(x1 - 0.05, high - 0.05, 0.12)
+			var a := Vector3(x0 + 0.05, high - 0.05, 0.2)
+			var b := Vector3(x1 - 0.05, high - 0.05, 0.2)
 			var out := Vector3(0, -0.62, 1.35)
 			var u := Vector2(3, 1)
 			solid.quad(wall_xf * (a + out), wall_xf * (b + out), wall_xf * b, wall_xf * a, cloth, u, u, u, u)
@@ -790,20 +956,21 @@ func _far_window(choices: Array) -> float:
 	return 0.42
 
 
-## Collision boxes as [transform, size], plus roof hulls as point lists.
-func solids(origin: Vector3) -> Dictionary:
-	var xf := Transform3D(lot.transform.basis, lot.transform.origin - origin)
-	var boxes: Array[Array] = []
-	var hulls: Array[PackedVector3Array] = []
+## Collision: boxes as [transform, size], plus roof hulls as point lists.
+func _solids(parts: CityParts) -> void:
+	var xf := Transform3D(lot.transform.basis, lot.transform.origin - parts.origin)
 	for mass in masses:
 		var low := lot.footing - lot.transform.origin.y - 1.0 if mass.y < 0.1 else mass.y
 		var size := Vector3(mass.x1 - mass.x0, mass.top() - low, mass.z1 - mass.z0)
-		boxes.append([xf * Transform3D(Basis.IDENTITY, Vector3((mass.x0 + mass.x1) * 0.5, low + size.y * 0.5, (mass.z0 + mass.z1) * 0.5)), size])
+		if mass.room:
+			_room_solids(parts, xf, mass, low)
+		else:
+			parts.boxes.append([xf * Transform3D(Basis.IDENTITY, Vector3((mass.x0 + mass.x1) * 0.5, low + size.y * 0.5, (mass.z0 + mass.z1) * 0.5)), size])
 		var y := mass.top()
 		if mass.roof in [&"flat", &"terrace"]:
 			for side in walls(mass):
 				var wall_xf := xf * Transform3D(side[1], (side[0] as Vector3) + Vector3.UP * (y - mass.y + mass.parapet * 0.5) - (side[1] as Basis).z * 0.12)
-				boxes.append([wall_xf, Vector3(side[2], mass.parapet, 0.26)])
+				parts.boxes.append([wall_xf, Vector3(side[2], mass.parapet, 0.26)])
 		elif mass.roof in [&"gable", &"hip", &"front_gable"]:
 			var run := minf(mass.x1 - mass.x0, mass.z1 - mass.z0) * 0.5 if mass.roof == &"hip" else 0.0
 			var ridge := y + (run if run > 0.0 else (mass.z1 - mass.z0) * 0.5) * mass.pitch
@@ -812,12 +979,32 @@ func solids(origin: Vector3) -> Dictionary:
 			if mass.roof == &"front_gable":
 				a = Vector3((mass.x0 + mass.x1) * 0.5, y + minf((mass.x1 - mass.x0) * 0.5 * mass.pitch, 3.5), mass.z0)
 				b = Vector3(a.x, a.y, mass.z1)
-			hulls.append(PackedVector3Array([xf * Vector3(mass.x0, y, mass.z0), xf * Vector3(mass.x1, y, mass.z0), xf * Vector3(mass.x1, y, mass.z1),
+			parts.hulls.append(PackedVector3Array([xf * Vector3(mass.x0, y, mass.z0), xf * Vector3(mass.x1, y, mass.z0), xf * Vector3(mass.x1, y, mass.z1),
 					xf * Vector3(mass.x0, y, mass.z1), xf * a, xf * b]))
 		elif mass.roof == &"sawtooth":
-			boxes.append([xf * Transform3D(Basis.IDENTITY, Vector3((mass.x0 + mass.x1) * 0.5, y + 0.6, (mass.z0 + mass.z1) * 0.5)), Vector3(size.x, 1.2, size.z)])
+			parts.boxes.append([xf * Transform3D(Basis.IDENTITY, Vector3((mass.x0 + mass.x1) * 0.5, y + 0.6, (mass.z0 + mass.z1) * 0.5)), Vector3(size.x, 1.2, size.z)])
 	if "portico" in extras:
 		var half := minf(lot.width * 0.36, 12.0)
 		for i in 7:
-			boxes.append([xf * Transform3D(Basis.IDENTITY, Vector3(lerpf(-half, half, i / 6.0), 3.6, 0.8)), Vector3(0.84, 7.2, 0.6)])
-	return {"boxes": boxes, "hulls": hulls}
+			parts.boxes.append([xf * Transform3D(Basis.IDENTITY, Vector3(lerpf(-half, half, i / 6.0), 3.6, 0.8)), Vector3(0.84, 7.2, 0.6)])
+
+
+## Walls, floor and ceiling round the room, with the doorway left open.
+func _room_solids(parts: CityParts, xf: Transform3D, mass: Mass, low: float) -> void:
+	var spec := Interiors.ROOMS[lot.place]
+	var deep: float = spec.depth
+	var ceiling: float = spec.ceiling
+	var t := Interiors.WALL
+	var add := func(a: Vector3, b: Vector3) -> void:
+		if b.x - a.x > 0.01 and b.y - a.y > 0.01 and b.z - a.z > 0.01:
+			parts.boxes.append([xf * Transform3D(Basis.IDENTITY, (a + b) * 0.5), b - a])
+	add.call(Vector3(mass.x0, low, 0.0), Vector3(mass.x1, 0.0, mass.z1))
+	add.call(Vector3(mass.x0, ceiling, 0.0), Vector3(mass.x1, mass.top(), mass.z1))
+	add.call(Vector3(mass.x0, 0.0, deep), Vector3(mass.x1, ceiling, mass.z1))
+	add.call(Vector3(mass.x0, 0.0, 0.0), Vector3(mass.x0 + t, ceiling, deep))
+	add.call(Vector3(mass.x1 - t, 0.0, 0.0), Vector3(mass.x1, ceiling, deep))
+	var count := maxi(roundi((mass.x1 - mass.x0) / mass.bay), 1)
+	var hole := _hole(mass, &"gate" if lot.style == &"warehouse" else &"entry", (mass.x1 - mass.x0) / count)
+	add.call(Vector3(mass.x0, 0.0, 0.0), Vector3(hole.position.x, ceiling, t))
+	add.call(Vector3(hole.end.x, 0.0, 0.0), Vector3(mass.x1, ceiling, t))
+	add.call(Vector3(hole.position.x, hole.end.y if lot.style == &"warehouse" else hole.end.y * 2.2 / 2.75, 0.0), Vector3(hole.end.x, ceiling, t))

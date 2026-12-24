@@ -67,8 +67,10 @@ func _ready() -> void:
 		for place: StringName in city.map.interiors:
 			var inside: Dictionary = city.map.interiors[place]
 			stops["in_" + place] = Transform3D(inside.door.basis, inside.door * Vector3(0.6, 1.7, 0.9)) * Transform3D(Basis(Vector3.UP, PI + 0.2), Vector3.ZERO)
+			var bounds: Transform3D = inside.bounds
+			stops["back_" + place] = Transform3D(bounds.basis, bounds * Vector3(inside.size.x * 0.3, 0, inside.size.z * 0.5 - 2.2)) * Transform3D(Basis(Vector3.UP, 0.35), Vector3.UP * (1.9 - inside.size.y * 0.5))
 			var look: Transform3D = inside.counter
-			stops["till_" + place] = Transform3D(look.basis, look * Vector3(0.45, 1.75, 1.3))
+			stops["till_" + place] = Transform3D(look.basis, look * Vector3(0.6, 1.85, 2.4))
 	var wanted: PackedStringArray = options.only.split(",", false)
 	var loose := 0
 	for text: String in options.at.split(";", false):

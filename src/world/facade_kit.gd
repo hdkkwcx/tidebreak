@@ -11,6 +11,9 @@ const H := 3.2
 
 var bays: Dictionary[StringName, Array] = {}  # name -> Array[MeshBatch] by Slot
 
+## The opening in each bay that can be seen or walked through, as x, y, width and height in the bay's own metres.
+var holes: Dictionary[StringName, Rect2] = {}
+
 var _slots: Array[MeshBatch]
 
 
@@ -39,6 +42,12 @@ func _init() -> void:
 	_roller()
 	_window(&"clerestory", 1.3, 1.9, 2.85, 0.18, 3, true)
 	_blank()
+	# Ground floors with a real room behind them. The glass slot holds clear panes, and doorways stand open.
+	_shop(&"shop_clear")
+	_window(&"window_clear", 0.6, 0.85, 2.5, Interiors.WALL, 1, true)
+	_entry()
+	_gate()
+	holes = {&"shop_clear": Rect2(-1.36, 0.0, 2.72, 2.75), &"window_clear": Rect2(-0.6, 0.85, 1.2, 1.65), &"entry": Rect2(-0.6, 0.0, 1.2, 2.75), &"gate": Rect2(-1.3, 0.0, 2.6, 2.42)}
 
 
 func _start(name: StringName) -> void:
@@ -159,8 +168,8 @@ func _loggia() -> void:
 		_box(Slot.METAL, Vector3(-1.2 + i * 0.6 - 0.015, 0.62, -0.09), Vector3(-1.2 + i * 0.6 + 0.015, 1.02, -0.06), 1 + 2 + 16 + 32)
 
 
-func _shop() -> void:
-	_start(&"shop")
+func _shop(name := &"shop") -> void:
+	_start(name)
 	_opening(-1.36, 1.36, 0.0, 2.75, 0.32)
 	_box(Slot.TRIM, Vector3(-1.36, 0.0, -0.32), Vector3(1.36, 0.42, -0.1), 4 + 16)
 	_pane(-1.36, 1.36, 0.42, 2.75, -0.26)
@@ -184,6 +193,29 @@ func _door(name: StringName, half: float, high: float, depth: float) -> void:
 	_box(Slot.TRIM, Vector3(half + 0.1, 0, 0), Vector3(half + 0.26, high + 0.45, 0.06), 1 + 2 + 16)
 	_box(Slot.TRIM, Vector3(-half - 0.34, high + 0.45, 0), Vector3(half + 0.34, high + 0.62, 0.22), 63 - 32)
 	_box(Slot.TRIM, Vector3(-half - 0.3, -0.02, 0), Vector3(half + 0.3, 0.05, 0.3), 63 - 32 - 8)
+
+
+## An open doorway with a glazed light above. The leaf is folded back inside.
+func _entry() -> void:
+	_start(&"entry")
+	var depth := Interiors.WALL
+	_opening(-0.6, 0.6, 0.0, 2.75, depth)
+	_pane(-0.6, 0.6, 2.3, 2.75, -depth * 0.5)
+	_box(Slot.ACCENT, Vector3(-0.6, 2.2, -depth), Vector3(0.6, 2.3, 0.0), 8 + 4 + 16 + 32)
+	for side: float in [-1.0, 1.0]:
+		_box(Slot.TRIM, Vector3(side * 0.68 - 0.08, 0.0, 0.0), Vector3(side * 0.68 + 0.08, 2.75, 0.05), 1 + 2 + 16)
+		_box(Slot.ACCENT, Vector3(side * 0.58 - 0.025, 0.0, -depth), Vector3(side * 0.58 + 0.025, 2.3, -depth + 0.07), 1 + 2 + 16 + 32)
+
+
+## A vehicle doorway with its shutter rolled up into a drum.
+func _gate() -> void:
+	_start(&"gate")
+	_opening(-1.3, 1.3, 0.0, 2.42, Interiors.WALL)
+	for side: float in [-1.0, 1.0]:
+		_box(Slot.METAL, Vector3(side * 1.36 - 0.06, 0, 0), Vector3(side * 1.36 + 0.06, 2.5, 0.07), 1 + 2 + 16)
+	_box(Slot.METAL, Vector3(-1.44, 2.42, 0), Vector3(1.44, 2.56, 0.16), 63 - 32)
+	for i in 3:
+		_box(Slot.ACCENT, Vector3(-1.3, 2.42 - i * 0.07, -0.2), Vector3(1.3, 2.48 - i * 0.07, -0.14), 63)
 
 
 func _roller() -> void:

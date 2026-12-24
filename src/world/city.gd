@@ -34,6 +34,7 @@ class Chunk:
 	var boxes: Array[Array] = []
 	var hulls: Array[PackedVector3Array] = []
 	var faces := PackedVector3Array()
+	var rooms: Array[Dictionary] = []
 	var lamps: Array[Transform3D] = []
 	var signals: Array[Array] = []  # [junction, road, transform]
 	var lenses: MultiMesh
@@ -201,6 +202,7 @@ func _drop(chunk: Chunk) -> void:
 	chunk.lamps = []
 	chunk.signals = []
 	chunk.placed = {}
+	chunk.rooms = []
 	if chunk.near:
 		chunk.near.queue_free()
 		chunk.near = null
@@ -285,6 +287,11 @@ func _base_data(chunk: Chunk) -> Dictionary:
 		for ix in side - 1:
 			var i := iz * side + ix
 			indices.append_array([i, i + 1, i + side, i + 1, i + side + 1, i + side])
+	for place in map.interiors:
+		var room := map.interiors[place]
+		var span := (room.bounds as Transform3D).origin - chunk.origin
+		if absf(span.x - CHUNK * 0.5) < CHUNK * 0.5 + 25.0 and absf(span.z - CHUNK * 0.5) < CHUNK * 0.5 + 25.0:
+			indices = _cut_floor(points, normals, colours, indices, room, chunk.origin)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
@@ -312,6 +319,58 @@ func _base_data(chunk: Chunk) -> Dictionary:
 	far.add_to(far_mesh, materials.skyline)
 	out["far"] = far_mesh
 	_plant(chunk)
+	return out
+
+
+## Takes the ground away inside a room, so that a hillside never shows through the floor. Works on the drawn mesh and on
+## collision; map.height is untouched.
+func _cut_floor(points: PackedVector3Array, normals: PackedVector3Array, colours: PackedColorArray, indices: PackedInt32Array, room: Dictionary, origin: Vector3) -> PackedInt32Array:
+	var into := (room.bounds as Transform3D).affine_inverse() * Transform3D(Basis.IDENTITY, origin)
+	var half: Vector3 = room.size * 0.5
+	var low := Vector2(-half.x - 0.12, -half.z + 0.1)
+	var high := Vector2(half.x + 0.12, half.z + 0.1)
+	var out := PackedInt32Array()
+	for t in range(0, indices.size(), 3):
+		var ring: Array[Array] = []  # [x and z in the room, point, normal, colour]
+		var box := Rect2()
+		for k in 3:
+			var i := indices[t + k]
+			var local := into * points[i]
+			var flat := Vector2(local.x, local.z)
+			box = Rect2(flat, Vector2.ZERO) if k == 0 else box.expand(flat)
+			ring.append([flat, points[i], normals[i], colours[i]])
+		if box.end.x <= low.x or box.end.y <= low.y or box.position.x >= high.x or box.position.y >= high.y:
+			out.append_array([indices[t], indices[t + 1], indices[t + 2]])
+			continue
+		# Slice off what lies beyond each side in turn; whatever is left at the end is inside and goes.
+		for side in 4:
+			var axis := side / 2
+			var sign := 1.0 if side % 2 else -1.0
+			var limit := high[axis] if side % 2 else -low[axis]
+			var inside: Array[Array] = []
+			var beyond: Array[Array] = []
+			for k in ring.size():
+				var a := ring[k]
+				var b := ring[(k + 1) % ring.size()]
+				var da := (a[0] as Vector2)[axis] * sign - limit
+				var db := (b[0] as Vector2)[axis] * sign - limit
+				(beyond if da > 0.0 else inside).append(a)
+				if (da > 0.0) != (db > 0.0):
+					var share := da / (da - db)
+					var cut := [(a[0] as Vector2).lerp(b[0], share), (a[1] as Vector3).lerp(b[1], share), (a[2] as Vector3).lerp(b[2], share), (a[3] as Color).lerp(b[3], share)]
+					inside.append(cut)
+					beyond.append(cut)
+			if beyond.size() > 2:
+				var first := points.size()
+				for corner in beyond:
+					points.append(corner[1])
+					normals.append(corner[2])
+					colours.append(corner[3])
+				for k in range(1, beyond.size() - 1):
+					out.append_array([first, first + k, first + k + 1])
+			ring = inside
+			if ring.size() < 3:
+				break
 	return out
 
 
@@ -459,22 +518,26 @@ func _build_water() -> void:
 
 ## Runs on a worker thread.
 func _build_near(chunk: Chunk) -> void:
-	var solid := MeshBatch.new()
-	var glass := MeshBatch.new()
-	var signs := MeshBatch.new()
-	chunk.boxes = []
-	chunk.hulls = []
-	chunk.props = {}
+	var parts := CityParts.new()
+	parts.origin = chunk.origin
+	parts.land = map
+	var solid := parts.solid
 	chunk.placed = {}
 	chunk.lamps = []
 	chunk.signals = []
-	chunk.faces = chunk.ground_faces.duplicate()
+	parts.faces = chunk.ground_faces.duplicate()
 	for building in chunk.buildings:
 		building.signs = building.signs.slice(0, building.fixed_signs)
-		building.draw(solid, glass, signs, chunk.origin, map)
-		var shapes := building.solids(chunk.origin)
-		chunk.boxes.append_array(shapes.boxes)
-		chunk.hulls.append_array(shapes.hulls)
+		building.draw(parts)
+	chunk.boxes = parts.boxes
+	chunk.hulls = parts.hulls
+	chunk.faces = parts.faces
+	chunk.props = parts.props
+	chunk.rooms = parts.rooms
+	for room in chunk.rooms:
+		var furniture := ArrayMesh.new()
+		(room.mesh as MeshBatch).add_to(furniture, materials.furniture)
+		room.mesh = furniture
 	_grass(chunk)
 	for line in map.stairs:
 		if chunk_of((line[0] + line[1]) * 0.5) == chunk.key:
@@ -482,8 +545,10 @@ func _build_near(chunk: Chunk) -> void:
 	_furnish(chunk)
 	var mesh := ArrayMesh.new()
 	solid.add_to(mesh, materials.building)
-	glass.add_to(mesh, materials.glass)
-	signs.add_to(mesh, materials.sign)
+	parts.glass.add_to(mesh, materials.glass)
+	parts.signs.add_to(mesh, materials.sign)
+	parts.clear.add_to(mesh, materials.clear)
+	parts.glow.add_to(mesh, materials.glow)
 	chunk.mesh = mesh
 	for prop: StringName in chunk.trees:
 		chunk.props.get_or_add(prop, []).append_array(chunk.trees[prop])
@@ -722,6 +787,8 @@ func _plan_steps(chunk: Chunk) -> void:
 				node.visibility_range_end = 130.0
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			chunk.near.add_child(node))
+	for room in chunk.rooms:
+		chunk.steps.append_array(Interiors.attach_steps(room, chunk.near))
 	if not chunk.signals.is_empty():
 		chunk.steps.append(_add_lenses.bind(chunk))
 	chunk.steps.append(func() -> void:

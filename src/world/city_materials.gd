@@ -14,9 +14,12 @@ const SHOP_NAMES := ["Brine & Copper", "Halloran Chandlery", "The Slate Kettle",
 ## Cells after the shop names, addressed as -1, -2 and so on.
 const PLACE_NAMES := ["PORT MAREN CONSTABULARY", "ST. ELMO HOSPITAL", "TIDEBREAK BOATYARD", "COLDWELL MOTOR WORKS", "KEEL STREET ARMS", "MIRA VOSS CLOTHING",
 	"FERRY TERMINAL", "STEPS CABLE CAR", "ASHWORKS GEOTHERMAL", "SUMMIT STATION"]
-const SHEET := Vector2i(2048, 2048)
+## The sheet holds signs in its upper two thirds and posters below.
+const SHEET := Vector2i(2048, 3072)
 const COLUMNS := 2
 const ROWS := 32
+const SIGNS_HIGH := 2048
+const POSTER := Vector2i(256, 341)
 
 var building := ShaderMaterial.new()
 var road := ShaderMaterial.new()
@@ -27,6 +30,8 @@ var sign := ShaderMaterial.new()
 var leaves := ShaderMaterial.new()
 var glow := ShaderMaterial.new()
 var water := ShaderMaterial.new()
+var furniture := ShaderMaterial.new()
+var clear := StandardMaterial3D.new()  # panes with a real room behind them
 
 var night := 0.0:
 	set(value):
@@ -47,22 +52,34 @@ func _init() -> void:
 	stains.generate_mipmaps = true
 	stains.noise = noise
 	for pair: Array in [[building, "building"], [road, "road"], [terrain, "terrain"], [glass, "glass"], [skyline, "skyline"], [sign, "sign"],
-			[leaves, "leaves"], [glow, "glow"], [water, "water"]]:
+			[leaves, "leaves"], [furniture, "furniture"], [glow, "glow"], [water, "water"]]:
 		var material: ShaderMaterial = pair[0]
 		material.shader = load("res://shaders/%s.gdshader" % pair[1])
+	furniture.set_shader_parameter("noise_map", stains)
 	for material: ShaderMaterial in [building, road, terrain]:
 		material.set_shader_parameter("colour_layers", load("res://assets/city/colour.jpg"))
 		material.set_shader_parameter("surface_layers", load("res://assets/city/surface.jpg"))
 		material.set_shader_parameter("noise_map", stains)
 	water.set_shader_parameter("noise_map", stains)
+	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	clear.albedo_color = Color(0.55, 0.68, 0.68, 0.09)
+	clear.roughness = 0.04
+	clear.metallic_specular = 0.6
+	clear.cull_mode = BaseMaterial3D.CULL_DISABLED
 	leaves.set_shader_parameter("sheet", load("res://assets/city/leaves.png"))
 
 
 ## Part of the sheet holding a sign, in texture coordinates.
 static func sign_cell(index: int) -> Rect2:
 	var i := index if index >= 0 else SHOP_NAMES.size() - 1 - index
-	var size := Vector2(1.0 / COLUMNS, 1.0 / ROWS)
+	var size := Vector2(1.0 / COLUMNS, float(SIGNS_HIGH) / SHEET.y / ROWS)
 	return Rect2(Vector2(i % COLUMNS, i / COLUMNS) * size, size).grow_individual(-0.001, -0.001, -0.001, -0.001)
+
+
+static func poster_cell(index: int) -> Rect2:
+	var i := posmod(index, Posters.COUNT)
+	var size := Vector2(POSTER) / Vector2(SHEET)
+	return Rect2(Vector2(i % 8 * size.x, float(SIGNS_HIGH) / SHEET.y + i / 8 * size.y), size).grow(-0.001)
 
 
 ## Paints the sign sheet once. Needs a renderer; the city still works without one.
@@ -76,7 +93,7 @@ func paint_signs(host: Node) -> void:
 	var grounds := [Color("1f3f42"), Color("e6ddc6"), Color("5b2a22"), Color("22303f"), Color("3d4a35"), Color("c9a45c"), Color("2a2a2c"), Color("8fb0ac")]
 	var inks := [Color("ead9ac"), Color("24414a"), Color("f0dcc0"), Color("d9e4e4"), Color("ecdfb8"), Color("2c2016"), Color("e8b56a"), Color("1c2f33")]
 	var names := SHOP_NAMES + PLACE_NAMES
-	var cell := Vector2(SHEET.x / COLUMNS, SHEET.y / ROWS)
+	var cell := Vector2(SHEET.x / COLUMNS, SIGNS_HIGH / ROWS)
 	for i in names.size():
 		var panel := ColorRect.new()
 		var style := i * 5 % grounds.size() if i < SHOP_NAMES.size() else 3
@@ -102,6 +119,10 @@ func paint_signs(host: Node) -> void:
 			rule.size = Vector2(cell.x - 12, 3)
 			panel.add_child(rule)
 		port.add_child(panel)
+	for i in Posters.COUNT:
+		var sheet := Posters.new(i)
+		sheet.position = Vector2(i % 8 * POSTER.x, SIGNS_HIGH + i / 8 * POSTER.y)
+		port.add_child(sheet)
 	host.add_child(port)
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw

@@ -17,6 +17,7 @@ const LINES := {
 	&"cable": [[Vector2(-0.85, -0.4), Vector2(0.85, -0.75)], [Vector2(0, -0.58), Vector2(0, -0.15)], [Vector2(-0.45, -0.15), Vector2(0.45, -0.15), Vector2(0.45, 0.65), Vector2(-0.45, 0.65), Vector2(-0.45, -0.15)]],
 	&"steam": [[Vector2(-0.6, 0.75), Vector2(-0.3, -0.05), Vector2(0.3, -0.05), Vector2(0.6, 0.75), Vector2(-0.6, 0.75)], [Vector2(-0.2, -0.3), Vector2(-0.35, -0.55), Vector2(-0.1, -0.8)], [Vector2(0.2, -0.3), Vector2(0.05, -0.55), Vector2(0.3, -0.8)]],
 	&"light": [[Vector2(-0.2, 0.8), Vector2(-0.12, -0.2), Vector2(0.12, -0.2), Vector2(0.2, 0.8), Vector2(-0.2, 0.8)], [Vector2(-0.3, -0.42), Vector2(-0.85, -0.65)], [Vector2(0.3, -0.42), Vector2(0.85, -0.65)], [Vector2(0, -0.45), Vector2(0, -0.85)]],
+	&"bollard": [[Vector2(-0.6, 0.7), Vector2(0.6, 0.7)], [Vector2(-0.3, 0.7), Vector2(-0.3, -0.35), Vector2(-0.6, -0.35), Vector2(-0.6, -0.7), Vector2(0.6, -0.7), Vector2(0.6, -0.35), Vector2(0.3, -0.35), Vector2(0.3, 0.7)]],
 	&"dot": [],
 }
 

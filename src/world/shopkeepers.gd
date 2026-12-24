@@ -8,12 +8,15 @@ const GREET := 5.0
 const GREETINGS := {
 	&"gun_shop": ["Keel Street Arms", "Hands where I can see them, wallet where I can reach it."],
 	&"clothes_shop": ["Mira Voss", "Salt ruins everything. Lucky for me."],
+	&"boatyard": ["Teodor", "Tea is on the stove. Boats are on the water. Prices are on my conscience."],
 	&"garage": ["Coldwell", "If it still rolls, I can fix it. If it doesn't, I can fix it slower."],
 }
 
 var game: Game
 var map: WorldMap
 var is_ready := func(_at: Vector3) -> bool: return true
+
+const NOT_IN := {&"boatyard": [&"ground_swell"]}  # jobs during which nobody stands there
 
 var keepers: Dictionary[StringName, Pedestrian] = {}
 
@@ -35,10 +38,12 @@ func _physics_process(delta: float) -> void:
 		var away := spot.origin.distance_to(here)
 		var keeper: Pedestrian = keepers.get(place) if is_instance_valid(keepers.get(place)) else null
 		if keeper == null:
+			if game.director.mission and game.director.mission.id in NOT_IN.get(place, []):
+				continue
 			if away < APPEAR and away > 9.0 and is_ready.call(spot.origin) and game.heat.level == 0:
 				_open(place, spot)
 			continue
-		if away > LEAVE:
+		if away > LEAVE or game.director.mission and game.director.mission.id in NOT_IN.get(place, []):
 			keepers.erase(place)
 			_greeted.erase(place)
 			keeper.queue_free()
@@ -62,7 +67,7 @@ func _open(place: StringName, spot: Transform3D) -> void:
 	var keeper := Pedestrian.new()
 	_rng.seed = hash(place)  # the same face every day
 	keeper.rng.seed = _rng.randi()
-	keeper.model = CharacterModel.create(CharacterModel.random_look(_rng, &"dockworker" if place == &"garage" else &"shopkeeper"))
+	keeper.model = Cast.create(&"teodor") if place == &"boatyard" else CharacterModel.create(CharacterModel.random_look(_rng, &"dockworker" if place == &"garage" else &"shopkeeper"))
 	keeper.transform = spot.translated(Vector3.UP * 0.05)
 	game.add_child(keeper)
 	keepers[place] = keeper

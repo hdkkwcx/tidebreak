@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/gannet.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"gannet"
+display_name = "Skerrow Gannet"
+model = ExtResource("2")
+price = 46000
+traffic_weight = 0.0
+health = 750.0
+paints = Array[Color]([Color(0.30, 0.13, 0.05, 0.05), Color(0.72, 0.70, 0.64, 0.1), Color(0.05, 0.10, 0.20, 0.2), Color(0.36, 0.05, 0.05, 0.2)])
+body_size = Vector3(2.08, 1.0, 7.2)
+wheel_positions = Array[Vector3]([Vector3(-0.8, 0.0, -2.3), Vector3(0.8, 0.0, -2.3), Vector3(-0.8, 0.0, 2.6), Vector3(0.8, 0.0, 2.6)])
+wheel_radius = 0.335
+wheel_width = 0.225
+seat = Vector3(-0.36, 0.88, 0.66)
+recline = 12.0
+steering = Vector3(-0.36, 1.20, 0.10)
+column = -32.0
+pedals = Vector2(0.58, -0.02)
+headlamp = Vector3(0.05, 1.15, -2.9)
+beacons = false
+mass = 1250.0
+centre_of_mass = Vector3(0, 0.45, 0.15)
+drag_area = 1.0
+engine_power = 225000.0
+max_drive_force = 9800.0
+gear_ratios = Array[float]([3.6, 2.2, 1.5, 1.12, 0.86])
+final_drive = 3.6
+idle_rpm = 700.0
+redline_rpm = 5200.0
+front_drive_share = 0.0
+ride_frequency = 1.55
+damping = 0.42
+travel = 0.3
+anti_roll = 10000.0
+grip = 1.06
+rear_grip = 1.02
+brake_force = 16500.0
+max_steer = 0.5
+draft = 0.38
+hull_drag = Vector2(60, 14.0)
+turn_rate = 0.88

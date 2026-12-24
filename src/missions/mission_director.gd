@@ -122,6 +122,10 @@ func _note_car() -> Dictionary:
 	var bay := CarDelivery.bay_of(_ride)
 	if not bay.is_empty():
 		note.bay = bay.id
+	var slip := Moorings.slip_of(_ride)
+	for i in game.profile.boats.size():
+		if is_same(game.profile.boats[i], slip):
+			note.slip = i
 	return note
 
 
@@ -131,6 +135,11 @@ func _make_car(kept: Dictionary) -> Car:
 	var car := CarShop.bring_out(kept if bay.is_empty() else bay, (kept.at as Transform3D).translated(Vector3.UP * 0.2), game)
 	if not bay.is_empty():
 		CarDelivery.link(car, bay)
+	elif int(kept.get("slip", -1)) in range(game.profile.boats.size()):  # it is out with her, not at the yard
+		var berthed := game.moorings.boat_of(game.profile.boats[kept.slip])
+		if berthed:
+			berthed.queue_free()
+		car.set_meta(&"slip", game.profile.boats[kept.slip])
 	return car
 
 

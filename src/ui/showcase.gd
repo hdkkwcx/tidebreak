@@ -116,6 +116,9 @@ func show_car(spec: CarSpec, paint: Color) -> void:
 	var model := VehicleModel.new()
 	model.build(spec.model, spec.wheel_positions)
 	model.put(&"paint", paint)
+	if spec.is_boat():
+		_put(model, 0.7, 1.1, Vector3(0, 4.6, 15.5), 34.0, 4.7)
+		return
 	_put(model, 0.7, 0.62, Vector3(0, 2.6, 9.6), 32.0, 3.0)
 
 

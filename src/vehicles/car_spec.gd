@@ -4,7 +4,7 @@ extends Resource
 
 const FOLDER := "res://assets/vehicles/"
 const IDS: Array[StringName] = [&"hatch", &"saloon", &"coupe", &"sports", &"pickup", &"van", &"taxi", &"patrol"]
-const BOATS: Array[StringName] = [&"tern", &"warden"]
+const BOATS: Array[StringName] = [&"tern", &"auk", &"gannet", &"warden"]
 
 @export var id: StringName
 @export var display_name := ""

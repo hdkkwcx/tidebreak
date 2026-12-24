@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/auk.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"auk"
+display_name = "Skerrow Auk"
+model = ExtResource("2")
+price = 27000
+traffic_weight = 0.0
+health = 1700.0
+paints = Array[Color]([Color(0.10, 0.27, 0.22, 0.05), Color(0.60, 0.16, 0.08, 0.05), Color(0.13, 0.22, 0.42, 0.05), Color(0.78, 0.58, 0.16, 0.05)])
+body_size = Vector3(2.72, 1.5, 8.0)
+wheel_positions = Array[Vector3]([Vector3(-1.05, 0.0, -2.5), Vector3(1.05, 0.0, -2.5), Vector3(-1.05, 0.0, 2.8), Vector3(1.05, 0.0, 2.8)])
+wheel_radius = 0.335
+wheel_width = 0.225
+seat = Vector3(-0.30, 1.26, -0.34)
+recline = 4.0
+steering = Vector3(-0.30, 1.66, -0.98)
+column = -24.0
+pedals = Vector2(0.86, -0.98)
+headlamp = Vector3(0.45, 3.1, -1.9)
+beacons = false
+mass = 3100.0
+centre_of_mass = Vector3(0, 0.72, 0.2)
+drag_area = 3.2
+engine_power = 150000.0
+max_drive_force = 12000.0
+gear_ratios = Array[float]([3.6, 2.2, 1.5, 1.12, 0.86])
+final_drive = 3.6
+idle_rpm = 520.0
+redline_rpm = 3400.0
+front_drive_share = 0.0
+ride_frequency = 1.55
+damping = 0.42
+travel = 0.3
+anti_roll = 10000.0
+grip = 1.06
+rear_grip = 1.02
+brake_force = 16500.0
+max_steer = 0.5
+draft = 0.66
+hull_drag = Vector2(160, 62)
+turn_rate = 0.8

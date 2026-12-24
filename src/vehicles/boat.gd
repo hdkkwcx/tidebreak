@@ -9,7 +9,12 @@ const REVERSE_SPEED := 4.5
 const FEEL: Array[float] = [7.0, 16.0, 28.0, 44.0]  # how far ahead a helmsman looks
 const CURRENT_RANGE := 1120.0  # beyond this the sea carries her back
 
+static var _rope: ArrayMesh
+
 var wet := 0.0  ## Share of the hull in the water, 0 in mid-air or ashore.
+
+## True while ropes hold her in place.
+var moored := false
 
 var _plane := 0.0
 var _fell := 0.0
@@ -19,6 +24,8 @@ var _bow: Array[GPUParticles3D] = []
 var _splash: GPUParticles3D
 var _wash: AudioStreamPlayer3D
 var _wash_level := -80.0
+var _berth := Transform3D.IDENTITY
+var _ropes: Array[Dictionary] = []  # node, cleat in the boat, bollard in the world
 
 
 func _ready() -> void:
@@ -48,6 +55,71 @@ func _ready() -> void:
 
 func _mount_wheels() -> void:
 	_mounts = spec.wheel_positions  # the four places that are held up by the water
+
+
+## Ties her up where she lies: ropes from two cleats to the jetty beside her, if there is one.
+func moor() -> void:
+	cast_off()
+	moored = true
+	_berth = Transform3D(Basis(Vector3.UP, global_rotation.y), global_position)
+	var near := Berths.nearest(global_position)
+	if near.away > 6.0 or DisplayServer.get_name() == "headless":
+		return
+	var jetty := Berths.frame(near.id)
+	var side := signf((global_transform.affine_inverse() * jetty.origin).x) if absf((jetty.affine_inverse() * global_position).x) < 0.1 else signf((global_transform.affine_inverse() * (jetty * Vector3(0, 0, (jetty.affine_inverse() * global_position).z))).x)
+	for along: float in [-0.36, 0.40]:
+		var cleat := Vector3(side * spec.body_size.x * 0.40, spec.body_size.y + 0.08, spec.body_size.z * along)
+		var there := jetty.affine_inverse() * (global_transform * (cleat + Vector3(0, 0, signf(along) * 1.1)))
+		var bollard := jetty * Vector3(signf(there.x) * 1.3, Berths.DECK + 0.05, clampf(there.z, 1.0, Berths.JETTIES[near.id].long - 0.3))
+		var rope := MeshInstance3D.new()
+		rope.mesh = _rope_mesh()
+		rope.top_level = true
+		rope.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		rope.visibility_range_end = 90.0
+		add_child(rope)
+		_ropes.append({"node": rope, "cleat": cleat, "bollard": bollard})
+
+
+func cast_off() -> void:
+	moored = false
+	for rope in _ropes:
+		rope.node.queue_free()
+	_ropes.clear()
+
+
+## A slack line of unit length, hanging between its ends.
+static func _rope_mesh() -> ArrayMesh:
+	if _rope == null:
+		var line := SurfaceTool.new()
+		line.begin(Mesh.PRIMITIVE_TRIANGLES)
+		const PARTS := 8
+		for i in PARTS:
+			for corner in 5:
+				var quad: Array[Vector3] = []
+				for step: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+					var t := float(i + step.x) / PARTS
+					var angle := TAU * (corner + step.y) / 5.0
+					quad.append(Vector3(cos(angle) * 0.014, sin(angle) * 0.014 - 4.0 * t * (1.0 - t) * 0.13, -t))
+				for k: int in [0, 1, 2, 0, 2, 3]:
+					line.add_vertex(quad[k])
+		line.generate_normals()
+		_rope = line.commit()
+		var look := StandardMaterial3D.new()
+		look.albedo_color = Color(0.62, 0.55, 0.40)
+		look.roughness = 0.95
+		look.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_rope.surface_set_material(0, look)
+	return _rope
+
+
+func _draw_ropes() -> void:
+	var body := get_global_transform_interpolated()
+	for rope in _ropes:
+		var from: Vector3 = body * (rope.cleat as Vector3)
+		var to: Vector3 = rope.bollard
+		var long := from.distance_to(to)
+		if long > 0.2:
+			(rope.node as Node3D).global_transform = Transform3D(Basis.looking_at(to - from, Vector3.UP).scaled_local(Vector3(1, 1, long)), from)
 
 
 func afloat() -> bool:
@@ -107,10 +179,22 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		state.apply_torque(-(spin - Vector3.UP * spin.y) * inertia * 0.55 * wet)
 	var v := state.linear_velocity
 	state.apply_central_force(-v * v.length() * AIR_DENSITY_HALF * drag_area)
+	if moored and not wrecked:
+		_hold_fast(state)
 	_drift_back(state)
 	if wrecked:
 		flooded += dt
 	_report_impacts(state)
+
+
+## The pull of the mooring lines, back to her berth and in line with it.
+func _hold_fast(state: PhysicsDirectBodyState3D) -> void:
+	var off := _berth.origin - state.transform.origin
+	off.y = 0.0
+	var v := state.linear_velocity
+	state.apply_central_force((off.limit_length(3.0) * 1.6 - Vector3(v.x, 0, v.z) * 1.2) * mass)
+	var turn := (-state.transform.basis.z).signed_angle_to(-_berth.basis.z, Vector3.UP)
+	state.apply_torque(Vector3.UP * (turn * 1.4 - state.angular_velocity.y * 1.2) * mass * body_size.z * 0.8)
 
 
 ## Newtons from the engine, astern when the brake is held.
@@ -163,6 +247,8 @@ func _process(delta: float) -> void:
 	if model.steering:
 		var column := Basis(Vector3.RIGHT, deg_to_rad(spec.column))
 		model.steering.basis = column * Basis(Vector3.BACK, clampf(-steer_angle * 1.1, -0.6, 0.6)) * column.inverse()
+	if not _ropes.is_empty():
+		_draw_ropes()
 	if _bow.is_empty():
 		return
 	var pace := smoothstep(3.0, 16.0, speed) * minf(wet * 1.4, 1.0)

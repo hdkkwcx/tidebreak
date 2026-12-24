@@ -4,6 +4,11 @@ extends RefCounted
 
 const PEOPLE := {
 	&"lind": {"role": &"constable", "seed": 72},
+	&"teodor": {"role": &"dockworker", "seed": 20},
+	&"agda": {"role": &"shopkeeper", "seed": 88},  # keeps the light
+	&"halina": {"role": &"shopkeeper", "seed": 33},  # keeps the harbour bar
+	&"imre": {"role": &"shopkeeper", "seed": 16},  # at the hospital's desk
+	&"quill": {"role": &"gang", "seed": 48},  # starts the races
 }
 
 

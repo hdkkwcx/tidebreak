@@ -81,6 +81,15 @@ class Hull:
         p[..., 0] = np.maximum(p[..., 0] + hollow, 0.0)
         return p
 
+    def skin_x(self, y, z):
+        """Half the width of the hull at a height and a distance along it."""
+        half, rake = self.s["length"] / 2, self.s["rake"] * 0.62
+        v = np.full(np.shape(y), 0.5)
+        for _ in range(8):
+            t = np.clip((half - z) / (2 * half - rake * (1 - v)), 0, 1)
+            v = np.clip((y - self.chine_y(t)) / np.maximum(self.sheer_y(t) - self.chine_y(t), 1e-6), 0, 1)
+        return self.side(t, v)[..., 0]
+
     def t_at(self, z):
         return 0.5 - z / self.s["length"]
 
@@ -181,12 +190,16 @@ class Boat:
         inside = top - [0.035, 0, 0]
         flat(half, np.stack([top, inside], 1), up, WOOD if s.get("trim") else STRIPE)
         foot = inside * [1, 0, 1] + [-0.05, s["sole"], 0]
-        surface(half, np.stack([inside, foot], 1), LINER, lambda p: -np.stack([np.ones(p.shape[:2]), np.zeros(p.shape[:2]), np.zeros(p.shape[:2])], -1))
+        drop = np.linspace(0, 1, 9)[None, :, None]
+        wall = inside[:, None] * (1 - drop) + foot[:, None] * drop
+        # Toward the bow the skin comes in under the deck, and the well with it.
+        wall[:, 1:, 0] = np.minimum(wall[:, 1:, 0], h.skin_x(wall[:, 1:, 1], wall[:, 1:, 2]) - 0.05)
+        foot = wall[:, -1]
+        surface(half, wall, LINER, lambda p: -np.stack([np.ones(p.shape[:2]), np.zeros(p.shape[:2]), np.zeros(p.shape[:2])], -1))
         flat(half, np.stack([foot, foot * [0, 1, 1]], 1), up, SOLE)
         self.rim = [np.array(x) for x in (top, inside, foot)]
         for i, way in ((-1, 1.0), (0, -1.0)):  # bulkheads at both ends of the well, seen from inside
-            y = np.linspace(0, 1, 2)[:, None]
-            edge = foot[i] * (1 - y) + top[i] * y
+            edge = np.concatenate([wall[i, ::-1], top[i][None]])
             flat(half, np.stack([edge, edge * [0, 1, 1]], 1), (0, 0, way), LINER)
         # Foredeck and stern deck with a little camber.
         for mask in (t >= b - 1e-9, t <= a + 1e-9):
@@ -342,8 +355,8 @@ def draw_tern(b):
     b.lights()
     inner, body = b.part("Interior"), b.part("Body")
     # A thwart locker across the bow end of the well, with a hatch in it.
-    box(inner, (0, sole + 0.19, s["fore"] + 0.27), (1.30, 0.38, 0.50), LINER, 0.03, 2)
-    box(inner, (0, sole + 0.395, s["fore"] + 0.27), (1.10, 0.03, 0.42), WOOD, 0.01, 1)
+    box(inner, (0, sole + 0.19, s["fore"] + 0.27), (0.96, 0.38, 0.50), LINER, 0.03, 2)
+    box(inner, (0, sole + 0.395, s["fore"] + 0.27), (0.78, 0.03, 0.42), WOOD, 0.01, 1)
     if b.far:
         return
     for k, r in enumerate((0.20, 0.165, 0.13)):
@@ -449,7 +462,206 @@ def draw_warden(b):
 WARDEN = dict(id="warden", name="Skerrow Warden", length=8.6, beam=1.34, chine=1.05, high=1.28, spring=0.42, rake=1.3, draft=0.55, fore=-1.75, aft=3.55,
               side_deck=0.20, coaming=0.06, sole=0.78, cleats=(-2.9, 0.4, 3.3), nav=-2.6, wheel=(-0.42, 1.62), column=-28, seat_z=0.24, hip=1.30, draw=draw_warden)
 
-DESIGNS = [TERN, WARDEN]
+# ================================================================= Skerrow Gannet: a varnished runabout with the engine under a hatch
+
+VARNISH = Look("6b3417", 0.0, 0.16)
+VARNISH_DARK = Look("4a210e", 0.0, 0.18)
+CREAM_SEAT = Look("d8cdb4", 0.0, 0.55)
+CAULK = Look("d9cfb4", 0.0, 0.5)
+POT = Look("33503f", 0.0, 0.9)
+BUOY = Look("e0b23a", 0.0, 0.5)
+
+
+def draw_gannet(b):
+    b.shell()
+    s, h = b.s, b.hull
+    sole = s["sole"]
+    b.helm(-0.36, *s["wheel"], screen=0.24, wide=0.62, look=VARNISH)
+    b.lights()
+    body, inner, glass = b.part("Body"), b.part("Interior"), b.part("Glass")
+    # Planked decks fore and aft, with pale seams between the boards.
+    for fore, aft in ((0.985, h.t_at(s["fore"] - 0.02)), (h.t_at(s["aft"] + 0.02), 0.004)):
+        t = np.linspace(aft, fore, 5 if b.far else 22)
+        edge = h.sheer(t, 0.05)
+        half = Part()
+        x = np.linspace(0, 1, 7)[None, :, None]
+        p = edge[:, None] * (1 - x) + (edge * [0, 1, 1])[:, None] * x
+        crown = lambda q: 0.014 + 0.05 * np.sin((1 - q) * 0 + q * math.pi / 2)
+        p[..., 1] += crown(x[..., 0]) * np.minimum(1, edge[:, None, 0] / 0.3) + 0.004
+        surface(half, p, VARNISH, lambda q: np.stack([np.zeros(q.shape[:2]), np.ones(q.shape[:2]), np.zeros(q.shape[:2])], -1))
+        body.both(half)
+        if not b.far:
+            for board in np.arange(0.0, s["beam"], 0.13):
+                keep = edge[:, 0] > board + 0.02
+                if keep.sum() > 2:
+                    q = 1 - board / edge[keep, 0]
+                    y = edge[keep, 1] + crown(q) * np.minimum(1, edge[keep, 0] / 0.3) + 0.006
+                    for side in ((-1, 1) if board > 0 else (1,)):
+                        tube(body, np.stack([side * np.full(keep.sum(), board), y, edge[keep, 2]], 1), 0.0045, CAULK, 4)
+    # A seat for two in front, a bench behind, and the engine hatch between.
+    for x, wide in ((-0.36, 0.60), (0.36, 0.60)):
+        b.bench(x, s["seat_z"], s["hip"] - 0.05, wide, CREAM_SEAT, 0.36)
+    box(inner, (0, sole + 0.22, 1.38), (1.02, 0.44, 0.86), VARNISH, 0.05, 1 if b.far else 3)
+    b.bench(0.0, 2.10, sole + 0.42, 1.36, CREAM_SEAT, 0.34)
+    box(inner, (0.36, s["wheel"][1] - 0.05, s["wheel"][0] - 0.33), (0.70, 0.22, 0.34), VARNISH, 0.05, 1 if b.far else 3)  # locker by the passenger
+    # The screen carries on past the helm to the far side.
+    if b.far:
+        return
+    y0 = s["wheel"][1] + 0.06
+    z0 = s["wheel"][0] - 0.43
+    p = np.array([[[0.02, y0, z0], [0.02, y0 + 0.24, z0 + 0.13]], [[0.66, y0, z0 + 0.10], [0.64, y0 + 0.21, z0 + 0.22]]])
+    flat(glass, p, (0.1, 0.4, -0.9), LENS)
+    flat(glass, p + [0, 0, 0.006], (-0.1, -0.4, 0.9), LENS)
+    tube(body, [p[0, 1], p[1, 1], p[1, 0]], 0.011, STEEL, 6)
+    for z in (1.14, 1.38, 1.62):  # louvres in the hatch
+        box(inner, (0, sole + 0.445, z), (0.62, 0.012, 0.05), VARNISH_DARK, 0.004)
+    for x in (-0.44, 0.44):
+        tube(inner, [(x, sole + 0.45, 1.05), (x, sole + 0.49, 1.05), (x, sole + 0.49, 1.20), (x, sole + 0.45, 1.20)], 0.009, STEEL, 6)
+    # Steel: stem band, vents, lifting rings, a flagstaff, exhausts in the transom.
+    t = np.linspace(0.80, 1.0, 14)
+    tube(body, h.keel(t) + [0, 0, -0.012], 0.020, STEEL, 6)
+    tube(body, [h.keel(np.array([1.0]))[0] + [0, 0, -0.012], h.sheer(np.array([1.0]))[0] + [0, 0.03, -0.012]], 0.020, STEEL, 6)
+    for x in (-0.42, 0.42):
+        c = np.array([x, h.sheer_y(h.t_at(-2.0)) + 0.055, -2.0])
+        revolve(body, [(0.035, 0.0), (0.035, 0.07), (0.055, 0.12), (0.03, 0.16), (0.0, 0.165)], STEEL, "y", c, 14)
+    for x in (-0.55, 0.55):
+        revolve(body, [(0.055, -0.02), (0.055, 0.05), (0.042, 0.05), (0.038, 0.0), (0.0, 0.0)], STEEL, "z", (x, s["draft"] + 0.16, s["length"] / 2), 14)
+    staff = np.array([0.0, h.sheer_y(0.01) + 0.06, s["length"] / 2 - 0.14])
+    tube(body, [staff, staff + [0, 0.62, 0.14]], [0.013, 0.008], VARNISH, 7)
+    box(b.part("LightsRear"), staff + [0, 0.65, 0.147], (0.045, 0.06, 0.045), STERN_LAMP, 0.012)
+    lamp = np.array([0, h.sheer_y(1.0) + 0.02, -s["length"] / 2 + 0.70])
+    revolve(body, [(0.0, 0.10), (0.05, 0.08), (0.07, 0.0), (0.072, -0.04)], STEEL, "z", lamp, 16)
+    revolve(b.part("LightsFront"), [(0.065, -0.035), (0.04, -0.045), (0.0, -0.05)], WHITE_LAMP, "z", lamp, 16)
+    # A thin gold line along the side, and her name on the quarter.
+    half = Part()
+    patch(half, h, -2.9, 3.2, 0.83, 0.855, 0.0, Look("c9a24a", 0.6, 0.3))
+    body.both(half)
+    for reverse in (False, True):
+        words = Part()
+        lettering(words, h, "GANNET", 2.45, 0.52, 0.13, Look("c9a24a", 0.6, 0.3), reverse=reverse)
+        body.merge(words, mirror=reverse)
+
+
+GANNET = dict(id="gannet", name="Skerrow Gannet", length=7.2, beam=1.04, chine=0.80, high=0.92, spring=0.20, rake=1.15, draft=0.38, fore=-0.75, aft=2.55,
+              side_deck=0.14, coaming=0.07, sole=0.46, cleats=(-2.6, 2.95), nav=-2.2, wheel=(0.10, 1.20), column=-32, seat_z=0.70, hip=0.88, trim=True,
+              console=0.72, draw=draw_gannet)
+
+
+# ================================================================= Skerrow Auk: a crab boat with a wheelhouse forward
+
+def draw_auk(b):
+    b.shell()
+    s, h = b.s, b.hull
+    sole = s["sole"]
+    b.helm(-0.30, *s["wheel"], screen=0.05, wide=0.74, look=WOOD)
+    b.bench(-0.30, s["seat_z"], s["hip"] - 0.05, 0.50, SEAT_DARK, 0.30)
+    b.rail(-2.1, None, 0.40)
+    b.lights()
+    body, inner, glass = b.part("Body"), b.part("Interior"), b.part("Glass")
+    seg = 5 if b.far else 8
+    # Wheelhouse: painted sides to the elbow, windows above, a cambered roof with a lip. Open at the back.
+    roof, z0, z1, sill = 2.86, -1.78, 0.30, 1.92
+    wide = lambda z: float(h.sheer_x(h.t_at(z))) - s["side_deck"] - 0.03
+    lean = 0.05
+    foot_y = lambda z: float(h.sheer_y(h.t_at(z))) - 0.02
+    zs = np.linspace(z0, z1, 9)
+    x = np.array([wide(z) for z in zs])
+    y = np.array([foot_y(z) for z in zs])
+    wall = Part()
+    for off, way in ((0.0, 1), (-0.05, -1)):
+        g = np.stack([np.stack([x + off, y, zs], 1), np.stack([x + off, np.full(9, sill), zs], 1)], 1)
+        flat(wall, g, (way, 0, 0), WHITE)
+    flat(wall, np.stack([np.stack([x, np.full(9, sill), zs], 1), np.stack([x - 0.05, np.full(9, sill), zs], 1)], 1), (0, 1, 0), WHITE)
+    body.both(wall)
+    wf = wide(z0)
+    box(body, (0, (foot_y(z0) + sill) / 2, z0), (wf * 2, sill - foot_y(z0), 0.06), WHITE, 0.012, 1)
+
+    def crown(q, p):
+        p[..., 0] *= 1 - 0.07 * (q[..., 2] < 0)
+        p[..., 1] += 0.07 * (1 - q[..., 0] ** 2) * (q[..., 1] > 0)
+        return p
+    box(body, (0, roof + 0.05, (z0 + z1) / 2 - 0.04), (wide(z1) * 2 + 0.14, 0.10, z1 - z0 + 0.42), PAINT_LOOK, 0.04, 1 if b.far else 3, None, crown)
+    zm = -0.70
+    for side in (-1, 1):
+        for z in (z0, zm, z1):
+            tube(body, [(side * (wide(z) - 0.02), foot_y(z) if z == z1 else sill - 0.03, z), (side * (wide(z) - lean), roof + 0.02, z)], 0.036, WHITE, seg)
+    for x in (-0.34, 0.34):
+        tube(body, [(x, sill - 0.03, z0), (x, roof + 0.02, z0)], 0.028, WHITE, seg)
+    double = lambda q, n: (flat(glass, np.array(q, float), n, LENS), flat(glass, np.array(q, float) - np.array(n) * 0.008, [-k for k in n], LENS))
+    for xa, xb in ((-wf, -0.34), (-0.34, 0.34), (0.34, wf)):
+        double([[(xa, sill, z0), (xa * 0.96, roof, z0)], [(xb, sill, z0), (xb * 0.96, roof, z0)]], [0, 0, -1])
+    for side in (-1, 1):
+        for za, zb in ((z0, zm), (zm, z1)):
+            double([[(side * (wide(za) - 0.02), sill, za), (side * (wide(za) - lean), roof, za)], [(side * (wide(zb) - 0.02), sill, zb), (side * (wide(zb) - lean), roof, zb)]], [side, 0, 0])
+    # Mast and hauling boom behind the house, with a block and a hook.
+    mast = np.array([0.0, roof + 0.05, z1 - 0.12])
+    tube(body, [mast, mast + [0, 1.35, 0]], [0.05, 0.035], WHITE, seg)
+    heel, tip = np.array([0.0, roof + 0.18, z1 + 0.02]), np.array([0.95, roof + 0.62, 2.0])
+    tube(body, [heel, tip], [0.045, 0.032], BUOY, seg)
+    tube(body, [mast + [0, 1.25, 0], tip], 0.008, STEEL, 4)
+    if b.far:
+        for x, y, z in ((-0.42, 0, 2.55), (0.42, 0, 2.55), (0.0, 0.38, 2.55)):
+            box(inner, (x, sole + 0.19 + y, z), (0.78, 0.36, 0.62), POT, 0.02, 1)
+        return
+    tube(body, [tip, tip - [0, 0.55, 0]], 0.007, ROPE, 5)
+    box(body, tip - [0, 0.60, 0], (0.07, 0.12, 0.05), DARK, 0.02, 2)
+    tube(body, [tip - [0, 0.66, 0], tip - [0, 0.74, 0], tip - [-0.04, 0.78, 0], tip - [-0.075, 0.73, 0]], 0.010, STEEL, 6)
+    box(b.part("LightsRear"), mast + [0, 1.39, 0], (0.06, 0.09, 0.06), STERN_LAMP, 0.02)
+    for x in (-0.55, 0.55):  # working lamps under the roof's edge, looking aft, and a searchlight
+        box(body, (x, roof - 0.03, z1 + 0.20), (0.16, 0.10, 0.08), DARK, 0.02, 1)
+        box(b.part("LightsRear"), (x, roof - 0.03, z1 + 0.245), (0.13, 0.07, 0.012), STERN_LAMP, 0.005, 1)
+    c = np.array([0.45, roof + 0.24, z0 + 0.20])
+    revolve(body, [(0.0, 0.13), (0.07, 0.11), (0.10, 0.0), (0.105, -0.06)], DARK, "z", c, 18)
+    revolve(b.part("LightsFront"), [(0.095, -0.05), (0.05, -0.065), (0.0, -0.07)], WHITE_LAMP, "z", c, 18)
+    tube(body, [c - [0, 0.12, 0], c], 0.018, DARK, 6)
+    # An exhaust stack beside the mast.
+    tube(body, [(-0.55, roof + 0.05, z1 - 0.2), (-0.55, roof + 0.75, z1 - 0.2), (-0.55, roof + 0.86, z1 - 0.12)], 0.045, RUBBER, 10)
+    # Crab pots: rope-wound frames with a net look, stacked on the after deck, and marker buoys.
+    for x, y, z, turn in ((-0.42, 0, 2.55, 3), (0.42, 0, 2.60, -5), (0.02, 0.38, 2.56, 8)):
+        m = euler(y=turn)
+        at = np.array([x, sole + 0.02 + y, z])
+        box(inner, at + [0, 0.02, 0], (0.76, 0.04, 0.60), WOOD, 0.008, 1, m)
+        for k in np.linspace(-0.36, 0.36, 4):
+            hoop = [at + m @ np.array([k, 0.03 + 0.31 * math.sin(a) ** 0.7, 0.28 * math.cos(a)]) for a in np.linspace(0.001, math.pi - 0.001, 11)]
+            tube(inner, hoop, 0.013, WOOD, 6)
+        for a in np.linspace(0.12, math.pi - 0.12, 11):
+            e = np.array([0, 0.03 + 0.31 * math.sin(a) ** 0.7, 0.28 * math.cos(a)])
+            tube(inner, [at + m @ (e + [-0.37, 0, 0]), at + m @ (e + [0.37, 0, 0])], 0.006, POT, 4)
+        for k in np.linspace(-0.33, 0.33, 12):
+            tube(inner, [at + m @ np.array([k, 0.03 + 0.31 * math.sin(a) ** 0.7, 0.28 * math.cos(a)]) for a in np.linspace(0.05, math.pi - 0.05, 9)], 0.005, POT, 4)
+    for i, (x, z) in enumerate(((-0.78, 1.55), (-0.76, 1.85), (-0.80, 1.20))):
+        tube(inner, [(x, sole + 0.05, z), (x, sole + 0.14, z), (x, sole + 0.36, z), (x, sole + 0.44, z)], [0.03, 0.085, 0.085, 0.03], [BUOY, ORANGE, BUOY][i], 12)
+        tube(inner, [(x, sole + 0.44, z), (x, sole + 0.78, z)], 0.010, WOOD, 6)
+    # The pot hauler on the starboard rail, a coil of rope, and a tub.
+    c = h.sheer(np.array([h.t_at(0.95)]), 0.06, 0.24)[0]
+    tube(body, [c - [0, 0.30, 0], c], 0.045, DARK, 9)
+    revolve(body, [(0.0, -0.06), (0.15, -0.055), (0.06, 0.0), (0.15, 0.055), (0.0, 0.06)], STEEL, "x", c + [0.02, 0.05, 0], 22)
+    for k, r in enumerate((0.21, 0.175, 0.14, 0.105)):
+        dip((0.62, sole + 0.02 + 0.013 * k, 1.15), r, ROPE, inner, 0.017, "y")
+    tube(inner, [(0.60, sole, 1.75), (0.60, sole + 0.34, 1.75)], [0.20, 0.24], ORANGE, 18)
+    revolve(inner, [(0.215, 0.0), (0.0, 0.0)], SEAT_DARK, "y", (0.60, sole + 0.345, 1.75), 18)
+    for side in (-1, 1):
+        dip((side * (wide(-0.2) + 0.05), 1.66, -0.2), 0.20, ORANGE, body, 0.05, "x")
+    # A white band along the sheer, tyres for fenders, and her name.
+    half = Part()
+    patch(half, h, -3.3, 3.7, 0.86, 0.97, 0.0, WHITE)
+    body.both(half)
+    for z in (-0.6, 1.0, 2.6):
+        for side in (-1, 1):
+            dip(h.sheer(np.array([h.t_at(z)]), -0.06, -0.34)[0] * [side, 1, 1], 0.20, RUBBER, body, 0.075, "x")
+            q = h.sheer(np.array([h.t_at(z)]), 0.02, 0.02)[0] * [side, 1, 1]
+            tube(body, [q, q + [side * 0.08, -0.16, 0]], 0.010, ROPE, 5)
+    for reverse in (False, True):
+        words = Part()
+        lettering(words, h, "AUK", -2.55, 0.56, 0.20, WHITE, reverse=reverse)
+        body.merge(words, mirror=reverse)
+
+
+AUK = dict(id="auk", name="Skerrow Auk", length=8.0, beam=1.36, chine=1.10, high=1.36, spring=0.52, rake=1.05, draft=0.66, fore=-1.86, aft=3.45,
+           side_deck=0.16, coaming=0.06, sole=0.72, cleats=(-2.9, 0.5, 3.3), nav=-2.7, wheel=(-0.98, 1.66), column=-24, seat_z=-0.30, hip=1.26,
+           console=0.70, draw=draw_auk)
+
+DESIGNS = [TERN, WARDEN, GANNET, AUK]
 
 
 def hulls(boat):
@@ -467,7 +679,7 @@ def hulls(boat):
     wall = np.concatenate([h.sheer(wall_t), h.side(wall_t, 0.3), h.sheer(wall_t, s["side_deck"] + 0.04, s["coaming"]), h.sheer(wall_t, s["side_deck"] + 0.06) * [1, 0, 1] + [0, s["sole"], 0]])
     stern = np.concatenate([h.sheer(np.array([0.0, aft])), h.side(np.array([0.0, aft]), 0.0)])
     z, y = s["wheel"]
-    wide = 0.36 if s["id"] == "tern" else 0.65
+    wide = s.get("console", 0.36 if s["id"] == "tern" else 0.65)
     console = np.array([[x, q, z - d] for x in (-wide, wide) for q in (s["sole"], y + 0.06) for d in (0.13, 0.60)])
     both = lambda p: np.concatenate([p, p * [-1, 1, 1]])
     return {"HullLow": both(low), "HullBow": both(bow), "HullRight": wall, "HullLeft": wall * [-1, 1, 1], "HullStern": both(stern), "HullConsole": console}

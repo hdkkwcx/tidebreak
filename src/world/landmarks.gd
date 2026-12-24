@@ -480,17 +480,17 @@ func _moorings() -> void:
 		var p := WorldMap.polar(WorldMap.BAY_RADIUS - 2.3, degrees)
 		boats.append(Transform3D(Basis(Vector3.UP, -deg_to_rad(degrees) + PI * 0.5 + random.randf_range(-0.04, 0.04)), Vector3(p.x, 0, p.y)))
 	# Two floating jetties with yachts off the north quay.
-	for degrees: float in [-30.0, -16.0]:
-		var foot := WorldMap.polar(WorldMap.BAY_RADIUS, degrees)
-		var toward := (WorldMap.BAY - foot).normalized()
-		var xf := Transform3D(Basis(Vector3(toward.y, 0, -toward.x), Vector3.UP, Vector3(toward.x, 0, toward.y)), Vector3(foot.x, 0, foot.y))
+	for id in Berths.JETTIES:
+		if not Berths.JETTIES[id].get("yachts", false):
+			continue
+		var xf := Berths.frame(id)
 		_solid_box(solid, boxes, xf, Vector3(-1.4, 0.1, 6), Vector3(1.4, 0.6, 74), _wood)
 		var slope := Transform3D(xf.basis * Basis(Vector3.RIGHT, atan2(2.9, 9.0)), xf * Vector3(0, 2.05, 3.2))
 		_solid_box(solid, boxes, slope, Vector3(-0.9, -0.08, -4.9), Vector3(0.9, 0.04, 4.9), _wood)
 		for z in range(10, 74, 9):
 			for side: float in [-1.0, 1.0]:
 				solid.column(Transform3D(xf.basis, xf * Vector3(side * 1.6, 0, z)), 0.16, 0.16, -7.0, 1.7, 7, _wood, true)
-				if random.randf() < 0.82:
+				if random.randf() < 0.82 and z <= Berths.YACHT_ROW.y:
 					var berth := Transform3D(xf.basis * Basis(Vector3.UP, -side * PI * 0.5), xf * Vector3(side * 6.9, 0, z + 3.8))
 					(yachts if random.randf() < 0.62 else boats).append(berth)
 	_place(solid, null, null, boxes, self, true, &"wood")
@@ -505,6 +505,8 @@ func _jetties() -> void:
 	var boxes: Array[Array] = []
 	for id in Berths.JETTIES:
 		var jetty := Berths.JETTIES[id]
+		if jetty.get("yachts", false):
+			continue
 		var xf := Berths.frame(id)
 		var from := 6.0 if jetty.ramp else -5.0
 		_solid_box(solid, boxes, xf, Vector3(-1.4, 0.22, from), Vector3(1.4, Berths.DECK, jetty.long), _wood)

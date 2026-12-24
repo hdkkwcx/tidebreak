@@ -50,6 +50,8 @@ func _process(delta: float) -> void:
 
 func _rows() -> Array[Dictionary]:
 	var all := shop.items()
+	if shop is BoatShop:
+		return all.filter(func(entry: Dictionary) -> bool: return BoatShop.group_of(entry.id) == _group)
 	if not shop is CarShop:
 		return all
 	return all.filter(func(entry: Dictionary) -> bool: return _group_of(entry.id) == _group)
@@ -65,9 +67,12 @@ static func _group_of(id: StringName) -> StringName:
 
 func _list(focus := &"") -> void:
 	var garage := shop as CarShop
-	var over := {&"": "Garage", &"paint": "Respray", &"tyres": "Tyres", &"kept": "Your cars"}
-	page(shop.title(), over[_group] if garage else ("Arms and ammunition" if shop is ArmsShop else "Clothes"), _to_group.bind(&"") if _group != &"" else Callable())
+	var yard := shop as BoatShop
+	var over := {&"": "Boatyard" if yard else "Garage", &"paint": "Respray", &"tyres": "Tyres", &"kept": "Your boats" if yard else "Your cars", &"new": "Boats for sale", &"sell": "Sell this boat?"}
+	page(shop.title(), over[_group] if garage or yard else ("Arms and ammunition" if shop is ArmsShop else "Clothes"), _to_group.bind(&"") if _group != &"" else Callable())
 	var first: Button
+	if yard and _group == &"" and not yard.has_boat():
+		words("Tie a boat up at the jetty for repairs or paint, or choose one here.", 23)
 	if garage and _group == &"" and garage.car == null:
 		words("Bring a car to the door for repairs, paint or tyres.", 23)
 	for entry in _rows():
@@ -87,11 +92,21 @@ func _list(focus := &"") -> void:
 			_door(&"paint", "Respray", "Eight colours, any car.")
 		if not garage.profile.garage.is_empty():
 			_door(&"kept", "Your cars", "%d in the bays." % garage.profile.garage.filter(func(kept: Dictionary) -> bool: return not kept.get("out", false)).size())
+	if yard and _group == &"":
+		if not yard.kept.is_empty():
+			_door(&"paint", "Respray", "Eight colours, any boat.")
+		if not yard.kept.is_empty():
+			_door(&"sell", "Sell it", "Teodor knows someone who pays %s marks." % UiStyle.grouped(yard.worth()))
+		if yard.profile.boats.size() > 1 or yard.visitor and not yard.profile.boats.is_empty():
+			_door(&"kept", "Your boats", "%d of %d places taken." % [yard.profile.boats.size(), BoatShop.ROOM])
+		_door(&"new", "Boats for sale", "Three kinds, ready for the water.")
 	gap(8)
 	var leaving := button("Leave" if _group == &"" else "Back", go_back, 25)
 	(first if first else (column.get_child(1) as Control if column.get_child(1) is Button else leaving)).grab_focus()
 	if garage:
 		_show_car()
+	elif yard and _group != &"new" and yard.has_boat():
+		_show.show_car(yard.spec(), yard.paint())
 
 
 func _door(group: StringName, name: String, detail: String) -> void:
@@ -113,7 +128,7 @@ func _buy(id: StringName) -> void:
 	if shop.buy(id):
 		AudioDirector.play_ui(&"ui_spend" if entry.state == &"buy" else &"ui_confirm")
 		_say({&"buy": "Paid %s marks" % UiStyle.grouped(entry.price), &"owned": "Done"}[entry.state])
-		if id.begins_with("take_") or id == &"store":
+		if id.begins_with("take_") or id.begins_with("pick_") or id.begins_with("new_") or id == &"store" or id == &"sell":
 			_group = &""
 		_list(id)
 	else:
@@ -146,6 +161,12 @@ func _preview(id: StringName) -> void:
 			_show.show_weapon(weapon)
 		else:
 			_show.show_vest()
+	elif id.begins_with("new_"):
+		var spec := CarSpec.named(StringName(id.trim_prefix("new_")))
+		_show.show_car(spec, spec.paints[0])
+	elif shop is BoatShop and id.begins_with("pick_"):
+		var kept := shop.profile.boats[int(id.trim_prefix("pick_"))]
+		_show.show_car(CarSpec.named(kept.type), kept.paint)
 	elif CarShop.PAINTS.has(id):
 		_show.repaint(CarShop.PAINTS[id][1])
 	elif id.begins_with("take_"):
@@ -164,6 +185,10 @@ func _draw_foot() -> void:
 		UiStyle.write(_foot, UiStyle.body(), Vector2(right, 130), _notice, 24, Color(UiStyle.TEAL, minf(_notice_left * 2.0, 1.0)), 1.0)
 	if shop is ArmsShop and _shown_weapon:
 		_draw_figures(_shown_weapon)
+	var yard := shop as BoatShop
+	if yard and yard.has_boat() and _group != &"new":
+		UiStyle.write(_foot, UiStyle.name_face(), Vector2(56, _foot.size.y - 156), yard.spec().display_name, 46, UiStyle.INK)
+		UiStyle.write(_foot, UiStyle.body(), Vector2(58, _foot.size.y - 116), "Not yours yet" if yard.visitor else yard.condition(yard.kept), 23, UiStyle.DIM)
 	var garage := shop as CarShop
 	if garage and is_instance_valid(garage.car):
 		UiStyle.write(_foot, UiStyle.name_face(), Vector2(56, _foot.size.y - 156), garage.car.spec.display_name, 46, UiStyle.INK)

@@ -51,9 +51,15 @@ func _open(game: Game, what: String) -> void:
 			game.interface.show_screen(step)
 
 
-## Puts Ines at the wheel on the nearest road.
+## Puts Ines at the wheel on the nearest road, or at the helm out in the bay.
 func _drive(game: Game, type: StringName) -> void:
 	var car := Car.create(type)
+	if car is Boat:
+		car.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(30, -0.4, 560))
+		game.add_child(car)
+		game.player.enter_car(car)
+		game.player.rig.yaw = car.rotation.y
+		return
 	var near := Course.nearest_on_road(game.graph, game.player.global_position)
 	car.transform = game.graph.lane_transform(near.road, true, 0, near.along).translated(Vector3.UP * 0.4)
 	game.add_child(car)

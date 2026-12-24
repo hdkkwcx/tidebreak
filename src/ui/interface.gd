@@ -2,10 +2,11 @@ class_name Interface
 extends Node
 ## Joins the screens to the game: opens the map, phone and shops, steers the course, fills in the HUD and keeps the profile.
 
-const SHOPS: Array[StringName] = [&"gun_shop", &"clothes_shop", &"garage"]
+const SHOPS: Array[StringName] = [&"gun_shop", &"clothes_shop", &"garage", &"boatyard"]
 const COUNTER_REACH := 2.6
 const GARAGE_REACH := 9.0  # for someone who drives up
 const CAR_AT_GARAGE := 11.0
+const AT_JETTY := 9.0  # for someone who comes to the yard by water
 
 var game: Game
 var course := Course.new()
@@ -129,6 +130,7 @@ func _collect() -> void:
 			profile.weapons[weapon.id] = {"loaded": weapon.loaded, "reserve": weapon.reserve}
 	profile.armour = game.player.health.armour
 	game.delivery.note_all()
+	game.moorings.note_all()
 
 
 ## Saves money, belongings and place. Not in the middle of a job or a chase, so neither can be escaped by quitting.
@@ -136,11 +138,23 @@ func save_game() -> bool:
 	if game.player.health.dead:
 		return false
 	if game.heat.level == 0 and game.director.mission == null:
-		game.profile.position = game.player.global_position
+		game.profile.position = _where_to_wake()
 	var error := game.profile.save(game.director.save_path)
 	if error != OK:
 		push_error("Could not save: %s" % error_string(error))
 	return error == OK
+
+
+## Where a saved game puts her: here, or on the nearest jetty if here is at sea.
+func _where_to_wake() -> Vector3:
+	var here := game.player.global_position
+	if not game.player.car is Boat and not game.player.swimming:
+		return here
+	var best := Berths.landing(Berths.YARD)
+	for id in Berths.JETTIES:
+		if Berths.landing(id).distance_to(here) < best.distance_to(here):
+			best = Berths.landing(id)
+	return best
 
 
 # ---- shops -----------------------------------------------------------------------------------------------------------
@@ -153,6 +167,8 @@ func shop_here() -> StringName:
 	for place in SHOPS:
 		if not game.places.has(place):
 			continue
+		if place == &"boatyard" and _at_yard_jetty() and not _wanted_by_story():
+			return place
 		var reach := GARAGE_REACH if place == &"garage" and player.car else COUNTER_REACH
 		if player.car and place != &"garage":
 			continue
@@ -162,6 +178,14 @@ func shop_here() -> StringName:
 		if away < reach and not _wanted_by_story():
 			return place
 	return &""
+
+
+## Lying at the yard's jetty, or standing on its planks.
+func _at_yard_jetty() -> bool:
+	var player := game.player
+	if player.car:
+		return player.car is Boat and absf(player.car.speed) < 3.0 and Berths.landing(Berths.YARD).distance_to(player.global_position) < AT_JETTY * 1.8
+	return player.global_position.y < Berths.DECK + 0.6 and player.is_on_floor() and Berths.landing(Berths.YARD).distance_to(player.global_position) < AT_JETTY
 
 
 ## A car she is bringing back for a side job is not hers to store or respray.
@@ -183,6 +207,13 @@ func make_shop(place: StringName) -> Shop:
 	match place:
 		&"gun_shop": shop = ArmsShop.new()
 		&"clothes_shop": shop = Wardrobe.new()
+		&"boatyard":
+			var yard := BoatShop.new()
+			yard.moorings = game.moorings
+			yard.player = game.player
+			yard.profile = game.profile
+			yard.pick_first()
+			shop = yard
 		_:
 			var garage := CarShop.new()
 			garage.garage_at = game.places[place]
@@ -215,7 +246,11 @@ func show_screen(what: String) -> void:
 			if parts.size() > 1:
 				phone.callv("show_" + parts[1], [StringName(parts[2])] if parts.size() > 2 else [])
 		"photo": photo.open()
-		"own":  # own:coupe leaves a car in the garage
+		"own":  # own:coupe leaves a car in the garage, own:auk a boat at the yard
+			if CarSpec.BOATS.has(StringName(parts[1])):
+				game.profile.boats.append({"type": StringName(parts[1]), "paint": CarSpec.named(StringName(parts[1])).paints[game.profile.boats.size()], "health": 0.92})
+				game.moorings.bring_round(game.profile.boats[-1])
+				return
 			game.profile.garage.append({"type": StringName(parts[1]), "paint": CarSpec.named(StringName(parts[1])).paints[0], "health": 0.92, "tyres": &"cobble"})
 		"deliver":  # has the first of them driven to her
 			print("Delivery: ", game.delivery.order(game.profile.garage[0]))
@@ -239,7 +274,7 @@ func show_screen(what: String) -> void:
 
 
 func open_shop(place: StringName) -> void:
-	if place == &"garage" and game.player.car:
+	if game.player.car:
 		game.player.car.linear_velocity = Vector3.ZERO
 	shop_screen.show_shop(make_shop(place))
 
@@ -343,7 +378,7 @@ func _ring(delta: float) -> void:
 func _prompt(hud: Hud) -> void:
 	var shop := shop_here()
 	if shop != &"":
-		hud.prompts.append([&"interact", "Shop at %s" % Places.title(shop) if shop != &"garage" else Places.title(shop)])
+		hud.prompts.append([&"interact", "Shop at %s" % Places.title(shop) if shop not in [&"garage", &"boatyard"] else Places.title(shop)])
 	if game.player.cover and not game.player.aiming:
 		hud.prompts.append([&"cover", "Leave cover"])
 	elif is_instance_valid(_car_near) and game.player.car == null:

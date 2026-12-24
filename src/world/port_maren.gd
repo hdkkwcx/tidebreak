@@ -44,7 +44,9 @@ func _ready() -> void:
 	game.map = city.map
 	game.graph = city.map.graph
 	game.footpaths = city.map.footpaths
-	game.places = city.map.places
+	game.places = city.map.places.duplicate()
+	for id in Berths.LANDINGS:
+		game.places[StringName(id + "_jetty")] = Transform3D(Berths.frame(id).basis, Berths.landing(id))
 	game.audio.surface_at = _surface
 	game.floor_at = func(at: Vector3) -> float: return city.map.height(at.x, at.z)
 	game.prepare_ground = func(at: Vector3) -> void: city.load_around(at)

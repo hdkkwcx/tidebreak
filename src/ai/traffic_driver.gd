@@ -39,6 +39,7 @@ func start(road: int, forward: bool, on_lane: int, along: float) -> void:
 
 func _ready() -> void:
 	_car = get_parent() as Car
+	_car.engine_on = true
 	_probe.size = Vector3(1.7, 0.9, 0.4)
 	_query.shape = _probe
 	_query.collision_mask = 0b110
@@ -47,6 +48,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if _car.driver != null:
+		_car.engine_on = false
 		queue_free()  # someone has taken the wheel
 		return
 	var here := _sample(distance)

@@ -137,7 +137,7 @@ func _mine() -> bool:
 
 
 func _wanted(heard: bool) -> bool:
-	if car.driver == null and _gain < 0.001 and absf(car.speed) < 0.5:
+	if not _has_driver() and _gain < 0.001 and absf(car.speed) < 0.5:
 		return false
 	return not heard or global_position.distance_to(_ear) < REACH
 
@@ -183,10 +183,15 @@ func _pitch_for(spec: Dictionary) -> float:
 	return maxf(revs, 60.0) / float(spec.base)
 
 
+## A player sits in the driver slot; traffic drivers only switch the engine on.
+func _has_driver() -> bool:
+	return car.driver != null or car.engine_on
+
+
 func _mix(delta: float, heard: bool) -> void:
 	var spec: Dictionary = characters()[character]
 	var mine := _mine()
-	running = car.driver != null
+	running = _has_driver()
 	if mine and not _was_mine:
 		AudioDirector.play_at(StringName("engine_%s_start" % character), global_position)
 		_hush = 0.0 if character == &"electric" else 0.75

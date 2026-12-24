@@ -50,6 +50,7 @@ var brake := 0.0
 var steer := 0.0
 var handbrake := false
 var indicator := 0  ## -1 left, 1 right, 2 hazards.
+var engine_on := false  ## Set by traffic drivers, who are not in the driver slot.
 var beacons := false  ## Roof lights, on vehicles that have them.
 
 const CLIP_HIPS := Vector3(0.0, 0.54, 0.31)  ## Hip joint in the shared driving clip, facing -Z.
@@ -346,7 +347,7 @@ func exit_position() -> Vector3:
 
 ## True while someone is driving or the car is moving under power.
 func is_running() -> bool:
-	return not wrecked and (driver != null or throttle > 0.0)
+	return not wrecked and (driver != null or engine_on or throttle > 0.0)
 
 
 func is_reversing() -> bool:

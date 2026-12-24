@@ -39,6 +39,7 @@ func _ready() -> void:
 	game.graph = city.map.graph
 	game.footpaths = city.map.footpaths
 	game.places = city.map.places
+	game.audio.surface_at = _surface
 	game.prepare_ground = func(at: Vector3) -> void: city.load_around(at)
 	var signals := CitySignals.new()
 	signals.city = city
@@ -74,6 +75,15 @@ func _process(delta: float) -> void:
 		_district = district
 		Events.district_entered.emit(district)
 	_park_near(here)
+
+
+func _surface(at: Vector3) -> StringName:
+	if city.map.road_clearance(at.x, at.z) <= 0.0:
+		# Pavements belong to the road corridor, but stand a kerb's height above it.
+		return &"stone" if at.y - city.map.height(at.x, at.z) > WorldMap.PAVEMENT_RISE * 0.5 else &"tarmac"
+	if city.map.is_built(at.x, at.z, 3.0):
+		return &"stone"
+	return &"sand" if at.y < 2.5 else &"grass"
 
 
 ## Keeps a few parked cars near the player, and clears those left far behind.

@@ -39,6 +39,7 @@ func start(id: StringName) -> void:
 	add_child(mission)
 	_checkpoint_at = game.player.global_transform
 	Events.message.emit(mission.title, 3.0)
+	AudioDirector.play_ui(&"ui_mission_start")
 	_line_wait = 2.0
 	mission.begin()
 
@@ -172,6 +173,7 @@ func _on_failed(reason: String) -> void:
 	_clear_guards()
 	_failed_for = 0.0
 	Events.message.emit(reason, 4.0)
+	AudioDirector.play_ui(&"ui_mission_failed")
 
 
 func _retry() -> void:
@@ -191,6 +193,7 @@ func _on_success(id: StringName, reward: int) -> void:
 	_clear_guards()
 	game.profile.finish(id)
 	game.profile.earn(reward)
+	AudioDirector.play_ui(&"ui_mission_complete")
 	game.profile.position = game.player.global_position
 	var error := game.profile.save(save_path)
 	if error != OK:

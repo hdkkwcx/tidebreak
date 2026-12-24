@@ -18,6 +18,7 @@ var population := Population.new()
 var hud := Hud.new()
 var director := MissionDirector.new()
 var menu := Menu.new()
+var audio := GameAudio.new()
 var constables: Array[Constable] = []
 
 ## Set by the city: makes sure the ground exists before someone is moved there.
@@ -50,6 +51,8 @@ func _ready() -> void:
 	menu.settings = Settings.restore()
 	menu.quit_to_desktop.connect(func() -> void: get_tree().quit())
 	add_child(menu)
+	audio.game = self
+	add_child(audio)
 	Events.character_died.connect(_on_death)
 	player.entered_car.connect(_on_entered)
 	player.shot.connect(_on_shot)

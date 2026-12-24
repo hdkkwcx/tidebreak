@@ -25,6 +25,7 @@ var _wait := 0.0
 var _near_roads := PackedInt32Array()
 var _near_steps: Array[Vector2i] = []  # footpath index, segment index
 var _surveyed_at := Vector3.INF
+var _path_boxes: Array[AABB] = []  # the room round each footpath from which its people can be met
 
 const ATTEMPTS := 10
 const SURVEY_STEP := 18.0
@@ -58,13 +59,20 @@ func _survey() -> void:
 	_near_roads.clear()
 	_near_steps.clear()
 	if graph:
-		for id in graph.roads.size():
+		for id in graph.roads_near(_surveyed_at, car_ring.y):
 			var points := graph.roads[id].points
 			for i in range(1, points.size()):
 				if _segment_distance(points[i - 1], points[i]) < car_ring.y:
 					_near_roads.append(id)
 					break
+	for p in range(_path_boxes.size(), footpaths.size()):
+		var box := AABB(footpaths[p][0], Vector3.ZERO)
+		for at in footpaths[p]:
+			box = box.expand(at)
+		_path_boxes.append(box.grow(people_ring.y))
 	for p in footpaths.size():
+		if not _path_boxes[p].has_point(_surveyed_at):
+			continue
 		for i in range(1, footpaths[p].size()):
 			if _segment_distance(footpaths[p][i - 1], footpaths[p][i]) < people_ring.y:
 				_near_steps.append(Vector2i(p, i))

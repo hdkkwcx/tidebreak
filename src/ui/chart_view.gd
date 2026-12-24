@@ -56,7 +56,7 @@ func show_city(graph: RoadGraph, map: WorldMap = null) -> void:
 	var key := [graph.get_instance_id(), graph.roads.size()]  # a second island adds to the same graph
 	if not _meshes.has(key):
 		_meshes.clear()
-		_meshes[key] = [_ribbons(graph), _footprints(map) if map else null, _grounds(map)]
+		_meshes[key] = _drawn(graph, map)
 	var made: Array = _meshes[key]
 	_casing.mesh = made[0]
 	_roads.mesh = made[0]
@@ -65,6 +65,22 @@ func show_city(graph: RoadGraph, map: WorldMap = null) -> void:
 	for i in (made[2] as Array).size():
 		_ground.material.set_shader_parameter(["heights", "heights_two"][i], made[2][i][0])
 		_ground.material.set_shader_parameter(["square", "square_two"][i], made[2][i][1])
+
+
+static func _drawn(graph: RoadGraph, map: WorldMap) -> Array:
+	return [_ribbons(graph), _footprints(map) if map else null, _grounds(map)]
+
+
+## Draws the chart anew in a thread after the world has grown, and shows it when it is done.
+func show_grown(graph: RoadGraph, map: WorldMap) -> void:
+	var made := [[]]
+	var task := WorkerThreadPool.add_task(func() -> void: made[0] = _drawn(graph, map), false, "chart")
+	while not WorkerThreadPool.is_task_completed(task):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+	_meshes.clear()
+	_meshes[[graph.get_instance_id(), graph.roads.size()]] = made[0]
+	show_city(graph, map)
 
 
 func refresh() -> void:

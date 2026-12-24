@@ -13,6 +13,19 @@ class Road:
 	var length := 0.0
 	var raised := false  # carried over the ground, or through it: its height is its own, not that of the land
 
+	var _marks := PackedFloat32Array()
+	var _marked := -1.0  # the length they were worked out for
+
+	## Metres from the start to each point.
+	func marks() -> PackedFloat32Array:
+		if _marked != length or _marks.size() != points.size():
+			var out := PackedFloat32Array([0.0])
+			for i in range(1, points.size()):
+				out.append(out[-1] + points[i].distance_to(points[i - 1]))
+			_marks = out
+			_marked = length
+		return _marks
+
 	func copy() -> Road:
 		var out := Road.new()
 		for field: String in ["a", "b", "points", "lanes", "lane_width", "speed_limit", "district", "length", "raised"]:
@@ -60,16 +73,15 @@ func add_road(road: Road) -> int:
 func lane_transform(road_id: int, from_a: bool, lane: int, distance: float) -> Transform3D:
 	var road := roads[road_id]
 	var left := clampf(distance if from_a else road.length - distance, 0.0, road.length)
-	for i in range(1, road.points.size()):
-		var start := road.points[i - 1]
-		var end := road.points[i]
-		var span := start.distance_to(end)
-		if left <= span or i == road.points.size() - 1:
-			var heading := (end - start).normalized() * (1.0 if from_a else -1.0)
-			var basis := Basis.looking_at(heading, Vector3.UP)
-			return Transform3D(basis, start.lerp(end, left / maxf(span, 0.001)) + basis.x * road.lane_width * (lane + 0.5))
-		left -= span
-	return Transform3D.IDENTITY
+	if road.points.size() < 2:
+		return Transform3D.IDENTITY
+	var marks := road.marks()
+	var i := clampi(marks.bsearch(left), 1, road.points.size() - 1)
+	var start := road.points[i - 1]
+	var end := road.points[i]
+	var heading := (end - start).normalized() * (1.0 if from_a else -1.0)
+	var basis := Basis.looking_at(heading, Vector3.UP)
+	return Transform3D(basis, start.lerp(end, (left - marks[i - 1]) / maxf(marks[i] - marks[i - 1], 0.001)) + basis.x * road.lane_width * (lane + 0.5))
 
 
 ## Shortest route by road length, as junction ids. Empty if there is none.

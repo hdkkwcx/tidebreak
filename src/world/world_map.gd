@@ -14,6 +14,7 @@ class RoadInfo:
 	## For a raised road: metres above the sea it runs at, and over what distance from each end it gets there. NAN: straight from end to end.
 	var deck := NAN
 	var ramp := 60.0
+	var apart := false  # drawn by something else than the city, as the great bridge is
 
 	## Centre line to the outer edge of the pavement or verge.
 	func reach() -> float:
@@ -61,6 +62,8 @@ const KINDS := {
 	&"lane": [1, 3.0, 2.0, false, 8.3],
 	&"coast": [1, 3.7, 0.0, false, 22.2],
 	&"haul": [1, 4.0, 2.0, false, 13.9],
+	&"great": [2, 3.5, 2.2, false, 22.2],  # the great bridge and the roads that lead to it
+	&"farm": [1, 3.3, 0.0, false, 19.4],
 }
 
 var seed: int
@@ -96,10 +99,15 @@ static func create(seed: int) -> WorldMap:
 	map._set_noise(map._detail_noise, seed + 23, 0.03, 3)
 	StreetPlan.new(map).build()
 	map.shape()
-	map._lot_plan = LotPlan.new(map)
-	map._lot_plan.build()
-	map.interiors = Interiors.plan(map)
+	map.settle(LotPlan.new(map))
 	return map
+
+
+## Divides the finished land into lots and works out the rooms.
+func settle(plan: LotPlan) -> void:
+	_lot_plan = plan
+	plan.build()
+	interiors = Interiors.plan(self)
 
 
 ## Lays a road along points in plan. With a deck it is raised, see RoadInfo.
@@ -328,6 +336,31 @@ func level_area(front: Transform3D, width: float, depth: float) -> void:
 				_ground[at] = lerpf(_ground[at], front.origin.y - PAVEMENT_RISE, smoothstep(18.0, 3.0, d) * smoothstep(4.0, 9.0, _edge[at]))
 
 
+## Cuts the ground back from under a raised road where it would stand above the deck, and keeps trees from growing there.
+func clear_under(r: int) -> void:
+	var points := graph.roads[r].points
+	var width := info[r].reach()
+	var margin := width + 16.0
+	for i in range(1, points.size()):
+		var a := Vector2(points[i - 1].x, points[i - 1].z)
+		var b := Vector2(points[i].x, points[i].z)
+		for gz in range(maxi(floori((minf(a.y, b.y) - margin - low.y) / CELL), 0), mini(ceili((maxf(a.y, b.y) + margin - low.y) / CELL), samples - 1) + 1):
+			for gx in range(maxi(floori((minf(a.x, b.x) - margin - low.x) / CELL), 0), mini(ceili((maxf(a.x, b.x) + margin - low.x) / CELL), samples - 1) + 1):
+				var p := Vector2(gx * CELL + low.x, gz * CELL + low.y)
+				var t := clampf((p - a).dot(b - a) / a.distance_squared_to(b), 0.0, 1.0)
+				var d := p.distance_to(a.lerp(b, t))
+				var most := lerpf(points[i - 1].y, points[i].y, t) - 0.3
+				var at := gz * samples + gx
+				if d < margin and _ground[at] > most and _edge[at] > 0.0:
+					_ground[at] = lerpf(most, _ground[at], smoothstep(width + 1.0, margin, d))
+				_edge[at] = minf(_edge[at], d - width)
+
+
+## Keeps everything else off a straight strip of land.
+func reserve(from: Vector2, to: Vector2, half: float) -> void:
+	_lot_plan._reserve((from + to) * 0.5, (to - from).normalized(), Vector2(from.distance_to(to) * 0.5, half))
+
+
 func _set_noise(noise: FastNoiseLite, seed: int, frequency: float, octaves: int) -> void:
 	noise.seed = seed
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -352,34 +385,39 @@ func _sample(grid: PackedFloat32Array, x: float, z: float) -> float:
 
 func _measure_junctions() -> void:
 	for j in graph.junctions.size():
-		var list: Array[Arm] = []
-		for r in graph.links[j]:
-			var road := graph.roads[r]
-			var arm := Arm.new()
-			arm.road = r
-			arm.at_a = road.a == j
-			var count := road.points.size()
-			var ahead := mini(3, count - 1)
-			var to := road.points[ahead] if arm.at_a else road.points[count - 1 - ahead]
-			arm.direction = Vector2(to.x - graph.junctions[j].x, to.z - graph.junctions[j].z).normalized()
-			arm.half_width = info[r].half_width
-			arm.pavement = info[r].pavement
-			list.append(arm)
-		list.sort_custom(func(p: Arm, q: Arm) -> bool: return p.direction.angle() < q.direction.angle())
-		for i in list.size():
-			var here := list[i]
-			var next := list[(i + 1) % list.size()]
-			var angle := wrapf(next.direction.angle() - here.direction.angle(), 0.001, TAU + 0.001)
-			if angle > 2.75 or here == next:
-				continue
-			# Distance along each arm to where the two kerb lines meet, plus room for a rounded corner.
-			var fillet := 3.4 / tan(angle * 0.5)
-			here.trim = maxf(here.trim, (next.half_width + here.half_width * cos(angle)) / sin(angle) + fillet)
-			next.trim = maxf(next.trim, (here.half_width + next.half_width * cos(angle)) / sin(angle) + fillet)
-		for arm in list:
-			arm.trim = minf(arm.trim, graph.roads[arm.road].length * 0.4)
-			info[arm.road].trims[0 if arm.at_a else 1] = arm.trim
-		arms[j] = list
+		measure_junction(j)
+
+
+## Works out the arms of a junction and where each road ends at it.
+func measure_junction(j: int) -> void:
+	var list: Array[Arm] = []
+	for r in graph.links[j]:
+		var road := graph.roads[r]
+		var arm := Arm.new()
+		arm.road = r
+		arm.at_a = road.a == j
+		var count := road.points.size()
+		var ahead := mini(3, count - 1)
+		var to := road.points[ahead] if arm.at_a else road.points[count - 1 - ahead]
+		arm.direction = Vector2(to.x - graph.junctions[j].x, to.z - graph.junctions[j].z).normalized()
+		arm.half_width = info[r].half_width
+		arm.pavement = info[r].pavement
+		list.append(arm)
+	list.sort_custom(func(p: Arm, q: Arm) -> bool: return p.direction.angle() < q.direction.angle())
+	for i in list.size():
+		var here := list[i]
+		var next := list[(i + 1) % list.size()]
+		var angle := wrapf(next.direction.angle() - here.direction.angle(), 0.001, TAU + 0.001)
+		if angle > 2.75 or here == next:
+			continue
+		# Distance along each arm to where the two kerb lines meet, plus room for a rounded corner.
+		var fillet := 3.4 / tan(angle * 0.5)
+		here.trim = maxf(here.trim, (next.half_width + here.half_width * cos(angle)) / sin(angle) + fillet)
+		next.trim = maxf(next.trim, (here.half_width + next.half_width * cos(angle)) / sin(angle) + fillet)
+	for arm in list:
+		arm.trim = minf(arm.trim, graph.roads[arm.road].length * 0.4)
+		info[arm.road].trims[0 if arm.at_a else 1] = arm.trim
+	arms[j] = list
 
 
 ## Gives every road sample the highest height that stays at or below the natural ground and never climbs faster
@@ -504,7 +542,7 @@ func _shape_ground() -> void:
 	totals.resize(samples * samples)
 	tight.resize(samples * samples)
 	for r in marks.size():
-		var open := info[r].kind == &"coast"
+		var open := info[r].kind in [&"coast", &"farm"]
 		for i: int in marks[r]:
 			var mark: Vector2 = marks[r][i]
 			var out := maxf(mark.x - 2.5, 0.0) + 0.35

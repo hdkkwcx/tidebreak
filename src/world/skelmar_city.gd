@@ -1,0 +1,65 @@
+class_name SkelmarCity
+extends City
+## Draws the second island. It shares materials, props and water with Port Maren's city, and is made in a thread while the game runs.
+
+
+## Everything that takes time. Safe in a thread, as long as `beside` stays in the scene.
+static func plan(beside: City, with_seed: int) -> SkelmarCity:
+	var city := SkelmarCity.new()
+	city.partial = true
+	city.has_landmarks = false
+	city.sister = beside
+	city.map = SkelmarMap.plan(with_seed)
+	city.prepare()
+	return city
+
+
+func _ground_cover(x: float, z: float, h: float) -> Color:
+	return (map as SkelmarMap).cover(x, z, h)
+
+
+func _plant(chunk: Chunk) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = hash([map.seed, chunk.key, "plants"])
+	var cells := 14
+	var step := CHUNK / cells
+	for i in cells * cells:
+		var x := chunk.origin.x + (i % cells + random.randf()) * step
+		var z := chunk.origin.z + (i / cells + random.randf()) * step
+		var roll := random.randf()
+		var kind := random.randf()
+		var turn := random.randf() * TAU
+		var size := random.randf_range(0.75, 1.3)
+		var h := map.height(x, z)
+		if h < 1.0 or map.road_clearance(x, z) < 2.2 or map.is_built(x, z, 1.6) or map.normal(x, z).y < 0.72:
+			continue
+		var p := SkelmarMap.local(x, z)
+		var chance := 0.2
+		var prop: StringName = &"fig"
+		match SkelmarMap.district_of(p):
+			&"landfall":
+				chance = 0.08 if p.x > -1450.0 else 0.2
+				prop = &"parasol"
+			&"cut": chance = 0.05
+			&"mercery": chance = 0.0
+			&"court": chance = 0.5
+			&"southside": chance = 0.3
+			&"hollin": chance = 0.45
+			&"acre": chance = 0.05  # hedges and orchards are planted with the fields
+			&"saltmarsh": chance = 0.02
+			&"glassback":
+				chance = 0.75
+				prop = &"parasol"
+		if prop == &"fig" and kind > 0.85:
+			prop = &"parasol"
+		chance *= smoothstep(170.0, 110.0, h) * (0.4 + 1.1 * smoothstep(-0.2, 0.3, map._hill_noise.get_noise_2d(x * 2.0, z * 2.0)))
+		var at := Transform3D(Basis.from_euler(Vector3(random.randf_range(-0.06, 0.06), turn, 0)).scaled(Vector3.ONE * size), Vector3(x, h - 0.05, z))
+		if roll < chance:
+			chunk.trees.get_or_add(prop, []).append(at)
+		elif roll < chance * 2.2 + 0.02:
+			chunk.trees.get_or_add(&"shrub", []).append(at)
+	_plant_streets(chunk, random)
+
+
+func _street_tree(district: StringName, kind: StringName) -> StringName:
+	return &"fig" if kind == &"avenue" or (district in [&"mercery", &"southside"] and kind == &"street") else &""

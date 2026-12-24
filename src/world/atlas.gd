@@ -3,6 +3,7 @@ extends WorldMap
 ## The whole world as one map: Port Maren, and from the moment they are ready the bridge and the second island. Whoever
 ## asks for the height of the ground, a road or a place asks here, and the region it lies in answers. Roads and junctions of
 ## Port Maren keep their numbers; those of the regions after it are moved up by what `first_road` and `first_junction` say.
+## Both islands hold the great bridge (see Crossing); here it is one road, and its far end is the second island's first junction.
 
 class Region:
 	var map: WorldMap
@@ -20,25 +21,32 @@ static func over(first: WorldMap) -> Atlas:
 	atlas.seed = first.seed
 	atlas.low = first.low
 	atlas.samples = first.samples
-	atlas.names = first.names
+	atlas.names = first.names.duplicate()
 	atlas.add(first)
 	return atlas
 
 
-func add(map: WorldMap) -> Region:
+## `over_bridge`: the map's first junction is the far end of the bridge, which is the last junction here, and its last junction and road
+## are its own copy of the bridge.
+func add(map: WorldMap, over_bridge := false) -> Region:
 	var region := Region.new()
+	var shared := int(over_bridge)
 	region.map = map
 	region.first_road = graph.roads.size()
-	region.first_junction = graph.junctions.size()
-	for j in map.graph.junctions.size():
-		var id := graph.add_junction(map.graph.junctions[j], map.graph.signalled[j])
+	region.first_junction = graph.junctions.size() - shared
+	var bridge := graph.roads.size() - 1
+	for j in map.graph.junctions.size() - shared:
+		var id := region.first_junction if over_bridge and j == 0 else graph.add_junction(map.graph.junctions[j], map.graph.signalled[j])
 		var list: Array[Arm] = []
 		for arm: Arm in map.arms.get(j, []):
-			list.append(_moved_arm(arm, region.first_road))
+			var moved := _moved_arm(arm, region.first_road)
+			if over_bridge and arm.road == map.graph.roads.size() - 1:
+				moved.road = bridge
+			list.append(moved)
 		arms[id] = list
-	for road in map.graph.roads:
-		graph.add_road(road if region.first_road == 0 else _moved_road(road, region.first_junction))
-	info.append_array(map.info)
+	for r in map.graph.roads.size() - shared:
+		graph.add_road(map.graph.roads[r] if region.first_road == 0 else _moved_road(map.graph.roads[r], region.first_junction))
+	info.append_array(map.info.slice(0, map.info.size() - shared))
 	footpaths.append_array(map.footpaths)
 	stairs.append_array(map.stairs)
 	parking.append_array(map.parking)

@@ -137,8 +137,10 @@ func _goal() -> Vector3:
 
 func _somewhere_near(centre: Vector3) -> Vector3:
 	var best := centre
-	for attempt in 12:
-		var junction := graph.junctions[rng.randi_range(0, graph.junctions.size() - 1)]
+	var near := graph.roads_near(centre, maxf(heat.search_radius(), 60.0))
+	for attempt in 12 if not near.is_empty() else 0:
+		var road := graph.roads[near[rng.randi_range(0, near.size() - 1)]]
+		var junction := graph.junctions[road.a if rng.randf() < 0.5 else road.b]
 		if junction.distance_to(centre) < maxf(heat.search_radius(), 60.0) and junction.distance_to(_car.global_position) > 25.0:
 			return junction
 	return best

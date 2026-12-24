@@ -4,6 +4,7 @@ extends Node
 
 
 func _ready() -> void:
+	PortMaren.alone = true
 	var ran := 0
 	var failed := 0
 	var only := PackedStringArray()

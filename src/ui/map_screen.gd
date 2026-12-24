@@ -281,6 +281,8 @@ func _draw_soundings(on: Control) -> void:
 func _draw_waters(on: Control) -> void:
 	var size := int(clampf(34.0 * sqrt(_zoom), 26.0, 54.0))
 	for id in Places.LETTERING:
+		if Places.LETTERING[id].x > 1500.0 and not (game.map is Atlas and (game.map as Atlas).regions.size() > 1):
+			continue
 		var at: Vector2 = Places.LETTERING[id]
 		_lettered(on, UiStyle.name_face(), _chart.to_view(Vector3(at.x, 0, at.y)), Places.district(id), size + 6, Color(UiStyle.INK, 0.92), 0.5)
 	for name: String in WATERS:

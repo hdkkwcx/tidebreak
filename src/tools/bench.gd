@@ -1,9 +1,10 @@
 extends Node
 ## Rides through the city in a computer-driven car and reports frame times, then quits.
 ## godot --path . res://scenes/bench.tscn -- --seconds=60 --hour=11 --weather=rain --pace=1.8 --heat=0
+## --on=bridge starts on the great bridge, --on=T2:T3 on that road of Skelmar; both wait for the second island.
 
 func _ready() -> void:
-	var options := {"seconds": "60", "pace": "1.6", "heat": "0"}
+	var options := {"seconds": "60", "pace": "1.6", "heat": "0", "on": ""}
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		if pair.size() == 2:
@@ -15,6 +16,8 @@ func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var game := world.game
+	if options.on != "":
+		await _go_to(world, options.on)
 	for i in 300:
 		await get_tree().process_frame
 	var ride: Car
@@ -24,6 +27,10 @@ func _ready() -> void:
 	for child in ride.get_children():
 		if child is TrafficDriver:
 			child.pace = float(options.pace)
+			if options.on == "bridge":
+				child.start(world.city.map.graph.roads.size() - 1, true, 0, 40.0)
+				ride.global_transform = game.graph.lane_transform(world.city.map.graph.roads.size() - 1, true, 0, 40.0).translated(Vector3.UP * 0.3)
+				ride.reset_physics_interpolation()
 	game.population.cars.erase(ride)
 	game.player._collider.disabled = true
 	game.player.set_physics_process(false)
@@ -65,3 +72,21 @@ func _ready() -> void:
 	print("BENCH video memory %.0f MB, static memory %.0f MB, nodes %d, draw calls %d" % [Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	get_tree().quit()
+
+
+func _go_to(world: PortMaren, where: String) -> void:
+	while world.skelmar == null or not world.skelmar._opening.is_empty():
+		await get_tree().process_frame
+	var at := game_place(world, where)
+	world.load_around(at)
+	world.game.player.place(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.5))
+	for i in 600:
+		await get_tree().process_frame
+
+
+static func game_place(world: PortMaren, where: String) -> Vector3:
+	if where == "bridge":
+		return world.atlas.graph.lane_transform(world.city.map.graph.roads.size() - 1, true, 1, 40.0).origin
+	var names := where.split(":", true, 1)
+	var map := world.skelmar.map
+	return map.graph.lane_transform(map.road_between(names[0], names[1]), true, 0, 20.0).origin

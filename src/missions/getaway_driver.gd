@@ -97,10 +97,14 @@ func _pick() -> Vector3:
 	var at := _car.global_position
 	var heading := -_car.global_basis.z
 	var from_her := (at - chaser.global_position).normalized()
-	var best := graph.junctions[0]
+	var near := graph.roads_near(at, 900.0)
+	var best := graph.junctions[graph.nearest_junction(at)]
 	var most := -INF
 	for attempt in 24:
-		var spot := graph.junctions[rng.randi_range(0, graph.junctions.size() - 1)]
+		var road := graph.roads[near[rng.randi_range(0, near.size() - 1)]]
+		if road.district == &"sound":
+			continue  # nobody flees onto a bridge that may be shut
+		var spot := graph.junctions[road.a if rng.randf() < 0.5 else road.b]
 		var way := spot - at
 		var far := way.length()
 		if far < 120.0:

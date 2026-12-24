@@ -292,7 +292,7 @@ func _stops() -> Array[Dictionary]:
 	if graph == null:
 		return out
 	var here := game.player.global_position
-	for id in graph.roads.size():
+	for id in graph.roads_near(here, ROAD_REACH):
 		var road := graph.roads[id]
 		if road.length < TrafficDriver.INSET * 3.0 or road.points[0].distance_to(here) - road.length > ROAD_REACH:
 			continue

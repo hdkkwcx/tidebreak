@@ -72,6 +72,7 @@ var night := 0.0:
 		if landmarks:
 			landmarks.night = night
 var landmarks: Landmarks
+var lamps: Array[Transform3D] = []  # besides those of the streets, such as the bridge's
 
 var _roads: RoadBuilder
 var _chunks: Dictionary[Vector2i, Chunk] = {}
@@ -86,6 +87,12 @@ var _outline: Dictionary[Vector2i, MeshInstance3D] = {}
 var _cover: ImageTexture
 var _cover_age := -1.0  # seconds since the growth map changed, or below 0 if it is up to date
 var _sweep := 0.0
+var _based: Dictionary[Vector2i, Chunk] = {}  # those with their own ground, or getting it
+var _outlines: Array[ArrayMesh] = []  # made ahead by prepare() on a partial map, as are the next four
+var _fars: Array[ArrayMesh] = []
+var _levels: ImageTexture
+var _meadow: Meadow
+var _opening: Array[Callable] = []  # what is still to be put into the scene, a little each frame
 var _growth: Image  # r how much grass grows, g (metres to the kerb + 8) / 16, b lushness; one pixel per ground sample
 
 
@@ -98,8 +105,7 @@ func _ready() -> void:
 	if map == null:
 		map = WorldMap.create(city_seed)
 	if sister:
-		materials = sister.materials
-		props = sister.props
+		_share()
 	else:
 		materials = CityMaterials.new()
 		materials.night = night
@@ -111,10 +117,10 @@ func _ready() -> void:
 	if _roads == null:
 		prepare()
 	if partial:
-		_show_outline()
+		_open_up()
 	else:
 		_build_base()
-	_build_water()
+		_build_water()
 	if has_landmarks:
 		_build_landmarks()
 	for i in LIGHTS:
@@ -136,8 +142,15 @@ func _ready() -> void:
 		load_around(focus.global_position)
 
 
+func _share() -> void:
+	materials = sister.materials
+	props = sister.props
+
+
 ## What has to be known before anything is drawn. A second island calls this from a thread, before it joins the scene.
 func prepare() -> void:
+	if sister:
+		_share()
 	_roads = RoadBuilder.new(map)
 	_growth = Image.create_empty(map.samples, map.samples, false, Image.FORMAT_RGB8)
 	for x in map.chunks():
@@ -150,6 +163,27 @@ func prepare() -> void:
 		if lot.style != &"landmark":
 			var middle := lot.transform * Vector3(0, 0, lot.depth * 0.5)
 			_chunks[map.chunk_of(middle)].buildings.append(Building.new(lot, map.seed))
+	if partial:
+		_make_outline()
+		_levels = ImageTexture.create_from_image(Image.create_from_data(map.samples, map.samples, false, Image.FORMAT_RF, map.ground_bytes()))
+		_cover = ImageTexture.create_from_image(_growth)
+		if DisplayServer.get_name() != "headless":
+			_meadow = Meadow.new(self, _levels, _growth, _cover)
+
+
+## Puts a prepared map into the scene over the next frames, so that nobody notices it arrive.
+func _open_up() -> void:
+	var blocks := ceili(float(map.chunks()) / BLOCK)
+	for i in _outlines.size():
+		if _outlines[i]:
+			_opening.append(_attach_outline.bind(Vector2i(i % blocks, i / blocks), _outlines[i]))
+	var list: Array[Chunk] = _chunks.values()
+	for i in list.size():
+		if _fars[i].get_surface_count() > 0:
+			_opening.append(_attach_far.bind(list[i], _fars[i]))
+	_opening.append(_build_water)
+	_outlines = []
+	_fars = []
 
 
 ## The one-off structures of this island. Port Maren's, unless a child class has others.
@@ -157,6 +191,11 @@ func _build_landmarks() -> void:
 	landmarks = Landmarks.new(self)
 	add_child(landmarks)
 	landmarks.night = night
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_meadow) and not _meadow.is_inside_tree():
+		_meadow.free()
 
 
 func _exit_tree() -> void:
@@ -196,6 +235,9 @@ func load_around(at: Vector3, distance := 90.0) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	var began := Time.get_ticks_usec()
+	while not _opening.is_empty() and Time.get_ticks_usec() - began < FRAME_BUDGET_USEC:
+		(_opening.pop_front() as Callable).call()
 	if sister == null:
 		materials.water.set_shader_parameter("clock", Sea.clock)
 		BoatWake.look().set_shader_parameter("clock", Sea.clock)
@@ -302,21 +344,29 @@ func _stream_base(at: Vector3, delta: float) -> void:
 		return  # it is all there
 	var dropped := 0
 	var waiting: Array[Chunk] = []
-	for chunk: Chunk in _chunks.values():
-		var wanted := gap < APPROACH if not partial else _distance(chunk, at) < BASE_DISTANCE
-		if wanted:
+	if partial:
+		for chunk in _around(at, BASE_DISTANCE):
 			if not chunk.based:
 				waiting.append(chunk)
-		elif chunk.based and chunk.base_job < 0 and not chunk.built and dropped < 12 and (gap > APPROACH + 200.0 if not partial else _distance(chunk, at) > BASE_KEEP):
-			if _outline.is_empty():
-				_show_outline()
-			_drop_base(chunk)
-			dropped += 1
+	elif gap < APPROACH and _based.size() < _chunks.size():
+		for chunk: Chunk in _chunks.values():
+			if not chunk.based:
+				waiting.append(chunk)
+	if partial or gap > APPROACH + 200.0:
+		for chunk: Chunk in _based.values():
+			if chunk.base_job < 0 and not chunk.built and (not partial or _distance(chunk, at) > BASE_KEEP):
+				if _outline.is_empty():
+					_show_outline()
+				_drop_base(chunk)
+				dropped += 1
+				if dropped >= 12:
+					break
 	waiting.sort_custom(func(a: Chunk, b: Chunk) -> bool: return _distance(a, at) < _distance(b, at))
 	for chunk in waiting:
 		if _basing.size() >= BASE_JOBS:
 			break
 		chunk.based = true
+		_based[chunk.key] = chunk
 		chunk.base_job = WorkerThreadPool.add_task(func() -> void: chunk.base = _base_data(chunk), false, "city ground")
 		_basing.append(chunk)
 
@@ -337,6 +387,7 @@ func _need_base(chunk: Chunk) -> void:
 		return
 	if not chunk.based:
 		chunk.based = true
+		_based[chunk.key] = chunk
 		chunk.base = _base_data(chunk)
 	_basing.erase(chunk)
 	_finish_base(chunk)
@@ -344,6 +395,7 @@ func _need_base(chunk: Chunk) -> void:
 
 func _drop_base(chunk: Chunk) -> void:
 	chunk.based = false
+	_based.erase(chunk.key)
 	chunk.ground_faces = PackedVector3Array()
 	if chunk.ground:
 		chunk.ground.queue_free()
@@ -391,6 +443,7 @@ func _build_base() -> void:
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	for i in list.size():
 		list[i].based = true
+		_based[list[i].key] = list[i]
 		_attach_far(list[i], results[i].far)
 		_attach_base(list[i], results[i])
 
@@ -424,6 +477,7 @@ func _attach_far(chunk: Chunk, mesh: ArrayMesh) -> void:
 	far.mesh = mesh
 	far.position = chunk.origin
 	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	far.visible = not chunk.ready
 	add_child(far)
 	chunk.far.append(far)
 
@@ -442,29 +496,34 @@ func _far_data(chunk: Chunk) -> ArrayMesh:
 
 ## One coarse sheet of ground for each block of chunks, and on a partial map the buildings that stand on it.
 func _show_outline() -> void:
+	_make_outline()
 	var blocks := ceili(float(map.chunks()) / BLOCK)
-	var meshes: Array[ArrayMesh] = []
-	meshes.resize(blocks * blocks)
-	var task := WorkerThreadPool.add_group_task(func(i: int) -> void: meshes[i] = _outline_mesh(Vector2i(i % blocks, i / blocks)), meshes.size())
-	var list: Array[Chunk] = _chunks.values()
-	var far: Array[ArrayMesh] = []
-	far.resize(list.size())
+	for i in _outlines.size():
+		if _outlines[i]:
+			_attach_outline(Vector2i(i % blocks, i / blocks), _outlines[i])
+	_outlines = []
+
+
+func _make_outline() -> void:
+	var blocks := ceili(float(map.chunks()) / BLOCK)
+	_outlines.resize(blocks * blocks)
+	var task := WorkerThreadPool.add_group_task(func(i: int) -> void: _outlines[i] = _outline_mesh(Vector2i(i % blocks, i / blocks)), _outlines.size())
 	if partial:
-		var second := WorkerThreadPool.add_group_task(func(i: int) -> void: far[i] = _far_data(list[i]), list.size())
+		var list: Array[Chunk] = _chunks.values()
+		_fars.resize(list.size())
+		var second := WorkerThreadPool.add_group_task(func(i: int) -> void: _fars[i] = _far_data(list[i]), list.size())
 		WorkerThreadPool.wait_for_group_task_completion(second)
-		for i in list.size():
-			_attach_far(list[i], far[i])
 	WorkerThreadPool.wait_for_group_task_completion(task)
-	for i in meshes.size():
-		if meshes[i] == null:
-			continue
-		var node := MeshInstance3D.new()
-		node.mesh = meshes[i]
-		node.position = Vector3(map.low.x + (i % blocks) * BLOCK * CHUNK, 0, map.low.y + (i / blocks) * BLOCK * CHUNK)
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
-		_outline[Vector2i(i % blocks, i / blocks)] = node
-		_check_outline(Vector2i(i % blocks, i / blocks))
+
+
+func _attach_outline(block: Vector2i, mesh: ArrayMesh) -> void:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = Vector3(map.low.x + block.x * BLOCK * CHUNK, 0, map.low.y + block.y * BLOCK * CHUNK)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	_outline[block] = node
+	_check_outline(block)
 
 
 ## Shown until every chunk on it has its own ground.
@@ -716,11 +775,16 @@ func _plant(chunk: Chunk) -> void:
 			chunk.trees.get_or_add(prop, []).append(at)
 		elif roll < chance * 2.4 and h > 3.5:
 			chunk.trees.get_or_add(&"shrub", []).append(at)
-	# Street trees and palms along the avenues, between the lamps.
+	_plant_streets(chunk, random)
+
+
+## Street trees and palms along the avenues, between the lamps.
+func _plant_streets(chunk: Chunk, random: RandomNumberGenerator) -> void:
 	for piece: Array in _roads.by_chunk.get(chunk.key, []):
 		var strip: RoadBuilder.Strip = piece[0]
 		var road := map.graph.roads[strip.road]
-		if map.info[strip.road].kind != &"avenue" and not (road.district == &"exchange" and map.info[strip.road].kind == &"street"):
+		var prop := _street_tree(road.district, map.info[strip.road].kind)
+		if prop == &"":
 			continue
 		for lamp in _roads.lamps(strip, piece[1], piece[2]):
 			var at := lamp
@@ -728,16 +792,25 @@ func _plant(chunk: Chunk) -> void:
 			var clear := map.road_clearance(at.origin.x, at.origin.z)
 			if clear > -0.4 or clear < -strip.pavement:
 				continue
-			var prop: StringName = &"palm" if road.district == &"harbour" else &"fig"
 			chunk.trees.get_or_add(prop, []).append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * random.randf_range(0.72, 0.95)), at.origin))
 
 
+## The tree that lines a kind of street, or none.
+func _street_tree(district: StringName, kind: StringName) -> StringName:
+	if kind == &"avenue" or (district == &"exchange" and kind == &"street"):
+		return &"palm" if district == &"harbour" else &"fig"
+	return &""
+
+
 func _build_water() -> void:
-	var image := Image.create_from_data(map.samples, map.samples, false, Image.FORMAT_RF, map.ground_bytes())
-	var levels := ImageTexture.create_from_image(image)
-	_cover = ImageTexture.create_from_image(_growth)
-	if DisplayServer.get_name() != "headless":
-		add_child(Meadow.new(self, levels, _growth, _cover))
+	if _levels == null:
+		_levels = ImageTexture.create_from_image(Image.create_from_data(map.samples, map.samples, false, Image.FORMAT_RF, map.ground_bytes()))
+		_cover = ImageTexture.create_from_image(_growth)
+		if DisplayServer.get_name() != "headless":
+			_meadow = Meadow.new(self, _levels, _growth, _cover)
+	var levels := _levels
+	if _meadow:
+		add_child(_meadow)
 	if sister:
 		for look: ShaderMaterial in [materials.water, BoatWake.look()]:
 			look.set_shader_parameter("ground_two", levels)
@@ -986,7 +1059,7 @@ func _furnish(chunk: Chunk) -> void:
 		var strip: RoadBuilder.Strip = piece[0]
 		var road := map.graph.roads[strip.road]
 		var facts := map.info[strip.road]
-		if facts.kind == &"coast":
+		if facts.kind in [&"coast", &"farm"]:
 			_barriers(chunk, strip, piece[1], piece[2])
 			continue
 		for lamp in _roads.lamps(strip, piece[1], piece[2]):
@@ -1005,19 +1078,19 @@ func _furnish(chunk: Chunk) -> void:
 							break
 				elif roll < 0.8 and wide > 3.0:
 					beside.call([[&"planter", Transform3D(lamp.basis, lamp.origin - x * 4.5 + out * 0.2)]] as Array[Array])
-				if road.district in [&"exchange", &"harbour"] and random.randf() < 0.22 and wide > 3.0:
+				if road.district in [&"exchange", &"harbour", &"mercery", &"court"] and random.randf() < 0.22 and wide > 3.0:
 					beside.call([[&"kiosk", Transform3D(lamp.basis.rotated(Vector3.UP, PI), lamp.origin - x * 8.5 + out * 0.2)]] as Array[Array])
 				if random.randf() < 0.3:
 					beside.call([[&"cabinet", Transform3D(lamp.basis, lamp.origin + x * 9.0 + out * 0.05)]] as Array[Array])
 			elif random.randf() < 0.35:
 				add.call(&"bin", Transform3D(lamp.basis, lamp.origin + x * 1.2))
-			if road.district == &"ashworks" or (road.district == &"harbour" and facts.kind == &"haul"):
+			if road.district == &"ashworks" or (road.district in [&"harbour", &"cut", &"landfall"] and facts.kind == &"haul"):
 				if random.randf() < 0.5:
 					add.call(&"barrels", Transform3D(lamp.basis, lamp.origin - x * 6.0 + out * (wide + 1.4)))
 	for j in _roads.junctions_by_chunk.get(chunk.key, PackedInt32Array()):
 		# The regular lamps stop short of junctions, so each street mouth gets its own, set back where turning cars cannot clip it.
 		for arm: WorldMap.Arm in map.arms[j]:
-			if map.info[arm.road].kind == &"coast":
+			if map.info[arm.road].kind in [&"coast", &"farm"]:
 				continue
 			var corner := _roads._mouth(arm, Vector3.ZERO)
 			var post := Transform3D(Basis(Vector3.UP.cross(corner.side), Vector3.UP, corner.side), corner.right + corner.side * clampf(corner.pavement - 0.5, 0.55, 1.1) + corner.direction * 6.5 + Vector3.UP * corner.rise)
@@ -1139,6 +1212,9 @@ func _place_lights(at: Vector3) -> void:
 	for chunk: Chunk in _live.values():
 		if chunk.ready and _distance(chunk, at) < 90.0:
 			near.append_array(chunk.lamps)
+	for lamp in lamps:
+		if lamp.origin.distance_squared_to(at) < 8100.0:
+			near.append(lamp)
 	near.sort_custom(func(a: Transform3D, b: Transform3D) -> bool: return a.origin.distance_squared_to(at) < b.origin.distance_squared_to(at))
 	for i in _lights.size():
 		var light := _lights[i]

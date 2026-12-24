@@ -172,6 +172,8 @@ func _on_money(amount: int) -> void:
 func _hook() -> void:
 	_hooked = true
 	_chart.show_city(graph, map)
+	if map is Atlas:
+		(map as Atlas).grown.connect(func() -> void: _chart.show_grown(graph, map))
 	player.shot.connect(_on_shot)
 	if health:
 		health.hurt.connect(func(info: DamageInfo) -> void:

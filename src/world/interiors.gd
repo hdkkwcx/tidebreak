@@ -5,6 +5,7 @@ extends RefCounted
 ## plan() gives the marked spots without drawing anything; the rest runs on a worker thread as the chunk is built.
 
 const WALL := 0.32  # thickness of the outer walls
+const LAYER := 1 << 10  # render layer of what is indoors, so that street lamps can leave it alone
 
 ## rise: height of the ground floor. ceiling: clear height. depth: how far the room goes back. bay: width of a front bay.
 ## wall and dado are paint colours, the dado up to dado_high.
@@ -806,6 +807,7 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 		var node := MeshInstance3D.new()
 		node.mesh = room.mesh
 		node.visibility_range_end = 150.0
+		node.layers = LAYER
 		near.add_child(node))
 	steps.append(func() -> void:
 		var tall: float = (room.size as Vector3).y

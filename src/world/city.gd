@@ -88,6 +88,7 @@ func _ready() -> void:
 	for i in LIGHTS:
 		var light := SpotLight3D.new()
 		light.light_color = Color(1.0, 0.68, 0.38)
+		light.light_cull_mask = ~Interiors.LAYER
 		light.spot_range = 26.0
 		light.spot_angle = 74.0
 		light.spot_attenuation = 0.9

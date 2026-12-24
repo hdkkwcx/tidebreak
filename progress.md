@@ -37,8 +37,11 @@ lead (Ines Varga), story, look and music.
 
 ## Known weak points
 - All audio is synthesised and nobody has listened to it. Driving and shooting have only been measured, not felt by a player.
-- Shade is dim and flat. No clouds or stars. Shops cannot be entered. Distant towers look striped; grass is flat close up.
+- Shade is dim and flat. No clouds or stars. Ordinary buildings cannot be entered.
 - The steering wheel does not turn. The reload animation ignores each weapon's reload time.
 
 ## Capture options
 `scenes/capture.tscn -- --scene=... --out=... --frames=N --hour=H --at=<place> --yaw=D --pitch=D --weapon=<id> --press=aim,fire`
+
+`scenes/city_tour.tscn -- --out=captures/tour --hour=H --only=quay,in_garage,... --at=x,z,yaw,pitch,lift;...` photographs many
+places in one run. `in_`, `back_`, `till_` and `door_` before a place's name show it from inside or from the street.

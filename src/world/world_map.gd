@@ -71,6 +71,7 @@ var lots: Array[Lot] = []
 
 var names: Dictionary[String, int] = {}  # plan name -> junction, such as "K1" or "2:40" (ring 2, bearing 40)
 
+var _lot_plan: LotPlan
 var _ground := PackedFloat32Array()
 var _edge := PackedFloat32Array()  # metres from the outer edge of the nearest road corridor, 99 when far
 var _coast_noise := FastNoiseLite.new()
@@ -88,7 +89,8 @@ static func create(seed: int) -> WorldMap:
 	map._measure_junctions()
 	map._grade_roads()
 	map._shape_ground()
-	LotPlan.new(map).build()
+	map._lot_plan = LotPlan.new(map)
+	map._lot_plan.build()
 	return map
 
 
@@ -99,6 +101,16 @@ func height(x: float, z: float) -> float:
 
 func position_on_ground(x: float, z: float) -> Vector3:
 	return Vector3(x, height(x, z), z)
+
+
+## Height samples as raw 32-bit floats, for the water shader.
+func ground_bytes() -> PackedByteArray:
+	return _ground.to_byte_array()
+
+
+## True where a building, a landmark or steps stand within margin of a point.
+func is_built(x: float, z: float, margin := 0.0) -> bool:
+	return _lot_plan.is_taken(Vector2(x, z), margin)
 
 
 ## Metres outside the nearest road corridor (carriageway plus pavement); negative inside it.

@@ -83,6 +83,8 @@ func _clear_square() -> void:
 	var middle := WorldMap.polar(464.0, 68.0)
 	var out := (middle - WorldMap.BAY).normalized()
 	_reserve(middle, out.orthogonal(), Vector2(58, 50))
+	# The container yard behind the quay cranes.
+	_reserve(Vector2(-210, 800), Vector2.RIGHT, Vector2(17, 72))
 
 
 func _front(r: int, side: float) -> void:
@@ -256,6 +258,10 @@ func _reserve(centre: Vector2, x: Vector2, half: Vector2) -> void:
 	for bx in range(floori((centre.x - reach) / BUCKET), floori((centre.x + reach) / BUCKET) + 1):
 		for by in range(floori((centre.y - reach) / BUCKET), floori((centre.y + reach) / BUCKET) + 1):
 			_taken.get_or_add(Vector2i(bx, by), []).append(plot)
+
+
+func is_taken(at: Vector2, margin: float) -> bool:
+	return _overlaps(_plot(at, Vector2.RIGHT, Vector2.ONE * maxf(margin, 0.01)))
 
 
 func _overlaps(plot: Plot) -> bool:

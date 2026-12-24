@@ -1,0 +1,149 @@
+class_name Pedestrian
+extends CharacterBody3D
+## Someone going about their day in Port Maren. Walks a footpath, runs from danger and can witness crimes.
+
+signal gone(pedestrian: Pedestrian)
+
+enum Mood { STROLL, PAUSE, FLEE, DOWN }
+
+const GRAVITY := 13.5
+const FLEE_TIME := 9.0
+
+var path: PackedVector3Array = []
+var step := 1
+var mood := Mood.STROLL
+var stroll_pace := 1.4
+var health := Health.new()
+var rng := RandomNumberGenerator.new()
+var silenced := false  # read by Heat: a downed witness never finishes a call
+
+## Any node with play(clip, blend, rate). Optional, so the behaviour can be tested without a model.
+var model: Node3D
+
+var _backwards := false
+var _timer := 0.0
+var _danger := Vector3.ZERO
+
+
+func _ready() -> void:
+	add_to_group("pedestrians")
+	collision_layer = 1 << 1
+	collision_mask = 0b1001
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.28
+	capsule.height = 1.75
+	var collider := CollisionShape3D.new()
+	collider.shape = capsule
+	collider.position.y = 0.88
+	add_child(collider)
+	health.maximum = 60.0
+	add_child(health)
+	health.died.connect(_on_died)
+	stroll_pace = rng.randf_range(1.15, 1.7)
+	Events.noise_made.connect(_on_noise)
+	if model:
+		add_child(model)
+
+
+func take_damage(info: DamageInfo) -> void:
+	health.take_damage(info)
+	if mood != Mood.DOWN:
+		flee(info.attacker.global_position if info.attacker else info.position)
+
+
+func flee(from: Vector3) -> void:
+	if mood == Mood.DOWN:
+		return
+	_danger = from
+	_timer = FLEE_TIME
+	mood = Mood.FLEE
+
+
+## True if this person has a clear view of the spot.
+func can_see(at: Vector3, reach: float) -> bool:
+	if mood == Mood.DOWN:
+		return false
+	var eyes := global_position + Vector3.UP * 1.6
+	var offset := at + Vector3.UP - eyes
+	if offset.length() > reach:
+		return false
+	# People notice anything close by, but need to be facing things further away.
+	if offset.length() > 9.0 and (-global_basis.z).dot(offset.normalized()) < 0.1:
+		return false
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eyes, at + Vector3.UP, 1)).is_empty()
+
+
+func _on_noise(at: Vector3, radius: float, _source: Node) -> void:
+	if at.distance_to(global_position) < radius:
+		flee(at)
+
+
+func _on_died(info: DamageInfo) -> void:
+	mood = Mood.DOWN
+	silenced = true
+	collision_layer = 0
+	velocity = Vector3.ZERO
+	Events.character_died.emit(self, info.attacker)
+	_show("Death01", 0.1)
+
+
+func _physics_process(delta: float) -> void:
+	if mood == Mood.DOWN:
+		return
+	_timer -= delta
+	var way := Vector3.ZERO
+	var pace := 0.0
+	match mood:
+		Mood.PAUSE:
+			if _timer <= 0.0:
+				mood = Mood.STROLL
+		Mood.FLEE:
+			way = global_position - _danger
+			pace = 5.4
+			if _timer <= 0.0:
+				mood = Mood.STROLL
+				_rejoin()
+		Mood.STROLL:
+			if path.size() > 1:
+				way = path[step] - global_position
+				pace = stroll_pace
+				if Vector2(way.x, way.z).length() < 0.7:
+					_next_step()
+	way.y = 0.0
+	way = way.normalized() * pace
+	velocity.x = move_toward(velocity.x, way.x, 14.0 * delta)
+	velocity.z = move_toward(velocity.z, way.z, 14.0 * delta)
+	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
+	if way.length() > 0.1:
+		rotation.y = lerp_angle(rotation.y, atan2(-way.x, -way.z), 1.0 - exp(-8.0 * delta))
+	move_and_slide()
+	var moving := Vector2(velocity.x, velocity.z).length()
+	if moving < 0.25:
+		_show("Idle")
+	elif moving < 2.7:
+		_show("Walk", 0.25, moving / 1.5)
+	else:
+		_show("Sprint", 0.2, moving / 6.0)
+
+
+func _next_step() -> void:
+	step += -1 if _backwards else 1
+	if step < 0 or step >= path.size():
+		_backwards = not _backwards
+		step = clampi(step, 0, path.size() - 1)
+		mood = Mood.PAUSE
+		_timer = rng.randf_range(1.5, 6.0)
+
+
+func _rejoin() -> void:
+	var best := INF
+	for i in path.size():
+		var distance := path[i].distance_squared_to(global_position)
+		if distance < best:
+			best = distance
+			step = i
+
+
+func _show(clip: String, blend := 0.2, rate := 1.0) -> void:
+	if model:
+		model.play(clip, blend, rate)

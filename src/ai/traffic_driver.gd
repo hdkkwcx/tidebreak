@@ -46,6 +46,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _car.driver != null:
+		queue_free()  # someone has taken the wheel
+		return
 	var here := _sample(distance)
 	distance += (_car.global_position - here.origin).dot(-here.basis.z)
 	here = _sample(distance)

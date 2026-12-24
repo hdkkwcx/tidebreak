@@ -30,6 +30,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	signals.time += delta
+	_run_over()
 	_wait -= delta
 	if focus == null or _wait > 0.0:
 		return
@@ -51,6 +52,22 @@ func witnesses(at: Vector3, reach: float) -> Array:
 		if person.can_see(at, reach):
 			seen.append(person)
 	return seen
+
+
+## Vehicles hurt the people they hit, by how fast they were going.
+func _run_over() -> void:
+	for node in get_tree().get_nodes_in_group("cars"):
+		var car := node as Car
+		if car.linear_velocity.length() < 3.0:
+			continue
+		var inverse := car.global_transform.affine_inverse()
+		for person in people:
+			if person.mood == Pedestrian.Mood.DOWN or person.global_position.distance_squared_to(car.global_position) > 16.0:
+				continue
+			var local := inverse * person.global_position
+			if absf(local.x) < car.body_size.x * 0.5 + 0.35 and absf(local.z) < car.body_size.z * 0.5 + 0.4:
+				var pace := car.linear_velocity.length()
+				person.take_damage(DamageInfo.make(pace * pace * 0.45, &"vehicle", person.global_position, car.linear_velocity / pace, car.driver))
 
 
 func _recycle() -> void:

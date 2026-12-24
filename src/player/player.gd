@@ -4,6 +4,7 @@ extends CharacterBody3D
 
 signal entered_car(car: Car)
 signal exited_car(car: Car)
+signal shot(traces: Array[Dictionary])
 
 const WALK := 1.9
 const JOG := 4.3
@@ -17,6 +18,10 @@ const MODEL := preload("res://assets/characters/ual1.glb")
 var rig := CameraRig.new()
 var car: Car
 var crouching := false
+var aiming := false
+var health := Health.new()
+var weapons: Array[Weapon] = [Weapon.make(&"fists")]
+var held := 0
 
 var _model: Node3D
 var _animation: AnimationPlayer
@@ -25,6 +30,8 @@ var _collider := CollisionShape3D.new()
 var _capsule := CapsuleShape3D.new()
 var _air_time := 0.0
 var _landing := 0.0
+var _action := 0.0  # time left on a one-off clip such as a punch
+var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
@@ -44,6 +51,7 @@ func _ready() -> void:
 	_animation = _model.find_children("*", "AnimationPlayer", true, false)[0]
 	for clip in _animation.get_animation_list():
 		_clips[clip.trim_suffix("_Loop").trim_suffix("_loop")] = clip
+	add_child(health)
 	rig.target = self
 	rig.yaw = rotation.y
 	add_child(rig)
@@ -60,22 +68,36 @@ func _unhandled_input(event: InputEvent) -> void:
 				enter_car(nearest)
 	elif event.is_action_pressed("crouch") and car == null:
 		crouching = not crouching
+	elif event.is_action_pressed("weapon_next"):
+		_switch(1)
+	elif event.is_action_pressed("weapon_previous"):
+		_switch(-1)
+	elif event.is_action_pressed("reload") and car == null and weapon().start_reload():
+		_act("Pistol_Reload", weapon().reload_time)
 
 
 func _physics_process(delta: float) -> void:
+	_action = maxf(_action - delta, 0.0)
+	weapon().tick(delta)
+	if health.dead:
+		return
 	if car:
+		aiming = false
 		_drive()
 	else:
+		aiming = Input.is_action_pressed("aim") and not weapon().is_melee()
 		_walk(delta)
+		_fight()
+	rig.aiming = aiming
 
 
 func _walk(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var wish := rig.planar(input)
-	var sprinting := Input.is_action_pressed("sprint") and input.length() > 0.5
+	var sprinting := Input.is_action_pressed("sprint") and input.length() > 0.5 and not aiming
 	if sprinting:
 		crouching = false
-	var pace := CROUCH if crouching else (SPRINT if sprinting else (WALK if input.length() < 0.55 else JOG))
+	var pace := CROUCH if crouching else (SPRINT if sprinting else (WALK if input.length() < 0.55 or aiming else JOG))
 	var planar := Vector3(velocity.x, 0, velocity.z)
 	# Quick to start, slightly slower to stop, little control in the air.
 	var rate := (24.0 if wish.length() > 0.05 else 19.0) if is_on_floor() else 5.0
@@ -95,7 +117,9 @@ func _walk(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 	_landing = maxf(_landing - delta, 0.0)
 
-	if planar.length() > 0.3:
+	if aiming:
+		rotation.y = lerp_angle(rotation.y, rig.yaw, 1.0 - exp(-20.0 * delta))
+	elif planar.length() > 0.3:
 		rotation.y = lerp_angle(rotation.y, atan2(-planar.x, -planar.z), 1.0 - exp(-13.0 * delta))
 	move_and_slide()
 	_push_props()
@@ -111,7 +135,11 @@ func _push_props() -> void:
 
 
 func _animate(pace: float) -> void:
-	if _air_time > 0.12:
+	if _action > 0.0:
+		return
+	if aiming and pace < 0.25:
+		_play("Pistol_Aim_Neutral", 0.12)
+	elif _air_time > 0.12:
 		_play("Jump", 0.18)
 	elif _landing > 0.0 and pace < 2.0:
 		_play("Jump_Land", 0.08)
@@ -135,6 +163,77 @@ func _play(clip: String, blend := 0.2, rate := 1.0) -> void:
 	if _animation.current_animation != name:
 		_animation.play(name, blend)
 	_animation.speed_scale = rate
+
+
+func weapon() -> Weapon:
+	return weapons[held]
+
+
+## Adds a weapon, or its ammunition if Ines already carries one.
+func give(kind: StringName, rounds := 0) -> void:
+	for owned in weapons:
+		if owned.id == kind:
+			owned.reserve += rounds
+			return
+	var added := Weapon.make(kind)
+	added.reserve = rounds
+	weapons.append(added)
+
+
+func take_damage(info: DamageInfo) -> void:
+	health.take_damage(info)
+	if health.dead:
+		_act("Death01", 100.0)
+	elif car == null and _action <= 0.0:
+		_act("Hit_Chest", 0.25)
+
+
+## Clears any one-off animation, so she stands up after a defeat.
+func wake() -> void:
+	_action = 0.0
+	_play("Idle", 0.0)
+
+
+func _switch(by: int) -> void:
+	held = wrapi(held + by, 0, weapons.size())
+
+
+func _fight() -> void:
+	var tool := weapon()
+	var pressed := Input.is_action_pressed("fire") if tool.automatic else Input.is_action_just_pressed("fire")
+	if not pressed or (not tool.is_melee() and not aiming):
+		return
+	if not tool.is_melee() and tool.loaded == 0:
+		if tool.start_reload():
+			_act("Pistol_Reload", tool.reload_time)
+		return
+	if not tool.try_fire():
+		return
+	var space := get_world_3d().direct_space_state
+	var from := global_position + Vector3.UP * (1.05 if crouching else 1.42)
+	var way := -global_basis.z
+	if not tool.is_melee():
+		# Shoot from Ines toward whatever is under the crosshair, not from the camera.
+		var eye := rig.global_position
+		var view := -rig.global_basis.z
+		var query := PhysicsRayQueryParameters3D.create(eye, eye + view * tool.reach, Ballistics.MASK, [get_rid()])
+		var under := space.intersect_ray(query)
+		way = (query.to if under.is_empty() else under.position) - from
+	var traces := Ballistics.fire(tool, space, from, way, self, _rng, 0.7 if crouching else 1.0, [get_rid()])
+	rig.kick(tool.recoil)
+	Events.noise_made.emit(global_position, tool.noise, self)
+	if tool.is_melee():
+		_act("Punch_Cross" if _rng.randf() < 0.4 else "Punch_Jab", 0.4)
+	else:
+		_act("Pistol_Shoot", 0.12)
+		Events.crime_committed.emit(&"gunfire", global_position, 1.5)
+	shot.emit(traces)
+
+
+func _act(clip: String, seconds: float) -> void:
+	_action = seconds
+	_animation.stop(true)
+	_play(clip, 0.06)
 
 
 func nearest_car() -> Car:

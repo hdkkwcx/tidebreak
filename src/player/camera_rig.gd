@@ -45,6 +45,11 @@ func _look(amount: Vector2) -> void:
 	_since_look = 0.0
 
 
+func kick(amount: float) -> void:
+	pitch = clampf(pitch + amount, -1.25, 0.85)
+	yaw += randf_range(-0.4, 0.4) * amount
+
+
 func _process(delta: float) -> void:
 	if target == null:
 		return

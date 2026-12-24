@@ -7,12 +7,16 @@ const KEYS := {
 	"enter_vehicle": [KEY_F], "handbrake": [KEY_SPACE], "reload": [KEY_R], "cover": [KEY_Q],
 	"phone": [KEY_T], "map": [KEY_M], "pause": [KEY_ESCAPE], "radio_next": [KEY_X],
 }
-const MOUSE := {"fire": MOUSE_BUTTON_LEFT, "aim": MOUSE_BUTTON_RIGHT}
+const MOUSE := {
+	"fire": MOUSE_BUTTON_LEFT, "aim": MOUSE_BUTTON_RIGHT,
+	"weapon_next": MOUSE_BUTTON_WHEEL_DOWN, "weapon_previous": MOUSE_BUTTON_WHEEL_UP,
+}
 const PAD_BUTTONS := {
 	"sprint": JOY_BUTTON_LEFT_STICK, "jump": JOY_BUTTON_A, "crouch": JOY_BUTTON_B,
 	"interact": JOY_BUTTON_X, "enter_vehicle": JOY_BUTTON_Y, "handbrake": JOY_BUTTON_RIGHT_SHOULDER,
 	"reload": JOY_BUTTON_X, "cover": JOY_BUTTON_RIGHT_SHOULDER, "phone": JOY_BUTTON_DPAD_UP,
 	"map": JOY_BUTTON_BACK, "pause": JOY_BUTTON_START, "radio_next": JOY_BUTTON_DPAD_RIGHT,
+	"weapon_next": JOY_BUTTON_DPAD_DOWN, "weapon_previous": JOY_BUTTON_DPAD_LEFT,
 }
 const PAD_AXES := {
 	"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0],

@@ -161,6 +161,7 @@ func _welcome(island: SkelmarCity) -> void:
 	add_child(skelmar)
 	atlas.add(skelmar.map, true)
 	game.places.merge(skelmar.map.places)
+	add_child(Causeways.create(skelmar, game))
 
 
 ## Puts Ines where a saved game left her, or outside the boatyard for a new one, and hands the view back to her.
@@ -238,7 +239,7 @@ func _surface(at: Vector3) -> StringName:
 	var below := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.5, 1))
 	if not below.is_empty() and below.collider.has_meta(&"underfoot"):
 		return below.collider.get_meta(&"underfoot")
-	if at.y < 0.05:
+	if at.y < 0.05 or at.y < Sea.level(at.x, at.z) - 0.05:
 		return &"water"
 	var above := at.y - atlas.height(at.x, at.z)
 	if atlas.road_clearance(at.x, at.z) <= 0.0:

@@ -248,8 +248,9 @@ func _process(delta: float) -> void:
 	while not _opening.is_empty() and Time.get_ticks_usec() - began < FRAME_BUDGET_USEC:
 		(_opening.pop_front() as Callable).call()
 	if sister == null:
-		materials.water.set_shader_parameter("clock", Sea.clock)
-		BoatWake.look().set_shader_parameter("clock", Sea.clock)
+		for look: ShaderMaterial in [materials.water, BoatWake.look()]:
+			look.set_shader_parameter("clock", Sea.clock)
+			look.set_shader_parameter("tide", Sea.tide)
 	var viewer: Node3D = focus if is_instance_valid(focus) else get_viewport().get_camera_3d()
 	if viewer:
 		_stream(viewer.global_position)
@@ -1209,7 +1210,7 @@ func _plan_steps(chunk: Chunk) -> void:
 					node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			elif prop == &"shrub":
 				node.visibility_range_end = 220.0
-			if prop == &"tuft" or prop == &"wheat":
+			if prop == &"tuft" or prop == &"wheat" or prop == &"reed":
 				node.visibility_range_end = 130.0
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			chunk.near.add_child(node))

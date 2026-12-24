@@ -223,9 +223,9 @@ func _move(goal: Vector3, pace: float, delta: float) -> void:
 			way = Vector3.ZERO  # nobody pays them to swim
 	velocity.x = move_toward(velocity.x, way.x, 18.0 * delta)
 	velocity.z = move_toward(velocity.z, way.z, 18.0 * delta)
-	_swims = Sea.is_swimming(global_position.y, _swims)
+	_swims = Sea.is_swimming(global_position.y - Sea.level(global_position.x, global_position.z), _swims)
 	if _swims:
-		velocity = Vector3(velocity.x * 0.96, Sea.rise(global_position.y, velocity.y, delta), velocity.z * 0.96)
+		velocity = Vector3(velocity.x * 0.96, Sea.rise(global_position.y - Sea.level(global_position.x, global_position.z), velocity.y, delta), velocity.z * 0.96)
 	else:
 		velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	if way.length() > 0.2:

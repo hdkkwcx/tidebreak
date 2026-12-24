@@ -53,7 +53,10 @@ func _plant(chunk: Chunk) -> void:
 				chance = 0.05 if int(field.x) == Fields.PASTURE and field.y > 4.0 else 0.0
 				if chance == 0.0:
 					continue  # hedges and orchards are planted with the fields
-			&"saltmarsh": chance = 0.02
+			&"saltmarsh":
+				chance = 0.03
+				if h < 1.6:
+					continue
 			&"glassback":
 				chance = 0.75
 				prop = &"parasol"
@@ -88,6 +91,7 @@ func _build_more(chunk: Chunk, parts: CityParts, _solid: MeshBatch) -> void:
 			Gardens.draw(parts, map as SkelmarMap, building)
 	CanalQuay.draw(parts, map, chunk)
 	Fields.draw(parts, map, chunk)
+	Saltmarsh.draw(parts, map as SkelmarMap, chunk)
 	PowerLine.obstacles(map as SkelmarMap, parts, chunk)
 
 

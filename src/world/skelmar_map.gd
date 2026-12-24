@@ -117,7 +117,11 @@ func natural_height(x: float, z: float) -> float:
 	var lake := 1.0 - smoothstep(70.0, 210.0, ((p - RESERVOIR) * Vector2(0.75, 1.0)).length())
 	land = lerpf(land, RESERVOIR_LEVEL - 16.0, lake)
 	var marsh := smoothstep(760.0, 900.0, p.y + hills * 60.0) * smoothstep(-520.0, -420.0, p.x) * smoothstep(1180.0, 980.0, p.x)
-	land = lerpf(land, 0.55 + hills * 1.5 + detail * 0.7, marsh)
+	if marsh > 0.0:
+		land = lerpf(land, Saltmarsh.ground(hills, detail, _hill_noise.get_noise_2d(x * 1.5 + 700.0, z * 1.5), inland), marsh)
+		var road := Saltmarsh.road_level(p)
+		if road >= 0.0:
+			land = minf(land, road)
 	# Level quays along the canal, and level ground under the business district.
 	var basin := smoothstep(140.0, 60.0, canal) * smoothstep(-720.0, -560.0, p.y) * (1.0 - marsh) * smoothstep(1000.0, 850.0, p.y)
 	land = lerpf(land, QUAY_HEIGHT, basin)
@@ -125,7 +129,12 @@ func natural_height(x: float, z: float) -> float:
 	land = lerpf(land, 5.0, flat * (1.0 - basin))
 	land = lerpf(land, 11.0, smoothstep(150.0, 0.0, _outside(p, AIRSTRIP)))
 	land += detail * 0.4 * (1.0 - flat) * (1.0 - basin) * (1.0 - marsh)
-	return maxf(land, minf(inland * 0.05, 0.35))
+	return maxf(land, lerpf(minf(inland * 0.05, 0.35), -3.0, marsh))
+
+
+func lowest_road(x: float, z: float) -> float:
+	var wet := Saltmarsh.road_level(local(x, z))
+	return wet if wet >= 0.0 else super(x, z)
 
 
 static func _outside(p: Vector2, area: Rect2) -> float:
@@ -192,6 +201,9 @@ func cover(x: float, z: float, h: float) -> Color:
 	if h > 55.0:
 		ash = maxf(ash, smoothstep(60.0, 120.0, h) * 0.8)
 	var sand := smoothstep(4.0, 2.4, h) if district_of(p) not in [&"cut", &"saltmarsh"] else 0.0
+	if Saltmarsh.reach(x, z) > 0.4:  # mud up to where the tide comes
+		var mud := smoothstep(1.25, 0.35, h) * smoothstep(0.5, 2.0, clear)
+		return Color(0.0, mud * 0.55, lush, mud * 0.8)
 	if h < 0.2:
 		sand = 1.0
 		paved = 0.0

@@ -437,11 +437,16 @@ func measure_junction(j: int) -> void:
 
 ## Gives every road sample the highest height that stays at or below the natural ground and never climbs faster
 ## than MAX_GRADE along any route. Roads therefore cut into hills instead of standing on banks.
+## No road lies lower than this, whatever the ground does.
+func lowest_road(_x: float, _z: float) -> float:
+	return QUAY_HEIGHT
+
+
 func _grade_roads() -> void:
 	var level := PackedFloat32Array()
 	for j in graph.junctions.size():
 		var at := graph.junctions[j]
-		level.append(fixed.get(j, maxf(natural_height(at.x, at.z), QUAY_HEIGHT)))
+		level.append(fixed.get(j, maxf(natural_height(at.x, at.z), lowest_road(at.x, at.z))))
 	var lines: Array[PackedFloat32Array] = []
 	var rises: Array[PackedFloat32Array] = []
 	for r in graph.roads.size():
@@ -450,7 +455,7 @@ func _grade_roads() -> void:
 		var rise := PackedFloat32Array([0.0])
 		var travelled := 0.0
 		for i in points.size():
-			line.append(maxf(natural_height(points[i].x, points[i].z), QUAY_HEIGHT))
+			line.append(maxf(natural_height(points[i].x, points[i].z), lowest_road(points[i].x, points[i].z)))
 			if i == 0:
 				continue
 			var span := points[i].distance_to(points[i - 1])

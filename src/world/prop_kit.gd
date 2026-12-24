@@ -59,6 +59,7 @@ func _init(materials: CityMaterials) -> void:
 	_palm()
 	_shrub()
 	_wheat()
+	_reed()
 	_tuft()
 
 
@@ -443,6 +444,26 @@ func _tuft() -> void:
 			_leaves.normals[k] = (Vector3.UP + out * 0.25).normalized()
 			_leaves.uv2s.append(Vector2(_leaves.points[k].y, clampf(0.45 + _leaves.points[k].y * 1.6, 0.0, 1.0)))
 	_finish(&"tuft")
+
+
+func _reed() -> void:
+	_start()
+	var spot := Vector2(164.0, 100.0) / 1024.0
+	for i in 12:
+		var out := Vector3(cos(i * 2.399), 0, sin(i * 2.399))
+		var across := Vector3(-out.z, 0, out.x) * 0.018
+		var root := out * 0.3 * sqrt(i / 12.0)
+		var high := _random.randf_range(0.8, 1.5)
+		var bend := root + out * high * 0.1 + Vector3.UP * high * 0.65
+		var tip := root + out * high * 0.3 + Vector3.UP * high
+		var tint := Color(1.0, 0.95, 0.45).lerp(Color(0.62, 0.75, 0.35), _random.randf())
+		var from := _leaves.points.size()
+		_leaves.quad(root - across, root + across, bend + across, bend - across, tint, spot, spot, spot, spot)
+		_leaves.quad(bend - across, bend + across, tip + across * 0.15, tip - across * 0.15, tint, spot, spot, spot, spot)
+		for k in range(from, _leaves.points.size()):
+			_leaves.normals[k] = (Vector3.UP + out * 0.25).normalized()
+			_leaves.uv2s.append(Vector2(_leaves.points[k].y * 0.6, clampf(0.4 + _leaves.points[k].y * 0.6, 0.0, 1.0)))
+	_finish(&"reed")
 
 
 ## A few ears that stand up out of a row of ripe corn.

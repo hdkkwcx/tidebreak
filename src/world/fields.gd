@@ -127,14 +127,14 @@ static func _rows(parts: CityParts, map: WorldMap, corner: Vector2) -> void:
 							parts.solid.rod(p, p + Vector3.UP * 1.75, 0.045, post, 4)
 
 
-## A long low roof: two slopes.
+## A long low roof: two slopes. The shader takes the coordinates as metres above the ground and openness to the sky.
 static func _ridge(into: MeshBatch, p: Vector3, q: Vector3, half: float, tall: float, low: Color, high: Color, flat := 0.35) -> void:
 	var side := (q - p).normalized().cross(Vector3.UP) * half
 	var up := Vector3.UP * tall
 	var inner := side * flat
-	into.quad(q + side, q + inner + up, p + inner + up, p + side, low, Vector2(0, 0), Vector2(0, 1), Vector2(8, 1), Vector2(8, 0))
-	into.quad(p - side, p - inner + up, q - inner + up, q - side, low, Vector2(0, 0), Vector2(0, 1), Vector2(8, 1), Vector2(8, 0))
-	into.quad(p + inner + up, p - inner + up, q - inner + up, q + inner + up, high, Vector2(0, 0), Vector2(1, 0), Vector2(1, 8), Vector2(0, 8))
+	into.quad(q + side, q + inner + up, p + inner + up, p + side, low, Vector2(0.2, 1), Vector2(1.8, 1), Vector2(1.8, 1), Vector2(0.2, 1))
+	into.quad(p - side, p - inner + up, q - inner + up, q - side, low, Vector2(0.2, 1), Vector2(1.8, 1), Vector2(1.8, 1), Vector2(0.2, 1))
+	into.quad(p + inner + up, p - inner + up, q - inner + up, q + inner + up, high, Vector2(2, 1), Vector2(2, 1), Vector2(2, 1), Vector2(2, 1))
 
 
 static func _hedge(into: MeshBatch, p: Vector3, q: Vector3, half: float, low: float, high: float, colour: Color) -> void:

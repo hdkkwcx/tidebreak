@@ -121,7 +121,7 @@ func _physics_process(delta: float) -> void:
 		if ladder:
 			_on_ladder(delta)
 			return
-		swimming = Sea.is_swimming(global_position.y, swimming)
+		swimming = Sea.is_swimming(global_position.y - Sea.level(global_position.x, global_position.z), swimming)
 		aiming = Input.is_action_pressed("aim") and not weapon().is_melee() and not swimming
 		if swimming:
 			_swim(delta)
@@ -190,7 +190,7 @@ func _swim(delta: float) -> void:
 	if _air_time > 0.3 and velocity.y < -3.0:
 		AudioDirector.play_at(&"splash", global_position)
 	_air_time = 0.0
-	velocity = Vector3(flat.x, Sea.rise(global_position.y, velocity.y, delta), flat.z)
+	velocity = Vector3(flat.x, Sea.rise(global_position.y - Sea.level(global_position.x, global_position.z), velocity.y, delta), flat.z)
 	if flat.length() > 0.3:
 		rotation.y = lerp_angle(rotation.y, atan2(-flat.x, -flat.z), 1.0 - exp(-5.0 * delta))
 	move_and_slide()

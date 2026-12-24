@@ -76,7 +76,8 @@ static func _add(map: SkelmarMap, lots: SkelmarLots, row: Array, road: int, fron
 	site.width = row[6]
 	site.depth = row[7]
 	site.road = road
-	map.level_area(front, site.width, site.depth)
+	if site.kind != &"stilts":  # those stand over the mud
+		map.level_area(front, site.width, site.depth)
 	map.sites.append(site)
 	map.places[site.id] = front
 	var middle := site.middle()

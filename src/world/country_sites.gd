@@ -28,6 +28,7 @@ static func draw(kit: SiteKit) -> void:
 		&"water_tower": _water_tower(kit)
 		&"water_works": _water_works(kit)
 		&"wind_pump": _wind_pump(kit)
+		&"stilts": Saltmarsh.stilts(kit)
 
 
 ## Twenty years without a flight: grass in the joints, faded paint, a hangar somebody still uses and a machine nobody has finished.
@@ -83,8 +84,10 @@ static func _hangar(kit: SiteKit, x0: float, z0: float) -> void:
 	var wide := 20.0
 	var deep := 17.0
 	var last := Vector3.ZERO
-	var tin := SiteKit.paint(Color(0.52, 0.66, 0.74), 9)
+	var tin := SiteKit.paint(Color(0.62, 0.64, 0.62), 8)
 	var solid := kit.parts.solid
+	var sky := Vector2(3, 1)
+	var dim := Vector2(3, 0.5)  # inside
 	for i in 13:
 		var a := PI * i / 12.0
 		var p := Vector3(x0 + wide * 0.5 - cos(a) * wide * 0.5, 0.6 + sin(a) * 7.0, 0)
@@ -92,11 +95,10 @@ static func _hangar(kit: SiteKit, x0: float, z0: float) -> void:
 			var from := last + Vector3(0, 0, z0)
 			var to := p + Vector3(0, 0, z0)
 			var back := Vector3(0, 0, deep)
-			var u := i * 1.8
-			solid.quad(kit.xf * from, kit.xf * to, kit.xf * (to + back), kit.xf * (from + back), tin, Vector2(u, 0), Vector2(u + 1.8, 0), Vector2(u + 1.8, deep), Vector2(u, deep))
-			solid.quad(kit.xf * (from + back), kit.xf * (to + back), kit.xf * to, kit.xf * from, tin, Vector2(u, 0), Vector2(u + 1.8, 0), Vector2(u + 1.8, deep), Vector2(u, deep))
-			solid.quad(kit.xf * (Vector3(from.x, 0, z0) + back), kit.xf * (Vector3(to.x, 0, z0) + back), kit.xf * (to + back), kit.xf * (from + back), tin, Vector2(u, 0), Vector2(u + 1.8, 0), Vector2(u + 1.8, to.y), Vector2(u, from.y))
-			solid.quad(kit.xf * (from + back - Vector3(0, 0, 0.02)), kit.xf * (to + back - Vector3(0, 0, 0.02)), kit.xf * (Vector3(to.x, 0, z0 + deep - 0.02)), kit.xf * (Vector3(from.x, 0, z0 + deep - 0.02)), tin)
+			solid.quad(kit.xf * from, kit.xf * to, kit.xf * (to + back), kit.xf * (from + back), tin, sky, sky, sky, sky)
+			solid.quad(kit.xf * (from + back), kit.xf * (to + back), kit.xf * to, kit.xf * from, tin, sky, sky, sky, sky)
+			solid.quad(kit.xf * (Vector3(from.x, 0, z0) + back), kit.xf * (Vector3(to.x, 0, z0) + back), kit.xf * (to + back), kit.xf * (from + back), tin, sky, sky, sky, sky)
+			solid.quad(kit.xf * (from + back - Vector3(0, 0, 0.02)), kit.xf * (to + back - Vector3(0, 0, 0.02)), kit.xf * (Vector3(to.x, 0, z0 + deep - 0.02)), kit.xf * (Vector3(from.x, 0, z0 + deep - 0.02)), tin, dim, dim, dim, dim)
 			var middle := (from + to) * 0.5 + back * 0.5
 			var run := to - from
 			kit.parts.boxes.append([kit.xf * Transform3D(Basis(Vector3.BACK, atan2(run.y, run.x)), middle), Vector3(run.length(), 0.15, deep), &"metal"])

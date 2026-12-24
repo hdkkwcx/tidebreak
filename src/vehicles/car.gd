@@ -250,9 +250,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 ## Cars float for a moment, nose down, then fill and sink.
 func _float(state: PhysicsDirectBodyState3D, dt: float) -> void:
 	var sunk := 0.0
+	var level := Sea.level(state.transform.origin.x, state.transform.origin.z)
 	for i in 4:
 		var at := state.transform * _mounts[i]
-		var depth := clampf((0.35 - at.y) / 0.7, 0.0, 1.0)
+		var depth := clampf((0.35 + level - at.y) / 0.7, 0.0, 1.0)
 		sunk += depth * 0.25
 		var lift := mass * 9.8 * 0.25 * depth * (1.75 if i > FRONT_RIGHT else 1.5) * maxf(1.0 - flooded / 9.0, 0.0)
 		state.apply_force(Vector3.UP * lift, at - state.transform.origin)

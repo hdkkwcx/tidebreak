@@ -104,9 +104,9 @@ static func _path(kit: SiteKit, x: float, from: float, to: float, half: float, c
 		var side := kit.xf.basis.x * half
 		var down := Vector3.UP * 0.3
 		var tint := SiteKit.paint(colour, layer)
-		solid.quad(last - side, last + side, next + side, next - side, tint, Vector2(0, i), Vector2(half * 2, i), Vector2(half * 2, i + 1), Vector2(0, i + 1))
-		solid.quad(last + side, last + side - down, next + side - down, next + side, tint)
-		solid.quad(next - side, next - side - down, last - side - down, last - side, tint)
+		solid.quad(last - side, last + side, next + side, next - side, tint, Vector2.ONE, Vector2.ONE, Vector2.ONE, Vector2.ONE)
+		solid.quad(last + side, last + side - down, next + side - down, next + side, tint, Vector2.ONE, Vector2.ONE, Vector2.ONE, Vector2.ONE)
+		solid.quad(next - side, next - side - down, last - side - down, last - side, tint, Vector2.ONE, Vector2.ONE, Vector2.ONE, Vector2.ONE)
 		last = next
 
 

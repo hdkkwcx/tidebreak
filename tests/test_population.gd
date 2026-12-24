@@ -1,4 +1,4 @@
-extends "res://tests/test_traffic.gd"
+extends RoadCase
 
 const PATH: PackedVector3Array = [Vector3(6, 0, 10), Vector3(6, 0, -30), Vector3(40, 0, -30)]
 
@@ -9,13 +9,6 @@ func _person(at: Vector3) -> Pedestrian:
 	person.position = at
 	add_child(person)
 	return person
-
-
-# The traffic tests are inherited for their helpers only.
-func test_driver_laps_the_block_in_lane() -> void: pass
-func test_driver_stops_for_red_then_goes() -> void: pass
-func test_driver_queues_behind_a_stopped_car() -> void: pass
-func test_day_and_night_differ() -> void: pass
 
 
 func test_person_walks_the_path_then_flees_noise() -> void:

@@ -1,0 +1,2772 @@
+{
+	"sounds": {
+		"amb_coast": {
+			"level": -26,
+			"bus": "Ambience",
+			"volume": -4,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 1,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "ambience",
+			"loop": true,
+			"files": [
+				"ambience/amb_coast.ogg"
+			]
+		},
+		"amb_harbour": {
+			"level": -26,
+			"bus": "Ambience",
+			"volume": -4,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 1,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "ambience",
+			"loop": true,
+			"files": [
+				"ambience/amb_harbour.ogg"
+			]
+		},
+		"amb_industry": {
+			"level": -26,
+			"bus": "Ambience",
+			"volume": -4,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 1,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "ambience",
+			"loop": true,
+			"files": [
+				"ambience/amb_industry.ogg"
+			]
+		},
+		"amb_night": {
+			"level": -26,
+			"bus": "Ambience",
+			"volume": -4,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 1,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "ambience",
+			"loop": true,
+			"files": [
+				"ambience/amb_night.ogg"
+			]
+		},
+		"amb_rain": {
+			"level": -26,
+			"bus": "Ambience",
+			"volume": -4,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 1,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "ambience",
+			"loop": true,
+			"files": [
+				"ambience/amb_rain.ogg"
+			]
+		},
+		"amb_rain_heavy": {
+			"level": -26,
+			"bus": "Ambience",
+			"volume": -4,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 1,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "ambience",
+			"loop": true,
+			"files": [
+				"ambience/amb_rain_heavy.ogg"
+			]
+		},
+		"amb_streets": {
+			"level": -26,
+			"bus": "Ambience",
+			"volume": -4,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 1,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "ambience",
+			"loop": true,
+			"files": [
+				"ambience/amb_streets.ogg"
+			]
+		},
+		"amb_wind": {
+			"level": -26,
+			"bus": "Ambience",
+			"volume": -4,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 1,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "ambience",
+			"loop": true,
+			"files": [
+				"ambience/amb_wind.ogg"
+			]
+		},
+		"body_fall": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": -4,
+			"unit": 5.0,
+			"reach": 50,
+			"voices": 4,
+			"pitch": 0.06,
+			"priority": 3,
+			"category": "melee",
+			"loop": false,
+			"files": [
+				"melee/body_fall_1.wav",
+				"melee/body_fall_2.wav",
+				"melee/body_fall_3.wav",
+				"melee/body_fall_4.wav"
+			]
+		},
+		"bullet_body": {
+			"level": -17,
+			"bus": "Effects",
+			"volume": -8,
+			"unit": 8.0,
+			"reach": 60,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/bullet_body_1.wav",
+				"impact/bullet_body_2.wav",
+				"impact/bullet_body_3.wav",
+				"impact/bullet_body_4.wav",
+				"impact/bullet_body_5.wav"
+			]
+		},
+		"bullet_dirt": {
+			"level": -17,
+			"bus": "Effects",
+			"volume": -8,
+			"unit": 8.0,
+			"reach": 60,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/bullet_dirt_1.wav",
+				"impact/bullet_dirt_2.wav",
+				"impact/bullet_dirt_3.wav",
+				"impact/bullet_dirt_4.wav",
+				"impact/bullet_dirt_5.wav"
+			]
+		},
+		"bullet_metal": {
+			"level": -17,
+			"bus": "Effects",
+			"volume": -8,
+			"unit": 8.0,
+			"reach": 60,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/bullet_metal_1.wav",
+				"impact/bullet_metal_2.wav",
+				"impact/bullet_metal_3.wav",
+				"impact/bullet_metal_4.wav",
+				"impact/bullet_metal_5.wav"
+			]
+		},
+		"bullet_pass": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": -6,
+			"unit": 8.0,
+			"reach": 20,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/bullet_pass_1.wav",
+				"impact/bullet_pass_2.wav",
+				"impact/bullet_pass_3.wav",
+				"impact/bullet_pass_4.wav",
+				"impact/bullet_pass_5.wav"
+			]
+		},
+		"bullet_stone": {
+			"level": -17,
+			"bus": "Effects",
+			"volume": -8,
+			"unit": 8.0,
+			"reach": 60,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/bullet_stone_1.wav",
+				"impact/bullet_stone_2.wav",
+				"impact/bullet_stone_3.wav",
+				"impact/bullet_stone_4.wav",
+				"impact/bullet_stone_5.wav"
+			]
+		},
+		"bullet_water": {
+			"level": -17,
+			"bus": "Effects",
+			"volume": -8,
+			"unit": 8.0,
+			"reach": 60,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/bullet_water_1.wav",
+				"impact/bullet_water_2.wav",
+				"impact/bullet_water_3.wav",
+				"impact/bullet_water_4.wav",
+				"impact/bullet_water_5.wav"
+			]
+		},
+		"bullet_wood": {
+			"level": -17,
+			"bus": "Effects",
+			"volume": -8,
+			"unit": 8.0,
+			"reach": 60,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/bullet_wood_1.wav",
+				"impact/bullet_wood_2.wav",
+				"impact/bullet_wood_3.wav",
+				"impact/bullet_wood_4.wav",
+				"impact/bullet_wood_5.wav"
+			]
+		},
+		"buoy_bell": {
+			"level": -22,
+			"bus": "Ambience",
+			"volume": 0,
+			"unit": 20.0,
+			"reach": 350,
+			"voices": 3,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "spot",
+			"loop": false,
+			"files": [
+				"spot/buoy_bell_1.ogg",
+				"spot/buoy_bell_2.ogg",
+				"spot/buoy_bell_3.ogg"
+			]
+		},
+		"cable_car": {
+			"level": -20,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 6.0,
+			"reach": 120,
+			"voices": 4,
+			"pitch": 0.02,
+			"priority": 2,
+			"category": "machine",
+			"loop": true,
+			"files": [
+				"machine/cable_car.ogg"
+			]
+		},
+		"cable_car_bell": {
+			"level": -18,
+			"bus": "Ambience",
+			"volume": 0,
+			"unit": 10.0,
+			"reach": 160,
+			"voices": 3,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "spot",
+			"loop": false,
+			"files": [
+				"spot/cable_car_bell.ogg"
+			]
+		},
+		"car_door_close": {
+			"level": -17,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 6.0,
+			"reach": 80,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/car_door_close_1.wav",
+				"foley/car_door_close_2.wav",
+				"foley/car_door_close_3.wav",
+				"foley/car_door_close_4.wav"
+			]
+		},
+		"car_door_open": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 5.0,
+			"reach": 60,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/car_door_open_1.wav",
+				"foley/car_door_open_2.wav",
+				"foley/car_door_open_3.wav"
+			]
+		},
+		"car_enter": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -9,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/car_enter_1.wav",
+				"foley/car_enter_2.wav"
+			]
+		},
+		"car_wind": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 40,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/car_wind.wav"
+			]
+		},
+		"cloth": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -8,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/cloth_1.wav",
+				"foley/cloth_2.wav",
+				"foley/cloth_3.wav",
+				"foley/cloth_4.wav"
+			]
+		},
+		"door_close": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/door_close_1.wav",
+				"foley/door_close_2.wav",
+				"foley/door_close_3.wav"
+			]
+		},
+		"door_locked": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/door_locked_1.wav",
+				"foley/door_locked_2.wav"
+			]
+		},
+		"door_metal": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/door_metal_1.wav",
+				"foley/door_metal_2.wav",
+				"foley/door_metal_3.wav"
+			]
+		},
+		"door_open": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/door_open_1.wav",
+				"foley/door_open_2.wav",
+				"foley/door_open_3.wav"
+			]
+		},
+		"engine_diesel_coast_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_diesel_coast_0.wav"
+			]
+		},
+		"engine_diesel_coast_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_diesel_coast_1.wav"
+			]
+		},
+		"engine_diesel_coast_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_diesel_coast_2.wav"
+			]
+		},
+		"engine_diesel_coast_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_diesel_coast_3.wav"
+			]
+		},
+		"engine_diesel_coast_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_diesel_coast_4.wav"
+			]
+		},
+		"engine_diesel_coast_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_diesel_coast_5.wav"
+			]
+		},
+		"engine_diesel_load_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_diesel_load_0.wav"
+			]
+		},
+		"engine_diesel_load_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_diesel_load_1.wav"
+			]
+		},
+		"engine_diesel_load_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_diesel_load_2.wav"
+			]
+		},
+		"engine_diesel_load_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_diesel_load_3.wav"
+			]
+		},
+		"engine_diesel_load_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_diesel_load_4.wav"
+			]
+		},
+		"engine_diesel_load_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_diesel_load_5.wav"
+			]
+		},
+		"engine_diesel_start": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 6.0,
+			"reach": 70,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/engine_diesel_start.wav"
+			]
+		},
+		"engine_electric_coast_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_electric_coast_0.wav"
+			]
+		},
+		"engine_electric_coast_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_electric_coast_1.wav"
+			]
+		},
+		"engine_electric_coast_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_electric_coast_2.wav"
+			]
+		},
+		"engine_electric_coast_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_electric_coast_3.wav"
+			]
+		},
+		"engine_electric_coast_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_electric_coast_4.wav"
+			]
+		},
+		"engine_electric_coast_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_electric_coast_5.wav"
+			]
+		},
+		"engine_electric_load_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_electric_load_0.wav"
+			]
+		},
+		"engine_electric_load_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_electric_load_1.wav"
+			]
+		},
+		"engine_electric_load_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_electric_load_2.wav"
+			]
+		},
+		"engine_electric_load_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_electric_load_3.wav"
+			]
+		},
+		"engine_electric_load_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_electric_load_4.wav"
+			]
+		},
+		"engine_electric_load_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_electric_load_5.wav"
+			]
+		},
+		"engine_electric_start": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 40,
+			"voices": 4,
+			"pitch": 0.0,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/engine_electric_start.wav"
+			]
+		},
+		"engine_four_coast_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_four_coast_0.wav"
+			]
+		},
+		"engine_four_coast_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_four_coast_1.wav"
+			]
+		},
+		"engine_four_coast_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_four_coast_2.wav"
+			]
+		},
+		"engine_four_coast_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_four_coast_3.wav"
+			]
+		},
+		"engine_four_coast_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_four_coast_4.wav"
+			]
+		},
+		"engine_four_coast_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_four_coast_5.wav"
+			]
+		},
+		"engine_four_load_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_four_load_0.wav"
+			]
+		},
+		"engine_four_load_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_four_load_1.wav"
+			]
+		},
+		"engine_four_load_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_four_load_2.wav"
+			]
+		},
+		"engine_four_load_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_four_load_3.wav"
+			]
+		},
+		"engine_four_load_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_four_load_4.wav"
+			]
+		},
+		"engine_four_load_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_four_load_5.wav"
+			]
+		},
+		"engine_four_start": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 6.0,
+			"reach": 70,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/engine_four_start.wav"
+			]
+		},
+		"engine_six_coast_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_six_coast_0.wav"
+			]
+		},
+		"engine_six_coast_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_six_coast_1.wav"
+			]
+		},
+		"engine_six_coast_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_six_coast_2.wav"
+			]
+		},
+		"engine_six_coast_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_six_coast_3.wav"
+			]
+		},
+		"engine_six_coast_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_six_coast_4.wav"
+			]
+		},
+		"engine_six_coast_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_six_coast_5.wav"
+			]
+		},
+		"engine_six_load_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_six_load_0.wav"
+			]
+		},
+		"engine_six_load_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_six_load_1.wav"
+			]
+		},
+		"engine_six_load_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_six_load_2.wav"
+			]
+		},
+		"engine_six_load_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_six_load_3.wav"
+			]
+		},
+		"engine_six_load_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_six_load_4.wav"
+			]
+		},
+		"engine_six_load_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_six_load_5.wav"
+			]
+		},
+		"engine_six_start": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 6.0,
+			"reach": 70,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/engine_six_start.wav"
+			]
+		},
+		"engine_stop": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 50,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/engine_stop_1.wav",
+				"foley/engine_stop_2.wav"
+			]
+		},
+		"exhaust_pop": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": -8,
+			"unit": 8.0,
+			"reach": 90,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/exhaust_pop_1.wav",
+				"impact/exhaust_pop_2.wav",
+				"impact/exhaust_pop_3.wav",
+				"impact/exhaust_pop_4.wav",
+				"impact/exhaust_pop_5.wav"
+			]
+		},
+		"explosion": {
+			"level": -9,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 24.0,
+			"reach": 450,
+			"voices": 6,
+			"pitch": 0.03,
+			"priority": 5,
+			"far": "explosion_far",
+			"far_from": 160,
+			"category": "gun",
+			"loop": false,
+			"files": [
+				"gun/explosion_1.wav",
+				"gun/explosion_2.wav",
+				"gun/explosion_3.wav"
+			]
+		},
+		"explosion_far": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 180.0,
+			"reach": 1600,
+			"voices": 5,
+			"pitch": 0.04,
+			"priority": 4,
+			"category": "gun_far",
+			"loop": false,
+			"files": [
+				"gun_far/explosion_far_1.ogg",
+				"gun_far/explosion_far_2.ogg"
+			]
+		},
+		"ferry_horn": {
+			"level": -14,
+			"bus": "Ambience",
+			"volume": 0,
+			"unit": 60.0,
+			"reach": 1200,
+			"voices": 3,
+			"pitch": 0.01,
+			"priority": 1,
+			"category": "spot",
+			"loop": false,
+			"files": [
+				"spot/ferry_horn_1.ogg",
+				"spot/ferry_horn_2.ogg"
+			]
+		},
+		"gear_shift": {
+			"level": -24,
+			"bus": "Effects",
+			"volume": -7,
+			"unit": 4.0,
+			"reach": 25,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/gear_shift_1.wav",
+				"foley/gear_shift_2.wav",
+				"foley/gear_shift_3.wav",
+				"foley/gear_shift_4.wav"
+			]
+		},
+		"glass_break": {
+			"level": -14,
+			"bus": "Effects",
+			"volume": -3,
+			"unit": 8.0,
+			"reach": 140,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/glass_break_1.wav",
+				"impact/glass_break_2.wav",
+				"impact/glass_break_3.wav",
+				"impact/glass_break_4.wav"
+			]
+		},
+		"glass_hit": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": -6,
+			"unit": 8.0,
+			"reach": 140,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/glass_hit_1.wav",
+				"impact/glass_hit_2.wav",
+				"impact/glass_hit_3.wav"
+			]
+		},
+		"gull": {
+			"level": -20,
+			"bus": "Ambience",
+			"volume": 0,
+			"unit": 16.0,
+			"reach": 260,
+			"voices": 3,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "spot",
+			"loop": false,
+			"files": [
+				"spot/gull_1.ogg",
+				"spot/gull_2.ogg",
+				"spot/gull_3.ogg",
+				"spot/gull_4.ogg",
+				"spot/gull_5.ogg",
+				"spot/gull_6.ogg"
+			]
+		},
+		"gun_draw": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -10,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/gun_draw_1.wav",
+				"foley/gun_draw_2.wav"
+			]
+		},
+		"gun_empty": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -10,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.03,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/gun_empty_1.wav",
+				"foley/gun_empty_2.wav",
+				"foley/gun_empty_3.wav"
+			]
+		},
+		"horn_large": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": -3,
+			"unit": 12.0,
+			"reach": 320,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 4,
+			"category": "signal",
+			"loop": true,
+			"files": [
+				"signal/horn_large.wav"
+			]
+		},
+		"horn_small": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": -3,
+			"unit": 12.0,
+			"reach": 320,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 4,
+			"category": "signal",
+			"loop": true,
+			"files": [
+				"signal/horn_small.wav"
+			]
+		},
+		"horn_truck": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": -3,
+			"unit": 16.0,
+			"reach": 320,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 4,
+			"category": "signal",
+			"loop": true,
+			"files": [
+				"signal/horn_truck.wav"
+			]
+		},
+		"impact_heavy": {
+			"level": -11,
+			"bus": "Effects",
+			"volume": -2,
+			"unit": 11.0,
+			"reach": 220,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/impact_heavy_1.wav",
+				"impact/impact_heavy_2.wav",
+				"impact/impact_heavy_3.wav",
+				"impact/impact_heavy_4.wav"
+			]
+		},
+		"impact_light": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": -9,
+			"unit": 8.0,
+			"reach": 80,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/impact_light_1.wav",
+				"impact/impact_light_2.wav",
+				"impact/impact_light_3.wav",
+				"impact/impact_light_4.wav",
+				"impact/impact_light_5.wav"
+			]
+		},
+		"impact_medium": {
+			"level": -14,
+			"bus": "Effects",
+			"volume": -4,
+			"unit": 8.0,
+			"reach": 140,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/impact_medium_1.wav",
+				"impact/impact_medium_2.wav",
+				"impact/impact_medium_3.wav",
+				"impact/impact_medium_4.wav",
+				"impact/impact_medium_5.wav"
+			]
+		},
+		"impact_prop": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": -7,
+			"unit": 8.0,
+			"reach": 70,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/impact_prop_1.wav",
+				"impact/impact_prop_2.wav",
+				"impact/impact_prop_3.wav",
+				"impact/impact_prop_4.wav",
+				"impact/impact_prop_5.wav"
+			]
+		},
+		"impact_wall": {
+			"level": -14,
+			"bus": "Effects",
+			"volume": -2,
+			"unit": 8.0,
+			"reach": 140,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/impact_wall_1.wav",
+				"impact/impact_wall_2.wav",
+				"impact/impact_wall_3.wav",
+				"impact/impact_wall_4.wav"
+			]
+		},
+		"jump": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -7,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/jump_1.wav",
+				"foley/jump_2.wav",
+				"foley/jump_3.wav"
+			]
+		},
+		"land": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/land_1.wav",
+				"foley/land_2.wav",
+				"foley/land_3.wav"
+			]
+		},
+		"pistol_reload": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.02,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/pistol_reload_1.wav",
+				"foley/pistol_reload_2.wav"
+			]
+		},
+		"pistol_shot": {
+			"level": -11,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 14.0,
+			"reach": 260,
+			"voices": 6,
+			"pitch": 0.03,
+			"priority": 5,
+			"far": "pistol_shot_far",
+			"far_from": 85,
+			"category": "gun",
+			"loop": false,
+			"files": [
+				"gun/pistol_shot_1.wav",
+				"gun/pistol_shot_2.wav",
+				"gun/pistol_shot_3.wav",
+				"gun/pistol_shot_4.wav",
+				"gun/pistol_shot_5.wav"
+			]
+		},
+		"pistol_shot_far": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 90.0,
+			"reach": 900,
+			"voices": 5,
+			"pitch": 0.04,
+			"priority": 4,
+			"category": "gun_far",
+			"loop": false,
+			"files": [
+				"gun_far/pistol_shot_far_1.ogg",
+				"gun_far/pistol_shot_far_2.ogg",
+				"gun_far/pistol_shot_far_3.ogg"
+			]
+		},
+		"punch_block": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": -7,
+			"unit": 5.0,
+			"reach": 50,
+			"voices": 4,
+			"pitch": 0.06,
+			"priority": 3,
+			"category": "melee",
+			"loop": false,
+			"files": [
+				"melee/punch_block_1.wav",
+				"melee/punch_block_2.wav",
+				"melee/punch_block_3.wav",
+				"melee/punch_block_4.wav"
+			]
+		},
+		"punch_heavy": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": -3,
+			"unit": 5.0,
+			"reach": 50,
+			"voices": 4,
+			"pitch": 0.06,
+			"priority": 3,
+			"category": "melee",
+			"loop": false,
+			"files": [
+				"melee/punch_heavy_1.wav",
+				"melee/punch_heavy_2.wav",
+				"melee/punch_heavy_3.wav",
+				"melee/punch_heavy_4.wav",
+				"melee/punch_heavy_5.wav"
+			]
+		},
+		"punch_light": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": -6,
+			"unit": 5.0,
+			"reach": 50,
+			"voices": 4,
+			"pitch": 0.06,
+			"priority": 3,
+			"category": "melee",
+			"loop": false,
+			"files": [
+				"melee/punch_light_1.wav",
+				"melee/punch_light_2.wav",
+				"melee/punch_light_3.wav",
+				"melee/punch_light_4.wav",
+				"melee/punch_light_5.wav"
+			]
+		},
+		"radio_tune": {
+			"level": -24,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/radio_tune_1.wav",
+				"interface/radio_tune_2.wav",
+				"interface/radio_tune_3.wav"
+			]
+		},
+		"ricochet": {
+			"level": -14,
+			"bus": "Effects",
+			"volume": -5,
+			"unit": 8.0,
+			"reach": 90,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/ricochet_1.wav",
+				"impact/ricochet_2.wav",
+				"impact/ricochet_3.wav",
+				"impact/ricochet_4.wav",
+				"impact/ricochet_5.wav",
+				"impact/ricochet_6.wav"
+			]
+		},
+		"rifle_reload": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.02,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/rifle_reload_1.wav",
+				"foley/rifle_reload_2.wav"
+			]
+		},
+		"rifle_shot": {
+			"level": -11,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 14.0,
+			"reach": 260,
+			"voices": 6,
+			"pitch": 0.03,
+			"priority": 5,
+			"far": "rifle_shot_far",
+			"far_from": 85,
+			"category": "gun",
+			"loop": false,
+			"files": [
+				"gun/rifle_shot_1.wav",
+				"gun/rifle_shot_2.wav",
+				"gun/rifle_shot_3.wav",
+				"gun/rifle_shot_4.wav",
+				"gun/rifle_shot_5.wav"
+			]
+		},
+		"rifle_shot_far": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 90.0,
+			"reach": 900,
+			"voices": 5,
+			"pitch": 0.04,
+			"priority": 4,
+			"category": "gun_far",
+			"loop": false,
+			"files": [
+				"gun_far/rifle_shot_far_1.ogg",
+				"gun_far/rifle_shot_far_2.ogg",
+				"gun_far/rifle_shot_far_3.ogg"
+			]
+		},
+		"scrape_body": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/scrape_body_1.wav",
+				"foley/scrape_body_2.wav"
+			]
+		},
+		"scrape_metal": {
+			"level": -20,
+			"bus": "Effects",
+			"volume": -3,
+			"unit": 6.0,
+			"reach": 90,
+			"voices": 4,
+			"pitch": 0.02,
+			"priority": 2,
+			"category": "machine",
+			"loop": true,
+			"files": [
+				"machine/scrape_metal.wav"
+			]
+		},
+		"shell_drop": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -9,
+			"unit": 4.0,
+			"reach": 18,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/shell_drop_1.wav",
+				"foley/shell_drop_2.wav",
+				"foley/shell_drop_3.wav",
+				"foley/shell_drop_4.wav",
+				"foley/shell_drop_5.wav",
+				"foley/shell_drop_6.wav"
+			]
+		},
+		"shotgun_pump": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.02,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/shotgun_pump_1.wav",
+				"foley/shotgun_pump_2.wav",
+				"foley/shotgun_pump_3.wav"
+			]
+		},
+		"shotgun_shell": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.03,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/shotgun_shell_1.wav",
+				"foley/shotgun_shell_2.wav",
+				"foley/shotgun_shell_3.wav",
+				"foley/shotgun_shell_4.wav"
+			]
+		},
+		"shotgun_shot": {
+			"level": -11,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 14.0,
+			"reach": 260,
+			"voices": 6,
+			"pitch": 0.03,
+			"priority": 5,
+			"far": "shotgun_shot_far",
+			"far_from": 85,
+			"category": "gun",
+			"loop": false,
+			"files": [
+				"gun/shotgun_shot_1.wav",
+				"gun/shotgun_shot_2.wav",
+				"gun/shotgun_shot_3.wav",
+				"gun/shotgun_shot_4.wav",
+				"gun/shotgun_shot_5.wav"
+			]
+		},
+		"shotgun_shot_far": {
+			"level": -16,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 90.0,
+			"reach": 900,
+			"voices": 5,
+			"pitch": 0.04,
+			"priority": 4,
+			"category": "gun_far",
+			"loop": false,
+			"files": [
+				"gun_far/shotgun_shot_far_1.ogg",
+				"gun_far/shotgun_shot_far_2.ogg",
+				"gun_far/shotgun_shot_far_3.ogg"
+			]
+		},
+		"siren": {
+			"level": -14,
+			"bus": "Effects",
+			"volume": -3,
+			"unit": 18.0,
+			"reach": 550,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 4,
+			"category": "signal",
+			"loop": true,
+			"files": [
+				"signal/siren.wav"
+			]
+		},
+		"siren_close": {
+			"level": -14,
+			"bus": "Effects",
+			"volume": -3,
+			"unit": 18.0,
+			"reach": 550,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 4,
+			"category": "signal",
+			"loop": true,
+			"files": [
+				"signal/siren_close.wav"
+			]
+		},
+		"splash": {
+			"level": -14,
+			"bus": "Effects",
+			"volume": -2,
+			"unit": 8.0,
+			"reach": 140,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/splash_1.wav",
+				"impact/splash_2.wav",
+				"impact/splash_3.wav"
+			]
+		},
+		"steam_burst": {
+			"level": -18,
+			"bus": "Ambience",
+			"volume": 0,
+			"unit": 9.0,
+			"reach": 160,
+			"voices": 3,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "spot",
+			"loop": false,
+			"files": [
+				"spot/steam_burst_1.ogg",
+				"spot/steam_burst_2.ogg",
+				"spot/steam_burst_3.ogg"
+			]
+		},
+		"steam_vent": {
+			"level": -20,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 6.0,
+			"reach": 90,
+			"voices": 4,
+			"pitch": 0.02,
+			"priority": 2,
+			"category": "machine",
+			"loop": true,
+			"files": [
+				"machine/steam_vent.ogg"
+			]
+		},
+		"step_grass": {
+			"level": -26,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 3.0,
+			"reach": 35,
+			"voices": 6,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "step",
+			"loop": false,
+			"files": [
+				"step/step_grass_1.wav",
+				"step/step_grass_2.wav",
+				"step/step_grass_3.wav",
+				"step/step_grass_4.wav",
+				"step/step_grass_5.wav",
+				"step/step_grass_6.wav",
+				"step/step_grass_7.wav",
+				"step/step_grass_8.wav"
+			]
+		},
+		"step_metal": {
+			"level": -26,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 3.0,
+			"reach": 35,
+			"voices": 6,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "step",
+			"loop": false,
+			"files": [
+				"step/step_metal_1.wav",
+				"step/step_metal_2.wav",
+				"step/step_metal_3.wav",
+				"step/step_metal_4.wav",
+				"step/step_metal_5.wav",
+				"step/step_metal_6.wav",
+				"step/step_metal_7.wav",
+				"step/step_metal_8.wav"
+			]
+		},
+		"step_sand": {
+			"level": -26,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 3.0,
+			"reach": 35,
+			"voices": 6,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "step",
+			"loop": false,
+			"files": [
+				"step/step_sand_1.wav",
+				"step/step_sand_2.wav",
+				"step/step_sand_3.wav",
+				"step/step_sand_4.wav",
+				"step/step_sand_5.wav",
+				"step/step_sand_6.wav",
+				"step/step_sand_7.wav",
+				"step/step_sand_8.wav"
+			]
+		},
+		"step_stone": {
+			"level": -26,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 3.0,
+			"reach": 35,
+			"voices": 6,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "step",
+			"loop": false,
+			"files": [
+				"step/step_stone_1.wav",
+				"step/step_stone_2.wav",
+				"step/step_stone_3.wav",
+				"step/step_stone_4.wav",
+				"step/step_stone_5.wav",
+				"step/step_stone_6.wav",
+				"step/step_stone_7.wav",
+				"step/step_stone_8.wav"
+			]
+		},
+		"step_tarmac": {
+			"level": -26,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 3.0,
+			"reach": 35,
+			"voices": 6,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "step",
+			"loop": false,
+			"files": [
+				"step/step_tarmac_1.wav",
+				"step/step_tarmac_2.wav",
+				"step/step_tarmac_3.wav",
+				"step/step_tarmac_4.wav",
+				"step/step_tarmac_5.wav",
+				"step/step_tarmac_6.wav",
+				"step/step_tarmac_7.wav",
+				"step/step_tarmac_8.wav"
+			]
+		},
+		"step_water": {
+			"level": -26,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 3.0,
+			"reach": 35,
+			"voices": 6,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "step",
+			"loop": false,
+			"files": [
+				"step/step_water_1.wav",
+				"step/step_water_2.wav",
+				"step/step_water_3.wav",
+				"step/step_water_4.wav",
+				"step/step_water_5.wav",
+				"step/step_water_6.wav",
+				"step/step_water_7.wav",
+				"step/step_water_8.wav"
+			]
+		},
+		"step_wood": {
+			"level": -26,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 3.0,
+			"reach": 35,
+			"voices": 6,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "step",
+			"loop": false,
+			"files": [
+				"step/step_wood_1.wav",
+				"step/step_wood_2.wav",
+				"step/step_wood_3.wav",
+				"step/step_wood_4.wav",
+				"step/step_wood_5.wav",
+				"step/step_wood_6.wav",
+				"step/step_wood_7.wav",
+				"step/step_wood_8.wav"
+			]
+		},
+		"swing": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -9,
+			"unit": 5.0,
+			"reach": 50,
+			"voices": 4,
+			"pitch": 0.06,
+			"priority": 3,
+			"category": "melee",
+			"loop": false,
+			"files": [
+				"melee/swing_1.wav",
+				"melee/swing_2.wav",
+				"melee/swing_3.wav",
+				"melee/swing_4.wav",
+				"melee/swing_5.wav"
+			]
+		},
+		"thunder": {
+			"level": -12,
+			"bus": "Ambience",
+			"volume": 0,
+			"unit": 900.0,
+			"reach": 3000,
+			"voices": 3,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "spot",
+			"loop": false,
+			"files": [
+				"spot/thunder_1.ogg",
+				"spot/thunder_2.ogg",
+				"spot/thunder_3.ogg",
+				"spot/thunder_4.ogg"
+			]
+		},
+		"turbo_release": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -10,
+			"unit": 8.0,
+			"reach": 45,
+			"voices": 5,
+			"pitch": 0.07,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/turbo_release_1.wav",
+				"impact/turbo_release_2.wav",
+				"impact/turbo_release_3.wav"
+			]
+		},
+		"tyre_gravel": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 70,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/tyre_gravel.wav"
+			]
+		},
+		"tyre_roll": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 70,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/tyre_roll.wav"
+			]
+		},
+		"tyre_scrub": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 90,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/tyre_scrub.wav"
+			]
+		},
+		"tyre_squeal": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 140,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/tyre_squeal.wav"
+			]
+		},
+		"ui_back": {
+			"level": -24,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_back.wav"
+			]
+		},
+		"ui_close": {
+			"level": -25,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_close.wav"
+			]
+		},
+		"ui_confirm": {
+			"level": -23,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_confirm.wav"
+			]
+		},
+		"ui_error": {
+			"level": -22,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_error.wav"
+			]
+		},
+		"ui_heat_clear": {
+			"level": -19,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_heat_clear.ogg"
+			]
+		},
+		"ui_heat_up": {
+			"level": -18,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_heat_up.ogg"
+			]
+		},
+		"ui_mission_complete": {
+			"level": -16,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_mission_complete.ogg"
+			]
+		},
+		"ui_mission_failed": {
+			"level": -17,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_mission_failed.ogg"
+			]
+		},
+		"ui_mission_start": {
+			"level": -17,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_mission_start.ogg"
+			]
+		},
+		"ui_money": {
+			"level": -20,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_money_1.wav",
+				"interface/ui_money_2.wav"
+			]
+		},
+		"ui_move": {
+			"level": -28,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_move.wav"
+			]
+		},
+		"ui_notify": {
+			"level": -20,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_notify.wav"
+			]
+		},
+		"ui_open": {
+			"level": -24,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_open.wav"
+			]
+		},
+		"ui_phone": {
+			"level": -21,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": true,
+			"files": [
+				"interface/ui_phone.ogg"
+			]
+		},
+		"ui_spend": {
+			"level": -23,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_spend.wav"
+			]
+		},
+		"ui_waypoint": {
+			"level": -22,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/ui_waypoint.wav"
+			]
+		}
+	},
+	"engines": {
+		"four": {
+			"name": "Small four",
+			"idle": 850,
+			"redline": 6800,
+			"base": 2400,
+			"rpms": [
+				900,
+				1500,
+				2400,
+				3500,
+				4800,
+				6300
+			],
+			"layers": [
+				{
+					"load": "engine_four_load_0",
+					"coast": "engine_four_coast_0"
+				},
+				{
+					"load": "engine_four_load_1",
+					"coast": "engine_four_coast_1"
+				},
+				{
+					"load": "engine_four_load_2",
+					"coast": "engine_four_coast_2"
+				},
+				{
+					"load": "engine_four_load_3",
+					"coast": "engine_four_coast_3"
+				},
+				{
+					"load": "engine_four_load_4",
+					"coast": "engine_four_coast_4"
+				},
+				{
+					"load": "engine_four_load_5",
+					"coast": "engine_four_coast_5"
+				}
+			]
+		},
+		"six": {
+			"name": "Large six",
+			"idle": 700,
+			"redline": 6400,
+			"base": 2000,
+			"rpms": [
+				700,
+				1250,
+				2100,
+				3200,
+				4500,
+				6000
+			],
+			"layers": [
+				{
+					"load": "engine_six_load_0",
+					"coast": "engine_six_coast_0"
+				},
+				{
+					"load": "engine_six_load_1",
+					"coast": "engine_six_coast_1"
+				},
+				{
+					"load": "engine_six_load_2",
+					"coast": "engine_six_coast_2"
+				},
+				{
+					"load": "engine_six_load_3",
+					"coast": "engine_six_coast_3"
+				},
+				{
+					"load": "engine_six_load_4",
+					"coast": "engine_six_coast_4"
+				},
+				{
+					"load": "engine_six_load_5",
+					"coast": "engine_six_coast_5"
+				}
+			]
+		},
+		"diesel": {
+			"name": "Diesel",
+			"idle": 650,
+			"redline": 4400,
+			"base": 1600,
+			"rpms": [
+				650,
+				1000,
+				1550,
+				2250,
+				3100,
+				4100
+			],
+			"layers": [
+				{
+					"load": "engine_diesel_load_0",
+					"coast": "engine_diesel_coast_0"
+				},
+				{
+					"load": "engine_diesel_load_1",
+					"coast": "engine_diesel_coast_1"
+				},
+				{
+					"load": "engine_diesel_load_2",
+					"coast": "engine_diesel_coast_2"
+				},
+				{
+					"load": "engine_diesel_load_3",
+					"coast": "engine_diesel_coast_3"
+				},
+				{
+					"load": "engine_diesel_load_4",
+					"coast": "engine_diesel_coast_4"
+				},
+				{
+					"load": "engine_diesel_load_5",
+					"coast": "engine_diesel_coast_5"
+				}
+			]
+		},
+		"electric": {
+			"name": "Electric",
+			"idle": 0,
+			"redline": 15000,
+			"base": 5000,
+			"rpms": [
+				900,
+				2200,
+				4200,
+				7000,
+				10500,
+				14500
+			],
+			"layers": [
+				{
+					"load": "engine_electric_load_0",
+					"coast": "engine_electric_coast_0"
+				},
+				{
+					"load": "engine_electric_load_1",
+					"coast": "engine_electric_coast_1"
+				},
+				{
+					"load": "engine_electric_load_2",
+					"coast": "engine_electric_coast_2"
+				},
+				{
+					"load": "engine_electric_load_3",
+					"coast": "engine_electric_coast_3"
+				},
+				{
+					"load": "engine_electric_load_4",
+					"coast": "engine_electric_coast_4"
+				},
+				{
+					"load": "engine_electric_load_5",
+					"coast": "engine_electric_coast_5"
+				}
+			]
+		}
+	},
+	"stations": [
+		{
+			"id": "slackwater",
+			"name": "Slackwater",
+			"about": "Deep, slow electronics from the bottom of the harbour.",
+			"offset": 40.0,
+			"pieces": [
+				{
+					"title": "Ballast",
+					"file": "music/slackwater/ballast.ogg",
+					"seconds": 158.127
+				},
+				{
+					"title": "Sodium Lamps",
+					"file": "music/slackwater/sodium_lamps.ogg",
+					"seconds": 159.035
+				},
+				{
+					"title": "Drydock Version",
+					"file": "music/slackwater/drydock_version.ogg",
+					"seconds": 160.225
+				}
+			]
+		},
+		{
+			"id": "capstan",
+			"name": "Radio Capstan",
+			"about": "Brass, drums and no sitting down.",
+			"offset": 170.0,
+			"pieces": [
+				{
+					"title": "Twelve Crates",
+					"file": "music/capstan/twelve_crates.ogg",
+					"seconds": 155.948
+				},
+				{
+					"title": "Rope and Salt",
+					"file": "music/capstan/rope_and_salt.ogg",
+					"seconds": 151.229
+				},
+				{
+					"title": "Ferry at Noon",
+					"file": "music/capstan/ferry_at_noon.ogg",
+					"seconds": 152.849
+				}
+			]
+		},
+		{
+			"id": "lamp_room",
+			"name": "The Lamp Room",
+			"about": "Small-hours jazz for people still awake.",
+			"offset": 300.0,
+			"pieces": [
+				{
+					"title": "Last Cable Car",
+					"file": "music/lamp_room/last_cable_car.ogg",
+					"seconds": 154.693
+				},
+				{
+					"title": "Rain on Slate",
+					"file": "music/lamp_room/rain_on_slate.ogg",
+					"seconds": 156.815
+				},
+				{
+					"title": "Half Past Two",
+					"file": "music/lamp_room/half_past_two.ogg",
+					"seconds": 163.481
+				}
+			]
+		}
+	],
+	"score": {
+		"bpm": 104,
+		"bars": 48,
+		"layers": [
+			"music/score/calm.ogg",
+			"music/score/tension.ogg",
+			"music/score/chase.ogg"
+		]
+	}
+}

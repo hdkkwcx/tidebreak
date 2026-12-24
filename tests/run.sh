@@ -12,4 +12,10 @@ if grep -q "SCRIPT ERROR" "$log"; then
 	grep -A4 "SCRIPT ERROR" "$log" | head -40
 	status=1
 fi
+# Leaks reported while quitting are a separate matter; anything else the engine complains about is a fault.
+if grep -E "^ERROR" "$log" | grep -qvE "at exit|Expected test error"; then
+	echo "Engine errors:"
+	grep -E "^ERROR" "$log" | grep -vE "at exit" | sort | uniq -c | sort -rn | head -10
+	status=1
+fi
 exit $status

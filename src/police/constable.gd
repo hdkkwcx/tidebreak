@@ -25,7 +25,8 @@ var mood := Mood.PATROL
 var health := Health.new()
 var weapon := Weapon.make(&"pistol")
 var rng := RandomNumberGenerator.new()
-var model: Node3D  # any node with play(clip, blend, rate)
+var model: CharacterModel  # optional, for tests
+var _in_hand: WeaponModel
 var hold := 0.0  # progress of an arrest, in seconds
 
 var _sees := false
@@ -57,6 +58,8 @@ func _ready() -> void:
 
 func take_damage(info: DamageInfo) -> void:
 	health.take_damage(info)
+	if model and mood != Mood.DOWN:
+		model.flinch(info.direction)
 
 
 func can_see(at: Vector3, reach: float) -> bool:
@@ -129,17 +132,20 @@ func _chase(delta: float) -> void:
 
 
 func _shoot(delta: float, distance: float) -> void:
+	if model:
+		if _in_hand == null:
+			_in_hand = WeaponModel.give(model, weapon.id)
+		var to := suspect.global_position - global_position
+		model.aim(true, atan2(to.y, Vector2(to.x, to.z).length()))
 	if not _take_turn(delta):
 		_aim = 0.0
-		_show("Pistol_Idle")
 		return
 	_aim += delta
 	if weapon.loaded == 0:
 		_end_turn()
-		weapon.start_reload()
-		_show("Pistol_Reload")
+		if weapon.start_reload() and model:
+			model.reload()
 		return
-	_show("Pistol_Idle")
 	# A beat to raise the weapon gives the player time to react.
 	if _aim < 0.7 or _burst_wait > 0.0 or not weapon.try_fire():
 		return
@@ -150,9 +156,11 @@ func _shoot(delta: float, distance: float) -> void:
 	# Further away and faster targets are harder to hit.
 	var miss := 0.012 + distance * 0.0007 + pace.length() * 0.004
 	var aim := (at - from).normalized() + Vector3(rng.randfn(0, miss), rng.randfn(0, miss), rng.randfn(0, miss))
-	Ballistics.fire(weapon, get_world_3d().direct_space_state, from, aim, self, rng, 1.0, [get_rid()])
+	var traces := Ballistics.fire(weapon, get_world_3d().direct_space_state, from, aim, self, rng, 1.0, [get_rid()])
 	Events.noise_made.emit(global_position, weapon.noise, self)
-	_show("Pistol_Shoot", 0.05)
+	if model:
+		model.fire()
+	Events.shot_fired.emit(_in_hand.muzzle() if _in_hand else from, traces)
 
 
 ## Shooters take turns. Returns whether this one may fire now.
@@ -187,6 +195,8 @@ func _exit_tree() -> void:
 func _reset_aim(also_hold := true) -> void:
 	_end_turn()
 	_aim = 0.0
+	if model:
+		model.aim(false)
 	if also_hold:
 		hold = 0.0
 
@@ -202,15 +212,8 @@ func _move(goal: Vector3, pace: float, delta: float) -> void:
 	if way.length() > 0.2:
 		_face(way, delta)
 	move_and_slide()
-	var moving := _flat(velocity).length()
-	if moving > 4.8:
-		_show("Sprint", 0.2, moving / 6.6)
-	elif moving > 2.4:
-		_show("Jog_Fwd", 0.2, moving / 4.2)
-	elif moving > 0.25:
-		_show("Walk", 0.2, moving / 1.5)
-	elif mood != Mood.CHASE or heat.level < 3:
-		_show("Idle")
+	if model:
+		model.move(_flat(velocity).length())
 
 
 ## Picks the clearest heading near the wanted one, so officers go round walls and parked cars.
@@ -239,16 +242,13 @@ func _on_died(info: DamageInfo) -> void:
 	mood = Mood.DOWN
 	_end_turn()
 	collision_layer = 0
+	if model:
+		model.aim(false)
+		model.go_limp(velocity, info.direction * minf(info.amount, 60.0), info.position)
 	velocity = Vector3.ZERO
 	if is_in_group("police"):
 		remove_from_group("police")
 	Events.character_died.emit(self, info.attacker)
-	_show("Death01", 0.1)
-
-
-func _show(clip: String, blend := 0.2, rate := 1.0) -> void:
-	if model:
-		model.play(clip, blend, rate)
 
 
 static func _flat(v: Vector3) -> Vector3:

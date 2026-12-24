@@ -234,7 +234,7 @@ func test_driver_fits_and_holds_the_wheel() -> void:
 		check(pose.size() == 1, "%s has %d driver poses" % [type, pose.size()])
 		var spots := {}
 		(pose[0] as DriverPose).modification_processed.connect(func() -> void:
-			for bone in ["DEF-hand.L", "DEF-hand.R", "DEF-head"]:
+			for bone in ["hand_l", "hand_r", "Head"]:
 				spots[bone] = car.to_local(skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone)).origin))
 		for i in 5:
 			await get_tree().process_frame
@@ -249,8 +249,8 @@ func check_spots(type: StringName, car: Car, spots: Dictionary) -> bool:
 	check(spots.size() == 3, "%s driver was never posed" % type)
 	if spots.size() < 3:
 		return false
-	for hand in ["DEF-hand.L", "DEF-hand.R"]:
+	for hand in ["hand_l", "hand_r"]:
 		var gap := (spots[hand] as Vector3).distance_to(car.spec.steering)
 		check(gap < 0.26, "%s %s is %.2f m from the wheel" % [type, hand, gap])
-	check(spots["DEF-head"].y + 0.2 < car.body_size.y, "%s head at %.2f m" % [type, spots["DEF-head"].y])
+	check(spots["Head"].y + 0.2 < car.body_size.y, "%s head at %.2f m" % [type, spots["Head"].y])
 	return true

@@ -5,8 +5,8 @@ extends SkeletonModifier3D
 
 const RIM := 0.175
 const LIMBS := [
-	["DEF-upper_arm.", "DEF-forearm.", "DEF-hand."],
-	["DEF-thigh.", "DEF-shin.", "DEF-foot."],
+	["upperarm_", "lowerarm_", "hand_"],
+	["thigh_", "calf_", "foot_"],
 ]
 
 var car: Car
@@ -16,7 +16,7 @@ var _bones := {}
 
 static func seat_in(which: Car, person: Node3D) -> DriverPose:
 	for skeleton: Skeleton3D in person.find_children("*", "Skeleton3D", true, false):
-		if skeleton.find_bone("DEF-hand.L") >= 0:
+		if skeleton.find_bone("hand_l") >= 0:
 			var pose := DriverPose.new()
 			pose.car = which
 			skeleton.add_child(pose)
@@ -34,8 +34,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var turn := Basis(Vector3.BACK, clampf(-car.steer_angle * 1.1, -0.6, 0.6))
 	# Leaning back in a low car, the upper spine and neck curl forward to keep the eyes on the road.
 	var pitch := to_rig.basis.x.normalized()
-	_bow(skeleton, "DEF-spine.002", pitch, -maxf(spec.recline - 18.0, 0.0) * 1.3)
-	_bow(skeleton, "DEF-neck", pitch, -spec.recline * 0.5)
+	_bow(skeleton, "spine_02", pitch, -maxf(spec.recline - 18.0, 0.0) * 1.3)
+	_bow(skeleton, "neck_01", pitch, -spec.recline * 0.5)
 	for side: String in ["L", "R"]:
 		var out := -1.0 if side == "L" else 1.0
 		# The wrist sits a little behind and outside the rim; the fingers close over it.
@@ -57,7 +57,7 @@ func _bow(skeleton: Skeleton3D, bone: String, axis: Vector3, degrees: float) -> 
 func _reach(skeleton: Skeleton3D, limb: Array, side: String, target: Vector3, pole: Vector3, extra := Basis.IDENTITY) -> void:
 	var ids: Array[int] = []
 	for part: String in limb:
-		var bone: String = part + side
+		var bone: String = part + side.to_lower()
 		if not _bones.has(bone):
 			_bones[bone] = skeleton.find_bone(bone)
 		if _bones[bone] < 0:

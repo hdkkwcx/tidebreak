@@ -13,3 +13,11 @@ assets/hdri
 # Source downloads, unpacked outside the repo
 /*.zip
 __pycache__/
+# The alternative MakeHuman-based characters, rebuilt by tools/blender/build_characters.py
+/assets/characters/manifest.json
+/assets/characters/body_*
+/assets/characters/textures/skin_*
+/assets/characters/textures/face_*
+/assets/characters/textures/hair_*
+/assets/characters/textures/eye_*
+/assets/characters/textures/lash.*

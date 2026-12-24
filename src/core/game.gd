@@ -24,8 +24,7 @@ var constables: Array[Constable] = []
 ## Set by the city: makes sure the ground exists before someone is moved there.
 var prepare_ground := func(_at: Vector3) -> void: pass
 
-## Set by the game's models: () -> Node3D
-var make_uniform := func() -> Node3D: return null
+var make_uniform := func() -> CharacterModel: return CharacterModel.create(CharacterModel.random_look(_rng, &"constable"))
 
 var _wait := 0.0
 var _down := 0.0
@@ -33,11 +32,15 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	CharacterModel.warm_up()
 	add_child(player)
 	add_child(heat)
 	population.graph = graph
 	population.footpaths = footpaths
 	population.focus = player
+	population.make_look = func() -> CharacterModel:
+		var roles := [&"civilian", &"civilian", &"civilian", &"office", &"dockworker", &"shopkeeper"]
+		return CharacterModel.create(CharacterModel.random_look(population.rng, roles[population.rng.randi() % roles.size()]))
 	add_child(population)
 	heat.find_witnesses = population.witnesses
 	hud.graph = graph
@@ -51,6 +54,7 @@ func _ready() -> void:
 	menu.settings = Settings.restore()
 	menu.quit_to_desktop.connect(func() -> void: get_tree().quit())
 	add_child(menu)
+	add_child(ShotEffects.new())
 	audio.game = self
 	add_child(audio)
 	Events.character_died.connect(_on_death)

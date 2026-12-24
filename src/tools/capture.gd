@@ -3,8 +3,24 @@ extends Node
 ## godot --path . res://scenes/capture.tscn -- --scene=res://x.tscn --out=captures/x.png --frames=180
 
 
+## Points the camera, arms the player and holds down actions, for repeatable pictures.
+func _pose(options: Dictionary) -> void:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if player == null:
+		return
+	if options.weapon != "":
+		player.weapons.append(Weapon.make(StringName(options.weapon)))
+		player.held = player.weapons.size() - 1
+	if options.yaw != "":
+		player.rig.yaw = deg_to_rad(float(options.yaw))
+	if options.pitch != "":
+		player.rig.pitch = deg_to_rad(float(options.pitch))
+	for action: String in options.press.split(",", false):
+		Input.action_press(action)
+
+
 func _ready() -> void:
-	var options := {"scene": "", "out": "captures/capture.png", "frames": "180"}
+	var options := {"scene": "", "out": "captures/capture.png", "frames": "180", "yaw": "", "pitch": "", "weapon": "", "press": ""}
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		if pair.size() == 2:
@@ -15,6 +31,8 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	add_child(packed.instantiate())
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE  # a moving mouse must not turn the camera
+	_pose(options)
 	var frames := maxi(int(options.frames), 30)
 	for i in frames / 2:
 		await get_tree().process_frame

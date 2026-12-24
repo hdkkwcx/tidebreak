@@ -13,7 +13,6 @@ const CROUCH := 1.7
 const JUMP := 4.9
 const GRAVITY := 13.5
 const REACH := 3.4
-const MODEL := preload("res://assets/characters/ual1.glb")
 
 var rig := CameraRig.new()
 var car: Car
@@ -23,9 +22,8 @@ var health := Health.new()
 var weapons: Array[Weapon] = [Weapon.make(&"fists")]
 var held := 0
 
-var _model: Node3D
-var _animation: AnimationPlayer
-var _clips := {}
+var _model: CharacterModel
+var _in_hand: WeaponModel
 var _collider := CollisionShape3D.new()
 var _capsule := CapsuleShape3D.new()
 var _air_time := 0.0
@@ -46,17 +44,14 @@ func _ready() -> void:
 	_collider.shape = _capsule
 	_collider.position.y = 0.89
 	add_child(_collider)
-	_model = MODEL.instantiate()
-	_model.rotation.y = PI  # the rig faces +Z
+	_model = CharacterModel.create(CharacterModel.ines())
+	_model.always_near = true
 	add_child(_model)
-	_animation = _model.find_children("*", "AnimationPlayer", true, false)[0]
-	for clip in _animation.get_animation_list():
-		_clips[clip.trim_suffix("_Loop").trim_suffix("_loop")] = clip
 	add_child(health)
 	rig.target = self
 	rig.yaw = rotation.y
 	add_child(rig)
-	_play("Idle")
+	_model.move(0.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -74,7 +69,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("weapon_previous"):
 		_switch(-1)
 	elif event.is_action_pressed("reload") and car == null and weapon().start_reload():
-		_act("Pistol_Reload", weapon().reload_time)
+		_model.reload()
 
 
 func _physics_process(delta: float) -> void:
@@ -141,34 +136,17 @@ func _push_props() -> void:
 
 
 func _animate(pace: float) -> void:
+	_show_weapon()
+	# A layer over the legs, so it goes on during every gait.
+	_model.aim(aiming, asin(clampf(-rig.global_basis.z.y, -1.0, 1.0)))
 	if _action > 0.0:
 		return
-	if aiming and pace < 0.25:
-		_play("Pistol_Aim_Neutral", 0.12)
-	elif _air_time > 0.12:
-		_play("Jump", 0.18)
+	if _air_time > 0.12:
+		_model.play(&"Jump", 0.18)
 	elif _landing > 0.0 and pace < 2.0:
-		_play("Jump_Land", 0.08)
-	elif crouching:
-		_play("Crouch_Fwd" if pace > 0.25 else "Crouch_Idle", 0.22, maxf(pace / 1.5, 0.6) if pace > 0.25 else 1.0)
-	elif pace < 0.25:
-		_play("Idle", 0.22)
-	elif pace < 2.7:
-		_play("Walk", 0.2, pace / 1.5)
-	elif pace < 5.6:
-		_play("Jog_Fwd", 0.18, pace / 4.2)
+		_model.play(&"Jump_Land", 0.08)
 	else:
-		_play("Sprint", 0.16, pace / 6.6)
-
-
-func _play(clip: String, blend := 0.2, rate := 1.0) -> void:
-	var name: String = _clips.get(clip, "")
-	if name.is_empty():
-		push_error("Missing animation clip: " + clip)
-		return
-	if _animation.current_animation != name:
-		_animation.play(name, blend)
-	_animation.speed_scale = rate
+		_model.move(pace, crouching)
 
 
 func weapon() -> Weapon:
@@ -188,16 +166,20 @@ func give(kind: StringName, rounds := 0) -> void:
 
 func take_damage(info: DamageInfo) -> void:
 	health.take_damage(info)
+	if car:
+		return
 	if health.dead:
-		_act("Death01", 100.0)
-	elif car == null and _action <= 0.0:
-		_act("Hit_Chest", 0.25)
+		_model.aim(false)
+		_model.go_limp(velocity, info.direction * minf(info.amount, 60.0), info.position)
+	else:
+		_model.flinch(info.direction)
 
 
 ## Clears any one-off animation, so she stands up after a defeat.
 func wake() -> void:
 	_action = 0.0
-	_play("Idle", 0.0)
+	_model.stand_up()
+	_model.play(&"Stand", 0.0)
 
 
 func _switch(by: int) -> void:
@@ -211,7 +193,7 @@ func _fight() -> void:
 		return
 	if not tool.is_melee() and tool.loaded == 0:
 		if tool.start_reload():
-			_act("Pistol_Reload", tool.reload_time)
+			_model.reload()
 		return
 	if not tool.try_fire():
 		return
@@ -231,15 +213,22 @@ func _fight() -> void:
 	if tool.is_melee():
 		_act("Punch_Cross" if _rng.randf() < 0.4 else "Punch_Jab", 0.4)
 	else:
-		_act("Pistol_Shoot", 0.12)
+		_model.fire()
+		Events.shot_fired.emit(_in_hand.muzzle() if _in_hand else from, traces)
 		Events.crime_committed.emit(&"gunfire", global_position, 1.5)
 	shot.emit(traces)
 
 
-func _act(clip: String, seconds: float) -> void:
+## Shows the weapon she holds, and nothing while she drives.
+func _show_weapon() -> void:
+	var wanted: StringName = weapon().id if car == null else &"fists"
+	if wanted != (_in_hand.id if _in_hand else &"fists"):
+		_in_hand = WeaponModel.give(_model, wanted)
+
+
+func _act(clip: StringName, seconds: float) -> void:
 	_action = seconds
-	_animation.stop(true)
-	_play(clip, 0.06)
+	_model.restart(clip, 0.06)
 
 
 func nearest_car() -> Car:
@@ -262,7 +251,9 @@ func enter_car(next: Car) -> void:
 	crouching = false
 	_collider.disabled = true
 	_settling = 0
-	_play("Driving", 0.0)
+	_model.aim(false)
+	_show_weapon()
+	_model.play(&"Driving", 0.0)
 	_sit()
 	reset_physics_interpolation()
 	entered_car.emit(car)

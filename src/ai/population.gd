@@ -16,7 +16,7 @@ var rng := RandomNumberGenerator.new()
 
 ## Replaced by the game with ones that pick real models.
 var make_car := func() -> Car: return Car.new()
-var make_look := func() -> Node3D: return null
+var make_look := func() -> CharacterModel: return null
 
 var cars: Array[Car] = []
 var people: Array[Pedestrian] = []

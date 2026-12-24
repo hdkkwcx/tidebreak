@@ -11,3 +11,7 @@ signal district_entered(id: StringName)
 signal time_changed(hour: float)
 signal weather_changed(kind: StringName)
 signal message(text: String, seconds: float)
+
+## A gun went off. Traces come from Ballistics.fire.
+@warning_ignore("unused_signal")
+signal shot_fired(muzzle: Vector3, traces: Array[Dictionary])

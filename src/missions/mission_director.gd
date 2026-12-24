@@ -145,7 +145,7 @@ func _spawn_guards(count: int) -> void:
 		var guard := Guard.new()
 		guard.suspect = game.player
 		guard.rng.seed = _rng.randi()
-		guard.model = game.make_uniform.call()
+		guard.model = CharacterModel.create(CharacterModel.random_look(_rng, &"gang"))
 		guard.position = spot + Vector3.UP * 0.1
 		game.add_child(guard)
 		guards.append(guard)

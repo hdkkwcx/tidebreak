@@ -17,8 +17,8 @@ var health := Health.new()
 var rng := RandomNumberGenerator.new()
 var silenced := false  # read by Heat: a downed witness never finishes a call
 
-## Any node with play(clip, blend, rate). Optional, so the behaviour can be tested without a model.
-var model: Node3D
+## Optional, so the behaviour can be tested without a model.
+var model: CharacterModel
 
 var _backwards := false
 var _timer := 0.0
@@ -47,6 +47,8 @@ func _ready() -> void:
 
 func take_damage(info: DamageInfo) -> void:
 	health.take_damage(info)
+	if model and mood != Mood.DOWN:
+		model.flinch(info.direction)
 	if mood != Mood.DOWN:
 		flee(info.attacker.global_position if info.attacker else info.position)
 
@@ -82,9 +84,10 @@ func _on_died(info: DamageInfo) -> void:
 	mood = Mood.DOWN
 	silenced = true
 	collision_layer = 0
+	if model:
+		model.go_limp(velocity, info.direction * minf(info.amount, 60.0), info.position)
 	velocity = Vector3.ZERO
 	Events.character_died.emit(self, info.attacker)
-	_show("Death01", 0.1)
 
 
 func _physics_process(delta: float) -> void:
@@ -117,13 +120,8 @@ func _physics_process(delta: float) -> void:
 	if way.length() > 0.1:
 		rotation.y = lerp_angle(rotation.y, atan2(-way.x, -way.z), 1.0 - exp(-8.0 * delta))
 	move_and_slide()
-	var moving := Vector2(velocity.x, velocity.z).length()
-	if moving < 0.25:
-		_show("Idle")
-	elif moving < 2.7:
-		_show("Walk", 0.25, moving / 1.5)
-	else:
-		_show("Sprint", 0.2, moving / 6.0)
+	if model:
+		model.move(Vector2(velocity.x, velocity.z).length())
 
 
 func _next_step() -> void:
@@ -142,8 +140,3 @@ func _rejoin() -> void:
 		if distance < best:
 			best = distance
 			step = i
-
-
-func _show(clip: String, blend := 0.2, rate := 1.0) -> void:
-	if model:
-		model.play(clip, blend, rate)

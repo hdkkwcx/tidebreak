@@ -47,6 +47,10 @@ func _ready() -> void:
 	game.population.make_car = func() -> Car: return Car.create(CarSpec.random(_rng).id)
 
 	var home := city.map.places[&"boatyard"]
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--at=") and city.map.places.has(StringName(argument.trim_prefix("--at="))):
+			home = city.map.places[StringName(argument.trim_prefix("--at="))]
+			saved = null
 	var start := saved.position if saved and saved.position != Vector3.ZERO else home * Story.STAND
 	game.player.position = start + Vector3.UP * 0.2
 	game.player.rotation.y = home.basis.get_euler().y

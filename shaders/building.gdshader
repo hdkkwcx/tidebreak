@@ -2,6 +2,7 @@ shader_type spatial;
 // Every opaque man-made surface: walls, roofs, trim, kerbs, props. COLOR.rgb tints, COLOR.a picks the layer,
 // UV is (metres above the building's own ground, baked occlusion).
 #include "res://shaders/city_layers.gdshaderinc"
+global uniform float wetness;
 
 varying vec2 metres;
 varying flat int layer;
@@ -34,6 +35,9 @@ void fragment() {
 	AO = UV.y;
 	NORMAL_MAP = surface_normal(surface);
 	NORMAL_MAP_DEPTH = 1.0;
-	ROUGHNESS = clamp(surface.b, 0.25, 1.0);
+	// Rain darkens and polishes what faces up, and walls a little.
+	float soaked = wetness * mix(0.3, 1.0, smoothstep(0.3, 0.8, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));
+	ALBEDO *= 1.0 - 0.38 * soaked;
+	ROUGHNESS = clamp(surface.b, 0.25, 1.0) * (1.0 - 0.55 * soaked);
 	SPECULAR = 0.4;
 }

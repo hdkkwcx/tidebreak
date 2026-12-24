@@ -5,6 +5,7 @@ shader_type spatial;
 // 0.0 carriageway, 0.2 with parking bays, 0.4 with crossings at both ends, 0.5 parking and crossings, 0.6 bare junction,
 // 0.7 kerb, 0.8 pavement, 0.9 cobbled pavement, 1.0 gravel verge.
 #include "res://shaders/city_layers.gdshaderinc"
+#include "res://shaders/wet.gdshaderinc"
 
 uniform float night = 0.0;
 uniform vec3 lamp_colour : source_color = vec3(1.0, 0.66, 0.36);
@@ -113,9 +114,12 @@ void fragment() {
 		}
 		colour *= mix(0.72, 1.12, broad) * mix(0.9, 1.05, fine);
 	}
+	vec3 relief = surface_normal(surface);
+	float rough = clamp(surface.b, 0.3, 1.0);
+	wet_ground(colour, rough, relief, world.xz, mix(broad, fine, 0.45), length(VERTEX), TIME);
 	ALBEDO = colour;
-	NORMAL_MAP = surface_normal(surface);
-	ROUGHNESS = clamp(surface.b, 0.3, 1.0);
+	NORMAL_MAP = relief;
+	ROUGHNESS = rough;
 	SPECULAR = 0.35;
 	// Pools of lamplight for distances where no real lamp is lit.
 	if (night > 0.0 && COLOR.b > 0.0 && kind < 0.55) {

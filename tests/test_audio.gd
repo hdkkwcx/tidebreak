@@ -77,7 +77,8 @@ func test_every_sound_loads() -> void:
 	for bed_set: Dictionary in AudioDirector.DISTRICT_BEDS.values() + AudioDirector.WEATHER_BEDS.values():
 		for bed: StringName in bed_set:
 			check(AudioDirector.has_sound(bed), "missing bed " + bed)
-	for spots: Array in AudioDirector.DISTRICT_SPOTS.values() + [[AudioDirector.STORM_SPOT]]:
+	check(AudioDirector.has_sound(&"thunder"), "lightning has no thunder")
+	for spots: Array in AudioDirector.DISTRICT_SPOTS.values():
 		for spot: Array in spots:
 			check(AudioDirector.has_sound(spot[0]), "missing spot " + spot[0])
 

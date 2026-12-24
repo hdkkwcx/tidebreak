@@ -18,6 +18,11 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   `load_around(at, distance)` before moving someone far, `is_loaded(at)`, `signal_state(junction, road)`: 0 stop, 1 prepare, 2 go.
 - A place marks a building's front door, facing the road (-Z). People stand at `place * Story.STAND`, on the pavement.
 - `PortMaren` (`scenes/port_maren.tscn`) is the main scene. It joins `City`, `DayCycle` and `Game`.
+- `DayCycle` (`src/world/day_cycle.gd`): `hour`, `night`, `environment`, `weather`, `rain`, `lightning`. It owns the sun, moon, sky shader and fog.
+- `Weather` (`src/world/weather.gd`): kinds clear, cloudy, mist, rain, storm. `change_to(kind, hold)` blends over 50 s, `set_now(kind, hold)` is
+  immediate, `hold = false` lets it wander again. Static `Weather.wetness` (0 to 1) and `Weather.grip()`. `Events.weather_changed` fires part-way in.
+- Shader globals `wetness` and `rainfall`. A ground shader includes `shaders/wet.gdshaderinc` and calls `wet_ground()`.
+- `NORMAL_MAP` takes the packed 0 to 1 form. Never pass it an unpacked normal: that lights surfaces from the wrong side.
 - `Game` (`src/core/game.gd`) owns `player`, `heat`, `population`, `hud`, `menu`, `audio`, `director` (missions) and `profile` (the save).
 
 ## Physics layers

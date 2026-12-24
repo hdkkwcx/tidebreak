@@ -1,6 +1,7 @@
 shader_type spatial;
 // Island ground. COLOR: r = paved yards, g = black sand, b = lushness, a = ash and cinder.
 #include "res://shaders/city_layers.gdshaderinc"
+#include "res://shaders/wet.gdshaderinc"
 
 varying vec3 world;
 varying vec3 ground_normal;
@@ -67,8 +68,12 @@ void fragment() {
 	colour *= mix(0.62, 1.3, broad) * mix(0.82, 1.12, mid);
 	// Wet band at the waterline.
 	float wet = smoothstep(1.5, 0.1, world.y);
+	vec3 relief = surface_normal(surface);
+	float rough = clamp(surface.b, 0.5, 1.0);
+	// Earth drinks the rain, so only paving holds puddles.
+	wet_ground(colour, rough, relief, world.xz, mix(1.0, mid, paved), length(VERTEX), TIME);
 	ALBEDO = colour * mix(1.0, 0.5, wet);
-	NORMAL_MAP = surface_normal(surface);
-	ROUGHNESS = mix(clamp(surface.b, 0.5, 1.0), 0.28, wet);
+	NORMAL_MAP = relief;
+	ROUGHNESS = mix(rough, 0.28, wet);
 	SPECULAR = 0.35;
 }

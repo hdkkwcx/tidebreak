@@ -17,6 +17,8 @@ static var folder := UNIVERSAL
 const HAT_CUT := 0.5
 const NEAR := 16.0  ## metres up to which every frame is animated and feet are placed
 const FAR := 30.0  ## metres beyond which the merged mesh is used
+## Where in each gait the feet come down, as a share of its loop, read off the ankle heights in the clips.
+const LANDINGS := {&"Walk": [0.0, 0.5], &"Jog_Fwd": [0.04, 0.54], &"Sprint": [0.04, 0.58], &"Crouch_Fwd": [0.0, 0.54]}
 ## Clips whose feet are not meant to stand on the ground, by how their names begin.
 const OFF_GROUND: Array[String] = ["Driving", "Sitting", "Jump", "NinjaJump", "Swim", "Roll", "Death", "LayToIdle", "Climb", "Ladder"]
 
@@ -29,6 +31,8 @@ var always_near := false
 
 var _rig := Node3D.new()
 var _animation := AnimationPlayer.new()
+var _step_clip := &""
+var _step_phase := 0.0
 var _notifier := VisibleOnScreenNotifier3D.new()
 var _full: Array[MeshInstance3D] = []
 var _merged: MeshInstance3D
@@ -172,6 +176,22 @@ func move(pace: float, crouching := false, blend := 0.2) -> void:
 		elif pace > (2.3 if current_clip() == &"Jog_Fwd" else 2.7):
 			clip = &"Jog_Fwd"
 		play(clip, blend, clampf(pace / clip_speed(clip), 0.45, 2.2))
+
+
+## True when a foot has come down since the last call. Meant for one caller, once a tick.
+func foot_landed() -> bool:
+	var clip := current_clip()
+	if not LANDINGS.has(clip):
+		_step_clip = clip
+		return false
+	var now := _animation.current_animation_position / _animation.current_animation_length
+	var before := _step_phase if clip == _step_clip else (-0.01 if now < 0.1 else now)
+	_step_clip = clip
+	_step_phase = now
+	for at: float in LANDINGS[clip]:
+		if (before < at and at <= now) if before <= now else (at > before or at <= now):
+			return true
+	return false
 
 
 # ---- Layers ----------------------------------------------------------------------------------------------------------

@@ -7,19 +7,19 @@ extends RefCounted
 const WALL := 0.32  # thickness of the outer walls
 const LAYER := 1 << 10  # render layer of what is indoors, so that street lamps can leave it alone
 
-## rise: height of the ground floor. ceiling: clear height. depth: how far the room goes back. bay: width of a front bay.
+## floor: boards, tiles or concrete. rise: height of the ground floor. ceiling: clear height. depth: how far the room goes back. bay: width of a front bay.
 ## wall and dado are paint colours, the dado up to dado_high.
 ## counter and clerk are [x, z, turn in degrees], where a turn of 0 looks out at the street.
 const ROOMS: Dictionary[StringName, Dictionary] = {
-	&"gun_shop": {"rise": 3.6, "ceiling": 3.3, "depth": 8.4, "bay": 4.0, "counter": [0.0, 4.75, 180.0], "clerk": [0.0, 6.75, 0.0],
+	&"gun_shop": {"floor": &"boards", "rise": 3.6, "ceiling": 3.3, "depth": 8.4, "bay": 4.0, "counter": [0.0, 4.75, 180.0], "clerk": [0.0, 6.75, 0.0],
 		"wall": Color(0.62, 0.60, 0.50), "dado": Color(0.17, 0.27, 0.26), "dado_high": 1.15},
-	&"clothes_shop": {"rise": 4.4, "ceiling": 3.8, "depth": 11.0, "bay": 4.4, "counter": [-4.2, 8.0, 180.0], "clerk": [-4.2, 9.9, 0.0],
+	&"clothes_shop": {"floor": &"tiles", "rise": 4.4, "ceiling": 3.8, "depth": 11.0, "bay": 4.4, "counter": [-4.2, 8.0, 180.0], "clerk": [-4.2, 9.9, 0.0],
 		"wall": Color(0.84, 0.79, 0.71), "dado": Color(0.84, 0.79, 0.71), "dado_high": 0.0},
-	&"safehouse": {"rise": 3.5, "ceiling": 3.15, "depth": 10.6, "bay": 3.66, "counter": [-3.9, 5.6, 90.0], "clerk": [1.2, 7.4, 0.0],
+	&"safehouse": {"floor": &"boards", "rise": 3.5, "ceiling": 3.15, "depth": 10.6, "bay": 3.66, "counter": [-3.9, 5.6, 90.0], "clerk": [1.2, 7.4, 0.0],
 		"wall": Color(0.76, 0.71, 0.58), "dado": Color(0.27, 0.41, 0.41), "dado_high": 1.0},
-	&"garage": {"rise": 5.4, "ceiling": 5.05, "depth": 16.6, "bay": 4.8, "counter": [7.4, 4.6, 180.0], "clerk": [7.4, 6.6, 0.0], "bay_at": [0.0, 8.2, 180.0],
+	&"garage": {"floor": &"concrete", "rise": 5.4, "ceiling": 5.05, "depth": 16.6, "bay": 4.8, "counter": [7.4, 4.6, 180.0], "clerk": [7.4, 6.6, 0.0], "bay_at": [0.0, 8.2, 180.0],
 		"wall": Color(0.72, 0.72, 0.67), "dado": Color(0.20, 0.34, 0.36), "dado_high": 1.5},
-	&"boatyard": {"rise": 4.4, "ceiling": 8.2, "depth": 17.6, "bay": 4.86, "counter": [-8.4, 5.4, 180.0], "clerk": [-8.4, 7.4, 0.0],
+	&"boatyard": {"floor": &"concrete", "rise": 4.4, "ceiling": 8.2, "depth": 17.6, "bay": 4.86, "counter": [-8.4, 5.4, 180.0], "clerk": [-8.4, 7.4, 0.0],
 		"wall": Color(0.50, 0.60, 0.61), "dado": Color(0.36, 0.27, 0.19), "dado_high": 2.4},
 }
 
@@ -126,7 +126,7 @@ func _turned(at: Vector3, degrees: float, build: Callable) -> void:
 
 
 ## Walls, floor and ceiling. The front wall is lined bay by bay by Building, which knows its openings.
-func _shell(floor_look: StringName, ceiling_colour: Color) -> void:
+func _shell(ceiling_colour: Color) -> void:
 	var solid := _solid
 	var wall_colour: Color = _spec.wall
 	var dado: Color = _spec.dado
@@ -155,7 +155,7 @@ func _shell(floor_look: StringName, ceiling_colour: Color) -> void:
 			solid.quad(_xf * p, _xf * q, _xf * (q + r), _xf * (p + r), c, u, u, u, u)
 			solid.quad(_xf * (p + r), _xf * (q + r), _xf * (q + r + back), _xf * (p + r + back), c, u, u, u, u)
 	solid.quad(_xf * Vector3(-_half, _tall, WALL), _xf * Vector3(_half, _tall, WALL), _xf * Vector3(_half, _tall, _deep), _xf * Vector3(-_half, _tall, _deep), paint(ceiling_colour, 0), u, u, u, u)
-	_floor(floor_look)
+	_floor(_spec.floor)
 
 
 func _floor(look: StringName) -> void:
@@ -268,7 +268,7 @@ func _poster(low: Vector3, high: Vector3, index: int, normal_z := -1.0) -> void:
 # --- Keel Street Arms --------------------------------------------------------------------------------------------
 
 func _gun_shop() -> void:
-	_shell(&"boards", Color(0.62, 0.60, 0.54))
+	_shell(Color(0.62, 0.60, 0.54))
 	# Counter: oak panels, glass cases on top, and a gate at one end so the clerk can get out.
 	var z := 5.35
 	_wall(Vector3(-4.0, 0, z), Vector3(4.0, 1.05, z + 0.62))
@@ -370,7 +370,7 @@ func _pane(a: Vector3, b: Vector3, up: Vector3) -> void:
 const CLOTH := [Color(0.62, 0.24, 0.18), Color(0.18, 0.33, 0.38), Color(0.78, 0.68, 0.46), Color(0.24, 0.28, 0.24), Color(0.80, 0.78, 0.72), Color(0.34, 0.22, 0.32), Color(0.72, 0.46, 0.22), Color(0.14, 0.17, 0.24)]
 
 func _clothes_shop() -> void:
-	_shell(&"tiles", Color(0.88, 0.86, 0.82))
+	_shell(Color(0.88, 0.86, 0.82))
 	var back := _deep - 0.02
 	# Counter with a wrapping table behind, and shelves of folded things on the wall.
 	_block(Vector3(-6.4, 0, 8.55), Vector3(-2.0, 1.02, 9.2), Color(0.42, 0.30, 0.22))
@@ -483,7 +483,7 @@ func _figure(at: Vector3, upper: Color, lower: Color, skirt: bool) -> void:
 # --- The safehouse -----------------------------------------------------------------------------------------------
 
 func _safehouse() -> void:
-	_shell(&"boards", Color(0.74, 0.70, 0.62))
+	_shell(Color(0.74, 0.70, 0.62))
 	var back := _deep - 0.02
 	# Bed in the far right corner, behind a half wall.
 	_block(Vector3(-_half + 0.05, 0, 8.0), Vector3(-_half + 2.2, 0.32, 9.6), DARK_OAK)
@@ -593,7 +593,7 @@ func _lamp_stand(at: Vector3) -> void:
 # --- Coldwell Motor Works ----------------------------------------------------------------------------------------
 
 func _garage() -> void:
-	_shell(&"concrete", Color(0.34, 0.35, 0.35))
+	_shell(Color(0.34, 0.35, 0.35))
 	var back := _deep - 0.02
 	# Steel trusses under the roof.
 	for i in 5:
@@ -700,7 +700,7 @@ func _engine(at: Vector3) -> void:
 # --- Tidebreak Boatyard ------------------------------------------------------------------------------------------
 
 func _boatyard() -> void:
-	_shell(&"concrete", Color(0.30, 0.31, 0.31))
+	_shell(Color(0.30, 0.31, 0.31))
 	var back := _deep - 0.02
 	# Timber frames carry the roof; a travelling hoist runs between them.
 	for i in 6:

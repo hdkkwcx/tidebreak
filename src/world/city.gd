@@ -383,6 +383,15 @@ func _cut_floor(points: PackedVector3Array, normals: PackedVector3Array, colours
 	return out
 
 
+## What the ground itself sounds like underfoot, from the same weights the terrain is drawn with.
+func ground_sound(x: float, z: float) -> StringName:
+	var cover := _ground_cover(x, z, map.height(x, z))
+	if cover.r > 0.45:
+		return &"stone"
+	var sand := cover.g * (1.0 - cover.r)
+	return &"sand" if sand > 0.45 or cover.a * (1.0 - cover.r) * (1.0 - cover.g) > 0.6 else &"grass"  # cinders crunch like sand
+
+
 ## Terrain shader weights: paving, black sand, lushness, ash.
 func _ground_cover(x: float, z: float, h: float) -> Color:
 	var clear := map.road_clearance(x, z)

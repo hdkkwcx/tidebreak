@@ -3,34 +3,13 @@
 Read this first when resuming. Tidebreak is an original open-world action game: its own city (Port Maren),
 lead (Ines Varga), story, look and music.
 
-## Next work list (from the user's first play, 24 Dec 2026)
-Step 1, `CLAUDE.md`, is done. The user approved steps 2 to 4.
-
-**Step 2: footsteps on road, pavement and quay.** The user finds these three strange. They like the "slippery surface" steps, probably sand or
-grass, so leave those two alone.
-- [ ] Quay: `PortMaren._surface()` guesses from map position, so paved quays and yards count as grass or sand, and shop floors as stone.
-  Use the ground really under her feet. `City` knows the paved share of the ground (`paved`, near `city.gd:391`).
-- [ ] Road (`step_tarmac` in `tools/audio/effects_foot.py`): mostly gritty grains, close to gravel. Make it a duller, softer shoe on asphalt.
-- [ ] Pavement (`step_stone`): ringing tones at 780 to 980 Hz sound glassy. Make it a short, dry tap.
-- [ ] Running: `_step()` always plays heel and toe 70 to 105 ms apart. Give running its own version with one firm hit.
-- [ ] Timing: `GameAudio._steps()` plays by distance covered. Play when a foot lands.
-- [ ] Wet versions of these three for rain (`Weather.wetness`); steps ignore rain today.
-- [ ] Use `step_wood`, `step_metal` and `step_water` where they belong; they exist but never play.
-
-**Step 3: the Oduya call and mission clarity.** Done on the `footsteps-and-calls` branch, not yet on `main`.
-- [x] "Ring Oduya from the safehouse" (last step of `dead_reckoning` in `story.gd`) only accepts holding E at the door. `Phone._ring()` does
-  nothing for missions, which left the user stuck. Ringing her near the safehouse must finish it too.
-- [x] Her line plays when the step begins; play it after the call.
-- [x] Show "Hold E" and a progress bar on every `use` step, and fix wording that misleads in the other missions.
-- [x] Save the mission and its checkpoint. Quitting in the middle loses the mission today.
-
-**Where step 2 stands:** new sounds are written (`step()` in `effects_foot.py`) but not in the game. `tools/audio/compare_steps.py captures/footsteps`
-makes the numbered comparison; run it with `~/.venvs/tidebreak-audio/bin/python`. Waiting for the user to pick by number. Then wire them in.
-Measured: the animations land 2.8, 1.6 and 2.4 steps a second (walk, jog, sprint), but the game plays 2.5, 3.9 and 4.8. The quay plays grass today.
-
-**Step 4: check and rebuild.**
-- [ ] Before rebuilding, give the user a short before-and-after audio file of road, pavement and quay, walking and running, and wait for approval.
-- [ ] Add tests for the ground type, the phone call and the saved checkpoint. Run everything, then rebuild `build/Tidebreak.app`.
+## Next work list
+Steps 1 to 4 from the user's first play (24 Dec 2026) are done. Ask the user how these feel in play before going further:
+- Footsteps: the user picked new road, pavement and quay sounds by ear, dry and wet; sand, grass, wood, metal and water keep theirs, with no wet
+  versions. Do not change them without asking. Steps now play when a foot lands (`CharacterModel.LANDINGS`): 1.6 a second at a jog, where it was 3.9.
+- Wood, metal and water steps are heard in the game for the first time.
+- Ringing Oduya near the safehouse, the "Hold E" bar, and story jobs that survive quitting.
+- Side jobs are still lost on quitting.
 
 ## Decisions
 - Godot 4.8, typed GDScript, Forward+, Jolt physics at 120 Hz with physics interpolation.
@@ -39,6 +18,7 @@ Measured: the animations land 2.8, 1.6 and 2.4 steps a second (walk, jog, sprint
 - Shade is lit by the sky shader's reflection map with sunlit streets painted below its horizon, plus a constant. SDFGI was measured at
   1.1 to 1.3 ms more and left shaded streets darker and people black, so it is not used.
 - Local Git only. Commit at each working step.
+- The sound generator runs with `~/.venvs/tidebreak-audio/bin/python tools/audio/build.py <ids>`; then import. It repeats existing files exactly.
 
 ## Milestones
 - [x] 1 Foundation
@@ -67,7 +47,7 @@ Measured: the animations land 2.8, 1.6 and 2.4 steps a second (walk, jog, sprint
 - In the city: about 7.5 ms median per frame, with 26 cars and 60 people near the player.
 
 ## Known weak points
-- All audio is synthesised and nobody has listened to it. Driving and shooting have only been measured, not felt by a player.
+- All audio is synthesised, and the user has only judged the footsteps. Driving and shooting have only been measured, not felt by a player.
 - Only the three shops, the boatyard and the safehouse can be entered.
 - The user has played about 30 minutes, into the second mission. Later missions have only been played automatically.
 - One slow launch (about 6 minutes) was seen once during development and never explained.

@@ -339,6 +339,11 @@ func _animate(pace: float) -> void:
 		_model.move(pace, crouching)
 
 
+## True when a foot has come down since the last call.
+func foot_landed() -> bool:
+	return _model.foot_landed()
+
+
 func weapon() -> Weapon:
 	return weapons[held]
 

@@ -186,9 +186,17 @@ func play_at(id: StringName, position: Vector3, volume_db := 0.0, pitch := 1.0) 
 
 
 ## A footstep on `surface`: tarmac, stone, metal, wood, sand, grass or water. `effort` is 0 for a creep, 1 for a sprint.
-func play_step(surface: StringName, position: Vector3, effort := 0.5) -> AudioStreamPlayer3D:
-	var id := StringName("step_" + surface)
-	return play_at(id if _sounds.has(id) else &"step_tarmac", position, lerpf(-12.0, 5.0, effort), lerpf(0.94, 1.08, effort))
+func play_step(surface: StringName, position: Vector3, effort := 0.5, running := false, wet := false) -> AudioStreamPlayer3D:
+	return play_at(step_id(surface, running, wet), position, lerpf(-12.0, 5.0, effort), lerpf(0.94, 1.08, effort))
+
+
+## Tarmac and stone have their own sounds for running and for rain; the other surfaces have one each.
+func step_id(surface: StringName, running := false, wet := false) -> StringName:
+	var id := "step_%s" % surface if _sounds.has(StringName("step_%s" % surface)) else "step_tarmac"
+	for ending: String in (["_run"] if running else []) + (["_wet"] if wet else []):
+		if _sounds.has(StringName(id + ending)):
+			id += ending
+	return StringName(id)
 
 
 ## A sound that stays on a moving node: sirens, horns, machines. Loops play until stop_on() is called.

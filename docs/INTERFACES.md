@@ -48,9 +48,10 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - Anything that can be hurt has `take_damage(info: DamageInfo) -> void`.
 
 ## Audio
-- `AudioDirector` (autoload): `play_at(id, position, volume_db)`, `play_step(surface, position, effort)`, `play_on(id, parent)`, `stop_on(player)`,
+- `AudioDirector` (autoload): `play_at(id, position, volume_db)`, `play_step(surface, position, effort, running, wet)`, `play_on(id, parent)`, `stop_on(player)`,
   `play_ui(id)`, `set_radio(station)`, `next_station()`, `stations()`, `now_playing()`, `set_score(on)`, signal `station_changed`.
   Sound ids are in `assets/audio/bank.json`. `GameAudio` (`src/audio/game_audio.gd`) connects play to sound.
+- What is underfoot comes from `PortMaren._surface()`. A platform that is not stone needs `set_meta(&"underfoot", &"wood")` on its body.
 
 ## Interface
 - `game.interface` (`src/ui/interface.gd`) owns the map, phone, shops, photo mode and course, and fills in the HUD.

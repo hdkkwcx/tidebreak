@@ -2105,6 +2105,72 @@
 				"step/step_stone_8.wav"
 			]
 		},
+		"step_stone_run": {
+			"level": -26,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 3.0,
+			"reach": 35,
+			"voices": 6,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "step",
+			"loop": false,
+			"files": [
+				"step/step_stone_run_1.wav",
+				"step/step_stone_run_2.wav",
+				"step/step_stone_run_3.wav",
+				"step/step_stone_run_4.wav",
+				"step/step_stone_run_5.wav",
+				"step/step_stone_run_6.wav",
+				"step/step_stone_run_7.wav",
+				"step/step_stone_run_8.wav"
+			]
+		},
+		"step_stone_run_wet": {
+			"level": -26,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 3.0,
+			"reach": 35,
+			"voices": 6,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "step",
+			"loop": false,
+			"files": [
+				"step/step_stone_run_wet_1.wav",
+				"step/step_stone_run_wet_2.wav",
+				"step/step_stone_run_wet_3.wav",
+				"step/step_stone_run_wet_4.wav",
+				"step/step_stone_run_wet_5.wav",
+				"step/step_stone_run_wet_6.wav",
+				"step/step_stone_run_wet_7.wav",
+				"step/step_stone_run_wet_8.wav"
+			]
+		},
+		"step_stone_wet": {
+			"level": -26,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 3.0,
+			"reach": 35,
+			"voices": 6,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "step",
+			"loop": false,
+			"files": [
+				"step/step_stone_wet_1.wav",
+				"step/step_stone_wet_2.wav",
+				"step/step_stone_wet_3.wav",
+				"step/step_stone_wet_4.wav",
+				"step/step_stone_wet_5.wav",
+				"step/step_stone_wet_6.wav",
+				"step/step_stone_wet_7.wav",
+				"step/step_stone_wet_8.wav"
+			]
+		},
 		"step_tarmac": {
 			"level": -26,
 			"bus": "Effects",
@@ -2125,6 +2191,72 @@
 				"step/step_tarmac_6.wav",
 				"step/step_tarmac_7.wav",
 				"step/step_tarmac_8.wav"
+			]
+		},
+		"step_tarmac_run": {
+			"level": -26,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 3.0,
+			"reach": 35,
+			"voices": 6,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "step",
+			"loop": false,
+			"files": [
+				"step/step_tarmac_run_1.wav",
+				"step/step_tarmac_run_2.wav",
+				"step/step_tarmac_run_3.wav",
+				"step/step_tarmac_run_4.wav",
+				"step/step_tarmac_run_5.wav",
+				"step/step_tarmac_run_6.wav",
+				"step/step_tarmac_run_7.wav",
+				"step/step_tarmac_run_8.wav"
+			]
+		},
+		"step_tarmac_run_wet": {
+			"level": -26,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 3.0,
+			"reach": 35,
+			"voices": 6,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "step",
+			"loop": false,
+			"files": [
+				"step/step_tarmac_run_wet_1.wav",
+				"step/step_tarmac_run_wet_2.wav",
+				"step/step_tarmac_run_wet_3.wav",
+				"step/step_tarmac_run_wet_4.wav",
+				"step/step_tarmac_run_wet_5.wav",
+				"step/step_tarmac_run_wet_6.wav",
+				"step/step_tarmac_run_wet_7.wav",
+				"step/step_tarmac_run_wet_8.wav"
+			]
+		},
+		"step_tarmac_wet": {
+			"level": -26,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 3.0,
+			"reach": 35,
+			"voices": 6,
+			"pitch": 0.05,
+			"priority": 1,
+			"category": "step",
+			"loop": false,
+			"files": [
+				"step/step_tarmac_wet_1.wav",
+				"step/step_tarmac_wet_2.wav",
+				"step/step_tarmac_wet_3.wav",
+				"step/step_tarmac_wet_4.wav",
+				"step/step_tarmac_wet_5.wav",
+				"step/step_tarmac_wet_6.wav",
+				"step/step_tarmac_wet_7.wav",
+				"step/step_tarmac_wet_8.wav"
 			]
 		},
 		"step_water": {

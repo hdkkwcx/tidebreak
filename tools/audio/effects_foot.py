@@ -4,7 +4,7 @@ from dsp import *
 
 
 def _contact(r, surface, weight):
-    """One part of the shoe meeting one surface. `weight` 0 to 1."""
+    """One part of the shoe meeting one surface. `weight` 0 to 1. Tarmac here is for landings and falls; steps use HARD."""
     n = 0.5
     out = silence(n)
     thump = lambda f, t, a: add(out, modes(0.2, [f * r.uniform(.92, 1.08), f * 2.1], [t, t * .6], [a * .42, a * .3], r, 0.002), 0, weight)
@@ -15,12 +15,6 @@ def _contact(r, surface, weight):
         env = decay(0.16, 0.12, 0.004)
         add(out, grains(r, 0.16, 520, 1500, 7000, (0.0002, 0.0009), env), 0.002, 0.6 * weight)
         add(out, bp(noise(r, 0.16), 1800, 6500, 1) * env, 0.002, 0.13 * weight)
-    elif surface == "stone":
-        thump(120, 0.06, 0.6)
-        f = r.uniform(780, 980)
-        add(out, modes(0.12, [f, f * 1.83, f * 2.71, f * 4.1], [0.05, 0.035, 0.025, 0.018], [0.5, 0.4, 0.3, 0.25], r), 0, weight)
-        add(out, bp(noise(r, 0.03), 900, 5200, 1) * decay(0.03, 0.016), 0, 0.9 * weight)
-        add(out, grains(r, 0.1, 160, 2500, 8000, (0.0002, 0.0007), decay(0.1, 0.08, 0.003)), 0.003, 0.2 * weight)
     elif surface == "metal":
         thump(105, 0.12, 0.55)
         f = r.uniform(175, 215)
@@ -71,8 +65,6 @@ def _step(surface):
         roll = r.uniform(0.07, 0.105)
         add(out, _contact(r, surface, 1.0), 0.003)
         add(out, _contact(r, surface, r.uniform(0.4, 0.62)), roll)
-        if surface in ("tarmac", "stone"):  # sole scuffing between heel and toe
-            add(out, bp(noise(r, 0.07), 1200, 5000, 1) * np.hanning(count(0.07)), roll * 0.45, r.uniform(0.01, 0.045))
         out = hp(out, 45)
         end = {"metal": 0.5, "water": 0.45, "sand": 0.36, "grass": 0.38}.get(surface, 0.32)
         return fade(out[:count(end)], 0.0008, 0.06)
@@ -110,36 +102,28 @@ def _splash(r, weight, dark=1.0):
     return out
 
 
-HARD = {"road": _road, "paving": _paving}
-SOAKED = {"sand": (0.45, 2600), "grass": (0.6, 4200), "wood": (0.8, 3600), "metal": (0.9, 5200)}  # splash darkness, top of the dry sound
+HARD = {"tarmac": _road, "stone": _paving}
 
 
-def step(surface, wet=False, running=False):
-    """A step: heel then toe when walking, one firm hit when running on hard ground."""
+def _hard_step(surface, wet=False, running=False):
+    """A step on hard ground: heel then toe when walking, one firm hit when running."""
     def make(r, i):
         out = silence(0.6)
-        roll = r.uniform(0.07, 0.105)
-        hits = [(0.003, 1.0), (0.003 + roll, r.uniform(0.34, 0.5))]
-        if running and surface in HARD:
-            hits = [(0.003, 1.0), (0.003 + r.uniform(0.012, 0.02), 0.45)]  # the foot lands almost flat
-        for at, weight in hits:
-            if surface in HARD:
-                add(out, HARD[surface](r, weight), at)
-                if wet:
-                    add(out, _splash(r, weight, 0.8 if surface == "road" else 1.0), at, 0.9)
-            else:
-                dark, top = SOAKED[surface]
-                dry = _contact(r, surface, weight)
-                add(out, lp(dry, top, 1) if wet else dry, at)
-                if wet:
-                    add(out, _splash(r, weight, dark), at, 0.8)
-        out = hp(out, 45)
-        end = 0.5 if surface == "metal" else (0.42 if wet else 0.32)
-        return fade(out[:count(end)], 0.0008, 0.06)
+        toe = (r.uniform(0.012, 0.02), 0.45) if running else (r.uniform(0.07, 0.105), r.uniform(0.34, 0.5))
+        for at, weight in ((0.003, 1.0), (0.003 + toe[0], toe[1])):
+            add(out, HARD[surface](r, weight), at)
+            if wet:
+                add(out, _splash(r, weight, 0.8 if surface == "tarmac" else 1.0), at, 0.9)
+        return fade(hp(out, 45)[:count(0.42 if wet else 0.32)], 0.0008, 0.06)
     return make
 
 
-for _surface in ("tarmac", "stone", "metal", "wood", "sand", "grass", "water"):
+for _surface in HARD:
+    for _wet in (False, True):
+        for _running in (False, True):
+            sound("step_" + _surface + "_run" * _running + "_wet" * _wet, "step", variations=8)(_hard_step(_surface, _wet, _running))
+
+for _surface in ("metal", "wood", "sand", "grass", "water"):
     sound("step_" + _surface, "step", variations=8)(_step(_surface))
 
 

@@ -8,12 +8,16 @@ const ENGINES := {
 }
 const SHOTS := {&"pistol": &"pistol_shot", &"smg": &"pistol_shot", &"shotgun": &"shotgun_shot", &"rifle": &"rifle_shot"}
 
+const RUNNING := 2.5  # m/s, where the jog takes over from the walk
+const SOAKED := 0.3  # of Weather.wetness
+const STEP_GAP := 0.24  # a change of gait must not land the same foot twice
+
 var game: Game
 
 ## Set by the city: what is underfoot at a position.
 var surface_at := func(_at: Vector3) -> StringName: return &"tarmac"
 
-var _stride := 0.0
+var _since_step := 0.0
 var _airborne := false
 var _heat := 0
 
@@ -62,6 +66,8 @@ static func equip(car: Car) -> void:
 
 func _steps(delta: float) -> void:
 	var player := game.player
+	_since_step += delta
+	var landed := player.foot_landed()
 	if player.car or player.health.dead:
 		return
 	if not player.is_on_floor():
@@ -72,13 +78,10 @@ func _steps(delta: float) -> void:
 		_airborne = false
 		AudioDirector.play_at(&"land", at)
 	var pace := Vector2(player.velocity.x, player.velocity.z).length()
-	if pace < 0.4:
-		_stride = 0.4
-		return
-	_stride += pace * delta
-	if _stride >= lerpf(0.72, 1.45, clampf((pace - 1.5) / 5.4, 0.0, 1.0)):
-		_stride = 0.0
-		AudioDirector.play_step(surface_at.call(at), at, 0.25 if player.crouching else clampf(pace / 6.9, 0.3, 1.0))
+	if landed and pace > 0.4 and _since_step > STEP_GAP:
+		_since_step = 0.0
+		var wet := Weather.wetness > SOAKED and not AudioDirector.sheltered
+		AudioDirector.play_step(surface_at.call(at), at, 0.25 if player.crouching else clampf(pace / 6.9, 0.3, 1.0), pace > RUNNING, wet)
 
 
 func _on_shot(traces: Array[Dictionary]) -> void:

@@ -136,13 +136,21 @@ func _process(delta: float) -> void:
 	_park_near(here)
 
 
+## What is under her feet, as it is drawn there: a room's floor, a jetty or deck, the sea, a road, or open ground.
 func _surface(at: Vector3) -> StringName:
+	var room := city.map.interior_at(at)
+	if room != &"":
+		return &"wood" if Interiors.ROOMS[room].floor == &"boards" else &"stone"
+	var below := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.5, 1))
+	if not below.is_empty() and below.collider.has_meta(&"underfoot"):
+		return below.collider.get_meta(&"underfoot")
+	if at.y < 0.05:
+		return &"water"
+	var above := at.y - city.map.height(at.x, at.z)
 	if city.map.road_clearance(at.x, at.z) <= 0.0:
 		# Pavements belong to the road corridor, but stand a kerb's height above it.
-		return &"stone" if at.y - city.map.height(at.x, at.z) > WorldMap.PAVEMENT_RISE * 0.5 else &"tarmac"
-	if city.map.is_built(at.x, at.z, 3.0):
-		return &"stone"
-	return &"sand" if at.y < 2.5 else &"grass"
+		return &"stone" if above > WorldMap.PAVEMENT_RISE * 0.5 else &"tarmac"
+	return &"stone" if above > 0.3 else city.ground_sound(at.x, at.z)  # steps, walls and roofs
 
 
 ## Keeps a few parked cars near the player, and clears those left far behind.

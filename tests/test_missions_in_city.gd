@@ -174,3 +174,47 @@ func test_ringing_from_the_safehouse_ends_dead_reckoning() -> void:
 	check(game.director.mission == null and game.profile.finished.has(&"dead_reckoning"), "the call did not finish the job")
 	check(Profile.restore(SAVE).job.is_empty(), "a finished job is still kept")
 	_clean()
+
+
+func test_steps_know_what_is_underfoot() -> void:
+	_clean()
+	var world := await _city()
+	var map := world.city.map
+	var on := func(at: Vector3) -> StringName:
+		world.city.load_around(at)
+		await physics_frames(3)
+		return world._surface(at)
+	var home := map.places[&"boatyard"] * Story.STAND
+	check(await on.call(home) == &"stone", "the pavement is %s" % await on.call(home))
+	var road := map.graph.roads[Course.nearest_on_road(map.graph, home).road]
+	var middle := road.points[road.points.size() / 2]
+	check(await on.call(middle) == &"tarmac", "the road is %s" % await on.call(middle))
+	for room: Array in [[&"gun_shop", &"wood"], [&"safehouse", &"wood"], [&"clothes_shop", &"stone"], [&"garage", &"stone"]]:
+		var spot: Vector3 = map.interiors[room[0]].counter.origin
+		check(await on.call(spot) == room[1], "the floor of %s is %s" % [room[0], await on.call(spot)])
+	var foot := WorldMap.polar(WorldMap.BAY_RADIUS, -30.0)
+	var out := (WorldMap.BAY - foot).normalized() * 30.0
+	var jetty := Vector3(foot.x + out.x, 0.6, foot.y + out.y)
+	check(await on.call(jetty) == &"wood", "the jetty is %s" % await on.call(jetty))
+	# Open ground, found by looking: the paved quayside, black sand, grass and the shallows.
+	var found := {}
+	for i in 90 * 90:
+		var x := (i % 90 - 45) * 20.0 + 3.0
+		var z := (i / 90 - 45) * 20.0 + 3.0
+		var h := map.height(x, z)
+		var clear := map.road_clearance(x, z)
+		if clear < 2.0 or map.is_built(x, z, 3.0) or map.normal(x, z).y < 0.9:
+			continue
+		var district := map.district_at(Vector3(x, h, z))
+		if district == &"harbour" and h > 3.0 and clear < 20.0:
+			found.get_or_add(&"stone", Vector3(x, h, z))
+		elif district == &"northshore" and h > 0.6 and h < 2.4:
+			found.get_or_add(&"sand", Vector3(x, h, z))
+		elif district == &"northshore" and h > 8.0 and h < 40.0:
+			found.get_or_add(&"grass", Vector3(x, h, z))
+		elif h < -0.2 and h > -0.8:
+			found.get_or_add(&"water", Vector3(x, h, z))
+	check(found.size() == 4, "found only %s" % [found.keys()])
+	for wanted: StringName in found:
+		check(await on.call(found[wanted]) == wanted, "%s at %s sounds like %s" % [wanted, found[wanted], await on.call(found[wanted])])
+	_clean()

@@ -76,7 +76,7 @@ func _physics_process(delta: float) -> void:
 
 
 ## Attaches a mesh and its collision boxes [transform, size].
-func _place(solid: MeshBatch, glass: MeshBatch, glow: MeshBatch, boxes: Array[Array], parent: Node3D = self, shadow := true) -> MeshInstance3D:
+func _place(solid: MeshBatch, glass: MeshBatch, glow: MeshBatch, boxes: Array[Array], parent: Node3D = self, shadow := true, underfoot := &"stone") -> MeshInstance3D:
 	var mesh := ArrayMesh.new()
 	solid.add_to(mesh, _city.materials.building)
 	if glass:
@@ -91,6 +91,7 @@ func _place(solid: MeshBatch, glass: MeshBatch, glow: MeshBatch, boxes: Array[Ar
 	if not boxes.is_empty():
 		var body := StaticBody3D.new()
 		body.collision_mask = 0
+		body.set_meta(&"underfoot", underfoot)  # what her steps sound like on it
 		for box: Array in boxes:
 			var shape := BoxShape3D.new()
 			shape.size = box[1]
@@ -377,6 +378,7 @@ func _ferry_terminal() -> void:
 
 
 func _ferry_hull(body: PhysicsBody3D) -> void:
+	body.set_meta(&"underfoot", &"metal")
 	# Double-ended ferry, 38 m, with a drive-through deck and a raised saloon.
 	var solid := MeshBatch.new()
 	var glass := MeshBatch.new()
@@ -466,7 +468,7 @@ func _moorings() -> void:
 				if random.randf() < 0.82:
 					var berth := Transform3D(xf.basis * Basis(Vector3.UP, -side * PI * 0.5), xf * Vector3(side * 6.9, 0, z + 3.8))
 					(yachts if random.randf() < 0.62 else boats).append(berth)
-	_place(solid, null, null, boxes)
+	_place(solid, null, null, boxes, self, true, &"wood")
 	_scatter(&"boat", boats, 0.12)
 	_scatter(&"yacht", yachts, 0.06)
 
@@ -535,6 +537,7 @@ func _cable_car() -> void:
 		var cabin := AnimatableBody3D.new()
 		cabin.sync_to_physics = false
 		cabin.collision_mask = 0
+		cabin.set_meta(&"underfoot", &"metal")
 		var node := MeshInstance3D.new()
 		node.mesh = body_mesh
 		cabin.add_child(node)

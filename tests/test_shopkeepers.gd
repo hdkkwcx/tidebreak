@@ -7,6 +7,7 @@ func test_someone_serves_in_each_shop_and_runs_from_trouble() -> void:
 	add_child(world)
 	world.game.population.max_cars = 0
 	world.game.population.max_people = 0
+	world.day.hour = 20.0  # when the bar is open too
 	await physics_frames(10)
 	for place: StringName in Shopkeepers.GREETINGS:
 		var room: Dictionary = world.city.map.interiors[place]

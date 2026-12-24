@@ -9,16 +9,31 @@ const GREETINGS := {
 	&"gun_shop": ["Keel Street Arms", "Hands where I can see them, wallet where I can reach it."],
 	&"clothes_shop": ["Mira Voss", "Salt ruins everything. Lucky for me."],
 	&"boatyard": ["Teodor", "Tea is on the stove. Boats are on the water. Prices are on my conscience."],
+	&"hospital": ["Imre", "St. Elmo. Bleeding on the left, visiting on the right."],
+	&"lighthouse": ["Agda", "Mind the lens. It is older than both of us and it has better manners."],
+	&"bar": ["Halina", "Sit where you like. The stove side is warmer, the other side has the gossip."],
 	&"garage": ["Coldwell", "If it still rolls, I can fix it. If it doesn't, I can fix it slower."],
+}
+
+## Hours a place is served, from and to. The others never close.
+const HOURS := {&"bar": Vector2(17.0, 5.0)}
+const FACES := {&"boatyard": &"teodor", &"hospital": &"imre", &"lighthouse": &"agda", &"bar": &"halina"}
+## People who are only there, in room space: [x, height, z, turn in degrees (0 looks out at the street), clip, role, seed].
+const COMPANY := {
+	&"hospital": [[5.3, 0.0, 2.5, 180.0, &"Sitting_Idle", &"civilian", 11], [-5.6, 0.0, 4.8, 180.0, &"Sitting_Talking", &"office", 23], [-6.2, 0.0, 4.8, 180.0, &"Sitting_Idle", &"civilian", 37],
+		[5.0, 0.0, 10.4, 25.0, &"Idle_FoldArms", &"office", 41]],
+	&"bar": [[1.2, 0.33, 6.45, 180.0, &"Sitting_Idle", &"dockworker", 5], [-5.6, 0.0, 1.24, 180.0, &"Sitting_Talking", &"dockworker", 8], [-5.3, 0.0, 2.76, 0.0, &"Sitting_Idle", &"civilian", 13],
+		[4.9, 0.0, 3.25, 180.0, &"Sitting_Talking", &"office", 29], [-3.2, 0.0, 8.4, 215.0, &"Idle_Talking", &"gang", 31]],
 }
 
 var game: Game
 var map: WorldMap
 var is_ready := func(_at: Vector3) -> bool: return true
 
-const NOT_IN := {&"boatyard": [&"ground_swell"]}  # jobs during which nobody stands there
+const NOT_IN := {&"boatyard": [&"ground_swell"], &"lighthouse": [&"lee_shore"]}  # jobs during which nobody stands there
 
 var keepers: Dictionary[StringName, Pedestrian] = {}
+var company: Dictionary[StringName, Array] = {}  # place -> those who are only there
 
 var _wait := 0.0
 var _greeted := {}
@@ -38,15 +53,17 @@ func _physics_process(delta: float) -> void:
 		var away := spot.origin.distance_to(here)
 		var keeper: Pedestrian = keepers.get(place) if is_instance_valid(keepers.get(place)) else null
 		if keeper == null:
-			if game.director.mission and game.director.mission.id in NOT_IN.get(place, []):
+			if _is_shut(place):
+				_leave(place)
 				continue
 			if away < APPEAR and away > 9.0 and is_ready.call(spot.origin) and game.heat.level == 0:
 				_open(place, spot)
 			continue
-		if away > LEAVE or game.director.mission and game.director.mission.id in NOT_IN.get(place, []):
+		if away > LEAVE or _is_shut(place) and (away > 20.0 or not HOURS.has(place)):
 			keepers.erase(place)
 			_greeted.erase(place)
 			keeper.queue_free()
+			_leave(place)
 		elif keeper.mood != Pedestrian.Mood.DOWN and keeper.model:
 			if keeper.global_position.distance_to(here) < 7.0:
 				keeper.model.look_toward(here + Vector3.UP * 1.55)
@@ -67,7 +84,35 @@ func _open(place: StringName, spot: Transform3D) -> void:
 	var keeper := Pedestrian.new()
 	_rng.seed = hash(place)  # the same face every day
 	keeper.rng.seed = _rng.randi()
-	keeper.model = Cast.create(&"teodor") if place == &"boatyard" else CharacterModel.create(CharacterModel.random_look(_rng, &"dockworker" if place == &"garage" else &"shopkeeper"))
+	keeper.model = Cast.create(FACES[place]) if FACES.has(place) else CharacterModel.create(CharacterModel.random_look(_rng, &"dockworker" if place == &"garage" else &"shopkeeper"))
 	keeper.transform = spot.translated(Vector3.UP * 0.05)
 	game.add_child(keeper)
 	keepers[place] = keeper
+	if place == &"bar":
+		AudioDirector.play_station(&"lamp_room", keeper)
+	_leave(place)
+	var room: Transform3D = map.interiors[place].door
+	for who: Array in COMPANY.get(place, []):
+		var person := Pedestrian.new()
+		_rng.seed = who[6]
+		person.rng.seed = who[6]
+		person.pose = who[4]
+		person.model = CharacterModel.create(CharacterModel.random_look(_rng, who[5]))
+		person.transform = room * Transform3D(Basis(Vector3.UP, deg_to_rad(who[3])), Vector3(who[0], who[1], who[2]))
+		game.add_child(person)
+		company.get_or_add(place, []).append(person)
+
+
+func _leave(place: StringName) -> void:
+	for person: Variant in company.get(place, []):
+		if is_instance_valid(person):
+			person.queue_free()
+	company.erase(place)
+
+
+## Out of hours, or busy elsewhere because the story says so.
+func _is_shut(place: StringName) -> bool:
+	if game.director.mission and game.director.mission.id in NOT_IN.get(place, []):
+		return true
+	var hours: Vector2 = HOURS.get(place, Vector2.ZERO)
+	return HOURS.has(place) and game.profile.hour > hours.y and game.profile.hour < hours.x

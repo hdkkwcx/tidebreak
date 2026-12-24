@@ -24,6 +24,7 @@ var delivery := CarDelivery.new()  # cars from the garage, driven to her
 var moorings := Moorings.new()  # boats at the jetties
 var races := Races.new()
 var letters := Letters.new()  # in the old letter boxes
+var counters := Counters.new()
 
 ## Set by the city: makes sure the ground exists before someone is moved there.
 var floor_at := func(_at: Vector3) -> float: return -40.0  ## Ground level, set by the city.
@@ -90,6 +91,8 @@ func _ready() -> void:
 	add_child(races)
 	letters.game = self
 	add_child(letters)
+	counters.game = self
+	add_child(counters)
 	Events.character_died.connect(_on_death)
 	player.entered_car.connect(_on_entered)
 	player.shot.connect(_on_shot)

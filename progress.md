@@ -4,7 +4,7 @@ Read this first when resuming. Tidebreak is an original open-world action game: 
 lead (Ines Varga), story, look and music.
 
 ## Current work list: parts 2 to 5, then a plan for a bigger island
-Agreed with the user on 24 Dec 2026. Status: parts 2 and 3 done; part 4 waits for choices and recordings; part 5 next, on branch `more-to-discover`.
+Agreed with the user on 24 Dec 2026. Status: parts 2, 3 and 5 done; part 4 waits for choices and recordings; part 6 is a plan to read.
 
 ### Waiting for the user
 - **Compare the sounds:** open `captures/listen/index.html`, press Old and New, pick, and paste the choices into the chat. In the game, Settings, Sound,
@@ -17,6 +17,9 @@ Agreed with the user on 24 Dec 2026. Status: parts 2 and 3 done; part 4 waits fo
   - Knocks and crunches for crashes, CC0: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
 - Play the three changed jobs (phone, Work, Finished jobs) and say how they feel: "High Line", "Shift Change", "Lee Shore".
 - Try the guns and the wrench: how the reloads, the camera kick and the hit reactions feel.
+- Try what part 5 added: buy a boat at the boatyard, race for Quill (flags on the map), look for the old letter boxes, and walk into St. Elmo Hospital, the
+  Pilot's Rest (open 17:00 to 05:00) and the lighthouse keeper's room.
+- **Say whether the letters may stand as they are.** They give Ines a mother, Judit, and a father, Tomas Reil, whose end is left open. `docs/STORY.md` has the outline.
 - Listen to the two new boat sounds, `boat_wash` and `boat_slap`. They are synthesised, like the rest.
 
 ### How each part is finished
@@ -89,6 +92,16 @@ Done on 24 Dec 2026, as far as it goes without the user:
 - **Collectibles:** 24 lost letters from the old waterfront, each a few lines of story, with rewards at 8, 16 and 24.
 - **Races:** five street races and one boat race against rivals, with entry fees, prizes and saved best times.
 
+Done on 24 Dec 2026:
+- **Boats:** the Tern, the Auk and the Gannet lie at six jetties. The yard sells, keeps, mends and buys them, and makes papers for a taken one.
+- **Races:** Quay Dash, Exchange Blocks, The High Road, Ashworks Ring, The Long Way Round (after two wins) and Round the Skerries. Fees 100 to 600 marks, first
+  prizes 600 to 4,200, half once a race has been won. Driven by a script, all six finish and finish close.
+- **Letters:** 24 iron boxes, two of them afloat, opened with the wrench. Gifts at 8 (2,000 marks), 16 (the postwoman's coat) and 24 (July, the Gannet that Teodor
+  built). The phone keeps the letters and gives hints; the small map shows a box within 70 m.
+- **Rooms:** the hospital dresses wounds for 90 marks. At the Pilot's Rest a drink costs 14 and Halina pencils the nearest unopened letter box on the
+  chart. At the lighthouse Agda lets Ines wait until the tide turns. All three have people in them, who run from a shot.
+- Found on the way: the lighthouse terrace had no steps, so nobody could walk up to the new door.
+
 ### Part 6: A much bigger second island (plan only)
 - If parts 2 to 5 are done and there is still time, I write a separate plan for you to approve. I build none of it before that.
 - **Idea:** a new island several times the size of this one, joined to Port Maren by a huge bridge you can drive over and sail under.
@@ -143,7 +156,7 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 - Restore assets: `python3 tools/fetch_polyhaven.py`, then `godot --headless --path . --import`
 - Tests: `tests/run.sh [log file] [test_hud,test_menu]`; the second argument runs only those files.
   The city delivery tests made the whole run a few minutes long. Files share no saves, so parts can run side by side, each with its own log
-  (four parts: about 2 minutes)
+  (eight parts: about 2 minutes)
 - Chase, stealth and boat escape, many times over: `res://scenes/chase_probe.tscn`, `sneak_probe.tscn` and `sail_probe.tscn` (options at the top of each script)
 - Start a story job at a step for a picture: `--show=job:lee_shore:3` with the capture scene
 - Weapons: `blender -b --python-exit-code 1 -P tools/blender/build_weapons.py -- [pistol]`, then import
@@ -163,7 +176,7 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 
 ## Known weak points
 - All audio is synthesised, and the user has only judged the footsteps. Driving and shooting have only been measured, not felt by a player.
-- Only the three shops, the boatyard and the safehouse can be entered.
+- Nine buildings can be entered: the three shops, the boatyard, the safehouse, the ferry hall, the hospital, the bar and the keeper's room.
 - The user has finished the story (about 1 h 45 min played).
 - One slow launch (about 6 minutes) was seen once during development and never explained.
 

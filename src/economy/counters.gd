@@ -1,0 +1,104 @@
+class_name Counters
+extends Node
+## What is to be had at the counters that are not shops: a dressing at the hospital, a drink and a rumour at the Pilot's
+## Rest, and at the lighthouse a chair to wait in until the tide turns.
+
+const PLACES: Array[StringName] = [&"hospital", &"bar", &"lighthouse"]
+const REACH := 2.4
+const DRESSING := 90
+const DRINK := 14
+const RUMOURS: Array[String] = [
+	"Halina: Quill has a new favourite in the Ashworks race. Says he drives like he owes somebody money.",
+	"Halina: If you take a boat outside, keep off the skerries at low water. They do not move for anybody.",
+	"Halina: A constable came in for soup last night. Paid for it, too. That will be Lind, then.",
+	"Halina: The Trust sent a man to measure my windows. I measured his hat while he was at it.",
+	"Halina: They say the ferry is late because of the fog. There was no fog. There is a captain with a new watch.",
+]
+
+## Asks for the clock to be moved to an hour; the world has the clock.
+var set_hour := func(_hour: float) -> void: pass
+var is_open := func(_place: StringName) -> bool: return true
+
+var game: Game
+
+var _next_rumour := 0
+var _waiting := false
+
+
+## The counter she stands at, or an empty name.
+func offered() -> StringName:
+	var player := game.player
+	if game.map == null or _waiting or player.health.dead or player.car or game.heat.level > 0:
+		return &""
+	for place in PLACES:
+		if game.map.interiors.has(place) and (game.map.interiors[place].counter as Transform3D).origin.distance_to(player.global_position) < REACH and is_open.call(place):
+			return place
+	return &""
+
+
+## What the button does there: [action or empty, words].
+func prompt(place: StringName) -> Array:
+	match place:
+		&"hospital":
+			if game.player.health.current >= game.player.health.maximum - 0.5:
+				return [&"", "Imre has no work for you today"]
+			return _priced("Have it seen to for %d marks", "A dressing is %d marks", DRESSING)
+		&"bar": return _priced("A drink for %d marks", "A drink is %d marks", DRINK)
+		&"lighthouse":
+			if game.director.mission:
+				return [&"", "No time to sit down with a job in hand"]
+			return [&"interact", "Wait for %s water" % ("high" if Tide.rising(game.profile.hour) else "low")]
+	return []
+
+
+func _priced(can: String, cannot: String, price: int) -> Array:
+	return [&"interact", can % price] if game.profile.money >= price else [&"", cannot % price]
+
+
+func use(place: StringName) -> void:
+	if prompt(place)[0] == &"":
+		return
+	match place:
+		&"hospital":
+			game.profile.spend(DRESSING)
+			game.player.health.heal(game.player.health.maximum)
+			AudioDirector.play_ui(&"cloth")
+			Events.message.emit("Imre: Keep it dry. I know who I am saying that to. Try.", 4.5)
+		&"bar":
+			game.profile.spend(DRINK)
+			game.player.health.heal(15.0)
+			AudioDirector.play_ui(&"ui_spend")
+			_rumour()
+		&"lighthouse": _wait_for_the_tide()
+
+
+## Halina knows where an old letter box stands, as long as there is one left. She pencils it on the chart.
+func _rumour() -> void:
+	var here := Vector2(game.player.global_position.x, game.player.global_position.z)
+	var best := -1
+	for i in LettersText.ALL.size():
+		if not game.profile.letters.has(i) and (best < 0 or Letters.spot(i).distance_to(here) < Letters.spot(best).distance_to(here)):
+			best = i
+	if best >= 0:
+		var at := Letters.spot(best)
+		game.interface.set_waypoint(Vector3(at.x, game.map.height(at.x, at.y), at.y))
+		var hint: String = LettersText.ALL[best].hint
+		Events.message.emit("Halina: You are the one opening the old boxes? My grandmother wrote in one. There is number %d: %s I have pencilled it on your chart." % [best + 1, hint.left(1).to_lower() + hint.substr(1)], 8.0)
+		return
+	Events.message.emit(RUMOURS[_next_rumour % RUMOURS.size()], 6.0)
+	_next_rumour += 1
+
+
+func _wait_for_the_tide() -> void:
+	_waiting = true
+	var hour := game.profile.hour
+	var high := Tide.rising(hour)
+	await game.races.curtain(1.0)
+	set_hour.call(Tide.next(high, hour + 0.05))
+	game.player.health.heal(game.player.health.maximum)
+	for i in 30:
+		await get_tree().physics_frame
+	await game.races.curtain(0.0)
+	_waiting = false
+	Events.message.emit("Agda: There. %s water. It does that whether one watches or not, but it likes to be watched." % ("High" if high else "Low"), 5.0)
+	game.interface.save_game()

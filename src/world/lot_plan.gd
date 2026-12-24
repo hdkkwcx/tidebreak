@@ -38,6 +38,7 @@ func build() -> void:
 	for r in _map.graph.roads.size():
 		for side: float in [1.0, -1.0]:
 			_front(r, side)
+	_late_places()
 	_paths_and_parking()
 	# The map keeps this plan for is_built; holding the map in return would keep both alive for ever.
 	_map = null
@@ -56,6 +57,22 @@ func _required_places() -> void:
 	_building(&"power_station", "A3", "A5", 0.62, &"landmark", 92, 74, 1)
 	_building(&"ferry_terminal", "0:18", "0:44", 0.5, &"landmark", 46, 40, 1)
 	_building(&"lighthouse", "L1", "0:98", 0.12, &"landmark", 26, 30, 1)
+
+
+## Places that move into a house already standing, so that the rest of the town stays as it was.
+func _late_places() -> void:
+	const BAR := Vector2(350, 624)  # on the east avenue, looking over the water at the cranes
+	var best: WorldMap.Lot
+	for lot in _map.lots:
+		if lot.style == &"quay_house" and lot.place == &"" and (best == null or _away(lot, BAR) < _away(best, BAR)):
+			best = lot
+	if best:
+		best.place = &"bar"
+		_map.places[&"bar"] = best.transform
+
+
+static func _away(lot: WorldMap.Lot, from: Vector2) -> float:
+	return Vector2(lot.transform.origin.x, lot.transform.origin.z).distance_to(from)
 
 
 ## Tries both sides of the road and slides along it until the lot fits.

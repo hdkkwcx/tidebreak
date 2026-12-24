@@ -477,6 +477,25 @@ func next_station() -> StringName:
 	return station
 
 
+## A set playing a station somewhere in the world, for as long as its parent stands. The radio's own switch leaves it alone.
+func play_station(id: StringName, parent: Node3D, reach := 24.0) -> void:
+	var pieces: Array = _find_station(id).pieces
+	var set_player := AudioStreamPlayer3D.new()
+	set_player.bus = &"Music"
+	set_player.unit_size = 3.0
+	set_player.max_distance = reach
+	set_player.volume_db = -7.0
+	set_player.attenuation_filter_cutoff_hz = 9000.0
+	parent.add_child(set_player)
+	var index := [randi() % pieces.size()]
+	var next := func() -> void:
+		set_player.stream = load(FOLDER + pieces[index[0] % pieces.size()].file)
+		index[0] += 1
+		set_player.play()
+	set_player.finished.connect(next)
+	next.call()
+
+
 ## What is on air: name, title and position, or an empty dictionary.
 func now_playing() -> Dictionary:
 	if station == &"":

@@ -337,6 +337,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			game.races.enter(race)
 			return
+		var counter := game.counters.offered()
+		if counter != &"":
+			get_viewport().set_input_as_handled()
+			game.counters.use(counter)
+			return
 		var box := game.letters.offered()
 		if box >= 0:
 			get_viewport().set_input_as_handled()
@@ -439,6 +444,9 @@ func _prompt(hud: Hud) -> void:
 			hud.prompts.append([&"interact", "Race the %s for %s marks" % [title.trim_prefix("The "), UiStyle.grouped(Races.RACES[race].fee)]])
 		else:
 			hud.prompts.append([&"", "%s: %s" % [title, why.left(1).to_lower() + why.substr(1)]])
+	var counter := game.counters.offered()
+	if counter != &"":
+		hud.prompts.append(game.counters.prompt(counter))
 	if game.letters.offered() >= 0:
 		hud.prompts.append([&"interact", "Open the old letter box"])
 	if game.player.cover and not game.player.aiming:

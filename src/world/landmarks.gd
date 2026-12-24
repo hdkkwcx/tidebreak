@@ -377,6 +377,11 @@ func _ferry_hall() -> void:
 	var parts := CityParts.new()
 	parts.land = _map
 	FerryHall.new().fit_out(parts, _map)
+	_walk_in(parts)
+
+
+## Sets up a room that stays loaded: what stands in it, its lamps, its panes and what one bumps into.
+func _walk_in(parts: CityParts) -> void:
 	var room: Dictionary = parts.rooms[0]
 	var furniture := ArrayMesh.new()
 	(room.mesh as MeshBatch).add_to(furniture, _city.materials.furniture)
@@ -896,6 +901,8 @@ func _lighthouse() -> void:
 	var boxes: Array[Array] = []
 	var hub := Transform3D(front.basis, front * Vector3(0, 0, 18))
 	_solid_box(solid, boxes, front, Vector3(-11, -6.0, 5.0), Vector3(11, 0.25, 29.5), _basalt)
+	for i in 2:  # steps up to the terrace, before the keeper's door
+		_solid_box(solid, boxes, front, Vector3(KeeperRoom.AT.x - 1.3, -1.0, 4.36 + i * 0.32), Vector3(KeeperRoom.AT.x + 1.3, -0.057 + i * 0.154, 5.0), _basalt)
 	# Six-sided basalt shaft with a pale spiral band, a nod to the island's rock columns.
 	var levels := 11
 	for i in levels:
@@ -928,7 +935,16 @@ func _lighthouse() -> void:
 	solid.rod(hub * Vector3(0, y + 5.0, 0), hub * Vector3(0, y + 7.2, 0), 0.05, _dark, 5)
 	boxes.append([hub * Transform3D(Basis.IDENTITY, Vector3(0, y * 0.5, 0)), Vector3(6.6, y, 6.6)])
 	# Keeper's house beside it.
-	_solid_box(solid, boxes, front, Vector3(-10.5, 0.2, 7), Vector3(-5.2, 3.4, 14.5), _pale)
+	var house := KeeperRoom.frame(_map)
+	for piece in KeeperRoom.shell():
+		solid.box(house, piece[0], piece[1], _pale, 63, 3.0)
+	for gap: Vector2 in KeeperRoom.PANES:
+		solid.box(house, Vector3(gap.x - 0.1, KeeperRoom.SILL - 0.09, -0.08), Vector3(gap.y + 0.1, KeeperRoom.SILL, 0.02), _white)
+	solid.box(house, Vector3(KeeperRoom.DOOR.x - 0.12, KeeperRoom.HEAD, -0.05), Vector3(KeeperRoom.DOOR.y + 0.12, KeeperRoom.HEAD + 0.14, 0.02), _green)
+	var parts := CityParts.new()
+	parts.land = _map
+	KeeperRoom.new().fit_out(parts, _map)
+	_walk_in(parts)
 	var slate := MeshBatch.tint(Color(1, 1, 1), 7)
 	var u := Vector2(9, 1)
 	solid.quad(front * Vector3(-10.9, 3.3, 6.6), front * Vector3(-10.9, 3.3, 14.9), front * Vector3(-7.85, 5.4, 14.9), front * Vector3(-7.85, 5.4, 6.6), slate, u, u, u, u)
@@ -937,8 +953,6 @@ func _lighthouse() -> void:
 		var c := [Vector3(-10.5, 3.4, z), Vector3(-5.2, 3.4, z), Vector3(-7.85, 5.35, z)]
 		solid.quad(front * (c[0] as Vector3), front * (c[1] as Vector3), front * (c[2] as Vector3), front * (c[2] as Vector3), _pale, u, u, u, u)
 		solid.quad(front * (c[1] as Vector3), front * (c[0] as Vector3), front * (c[2] as Vector3), front * (c[2] as Vector3), _pale, u, u, u, u)
-	for x: float in [-9.4, -6.6]:
-		_pane(glass, front * Vector3(x + 0.5, 1.2, 6.97), front * Vector3(x - 0.5, 1.2, 6.97), front * Vector3(x - 0.5, 2.5, 6.97), front * Vector3(x + 0.5, 2.5, 6.97), 1.0, 1.3, 0.0)
 	_place(solid, glass, glow, boxes)
 	_beam = Node3D.new()
 	_beam.position = hub * Vector3(0, y + 1.9, 0)

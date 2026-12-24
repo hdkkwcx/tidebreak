@@ -16,6 +16,8 @@ var mood := Mood.STROLL
 var stroll_pace := 1.4
 var health := Health.new()
 var rng := RandomNumberGenerator.new()
+## A clip to hold while nothing is wrong, for people who sit or lean somewhere. They leave it for good when they run.
+var pose := &""
 var silenced := false  # read by Heat: a downed witness never finishes a call
 
 ## Optional, so the behaviour can be tested without a model.
@@ -96,6 +98,13 @@ func _physics_process(delta: float) -> void:
 	if mood == Mood.DOWN:
 		return
 	_timer -= delta
+	if pose != &"":
+		if mood == Mood.FLEE:
+			pose = &""
+		else:
+			if model:
+				model.play(pose, 0.3)
+			return
 	var way := Vector3.ZERO
 	var pace := 0.0
 	match mood:

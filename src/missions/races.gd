@@ -177,17 +177,18 @@ func _to_the_grid() -> void:
 	_clear()
 	_busy = true
 	var mission := _mission
-	await _curtain_to(1.0)
+	await curtain(1.0)
 	if not is_instance_valid(mission) or not mission.running:
 		_busy = false
-		_curtain_to(0.0)
+		curtain(0.0)
 		return
 	_line_up()
 	_busy = false
-	await _curtain_to(0.0)
+	await curtain(0.0)
 
 
-func _curtain_to(shade: float) -> void:
+## Draws the dark over the screen, 1, or takes it away, 0.
+func curtain(shade: float) -> void:
 	var tween := create_tween()
 	tween.tween_property(_curtain, "color:a", shade, 0.35)
 	await tween.finished

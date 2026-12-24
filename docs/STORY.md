@@ -20,3 +20,14 @@ The tide is the through-line: every job depends on when the water turns.
 6. **Ground Swell** - Sloane sells her out.
 7. **Lee Shore** - Lind needs proof that will stand up. The lighthouse has it.
 8. **Tidebreak** - the last ferry, the whole constabulary, and Wren's ledger.
+
+## The last post
+Twenty-four letter boxes stand round the island, shut by the Trust thirty-one years ago and never emptied (`src/missions/letters_text.gd`).
+Read in order they tell what came before the story:
+- **Judit Varga**, Teodor's sister and Ines's mother, helped the keeper Runa at the lighthouse. **Tomas Reil**, an engineer at the power station,
+  found out why snow never lies on the yard's slip, and that the heat below belongs to nobody. He left the drawing with Judit, and he is Ines's father.
+- He crossed to report it on the 20th of December, the night the Trust had the light put out. He was taken off the ferry alive, and nobody on the
+  island has heard from him since. That end is left open on purpose.
+- **A. Wren**, then a junior clerk, saw that the waterfront held together because it wrote to itself, and had the boxes closed. **Hesna Dray**, the
+  postwoman, kept the keys "in the harbour".
+- **Halina** keeps the Pilot's Rest, as her grandmother O. Brandt did. **Agda** keeps the light after Runa. **Imre** is at the desk of St. Elmo.

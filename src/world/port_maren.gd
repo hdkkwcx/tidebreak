@@ -73,6 +73,8 @@ func _ready() -> void:
 	keepers.map = city.map
 	keepers.is_ready = func(at: Vector3) -> bool: return city.is_loaded(at)
 	add_child(keepers)
+	game.counters.is_open = keepers.is_open
+	game.counters.set_hour = func(hour: float) -> void: day.hour = hour
 	game.menu.environment = day.environment
 	game.menu.settings.apply(get_viewport(), day.environment)
 	_park_near(start)
@@ -142,7 +144,7 @@ func _process(delta: float) -> void:
 func _surface(at: Vector3) -> StringName:
 	var room := city.map.interior_at(at)
 	if room != &"":
-		return &"wood" if Interiors.has(room) and Interiors.ROOMS[room].floor == &"boards" else &"stone"
+		return &"wood" if room == KeeperRoom.PLACE or Interiors.has(room) and Interiors.ROOMS[room].floor == &"boards" else &"stone"
 	var below := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.5, 1))
 	if not below.is_empty() and below.collider.has_meta(&"underfoot"):
 		return below.collider.get_meta(&"underfoot")

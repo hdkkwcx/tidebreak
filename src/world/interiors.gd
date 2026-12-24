@@ -21,11 +21,21 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"wall": Color(0.72, 0.72, 0.67), "dado": Color(0.20, 0.34, 0.36), "dado_high": 1.5},
 	&"boatyard": {"floor": &"concrete", "rise": 4.4, "ceiling": 8.2, "depth": 17.6, "bay": 4.86, "counter": [-8.4, 5.4, 180.0], "clerk": [-8.4, 7.4, 0.0],
 		"wall": Color(0.50, 0.60, 0.61), "dado": Color(0.36, 0.27, 0.19), "dado_high": 2.4},
+	&"hospital": {"floor": &"tiles", "rise": 4.4, "ceiling": 3.7, "depth": 12.0, "bay": 4.0, "wide": 20.0, "set_back": 3.4, "counter": [0.0, 6.6, 180.0], "clerk": [0.0, 8.7, 0.0],
+		"wall": Color(0.82, 0.85, 0.80), "dado": Color(0.44, 0.60, 0.57), "dado_high": 1.2},
+	&"bar": {"floor": &"boards", "rise": 3.8, "ceiling": 3.35, "depth": 10.6, "bay": 4.53, "counter": [2.9, 6.3, 180.0], "clerk": [2.9, 8.5, 0.0],
+		"wall": Color(0.45, 0.36, 0.24), "dado": Color(0.11, 0.20, 0.17), "dado_high": 1.3},
 }
+## wide: how much of a broad front the room takes up, about its middle. set_back: how far behind the lot's front the wall stands.
 
 
 static func has(place: StringName) -> bool:
 	return ROOMS.has(place)
+
+
+## A room's own space: the middle of its doorway, looking in along z.
+static func space_of(lot: WorldMap.Lot) -> Transform3D:
+	return lot.transform * Transform3D(Basis.IDENTITY, Vector3(0, 0, ROOMS[lot.place].get("set_back", 0.0)))
 
 
 ## door: middle of the doorway, facing the street. counter: where a customer stands, facing the counter (or the marked
@@ -36,16 +46,19 @@ static func plan(map: WorldMap) -> Dictionary[StringName, Dictionary]:
 		if not has(lot.place):
 			continue
 		var spec := ROOMS[lot.place]
+		var space := space_of(lot)
 		var spot := func(at: Array) -> Transform3D:
-			return lot.transform * Transform3D(Basis(Vector3.UP, deg_to_rad(at[2])), Vector3(at[0], 0.0, at[1]))
-		var room := {"door": lot.transform, "counter": spot.call(spec.counter), "clerk": spot.call(spec.clerk),
-			"bounds": lot.transform * Transform3D(Basis.IDENTITY, Vector3(0, spec.ceiling * 0.5, spec.depth * 0.5)),
-			"size": Vector3(lot.width - WALL * 2.0, spec.ceiling, spec.depth)}
+			return space * Transform3D(Basis(Vector3.UP, deg_to_rad(at[2])), Vector3(at[0], 0.0, at[1]))
+		var room := {"door": space, "counter": spot.call(spec.counter), "clerk": spot.call(spec.clerk),
+			"bounds": space * Transform3D(Basis.IDENTITY, Vector3(0, spec.ceiling * 0.5, spec.depth * 0.5)),
+			"size": Vector3(spec.get("wide", lot.width) - WALL * 2.0, spec.ceiling, spec.depth)}
 		if spec.has("bay_at"):
 			room["bay"] = spot.call(spec.bay_at)
 		out[lot.place] = room
 	if map.places.has(FerryHall.PLACE):
 		out[FerryHall.PLACE] = FerryHall.hall(map)
+	if map.places.has(KeeperRoom.PLACE):
+		out[KeeperRoom.PLACE] = KeeperRoom.room(map)
 	return out
 
 
@@ -78,19 +91,24 @@ func furnish(parts: CityParts, lot: WorldMap.Lot) -> void:
 	_parts = parts
 	_lot = lot
 	_spec = ROOMS[lot.place]
-	_xf = Transform3D(lot.transform.basis, lot.transform.origin - parts.origin)
-	_half = lot.width * 0.5 - WALL
+	var space := space_of(lot)
+	_xf = Transform3D(space.basis, space.origin - parts.origin)
+	_half = _spec.get("wide", lot.width) * 0.5 - WALL
 	_tall = _spec.ceiling
 	_deep = _spec.depth
 	_random.seed = lot.id + 400
 	_solid = parts.lining
-	match lot.place:
+	_fit_out()
+	parts.rooms.append({"place": lot.place, "mesh": _solid, "lamps": _lamps, "xf": _xf, "size": Vector3(_half * 2.0, _tall, _deep)})
+
+
+func _fit_out() -> void:
+	match _lot.place:
 		&"gun_shop": _gun_shop()
 		&"clothes_shop": _clothes_shop()
 		&"safehouse": _safehouse()
 		&"garage": _garage()
 		&"boatyard": _boatyard()
-	parts.rooms.append({"place": lot.place, "mesh": _solid, "lamps": _lamps, "xf": _xf, "size": Vector3(_half * 2.0, _tall, _deep)})
 
 
 static func paint(colour: Color, layer := 11) -> Color:
@@ -803,6 +821,12 @@ func _boatyard() -> void:
 # --- On the main thread ------------------------------------------------------------------------------------------
 
 ## Furniture, lamps and a probe that keeps the sky's light out. Returns one step for each part, for the frame budget.
+## Colour of the lamps where it is not the usual warm one.
+const TINTS := {&"garage": Color(1.0, 0.92, 0.80), &"boatyard": Color(1.0, 0.92, 0.80), &"hospital": Color(0.96, 0.98, 1.0), &"bar": Color(1.0, 0.68, 0.38)}
+
+const DIM := {&"bar": 0.62, &"hospital": 0.36}  # rooms with many lamps, or that like the dark
+
+
 static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 	var steps: Array[Callable] = []
 	steps.append(func() -> void:
@@ -816,8 +840,8 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 		var lamps: Array[Vector3] = room.lamps
 		for i in lamps.size():
 			var light := SpotLight3D.new()
-			light.light_color = Color(1.0, 0.80, 0.58) if room.place not in [&"garage", &"boatyard"] else Color(1.0, 0.92, 0.80)
-			light.light_energy = 1.15 * pow(lamps[i].y, 1.2)
+			light.light_color = TINTS.get(room.place, Color(1.0, 0.80, 0.58))
+			light.light_energy = DIM.get(room.place, 1.15) * pow(lamps[i].y, 1.2)
 			light.spot_range = lamps[i].y + 5.0
 			light.spot_angle = 72.0
 			light.spot_attenuation = 0.8
@@ -831,8 +855,8 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 			near.add_child(light)
 		# What the walls and ceiling would throw back.
 		var fill := OmniLight3D.new()
-		fill.light_color = Color(1.0, 0.88, 0.74)
-		fill.light_energy = 1.1
+		fill.light_color = Color(1.0, 0.88, 0.74) if room.place != &"hospital" else Color(0.95, 0.98, 1.0)
+		fill.light_energy = {&"bar": 0.5, &"hospital": 0.45}.get(room.place, 1.1)
 		fill.light_specular = 0.0
 		fill.omni_range = (room.size as Vector3).x * 0.75
 		fill.omni_attenuation = 0.5

@@ -22,6 +22,7 @@ const TITLES := {
 	&"ferry_terminal": ["Ferry terminal", &"ferry", "Ferry terminal"],
 	&"cable_car_base": ["Lower cable car station", &"cable", "Cable car"],
 	&"cable_car_top": ["Upper cable car station", &"cable", "Cable car"],
+	&"bar": ["Pilot's Rest", &"glass", "Bar"],
 	&"power_station": ["Power station", &"steam", "Power station"],
 	&"northshore_jetty": ["Northshore jetty", &"bollard", "Jetty"],
 	&"westshore_jetty": ["West shore jetty", &"bollard", "Jetty"],

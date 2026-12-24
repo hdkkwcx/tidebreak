@@ -14,10 +14,14 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   `footpaths: Array[PackedVector3Array]`, `parking: Array[Transform3D]`. Same seed, same city. No scene nodes in this class.
 - Required places: `boatyard`, `safehouse`, `police_station`, `hospital`, `garage`, `gun_shop`, `clothes_shop`, `ferry_terminal`,
   `cable_car_base`, `cable_car_top`, `power_station`, `lighthouse`.
-- Rooms: `map.interiors[place]` for `gun_shop`, `clothes_shop`, `garage`, `safehouse` and `boatyard`, each a Dictionary with
+- Rooms: `map.interiors[place]` for `gun_shop`, `clothes_shop`, `garage`, `safehouse`, `boatyard`, `hospital`, `bar` and `lighthouse`, each a Dictionary with
   `door` (middle of the doorway, facing the street), `counter` (where a customer stands, facing the counter; in the safehouse,
   facing the desk), `clerk` (where a shopkeeper stands, facing the customer), `bounds` (middle of the room) and `size`. The garage
-  also has `bay`, where a car parks nose in. `ferry_terminal` is the walk-in ferry hall (`FerryHall`), without a shopkeeper's business. All are at floor level. `map.interior_at(position) -> StringName` names the room a point is in.
+  also has `bay`, where a car parks nose in. `ferry_terminal` is the walk-in ferry hall (`FerryHall`), without a shopkeeper's business. All are at floor level.
+  `Interiors` furnishes the ground floor of a lot (`PublicRooms` the hospital and the bar); `FerryHall` and `KeeperRoom` belong to landmarks, which build their walls
+  too. In a room x runs to the left of someone walking in and z away from the door. `set_back` and `wide` in `ROOMS` are for a room behind a portico.
+  A place that moves into a standing house goes in `LotPlan._late_places()`: a new required lot would reshuffle the whole city.
+  `map.interior_at(position) -> StringName` names the room a point is in.
 - `City` (`src/world/city.gd`, a Node3D): `map`, `focus` (set it only once that node is in the tree), `night` 0 to 1,
   `load_around(at, distance)` before moving someone far, `is_loaded(at)`, `signal_state(junction, road)`: 0 stop, 1 prepare, 2 go.
 - A place marks a building's front door, facing the road (-Z). People stand at `place * Story.STAND`, on the pavement.
@@ -95,6 +99,13 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - Colours, lettering and key caps come from `UiStyle`. Draw a prompt with `UiStyle.key_cap(on, action, at)`, which follows the device in use.
 - The title only shows when `PortMaren` is the running scene. `-- --play` skips it; `-- --title` forces it in a capture.
 
+- `game.counters` (`src/economy/counters.gd`): what is served where there is no shop: `offered()`, `prompt(place)`, `use(place)`.
+
+## Races and letters
+- `game.races` (`src/missions/races.gd`): `RACES` holds the courses; `offered()`, `refusal(id)`, `enter(id)`, `prize(id, place)`. `RaceDriver` and `BoatRacer` drive the
+  rivals, and carry them along the course where no streets are loaded. Best places and times are in `profile.races`. `curtain(1.0)` darkens the screen, `curtain(0.0)` clears it.
+- `game.letters` (`src/missions/letters.gd`): the texts and spots are in `LettersText.ALL`, found ones in `profile.letters`, gifts given in `profile.letter_gifts`.
+
 ## Missions
 - `Story.MISSIONS` holds the jobs as lists of steps; the step kinds and keys are described at the top of `src/missions/mission.gd`. `MissionDirector` brings
   the people, cars, boats and guards a step asks for. When the steps of a job change, put its old number of steps in `Story.OLD_STEPS`.
@@ -108,7 +119,9 @@ Poly Haven assets are not in Git. From a worktree, link them, then import:
 Do not commit the links. Run `tests/run.sh`, which also fails on script and engine errors, look at real screenshots of your work, and commit on your own branch only.
 
 ## Joining pieces
-- `Shopkeepers` (in `PortMaren.keepers`): someone behind each counter while Ines is near; `is_open(place)`.
+- `Shopkeepers` (in `PortMaren.keepers`): someone behind each counter while Ines is near; `is_open(place)`. `HOURS` closes a place by day, `COMPANY` seats
+  other people in a room. They hold `Pedestrian.pose`, a clip, until something frightens them.
+- `AudioDirector.play_station(id, parent)`: a set playing a radio station somewhere in the world.
 - `WarmUp`: draws every particle effect once after loading. Add new effects to `_draw_all()` or their first use will stutter.
 - `AudioDirector.sheltered`: true under a roof; the street gets quieter. Set by `PortMaren`.
 - `Profile.weather`: the kind of weather, saved and restored with the hour.

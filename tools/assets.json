@@ -1,0 +1,18 @@
+{
+  "textures": {
+    "resolution": "2k",
+    "names": ["asphalt_02", "worn_asphalt", "concrete_pavement", "cobblestone_pavement", "concrete_floor_02",
+      "brushed_concrete", "painted_plaster_wall", "grey_plaster_02", "blue_plaster_weathered", "damaged_plaster",
+      "brick_wall_001", "clay_roof_tiles_02", "grey_roof_tiles", "roof_slates_02", "box_profile_metal_sheet",
+      "rusty_painted_metal", "metal_plate", "dark_rock", "dark_rock_02", "coast_sand_rocks_02", "damp_sand",
+      "aerial_grass_rock", "sparse_grass", "leafy_grass"]
+  },
+  "hdris": {"resolution": "2k", "names": []},
+  "models": {
+    "resolution": "1k",
+    "names": ["concrete_road_barrier", "fire_hydrant", "metal_trash_can", "painted_wooden_bench", "power_box_01",
+      "exterior_aircon_unit", "lateral_sea_marker", "ocean_buoy", "lifebuoy", "plastic_crate_01", "cardboard_box_01",
+      "planter_box_01", "coast_rocks_01", "coast_rocks_05", "coastal_cliff_01", "island_tree_01", "island_tree_02",
+      "modular_wooden_pier", "modular_chainlink_fence", "modular_electricity_poles", "outdoor_table_chair_set_01"]
+  }
+}

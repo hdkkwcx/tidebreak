@@ -1,0 +1,10 @@
+.godot/
+.DS_Store
+build/
+captures/
+*.blend1
+*.tmp
+# Restored by tools/fetch_polyhaven.py
+assets/textures/
+assets/models/
+assets/hdri/

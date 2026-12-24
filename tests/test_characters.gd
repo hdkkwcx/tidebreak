@@ -316,6 +316,20 @@ func _check_slope() -> void:
 		check(above > 0.03 and above < 0.16, "%s ankle is %.3f m above the slope" % [side, above])
 
 
+## In a car or in the air the ground below must not pull at the legs.
+func test_feet_leave_the_ground_when_seated() -> void:
+	_floor()
+	var model := _person(CharacterModel.ines(), Vector3(0, 0.35, 0))
+	model.play(&"Stand", 0.0)
+	await physics_frames(60)
+	check(model.poser.place_feet, "standing feet are not placed")
+	model.play(&"Driving", 0.0)
+	await physics_frames(60)
+	check(not model.poser.place_feet and is_zero_approx(model.poser._feet_weight), "feet still reach for the road while driving")
+	model.play(&"Stand", 0.0)
+	check(model.poser.place_feet, "feet stay up after driving")
+
+
 func test_ragdoll_settles_on_the_floor() -> void:
 	await _each_set(_check_ragdoll)
 

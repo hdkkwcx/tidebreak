@@ -17,6 +17,8 @@ static var folder := UNIVERSAL
 const HAT_CUT := 0.5
 const NEAR := 16.0  ## metres up to which every frame is animated and feet are placed
 const FAR := 30.0  ## metres beyond which the merged mesh is used
+## Clips whose feet are not meant to stand on the ground, by how their names begin.
+const OFF_GROUND: Array[String] = ["Driving", "Sitting", "Jump", "NinjaJump", "Swim", "Roll", "Death", "LayToIdle", "Climb", "Ladder"]
 
 var look := {}
 var skeleton: Skeleton3D
@@ -34,6 +36,7 @@ var _grip: Node3D
 var _debt := 0.0
 var _until_check := 0.0
 var _distance := 0.0
+var _close := false
 var _info := {}
 
 static var _manifest := {}
@@ -123,6 +126,7 @@ func play(clip: StringName, blend := 0.2, rate := 1.0) -> void:
 		return
 	if _animation.current_animation != clip:
 		_animation.play(clip, blend)
+		_place_feet(blend <= 0.0)
 	_animation.speed_scale = rate
 
 
@@ -493,7 +497,15 @@ func _check_distance() -> void:
 	_distance = global_position.distance_to(camera.global_position) if camera else 0.0
 	var wide := _distance * (camera.fov / 62.0 if camera else 1.0)  # zooming in brings detail back
 	_show_full(always_near or ragdoll != null or wide < (FAR if _merged == null or not _merged.visible else FAR - 3.0))
-	poser.place_feet = always_near or wide < NEAR
+	_close = always_near or wide < NEAR
+	_place_feet()
+
+
+func _place_feet(at_once := false) -> void:
+	var clip := String(current_clip())
+	poser.place_feet = _close and not OFF_GROUND.any(func(start: String) -> bool: return clip.begins_with(start))
+	if at_once and not poser.place_feet:
+		poser.lift_feet()
 
 
 func _show_full(on: bool) -> void:
@@ -510,6 +522,30 @@ static func _far_material() -> Material:
 	if not _materials.has("far"):
 		_materials.far = _shader_material("far", {})
 	return _materials.far
+
+
+## Geometry of a low-detail piece. Reading it back from the graphics card is slow, so it is kept.
+static func _far_arrays(body: Dictionary, kind: String) -> Array:
+	var kept: Dictionary = body.get_or_add("far", {})
+	if not kept.has(kind):
+		kept[kind] = (body.meshes[kind] as Mesh).surface_get_arrays(0)
+	return kept[kind]
+
+
+## Loads every body, texture and distant mesh ahead of time. Call it behind a loading screen, or the first person of
+## each build causes a short stall.
+static func warm_up() -> void:
+	library()
+	for id: String in manifest().bodies:
+		var body := _body(id)
+		for kind: String in body.meshes:
+			if kind.begins_with("far_"):
+				_far_arrays(body, kind)
+	for role in CharacterLooks.ROLES:
+		var rng := RandomNumberGenerator.new()
+		for i in 12:
+			rng.seed = i
+			create(random_look(rng, role)).free()
 
 
 ## Joins the low-detail version of every worn piece into one mesh with the colours baked in.
@@ -531,14 +567,17 @@ func _merge() -> ArrayMesh:
 		var kind := "far_head" if piece.begins_with("head_") else "far_" + piece
 		if not body.meshes.has(kind):
 			continue
-		var arrays: Array = (body.meshes[kind] as Mesh).surface_get_arrays(0)
+		var arrays := _far_arrays(body, kind)
 		var start := points.size()
 		points.append_array(arrays[Mesh.ARRAY_VERTEX])
 		normals.append_array(arrays[Mesh.ARRAY_NORMAL])
 		bones.append_array(arrays[Mesh.ARRAY_BONES])
 		weights.append_array(arrays[Mesh.ARRAY_WEIGHTS])
-		for index: int in arrays[Mesh.ARRAY_INDEX]:
-			indices.append(start + index)
+		var own: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var from := indices.size()
+		indices.resize(from + own.size())
+		for i in own.size():
+			indices[from + i] = start + own[i]
 		var worn: Array = look.outfit.get(piece, [look.hair_colour if hair else skin])
 		var tones: Array[Color] = []
 		for colour: Color in worn:

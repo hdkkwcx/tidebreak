@@ -78,6 +78,11 @@ func wake() -> void:
 	active = true
 
 
+## Lets go of the ground without easing out, for a sudden change such as sitting down in a car.
+func lift_feet() -> void:
+	_feet_weight = 0.0
+
+
 func overlay(clip: StringName) -> void:
 	_overlay = clip
 	_overlay_time = 0.0

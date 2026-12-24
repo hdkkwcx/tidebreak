@@ -12,7 +12,7 @@ const LOAD_DISTANCE := 250.0
 const KEEP_DISTANCE := 310.0
 const FRAME_BUDGET_USEC := 1500
 const MAX_JOBS := 4
-const LIGHTS := 16
+const LIGHTS := 24
 
 class Chunk:
 	var key: Vector2i
@@ -86,9 +86,10 @@ func _ready() -> void:
 	for i in LIGHTS:
 		var light := SpotLight3D.new()
 		light.light_color = Color(1.0, 0.68, 0.38)
-		light.spot_range = 17.0
-		light.spot_angle = 66.0
-		light.spot_attenuation = 0.8
+		light.spot_range = 26.0
+		light.spot_angle = 74.0
+		light.spot_attenuation = 0.9
+		light.spot_angle_attenuation = 0.45
 		light.light_energy = 0.0
 		light.visible = false
 		light.distance_fade_enabled = true
@@ -487,7 +488,7 @@ func _grass(chunk: Chunk) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = hash([map.seed, chunk.key, "grass"])
 	var out: Array[Transform3D] = []
-	for i in 1500:
+	for i in 2600:
 		var x := chunk.origin.x + random.randf() * CHUNK
 		var z := chunk.origin.z + random.randf() * CHUNK
 		if map._detail_noise.get_noise_2d(x * 1.7, z * 1.7) < -0.12:
@@ -498,7 +499,14 @@ func _grass(chunk: Chunk) -> void:
 		var cover := _ground_cover(x, z, h)
 		if cover.r > 0.45 or cover.g > 0.4 or cover.a > 0.6 or map.normal(x, z).y < 0.78 or map.is_built(x, z, 0.4):
 			continue
-		out.append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3(1, random.randf_range(0.7, 1.5), 1) * random.randf_range(0.8, 1.4)), Vector3(x, h - 0.05, z)))
+		# Grass grows in clumps.
+		for k in random.randi_range(3, 8):
+			var gx := x + random.randfn(0.0, 0.7)
+			var gz := z + random.randfn(0.0, 0.7)
+			if map.road_clearance(gx, gz) < 0.4 or map.is_built(gx, gz, 0.1):
+				continue
+			var size := Vector3(1, random.randf_range(0.7, 1.4), 1) * random.randf_range(0.8, 1.5)
+			out.append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(size), Vector3(gx, map.height(gx, gz) - 0.04, gz)))
 	if not out.is_empty():
 		chunk.props[&"tuft"] = out
 
@@ -635,6 +643,14 @@ func _furnish(chunk: Chunk) -> void:
 				if random.randf() < 0.5:
 					add.call(&"barrels", Transform3D(lamp.basis, lamp.origin - x * 6.0 + out * (wide + 1.4)))
 	for j in _roads.junctions_by_chunk.get(chunk.key, PackedInt32Array()):
+		# The regular lamps stop short of junctions, so each street mouth gets its own, set back where turning cars cannot clip it.
+		for arm: WorldMap.Arm in map.arms[j]:
+			if map.info[arm.road].kind == &"coast":
+				continue
+			var corner := _roads._mouth(arm, Vector3.ZERO)
+			var post := Transform3D(Basis(Vector3.UP.cross(corner.side), Vector3.UP, corner.side), corner.right + corner.side * clampf(corner.pavement - 0.5, 0.55, 1.1) + corner.direction * 6.5 + Vector3.UP * corner.rise)
+			chunk.lamps.append(post)
+			add.call(&"lamp", post)
 		if not map.graph.signalled[j]:
 			continue
 		for arm: WorldMap.Arm in map.arms[j]:
@@ -746,7 +762,7 @@ func _place_lights(at: Vector3) -> void:
 		light.visible = i < near.size()
 		if light.visible:
 			light.global_transform = Transform3D(Basis(near[i].basis.x, -near[i].basis.z, near[i].basis.y).orthonormalized(), near[i] * Vector3(0, 6.1, -1.6))
-			light.light_energy = 9.0 * night
+			light.light_energy = 22.0 * night
 
 
 ## What a driver on `road` arriving at `junction` sees: 0 stop, 1 prepare to stop, 2 go. Unsignalled junctions always say go.

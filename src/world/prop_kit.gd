@@ -416,9 +416,23 @@ func _palm() -> void:
 ## Coarse grass, planted densely near the viewer only.
 func _tuft() -> void:
 	_start()
-	for i in 4:
-		var turn := Basis(Vector3.UP, PI * i / 4.0 + 0.3)
-		_card(Vector3(cos(i * 2.0) * 0.12, 0.24, sin(i * 2.0) * 0.12), Vector3(0, -0.6, 0), 0.95, 0.62, 2, Color(1.5, 1.6, 0.9), 0.25, turn)
+	# Blades are coloured geometry; every corner samples one solid green spot of the leaf sheet.
+	var spot := Vector2(164.0, 100.0) / 1024.0
+	for i in 13:
+		var angle := i * 2.399
+		var out := Vector3(cos(angle), 0, sin(angle))
+		var across := Vector3(-out.z, 0, out.x) * 0.014
+		var root := out * 0.16 * sqrt(i / 13.0)
+		var high := _random.randf_range(0.2, 0.42)
+		var bend := root + out * high * 0.25 + Vector3.UP * high * 0.6
+		var tip := root + out * high * 0.75 + Vector3.UP * high
+		var tint := Color(1.9, 2.3, 1.1).lerp(Color(3.0, 2.6, 1.3), _random.randf() * 0.7)
+		var from := _leaves.points.size()
+		_leaves.quad(root - across, root + across, bend + across * 0.8, bend - across * 0.8, tint, spot, spot, spot, spot)
+		_leaves.quad(bend - across * 0.8, bend + across * 0.8, tip + across * 0.1, tip - across * 0.1, tint, spot, spot, spot, spot)
+		for k in range(from, _leaves.points.size()):
+			_leaves.normals[k] = (Vector3.UP + out * 0.25).normalized()
+			_leaves.uv2s.append(Vector2(_leaves.points[k].y, clampf(0.45 + _leaves.points[k].y * 1.6, 0.0, 1.0)))
 	_finish(&"tuft")
 
 

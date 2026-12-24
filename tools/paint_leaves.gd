@@ -59,31 +59,32 @@ func _stroke(a: Vector2, b: Vector2, wide_a: float, wide_b: float, colour: Color
 						_sheet.set_pixelv(at, colour)
 
 
+## Fans of fine needles with sky between them.
 func _needles(middle: Vector2) -> void:
-	for twig in 26:
-		var angle := _random.randf() * TAU
-		var base := middle + Vector2.from_angle(_random.randf() * TAU) * _random.randf() * 70.0
-		var tip := base + Vector2.from_angle(angle) * _random.randf_range(90.0, 165.0)
-		_stroke(base, tip, 3.0, 1.5, Color(0.22, 0.16, 0.1))
-		for i in 46:
-			var t := i / 46.0
-			var side := -1.0 if i % 2 else 1.0
-			var root := base.lerp(tip, 0.2 + 0.8 * t)
-			var green := Color(0.13, 0.24, 0.12).lerp(Color(0.32, 0.42, 0.2), _random.randf())
-			var end := root + Vector2.from_angle(angle + side * _random.randf_range(0.35, 0.95)) * _random.randf_range(26.0, 48.0)
+	for fan in 60:
+		var out := Vector2.from_angle(fan * 2.399) * sqrt((fan + 0.5) / 60.0)
+		var root := middle + out * CELL * 0.36
+		var angle := out.angle()
+		_stroke(root - out * 34.0, root, 2.0, 1.2, Color(0.2, 0.15, 0.1))
+		for i in 26:
+			var green := Color(0.1, 0.2, 0.1).lerp(Color(0.3, 0.41, 0.19), _random.randf())
+			var end := root + Vector2.from_angle(angle + _random.randfn(0.0, 0.75)) * _random.randf_range(24.0, 48.0)
 			if Rect2(4, CELL + 4, CELL - 8, CELL - 8).has_point(end):
-				_stroke(root, end, 1.3, 0.6, green)
+				_stroke(root, end, 1.6, 0.5, green)
 
 
+## Narrow leaflets, each a tapering blade, set far enough apart to see through.
 func _frond(root: Vector2) -> void:
 	var tip := root - Vector2(0, CELL * 0.86)
-	for i in 74:
-		var t := i / 74.0
+	for i in 30:
+		var t := i / 29.0
 		var at := root.lerp(tip, 0.1 + 0.9 * t)
-		var reach := CELL * 0.44 * pow(sin(PI * clampf(0.14 + t * 0.85, 0.0, 1.0)), 0.75)
+		var reach := CELL * 0.45 * pow(sin(PI * clampf(0.16 + t * 0.76, 0.0, 1.0)), 0.7)
 		for side: float in [-1.0, 1.0]:
-			var green := Color(0.17, 0.28, 0.1).lerp(Color(0.4, 0.46, 0.18), _random.randf())
-			var end := at + Vector2(side * reach, -reach * 0.42 + _random.randf_range(-6, 6))
+			var green := Color(0.14, 0.25, 0.09).lerp(Color(0.34, 0.42, 0.16), _random.randf())
+			var end := at + Vector2(side * reach * _random.randf_range(0.9, 1.0), -reach * 0.4 + _random.randf_range(-7, 7))
 			end.y = maxf(end.y, CELL + 4.0)
-			_stroke(at, end, 3.4, 0.8, green)
-	_stroke(root, tip, 4.5, 1.5, Color(0.5, 0.46, 0.24))
+			var belly := at.lerp(end, 0.4)
+			_stroke(at, belly, 2.6, 4.6, green)
+			_stroke(belly, end, 4.6, 0.7, green)
+	_stroke(root, tip, 5.0, 2.0, Color(0.42, 0.4, 0.2))

@@ -82,5 +82,55 @@ func test_cars_drive_the_city() -> void:
 	city.queue_free()
 
 
+func test_city_streams_and_frees() -> void:
+	var city := City.new()
+	var focus := Node3D.new()
+	add_child(focus)
+	focus.position = city_point(300.0, 0.0)
+	city.focus = focus
+	add_child(city)
+	var near := focus.position
+	var far := city_point(550.0, 60.0)
+	check(await _until_loaded(city, near), "ground near the focus never loaded")
+	check(not city.is_loaded(far), "distant chunk loaded too early")
+	check(_ground_hit(city, near), "no collision under a loaded chunk")
+	focus.position = far
+	check(await _until_loaded(city, far), "chunk did not load after the focus moved")
+	check(_ground_hit(city, far), "no collision after streaming")
+	for i in 120:
+		await get_tree().process_frame
+	check(not city.is_loaded(near), "chunk left behind was not dropped")
+	for value: float in [0.0, 0.5, 1.0]:
+		city.night = value
+		await get_tree().process_frame
+		check(is_equal_approx(city.night, value), "night did not hold %.1f" % value)
+	var map: WeakRef = weakref(city.map)
+	city.free()
+	focus.free()
+	await get_tree().process_frame
+	check(map.get_ref() == null, "the map outlives its city")
+
+
+static func city_point(radius: float, bearing: float) -> Vector3:
+	var p := WorldMap.polar(radius, bearing)
+	return Vector3(p.x, 0.0, p.y)
+
+
+func _until_loaded(city: City, at: Vector3) -> bool:
+	for i in 600:
+		if city.is_loaded(at):
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			return true
+		await get_tree().process_frame
+	return false
+
+
+func _ground_hit(city: City, at: Vector3) -> bool:
+	var level := city.map.height(at.x, at.z)
+	var query := PhysicsRayQueryParameters3D.create(Vector3(at.x, level + 60.0, at.z), Vector3(at.x, level - 5.0, at.z))
+	return not city.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
 static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()

@@ -122,6 +122,6 @@ void fragment() {
 		float distance_fade = smoothstep(55.0, 95.0, length(VERTEX));
 		float side = mod(floor(along / LAMP_SPACING), 2.0) * 2.0 - 1.0;
 		vec2 to_lamp = vec2(across - side * COLOR.b * 13.0, mod(along, LAMP_SPACING) - LAMP_SPACING * 0.5);
-		EMISSION = colour * lamp_colour * exp(-dot(to_lamp, to_lamp) / 70.0) * night * distance_fade * 2.2;
+		EMISSION = colour * lamp_colour * exp(-dot(to_lamp, to_lamp) / 70.0) * night * distance_fade * 5.0;
 	}
 }

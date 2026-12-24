@@ -39,6 +39,8 @@ func build() -> void:
 		for side: float in [1.0, -1.0]:
 			_front(r, side)
 	_paths_and_parking()
+	# The map keeps this plan for is_built; holding the map in return would keep both alive for ever.
+	_map = null
 
 
 func _required_places() -> void:

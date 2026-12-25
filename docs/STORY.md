@@ -31,3 +31,24 @@ Read in order they tell what came before the story:
 - **A. Wren**, then a junior clerk, saw that the waterfront held together because it wrote to itself, and had the boxes closed. **Hesna Dray**, the
   postwoman, kept the keys "in the harbour".
 - **Halina** keeps the Pilot's Rest, as her grandmother O. Brandt did. **Agda** keeps the light after Runa. **Imre** is at the desk of St. Elmo.
+
+## Chapter two: the closed register
+On **Skelmar** nobody is locked up for being in the way. The court strikes them out of its register, and from then on no office may write their name
+down. "No such person" is the usual answer at a counter. Tomas Reil's report on the heat below the harbour was never refused; its author was.
+- **Tomas Reil**, taken off the ferry on 20 December thirty-one years ago and struck out on the 21st. He has counted water ever since: nineteen winters of
+  tide tables for the marsh, then the gauges of the Glassback dam. He counts the turns of the lighthouse lamp too, and so he knew when Judit no longer kept it.
+- **Tove Dray** of Dray & Daughter Motors in Landfall, granddaughter of the postwoman Hesna Dray. The new voice on the phone.
+- **Registrar Edmer Vail**, polite, tidy, and never the one who hurt anybody. "We only stopped writing them down."
+- **Osmund** keeps the library, and knows four hundred and eleven struck names by heart. **Mette** lives in the houses on stilts.
+- **Sloane** is back with a new number and, for once, unpaid. **Lind** is an inspector without powers here, but with a telephone.
+
+1. **First Crossing** - a tide table comes for Judit, worked out by hand, with one exclamation mark. At the town hall: no such person.
+2. **The Missing Page** - somebody cuts pages from the library's newspapers. Follow him, unnoticed.
+3. **Room Service** - Sloane knows where the court's waste paper goes. Take the lorry.
+4. **Low Water** - over the causeway to Mette, and back before the sea shuts the road. A tin of letters nobody could post.
+5. **Closed Session** - the register, behind the bench of Court 1, by night.
+6. **Head of Water** - the gauge house on the dam. The stove is warm, and he is gone.
+7. **Under Way** - down The Cut after a barge without a name.
+8. **Open Court** - the oldest rule of the court: whoever stands up and says his name must be written down. Then home, to the lamp.
+
+The bridge opens after chapter one (`Story.ORDER[-1]`); the two chapters together are `Story.whole`.

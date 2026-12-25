@@ -139,6 +139,13 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 ## Missions
 - `Story.MISSIONS` holds the jobs as lists of steps; the step kinds and keys are described at the top of `src/missions/mission.gd`. `MissionDirector` brings
   the people, cars, boats and guards a step asks for. When the steps of a job change, put its old number of steps in `Story.OLD_STEPS`.
+- Chapter one is `Story.MISSIONS` and `Story.ORDER`, chapter two (Skelmar) `StoryTwo.MISSIONS` and `StoryTwo.ORDER`. `Story.jobs` and `Story.whole` hold both. A job is
+  only offered once every place it names exists (`Story.is_reachable`), so chapter two waits for the island to join.
+- `director.spots` are places only the story knows (dam crest, canal quay, roof terrace), marked by `StoryTwo.mark`. They stay out of `game.places`, which the map draws.
+  `director.places()` is both together.
+- `Stage` (`director.stage`) does what chapter two needs besides guards: waiting for an hour or a tide (`until`, see `Stage.HOURS`), a passenger (`with`, `leaves`), a lorry
+  to take (`wheels`, `needs_wheels`), a boat in the canal (`lies`) and the court's barge (`barge`, `keeps_barge`). `Shadow` is a `Quarry` to be followed unnoticed.
+- `scenes/scenes_two.tscn` takes pictures of single steps: `-- --out=captures/x "--shots=job:step:x,y,z,yaw,pitch:hour;..."`, with x, y, z from the goal.
 
 ## Events
 Game-wide signals live in the `Events` autoload (`src/core/events.gd`).

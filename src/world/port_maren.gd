@@ -167,7 +167,7 @@ func _welcome(island: SkelmarCity) -> void:
 	SchoolRule.open(skelmar.map)
 	game.places.merge(skelmar.map.places)
 	StoryTwo.mark(game.director.spots, skelmar.map)
-	add_child(Causeways.create(skelmar, game))
+	skelmar._opening.push_front(func() -> void: add_child(Causeways.create(skelmar, game)))  # not in this frame, which is full enough
 	for site in skelmar.map.sites:
 		if site.id == MeridianHouse.PLACE:
 			var lift := Lift.at(site, game)

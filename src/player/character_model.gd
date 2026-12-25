@@ -299,6 +299,8 @@ func _build(from: Dictionary) -> void:
 	skeleton = body.skeleton.duplicate()
 	skeleton.name = "Skeleton3D"
 	skeleton.motion_scale = _info.hip
+	if look.has("child"):
+		_make_small(look.child)
 	# Rendered every frame from clips, so the physics interpolator must leave it alone.
 	skeleton.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_rig.add_child(skeleton)
@@ -315,6 +317,28 @@ func _build(from: Dictionary) -> void:
 	_until_check = randf() * 0.25
 	play(&"Stand", 0.0)
 	_animation.seek(randf() * 2.0, true)
+
+
+## A child's proportions: a large head, short legs and arms, narrow shoulders. Set in the rest pose, as the clips only turn bones.
+func _make_small(young: float) -> void:
+	var limbs := lerpf(0.90, 0.80, young)
+	var hip := skeleton.motion_scale
+	for bone in ["calf_l", "calf_r", "foot_l", "foot_r"]:
+		_set_rest(bone, 1.0, limbs)
+		hip -= 0.0 if bone.ends_with("r") else skeleton.get_bone_rest(skeleton.find_bone(bone)).origin.length() * (1.0 / limbs - 1.0)
+	for bone in ["lowerarm_l", "lowerarm_r", "hand_l", "hand_r"]:
+		_set_rest(bone, 1.0, limbs)
+	for bone in ["upperarm_l", "upperarm_r"]:
+		_set_rest(bone, 1.0, lerpf(0.88, 0.76, young))
+	_set_rest("Head", lerpf(1.28, 1.50, young), 1.0)
+	skeleton.motion_scale = hip
+
+
+func _set_rest(bone: String, bigger: float, longer: float) -> void:
+	var id := skeleton.find_bone(bone)
+	var rest := skeleton.get_bone_rest(id)
+	skeleton.set_bone_rest(id, Transform3D(rest.basis.scaled(Vector3.ONE * bigger), rest.origin * longer))
+	skeleton.reset_bone_pose(id)
 
 
 static func _body(id: String) -> Dictionary:

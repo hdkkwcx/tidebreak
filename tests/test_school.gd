@@ -290,6 +290,99 @@ func test_it_is_empty_at_night_and_on_saturday() -> void:
 		check(not SchoolRule.in_session(when[0], when[1]), "lessons at %.0f on day %d" % when)
 
 
+## Real constables, sent by Dispatch, who may shoot at sight: in the street they do, through the gates they only come to arrest her.
+func test_constables_hold_their_fire_at_the_gates() -> void:
+	await _at(Vector3(0, 0, -16.0))
+	await _clear_people()
+	var game := _world.game
+	var ines := game.player
+	var shots: Array[float] = []
+	var clock := [0.0]
+	var heard := func(_muzzle: Vector3, _traces: Array[Dictionary], _weapon: StringName) -> void: shots.append(clock[0])
+	Events.shot_fired.connect(heard)
+	game.dispatch.arrested.disconnect(game._on_arrested)  # she stays where she is
+	var caught := [0]
+	var grab := func() -> void: caught[0] += 1
+	game.dispatch.arrested.connect(grab)
+	game.dispatch.set_physics_process(false)  # nobody but these three
+	game.heat.raise_to(4, ines.global_position)
+	var officers: Array[Constable] = []
+	for x: float in [-4.0, 0.0, 4.0]:
+		var officer := game.dispatch._place_constable(_site.front * Vector3(x, 0.1, -2.0))
+		officer.look_at(Vector3(ines.global_position.x, officer.global_position.y, ines.global_position.z))
+		officers.append(officer)
+	var step := func(seconds: float) -> void:
+		for i in int(TICKS * seconds):
+			game.heat.raise_to(4, ines.global_position)
+			ines.health.current = ines.health.maximum
+			clock[0] += 1.0 / TICKS
+			await physics_frames(1)
+	await step.call(6.0)
+	check(not shots.is_empty(), "nobody shoots at her in the street, so this test shows nothing")
+
+	# Just inside, with all of them still outside.
+	ines.place(Transform3D(Basis.IDENTITY, _site.front * Vector3(0, 0.2, 14.0)))
+	var entered: float = clock[0]
+	await step.call(0.3)
+	check(officers.any(func(one: Constable) -> bool: return not SchoolRule.covers(one.global_position)), "they are inside already")
+	await step.call(12.0)
+	var late := shots.filter(func(at: float) -> bool: return at > entered)
+	check(late.is_empty(), "%d shots after she went in" % late.size())
+	check(officers.any(func(one: Constable) -> bool: return SchoolRule.covers(one.global_position)), "nobody followed her in")
+	check(caught[0] > 0, "nobody arrested her")
+
+	# She is out in the street again, and they are held inside with her in full view.
+	ines.place(Transform3D(Basis.IDENTITY, _site.front * Vector3(0, 0.2, -10.0)))
+	shots.clear()
+	for i in TICKS * 4:
+		for k in officers.size():
+			officers[k].global_position = _site.front * Vector3(k * 1.2 - 1.2, 0.1, 7.0)
+		await step.call(1.0 / TICKS)
+	check(officers.all(func(one: Constable) -> bool: return one.mood == Constable.Mood.CHASE), "they do not see her")
+	check(shots.is_empty(), "%d shots out of the school" % shots.size())
+	Events.shot_fired.disconnect(heard)
+	game.dispatch.arrested.disconnect(grab)
+	game.dispatch.arrested.connect(game._on_arrested)
+	for officer in officers:
+		game.dispatch.constables.erase(officer)
+		officer.queue_free()
+	game.heat.clear()
+	game.dispatch.set_physics_process(true)
+	await physics_frames(3)
+
+
+func test_children_play_and_nobody_can_hurt_them() -> void:
+	await _at(Vector3(0, 0, 2))
+	var green: WorldMap.Site
+	for site in _world.skelmar.map.sites:
+		if site.kind == &"park":
+			green = site
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	for i in 200:
+		var look := CharacterModel.random_look(rng, CharacterLooks.CHILD)
+		check(CharacterModel.look_error(look) == "", CharacterModel.look_error(look))
+		check(look.pupil and look.age <= 10 and look.beard == 0.0 and look.outfit.has("sweater") and look.outfit.has("trousers"), "child %d: %s" % [i, look])
+	for i in 12:
+		var child := Pedestrian.new()
+		child.model = CharacterModel.create(CharacterModel.random_look(rng, CharacterLooks.CHILD))
+		child.pose = &"Stand"
+		child.position = green.front * Vector3(-46.0 + i, 0.0, 21.0)
+		_world.add_child(child)
+		await physics_frames(4)
+		var bones := child.model.skeleton
+		var top := (bones.global_transform * bones.get_bone_global_pose(bones.find_bone("Head"))).origin.y - child.global_position.y
+		var foot := (bones.global_transform * bones.get_bone_global_pose(bones.find_bone("foot_l"))).origin.y - child.global_position.y
+		check(top > 0.75 and top < 1.25, "the head of child %d sits at %.2f m" % [i, top])
+		check(foot > 0.0 and foot < 0.12, "the ankle of child %d is at %.2f m" % [i, foot])
+		var hit := DamageInfo.new()
+		hit.amount = 500.0
+		hit.position = child.global_position
+		child.take_damage(hit)
+		check(_well(child), "child %d was hurt" % i)
+		child.queue_free()
+
+
 func test_pupils_look_right() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4

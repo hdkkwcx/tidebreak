@@ -9,6 +9,8 @@ extends RefCounted
 
 const ROLES: Array[StringName] = [&"civilian", &"dockworker", &"office", &"constable", &"gang", &"shopkeeper", &"teacher"]
 const PUPIL_ROLES: Array[StringName] = [&"pupil", &"pupil_sport"]  # apart from the rest, who are all adults
+const CHILD_BODY := "m_slim"
+const CHILD := &"child"  # only at the playground of Skelmar, and under the same protection as pupils
 ## Those met only where they work or play, drawn from the same wardrobe.
 const TRADES: Array[StringName] = [&"nurse", &"firefighter", &"lawyer", &"athlete", &"mourner", &"gardener"]
 
@@ -38,6 +40,8 @@ const CREW: Array[Color] = [Color("8a3b22"), Color("1f1d1d"), Color("5e2c1f")]
 ## Hollin Road High School: pine green and saffron.
 const SCHOOL := Color("234a3e")
 const SCHOOL_TRIM := Color("d39a34")
+## What children wear out of school: brighter than any grown-up's.
+const BRIGHT: Array[Color] = [Color("c4452f"), Color("d99a2b"), Color("3f8a5a"), Color("3a78a8"), Color("8a5a9a"), Color("d8d2c0"), Color("2f9a94")]
 const UNIFORM := Color("2a3a44")
 const SCRUBS: Array[Color] = [Color("3f7f86"), Color("5b86a8"), Color("dfe4e2"), Color("4a6f8f")]
 const FIRE := Color("4a4238")
@@ -62,6 +66,8 @@ static func ines() -> Dictionary:
 static func random(rng: RandomNumberGenerator, role: StringName, manifest: Dictionary) -> Dictionary:
 	if role in PUPIL_ROLES:
 		return _pupil(rng, role, manifest)
+	if role == CHILD:
+		return _child(rng, manifest)
 	# Age, body, face and tone are drawn before the role is looked at, so no role favours any of them.
 	var age := 20 + int(56.0 * pow(rng.randf(), 1.6))
 	var man := rng.randf() < 0.5
@@ -136,6 +142,32 @@ static func _pupil(rng: RandomNumberGenerator, role: StringName, manifest: Dicti
 	outfit.trousers = [Color("2b2e33").lightened(rng.randf_range(0.0, 0.07))]
 	outfit[_pick(rng, ["shoes", "trainers"]) if role == &"pupil" else "trainers"] = [_pick(rng, LEATHER) if role == &"pupil" else _pick(rng, TRAINERS), Color("33343a")]
 	look.outfit = outfit
+	return look
+
+
+## A child of 5 to 10, all of them on the slim straight body, in a loose jumper and long trousers. "child" (1 the youngest, 0 the
+## oldest) has CharacterModel give the skeleton a child's proportions.
+static func _child(rng: RandomNumberGenerator, manifest: Dictionary) -> Dictionary:
+	var look := _pupil(rng, &"pupil", manifest)
+	look.body = CHILD_BODY
+	look.head = 0
+	look.age = rng.randi_range(5, 10)
+	look.child = 1.0 - (look.age - 5) / 5.0
+	var tall := lerpf(1.36, 1.10, look.child) * rng.randf_range(0.97, 1.03)  # metres
+	look.scale = tall / lerpf(1.78, 1.80, look.child)  # of the figure with its large head and short legs
+	look.hair = _pick(rng, ["buzzed", "parted", "long", "long", "knot"])
+	look.brow = 0
+	var sliders: Dictionary = manifest.get("sliders", {})
+	for part: Array in [["length", -1.2], ["jaw", -1.2], ["chin", -1.1], ["chin_width", -0.6], ["cheeks", 1.2], ["cheekbones", -1.0], ["nose", -1.2], ["bridge", -1.0],
+			["ridge", -1.0], ["brow_thickness", -0.9], ["lids", 0.2], ["width", 0.5]]:
+		if look.face.has(part[0]):
+			look.face[part[0]] = clampf(part[1] + rng.randf_range(-0.2, 0.2), -sliders[part[0]][2], sliders[part[0]][2])
+	var top: Color = _pick(rng, BRIGHT)
+	look.outfit = {
+		"sweater": [top, top.darkened(0.25), top.lightened(0.3)],
+		"trousers": [_pick(rng, DENIM)],
+		"trainers": [_pick(rng, TRAINERS), Color("33343a")],
+	}
 	return look
 
 

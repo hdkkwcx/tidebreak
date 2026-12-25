@@ -7,6 +7,7 @@ const HALL := &"tram_hall"
 const TRACKS: Array[float] = [9.3, 3.1, -3.1, -9.3]  # x of each; the first two are for trams coming in
 const FRONT := 26.0  # z of the hall's gates
 const BACK := 58.0
+const FRONT_BERTH := 33.2  # z of the middle of a tram that stands just inside the gates
 const SIDE := 13.0  # half the hall
 const SHOP := 27.5  # x of the workshop's far wall
 const EAVES := 6.6
@@ -68,9 +69,10 @@ static func tracks(site: WorldMap.Site) -> Array[TramLines.Track]:
 ## Where trams stand in the hall, their noses to the gates.
 static func berths(site: WorldMap.Site) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []
-	for z: float in [48.0, 33.2]:
-		for x in TRACKS:
-			out.append(site.front * Transform3D(Basis.IDENTITY, Vector3(x, 0.045, z)))
+	# The two that may set out come first, and the two where one may come home last.
+	for at: Vector2 in [Vector2(TRACKS[2], FRONT_BERTH), Vector2(TRACKS[3], FRONT_BERTH), Vector2(TRACKS[2], 48.0), Vector2(TRACKS[3], 48.0),
+			Vector2(TRACKS[1], 48.0), Vector2(TRACKS[0], 48.0), Vector2(TRACKS[1], FRONT_BERTH), Vector2(TRACKS[0], FRONT_BERTH)]:
+		out.append(site.front * Transform3D(Basis.IDENTITY, Vector3(at.x, 0.045, at.y)))
 	return out
 
 

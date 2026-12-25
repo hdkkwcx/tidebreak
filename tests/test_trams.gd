@@ -457,6 +457,106 @@ func test_no_tram_turns_up_in_the_depot_before_her_eyes() -> void:
 	await _end()
 
 
+func test_the_ways_to_the_depot_are_whole() -> void:
+	var plan := _plan().trams
+	check(plan.ways_home.size() == 2 and plan.ways_out.size() == 2, "%d ways home, %d out" % [plan.ways_home.size(), plan.ways_out.size()])
+	var main := plan.lines[TramLines.HOME_LINE]
+	for way in plan.ways_home + plan.ways_out:
+		var out := way in plan.ways_out
+		var name := "%s %d" % ["out" if out else "home", (plan.ways_out if out else plan.ways_home).find(way)]
+		var points := way.track.points
+		for i in range(1, points.size() - 1):
+			var before := (points[i] - points[i - 1]).slide(Vector3.UP)
+			var after := (points[i + 1] - points[i]).slide(Vector3.UP)
+			check(rad_to_deg(before.angle_to(after)) < 14.0, "%s bends %.0f degrees at %s" % [name, rad_to_deg(before.angle_to(after)), points[i]])
+			check(absf(after.y) < 0.01 and absf(points[i + 1].y - points[i].y) < 0.15 * maxf(after.length(), 0.3) + 0.02, "%s jumps %.2f m at %s" % [name, points[i + 1].y - points[i].y, points[i]])
+		check(way.gates.size() == 3, "%s has %d junctions" % [name, way.gates.size()])
+		check(way.berth > 60.0 and way.pace[way.track.marks.bsearch(way.berth)] <= TramLines.YARD_PACE + 0.01 or out and way.berth > 10.0, "%s: its place in the hall is at %.0f m" % [name, way.berth])
+		# On the stretch they share a tram can change over without a jerk.
+		var from := way.joins + TramLines.NOSE + 1.0 if out else 8.0
+		for k in 8:
+			var at := from + k * 2.0
+			var off := way.track.pose(at).origin.distance_to(main.track.pose(at + way.offset).origin)
+			check(off < 0.03, "%s lies %.2f m beside the line %.0f m along" % [name, off, at])
+
+
+## The hour asks for more trams, then for fewer, and she stands in the street before the depot.
+func test_trams_set_out_and_come_home() -> void:
+	var home := _plan().trams._home
+	await _start(0, 12.0)
+	var world := _world
+	var service := world.trams
+	_empty_streets()
+	var street := home.front * Vector3(-24.0, 0.3, -3.0)
+	world.load_around(street)
+	world.game.player.place(Transform3D(home.front.basis.rotated(Vector3.UP, PI), street))
+	await physics_frames(70)
+	var line := service.lines.lines[TramLines.HOME_LINE]
+	var asleep := service._asleep.size()
+	check(asleep >= 2, "%d trams sleep there" % asleep)
+	for run: TramService.Run in service.runs.duplicate():  # one of line 1 is missing
+		if run.line == line:
+			service._drop(run)
+			break
+	await physics_frames(130)
+	var out: TramService.Run
+	for run in service.runs:
+		if run.bound > 0:
+			out = run
+	check(out != null and out.tram and out.tram.line in service.lines.ways_out, "none sets out")
+	if out == null:
+		await _end()
+		return
+	var tram := out.tram
+	check(service._asleep.size() == asleep - 1, "%d are left of %d" % [service._asleep.size(), asleep])
+	var steady := [0.0]
+	var was := [tram.global_position]
+	var joined := false
+	for i in 120 * 150:
+		await physics_frames(1)
+		steady[0] = maxf(steady[0], tram.global_position.distance_to(was[0]))
+		was[0] = tram.global_position
+		if tram.line == line:
+			joined = true
+			break
+	check(joined and out.bound == 0 and out in service.runs, "it never came on to the line: %.0f m of %.0f, held by %s" % [tram.along, tram.line.joins, tram.blocked_by])
+	check(steady[0] < TramLines.FASTEST / 120.0 * 1.3, "it jumped %.2f m in a tick" % steady[0])
+
+	# One too many, on its way to the last stop before the depot.
+	var way := service.lines.ways_home[0]
+	for i in range(service.real.size() - 1, -1, -1):
+		service._retire(i)
+	var next: TramService.Run
+	for run in service.runs:
+		if run.line == line:
+			next = run
+	next.along = fposmod(way.offset - 60.0, line.track.length)
+	next.seconds = line.seconds_at(next.along)
+	service._fresh = 3
+	service._make_real(next)
+	tram = next.tram
+	check(service._call_home(line, [next]), "it is not called home")
+	was[0] = tram.global_position
+	steady[0] = 0.0
+	var called := false
+	var there := false
+	for i in 120 * 260:
+		await physics_frames(1)
+		steady[0] = maxf(steady[0], tram.global_position.distance_to(was[0]))
+		was[0] = tram.global_position
+		called = called or tram.state == Tram.State.OPEN and tram.destination == "DEPOT"
+		if tram in service._asleep:
+			there = true
+			break
+	check(called, "it did not stop to let everybody out")
+	check(there and not next in service.runs, "it never came home: at %.0f m, held by %s" % [tram.along, tram.blocked_by])
+	check(steady[0] < TramLines.FASTEST / 120.0 * 1.3, "it jumped %.2f m in a tick" % steady[0])
+	var p := home.front.affine_inverse() * tram.global_position
+	check(absf(p.z - TramDepot.FRONT_BERTH) < 0.6 and p.z - TramLines.NOSE > TramDepot.FRONT - 0.6, "it stands at %s" % p)
+	check(service._seats.all(func(seat: TramService.Seat) -> bool: return seat.tram != tram), "somebody sleeps in it")
+	await _end()
+
+
 func test_trams_and_cars_never_share_a_place() -> void:
 	var world := await _start(6, 8.0)
 	var trams := world.trams

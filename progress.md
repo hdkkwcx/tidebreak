@@ -1,10 +1,19 @@
 # Tidebreak progress
 
-Read this first when resuming. Tidebreak is an original open-world action game: its own city (Port Maren),
-lead (Ines Varga), story, look and music.
+Read this first when resuming. Tidebreak is an original open-world action game: its own two islands (Port Maren and
+Skelmar), lead (Ines Varga), story, look and music.
 
-## Current work list: parts 2 to 5, then a plan for a bigger island
-Agreed with the user on 24 Dec 2026. Status: parts 2, 3 and 5 done; part 4 has the user's choices and waits for more recordings; part 6 is a plan to read.
+## Where things stand, 25 Dec 2026
+- **Skelmar is built:** all seven stages are on `main`, and the app in `build/` was made from it. 299 tests passed on that game code, without script or engine errors.
+- Parts 2, 3 and 5 of the older work list are done. Part 4 (sound) has the user's choices and waits for more recordings.
+- The bridge to Skelmar opens when the first story is finished. Chapter two starts from there.
+
+### Next work list
+1. Trams that wait for good behind a car at a junction: finish and test the changes in the worktree `agent-a9d8ae6937c5ed918`, or start again. See "Found on the way, in stage 7".
+2. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
+3. Measure start-up time and the frame in which Skelmar joins. A save that starts her on Skelmar loads the island during start-up, with one frame of 370 to 530 ms.
+4. Find out why a delivered car once never came (`test_delivery_in_streets`).
+5. Small: child figures at the playground, trams that drive to and from the depot, constables at the school gates in a test.
 
 ### Waiting for the user
 - **More recordings, if you like the recorded guns.** BigSoundBank asks programs not to fetch its files, but gives people one zip: make a free account,
@@ -26,7 +35,7 @@ Agreed with the user on 24 Dec 2026. Status: parts 2, 3 and 5 done; part 4 has t
 - Drive Brack's six races. Their prizes were set beside Quill's and tried only by computer drivers.
 - Listen to the two new boat sounds, `boat_wash` and `boat_slap`. They are synthesised, like the rest.
 
-### Now: Skelmar, the second island
+### Skelmar, the second island (done)
 **Approved by the user on 24 Dec 2026:** `docs/SKELMAR.md` is the plan to follow. It takes the place of `docs/SECOND_ISLAND.md` where the two differ; that
 file still holds the details of the districts, the bridge, the story and the limits. The user asked for all seven stages without waiting for approval between them.
 1. [x] Side jobs survive quitting: `SideJobs.note()` and `resume()`, with her place, her car, the passenger or the fetched car, the time and the toughs left.
@@ -55,8 +64,8 @@ Found on the way, in stages 5 and 6:
   read once, at start-up. Worst frame in the towers before 33 ms, now 18. Never call `surface_get_arrays()` or `get_mesh_arrays()` while the game runs.
 - Medians on 24 Dec 2026 with other work running: towers 13.2 ms, towers at night 14.4, Court Hill 13.6, mountains 11.5, marsh 9.0, tunnel 10.1. Port Maren
   turn about with the version before stage 4: 8.9 before, 9.2 now, then 12.1 before, 11.9 now. No frame over 20 ms in any of them. The towers are the heaviest place.
-- Weak points: no child figures at the playground. No tram drives to or from the depot. A tram and a standing car overlapped once in 45 minutes of rush hour, at the turn onto the ring of Court Hill; the lines there were
-  moved back since, and the long run not repeated. No test puts real constables at the school gates.
+- Weak points: no child figures at the playground. No tram drives to or from the depot. A tram and a standing car overlapped once in 45 minutes of rush hour, at the
+  turn onto the ring of Court Hill; the lines there were moved back since. No test puts real constables at the school gates.
 - The name: a quick web search on 24 Dec 2026 found no game, film, brand or company called Skelmar, Dunmarrow, Velmora Solan or Holdfast Carriers. Not a trademark search.
 
 Found on the way, in stage 7:
@@ -75,12 +84,11 @@ Found on the way, in stage 7:
   a jam is the likely cause, but it was not seen happening.
 
 ### How each part is finished
-- Each part gets its own branch and joins `main` only when every test passes, frame times hold (about 7 to 8 ms now) and I have looked at pictures of it.
+- Each part gets its own branch and joins `main` only when every test passes, frame times hold (compare with `scenes/still.tscn`) and I have looked at pictures of it.
 - After each part I update `progress.md`, rebuild the app and tell you what to try. I then go on to the next part unless you stop me.
 - Your save keeps working. A job saved halfway through a mission that changes restarts from that mission's beginning.
 
 ### While you are out
-- I work through parts 2, 3, 4 and 5 in order, without waiting for you between them.
 - Anything that needs you is set aside and listed at the top of `progress.md`, and I carry on with the rest.
 - **Also yours:** choosing between old and new sounds by ear.
 
@@ -197,15 +205,18 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 - [x] 4 Living world: traffic, pedestrians, day and night, weather, walk-in rooms
 - [x] 5 Action: melee, firearms, damage, cover, climbing, swimming, enemy AI
 - [x] 6 Heat: witnesses, search, foot constables, patrol cars, road blocks, arrest
-- [x] 7 Story and economy: 8 missions, 5 kinds of side job, shops, garage, saves (automated play only)
+- [x] 7 Story and economy: 8 missions, 5 kinds of side job, shops, garage, saves (the user has finished this story)
 - [x] 8 Presentation: HUD, minimap, title, menus, settings, full map, phone, photo mode, radio
-- [ ] 9 Polish: performance, balance, full playthrough, macOS build
+- [x] 9 Skelmar: second island, great bridge, chapter two (8 more missions), trams, masts, six races (automated play only)
+- [ ] 10 Polish: balance and a full playthrough of chapter two by a person
 
 ## Commands
 - Restore assets: `python3 tools/fetch_polyhaven.py`, then `godot --headless --path . --import`
 - Tests: `tests/run.sh [log file] [test_hud,test_menu]`; the second argument runs only those files.
-  `tests/parallel.sh` does the same with each file in its own process, eight at a time (about 2 minutes). Files share no saves; keep it that way, and
+  `tests/parallel.sh` does the same with each file in its own process, eight at a time (4 and a half minutes for all 66 files). Files share no saves; keep it that way, and
   split a file that takes over a minute, as `DeliveryCase` does
+- Frame times from fixed viewpoints, to compare two versions: `godot --path . res://scenes/still.tscn -- --crowd=1` (without `--crowd=1` nobody is about)
+- Pictures of steps of chapter two: `res://scenes/scenes_two.tscn` (options at the top of `src/tools/scenes_two.gd`)
 - Chase, stealth and boat escape, many times over: `res://scenes/chase_probe.tscn`, `sneak_probe.tscn` and `sail_probe.tscn` (options at the top of each script)
 - Start a story job at a step for a picture: `--show=job:lee_shore:3` with the capture scene
 - Weapons: `blender -b --python-exit-code 1 -P tools/blender/build_weapons.py -- [pistol]`, then import
@@ -218,14 +229,15 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 - Car: 0-100 km/h in 8.7 s, 100-0 in 31.0 m. Test block: 5.4 ms median frame.
 
 ## State of play
-- `main` holds the whole game: `godot --path .` starts it in Port Maren. New work is joined and tested on the `integration` branch first.
+- `main` holds the whole game: `godot --path .` starts it in Port Maren. New work gets a branch of its own.
+- The helpers' worktrees in `.claude/worktrees` are all merged and can go, except `agent-a9d8ae6937c5ed918`, which holds the unfinished tram changes.
 - The city, vehicles, audio and characters branches are merged. Characters use the user's Universal Base Characters pack (CC0).
 - Every test passes with no script or engine errors when merged to `main`.
-- In the city: about 7.5 ms median per frame, with 26 cars and 60 people near the player.
+- Frame times on 25 Dec 2026: 9 to 13 ms median in Port Maren and up to 14 ms in Skelmar's towers, with 26 cars and 60 people at most near the player.
 
 ## Known weak points
 - The user has judged the footsteps, the guns and two radio stations by ear, and no other sounds. Driving and shooting have only been measured, not felt by a player.
-- Nine buildings can be entered: the three shops, the boatyard, the safehouse, the ferry hall, the hospital, the bar and the keeper's room.
+- Nine buildings of Port Maren can be entered (three shops, boatyard, safehouse, ferry hall, hospital, bar, keeper's room), and 19 rooms on Skelmar.
 - The user has finished the story (about 1 h 45 min played).
 - One slow launch (about 6 minutes) was seen once during development and never explained.
 
@@ -245,7 +257,9 @@ places in one run. `in_`, `back_`, `till_` and `door_` before a place's name sho
 export templates in `~/Library/Application Support/Godot/export_templates/4.8.stable`; only `macos.zip` and `version.txt` are installed.
 The app is signed ad hoc, not notarised, so another Mac will ask before opening it. `build/` is not in Git.
 
-## Performance (24 Dec 2026, Apple M6, 1920x1080, quiet machine)
+## Performance of Port Maren before Skelmar (24 Dec 2026, Apple M6, 1920x1080, quiet machine)
+Newer figures are under "Found on the way, in stage 7". Rides differ from run to run; do not compare them with this table.
+
 `scenes/bench.tscn -- --seconds=60 --hour=11 --weather=rain --heat=4 --pace=1.6` rides through the city and reports frame times.
 
 | Ride | Median | 95th percentile | Worst |

@@ -261,12 +261,12 @@ static func _court_rooms(kit: CivicKit) -> void:
 			kit.column(Vector3(x, f, z), 0.3, 0.27, tall - 0.3, Color(0.70, 0.67, 0.60), 14)
 			kit.box(Vector3(x - 0.42, f, z - 0.42), Vector3(x + 0.42, f + 0.3, z + 0.42), Color(0.30, 0.32, 0.32))
 	kit.block(Vector3(3.2, f, 21.3), Vector3(6.0, f + 1.08, 21.9), OAK, 11, &"wood")
-	kit.box(Vector3(3.1, f + 1.08, 21.2), Vector3(6.1, f + 1.14, 22.0), DARK_OAK)
+	kit.block(Vector3(3.1, f + 1.08, 21.2), Vector3(6.1, f + 1.2, 22.0), DARK_OAK, 11, &"wood")
 	for i in 4:
 		kit.box(Vector3(3.3 + i * 0.68, f + 0.15, 21.27), Vector3(3.9 + i * 0.68, f + 0.95, 21.3), OAK.darkened(0.16))
-	kit.box(Vector3(5.2, f + 1.14, 21.5), Vector3(5.6, f + 1.4, 21.8), SiteKit.DARK)
+	kit.box(Vector3(5.2, f + 1.2, 21.5), Vector3(5.6, f + 1.46, 21.8), SiteKit.DARK)
 	for i in 5:
-		kit.box(Vector3(3.5, f + 1.14 + i * 0.04, 21.45), Vector3(3.8, f + 1.175 + i * 0.04, 21.85), [Color(0.80, 0.74, 0.58), Color(0.52, 0.18, 0.14), Color(0.20, 0.32, 0.36)][i % 3])
+		kit.box(Vector3(3.5, f + 1.2 + i * 0.04, 21.45), Vector3(3.8, f + 1.235 + i * 0.04, 21.85), [Color(0.80, 0.74, 0.58), Color(0.52, 0.18, 0.14), Color(0.20, 0.32, 0.36)][i % 3])
 	kit.words("ENQUIRIES", Vector3(4.6, f + 0.62, 21.25), 0.2, CivicKit.GOLD, 0.0, 0.0, &"title")
 	kit.block(Vector3(-7.5, f, 20.0), Vector3(-7.0, f + 0.45, 22.8), DARK_OAK, 11, &"wood")
 	kit.box(Vector3(-7.85, f + 0.45, 20.0), Vector3(-7.7, f + 1.0, 22.8), DARK_OAK)
@@ -298,14 +298,17 @@ static func _court_rooms(kit: CivicKit) -> void:
 			kit.box(Vector3(x - 1.1 + i * 0.8, f + 0.78, 29.1), Vector3(x - 0.8 + i * 0.8, f + 0.8 + 0.03 * i, 29.5), Color(0.85, 0.82, 0.72))
 	_pen(kit, Rect2(5.4, 28.4, 2.4, 2.6), 0.3, 1.25)  # the dock
 	_pen(kit, Rect2(-7.7, 30.6, 1.7, 1.7), 0.3, 1.05)  # the witness
-	# The public behind a rail.
+	kit.block(Vector3(5.5, f, 31.8), Vector3(6.0, f + 1.35, 32.8), DARK_OAK, 11, &"wood")  # the usher's cupboard
+	for i in 2:
+		kit.box(Vector3(5.47, f + 0.12, 31.88 + i * 0.44), Vector3(5.5, f + 1.25, 32.28 + i * 0.44), OAK)
+	# The public behind a rail, high enough to kneel behind, with a way through beside the dock.
 	for x: float in [-4.4, 4.4]:
-		kit.block(Vector3(x - 3.3, f, 28.0) if x < 0.0 else Vector3(1.1, f, 28.0), Vector3(-1.1, f + 0.95, 28.1) if x < 0.0 else Vector3(5.2, f + 0.95, 28.1), OAK, 11, &"wood")
+		kit.block(Vector3(x - 3.3, f, 28.0) if x < 0.0 else Vector3(1.1, f, 28.0), Vector3(-1.1, f + 1.12, 28.1) if x < 0.0 else Vector3(3.9, f + 1.12, 28.1), OAK, 11, &"wood")
 		for row in 2:
 			var z := 25.4 + row * 1.25
 			var x0 := minf(signf(x) * 1.2, signf(x) * 7.4)
 			kit.block(Vector3(x0, f + 0.38, z), Vector3(x0 + 6.2, f + 0.45, z + 0.42), OAK, 11, &"wood")
-			kit.block(Vector3(x0, f, z - 0.08), Vector3(x0 + 6.2, f + 0.95, z), OAK, 11, &"wood")
+			kit.block(Vector3(x0, f, z - 0.08), Vector3(x0 + 6.2, f + 1.12, z), OAK, 11, &"wood")
 	var lamps: Array[Vector3] = []
 	for at: Vector3 in [Vector3(0, f + 3.9, 20.9), Vector3(-3.6, f + 3.7, 27.4), Vector3(3.6, f + 3.7, 27.4), Vector3(0, f + 3.7, 31.4)]:
 		lamps.append(kit.pendant(at, f + tall, 0.42, Color(0.55, 0.43, 0.20)))

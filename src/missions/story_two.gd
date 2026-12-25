@@ -18,8 +18,8 @@ const IN := Vector3(0, 0, 1.3)  # undoes Story.STAND, for places measured from t
 ## Where the register lies: behind the judges' bench. Then the rounds of the two on watch: x and z from the front of the plot.
 const REGISTER := Vector3(1.2, LAW + 0.6, 33.85) + IN
 const WATCH: Array[PackedVector2Array] = [
-	[Vector2(4.6, 30.4), Vector2(-4.4, 30.4)],
-	[Vector2(0, 27.4), Vector2(0, 22.8), Vector2(2.6, 19.9), Vector2(-3.4, 19.9), Vector2(-3.0, 22.6), Vector2(0, 22.8)],
+	[Vector2(1.6, 30.4), Vector2(-4.4, 30.4)],
+	[Vector2(1.8, 19.6), Vector2(-4.2, 19.6), Vector2(-4.2, 22.4), Vector2(-4.2, 19.6)],
 ]
 
 const MISSIONS: Dictionary[StringName, Dictionary] = {
@@ -126,7 +126,7 @@ const MISSIONS: Dictionary[StringName, Dictionary] = {
 					["Lind", "The register itself lies in Court 1, behind the bench. I did not say that, and I certainly did not say after dark."]]},
 			{"goal": "Photograph the closed register in Court 1", "kind": "use", "place": &"law_courts", "offset": REGISTER, "radius": 1.2, "seconds": 4.0, "checkpoint": true,
 				"sentries": WATCH, "armed": &"wrench", "room": &"law_courts", "floor": LAW,
-				"lines": [["Lind", "Two men inside. One keeps to the bench, one walks in and out of the hall. The pews are high enough to kneel behind."]],
+				"lines": [["Lind", "Two men inside. One keeps to the bench, one walks round the hall. Whatever comes up to your chin, you can kneel behind."]],
 				"after": [["Ines", "Four hundred and twelve names, all struck out by the same hand. E. Vail."],
 					["Ines", "And one line in pencil. \"Reil, T. Gauge house, Glassback dam. Until no longer needed.\""]]},
 			{"goal": "Slip out of the law courts unseen", "seen_goal": "Fight off the court's men", "kind": "slip", "place": &"law_courts", "offset": Vector3(0, LAW, 24.0), "radius": 30.0,

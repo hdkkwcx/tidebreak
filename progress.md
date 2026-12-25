@@ -30,12 +30,20 @@ The user found the cars slippery. Now no car spins in a turn or a swerve unless 
 - Weak points: "Low Water" failed once in a full run (the stand-in at Ines's wheel stood 46 s at (3953, 1009)), then passed 20 times of 20, and 20 of 20 on the version before.
   The lift test of Meridian House also failed once ("she cannot leave the lift"), then passed 10 of 10 on both. Neither cause was found.
 
+### Trams that no longer wait for good (done, 25 Dec 2026)
+- **Seen on the version before:** a tram stood for over 3 minutes at (4256, -255) because of somebody on foot at its side. `captures/tram_stalls.sh` (not in Git) counts such waits.
+- **A tram now** leaves the junction to a car that waits in front of it, does not wait for people who stand along its side, and measures the way free beside it as far as it needs to stop.
+  Before, it halted within one tick in a bend.
+- **Cars that wait for a turning tram** stand further back. The old reckoning took a car's middle for its nose, and cars come to rest 1 to 2 m over their line. 16 lanes instead of 8.
+- **A car on the handbrake stays where it is on a hill.** Before, every car crept 3.6 m in 30 s on 12 degrees. It only counts below 0.3 m/s, so drifts and handbrake turns are as they were.
+- Five new tests, all of which fail on the version before or on the unfinished changes. Cars in traffic are no slower (5.6 against 5.5 m/s at the busiest corner, three runs each).
+- Weak point: once in about 50 minutes of rush hour, before the stop lines were moved, a tram's side brushed a standing car at (4219, -259).
+
 ### Next work list
-1. Trams that wait for good behind a car at a junction: finish and test the changes in the worktree `agent-a9d8ae6937c5ed918`, or start again. See "Found on the way, in stage 7".
-2. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
-3. Measure start-up time and the frame in which Skelmar joins. A save that starts her on Skelmar loads the island during start-up, with one frame of 370 to 530 ms.
-4. Find out why a delivered car once never came (`test_delivery_in_streets`).
-5. Small: child figures at the playground, trams that drive to and from the depot, constables at the school gates in a test.
+1. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
+2. Measure start-up time and the frame in which Skelmar joins. A save that starts her on Skelmar loads the island during start-up, with one frame of 370 to 530 ms.
+3. Find out why a delivered car once never came (`test_delivery_in_streets`).
+4. Small: child figures at the playground, trams that drive to and from the depot, constables at the school gates in a test.
 
 ### Waiting for the user
 - **Drive the saloon, the coupe and the sports car, in the dry and in rain,** and say whether they are right, still loose, or now too stiff. Try a handbrake turn and a drift.
@@ -103,8 +111,6 @@ Found on the way, in stage 7:
   From the same viewpoints (`scenes/still.tscn`, new) both versions agree within 0.11 ms with nobody about and 0.3 ms with a crowd. Compare versions with that tool.
   Skelmar: towers 13.3 ms, at night 14.2, bridge 7.7, mountains 10.6. Worst frame of all rides 18.4 ms. Not measured again: the frame in which the island joins (36 ms before
   the causeways were moved out of it), and start-up time.
-- Weak point, unfinished: a tram can wait for good behind a car at a junction, seen in long runs near (4243, -255). Changes for it lie uncommitted in the worktree
-  `agent-a9d8ae6937c5ed918` (`tram.gd`, `tram_lines.gd`, `car.gd`). They are not tested, and the one in `car.gd` touches every car's handbrake.
 - Weak point: `test_delivery_in_streets` failed once ("road 87: never came") in a full run, then passed 11 times of 11. Its traffic is random and the car has 150 s;
   a jam is the likely cause, but it was not seen happening.
 
@@ -255,7 +261,7 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 
 ## State of play
 - `main` holds the whole game: `godot --path .` starts it in Port Maren. New work gets a branch of its own.
-- The helpers' worktrees in `.claude/worktrees` are all merged and can go, except `agent-a9d8ae6937c5ed918`, which holds the unfinished tram changes.
+- The helpers' worktrees in `.claude/worktrees` are all merged and can go. `agent-a9d8ae6937c5ed918` still holds the first draft of the tram changes, which `main` has in a better form.
 - The city, vehicles, audio and characters branches are merged. Characters use the user's Universal Base Characters pack (CC0).
 - Every test passes with no script or engine errors when merged to `main`.
 - Frame times on 25 Dec 2026: 9 to 13 ms median in Port Maren and up to 14 ms in Skelmar's towers, with 26 cars and 60 people at most near the player.

@@ -257,6 +257,28 @@ func test_she_rides_to_the_next_stop() -> void:
 	await _end()
 
 
+func test_the_depot_can_be_walked_into() -> void:
+	var world := await _start(5, 23.0)
+	var home: WorldMap.Site = world.trams.lines._home
+	var player := world.game.player
+	for gate: float in [20.3, 0.5 * (TramDepot.TRACKS[1] + 1.1)]:  # the workshop's, and the hall's second
+		var from := home.front * Vector3(gate, 0.3, 19.0)
+		world.load_around(from)
+		player.place(Transform3D(Basis.IDENTITY, from))
+		await physics_frames(60)
+		var way := home.front.basis.z
+		player.rig.yaw = atan2(-way.x, -way.z)
+		Input.action_press("move_forward")
+		await physics_frames(120 * 5)
+		Input.action_release("move_forward")
+		var p := home.front.affine_inverse() * player.global_position
+		check(p.z > TramDepot.FRONT + 3.0 and absf(p.y) < 0.4, "she got as far as %s" % p)
+		check(world.atlas.interior_at(player.global_position) == TramDepot.HALL, "the hall does not know her")
+	await physics_frames(120 * 5)
+	check(world.trams._asleep.size() >= 2, "%d trams sleep in the depot at eleven" % world.trams._asleep.size())
+	await _end()
+
+
 ## The body of a car or tram as seen from above.
 static func _outline(at: Transform3D, wide: float, long: float) -> PackedVector2Array:
 	var out := PackedVector2Array()

@@ -148,7 +148,7 @@ func test_a_held_up_car_still_comes() -> void:
 	var seconds := await _arrive(game, 150)
 	var away := car.global_position.distance_to(game.player.global_position)
 	print("     arrived after %.0f s, %.1f m from her" % [seconds, away])
-	check(seconds < INF and away < CarDelivery.CLOSE_ENOUGH and game.profile.money == 470, "%.0f s, %.1f m away, %d marks" % [seconds, away, game.profile.money])
+	check(seconds < 70.0 and away < CarDelivery.CLOSE_ENOUGH and game.profile.money == 470, "%.0f s, %.1f m away, %d marks" % [seconds, away, game.profile.money])
 	await _end()
 
 

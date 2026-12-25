@@ -29,7 +29,7 @@ var off_line := 0.0
 
 var _car: Car
 var _stuck := 0.0
-var _held := 0.0  # seconds spent standing inside a junction
+var _held := 0.0  # seconds spent standing inside a junction, or over the line with the right to cross it
 var _booked := -1  # the junction this car has the right to cross
 var _path := PackedVector3Array()  # its way through, until it is on the next road
 var _way := PackedVector3Array()  # the same, kept until the tail is clear, for others to compare with
@@ -110,7 +110,7 @@ func _physics_process(delta: float) -> void:
 	if _booked >= 0 and _path.is_empty() and distance > INSET + _car.body_size.z * 0.5 - 1.0:
 		_leave_junction()
 	_stuck = _stuck + delta if speed < 0.3 and wanted > 1.0 else 0.0
-	_held = _held + delta if speed < 0.3 and (distance > _exit_distance() + 1.0 or _booked >= 0 and _path.is_empty()) else 0.0
+	_held = _held + delta if speed < 0.3 and (distance > _exit_distance() + 1.0 or _booked >= 0 and (_path.is_empty() or distance > _exit_distance() - 1.8)) else 0.0
 	if next_road < 0 and distance > _exit_distance() - 3.0 or _stuck > STUCK_AFTER or _held > STUCK_AFTER:
 		_stuck = 0.0
 		_held = 0.0

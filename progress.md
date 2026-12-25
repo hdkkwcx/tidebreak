@@ -52,9 +52,46 @@ The user found the cars slippery. Now no car spins in a turn or a swerve unless 
   Now one who has stood for 35 s looks for another way. Behind a wall the car comes after 56 s, before 77.
 - **The lift of Meridian House:** 36 rides of 36 went well, also with constables about. No cause found. The test now says where she stands, whether the doors are open and who is near.
 
+### Junctions that locked up (done, 25 Dec 2026)
+- **Found through a test:** a car sent to Ines never came. Every car at the junction (-452, 596) in Port Maren stood for good, in 3 of 14 test processes (four deliveries each). Older than this day's work.
+- **Causes, all in `TrafficDriver`:** a car that had booked the junction kept it while another stood in its way, and that one waited for the booking; a red light at the *next* junction gave up the booking
+  of the one its tail was still in; and cars tried turns of 1.4 m radius, ended up on the wrong side and met somebody nose to nose. Such turns (under 2.5 m, 54 on both islands) are no longer picked.
+- **Now** none of 32 such processes (128 deliveries) had a jam. A car that is stuck over its line loses the junction after 10 s. Drivers still cannot back up, should a new kind of jam turn up.
+- **A road that closes** (race, bridge, tide) is no longer entered by cars that had picked it before. It put a car on a race course in about 1 race of 10; now none in 32.
+- **Radio:** a mast's programme could begin with the last instant of the piece before it, through rounding.
+- **Weak point:** once in 32 runs of 100 s a tram of line 2 brushes a car that stands 3 m or more over its line, at (3847, -44). The version before does the same.
+
+### Small additions (done, 25 Dec 2026; the user has not seen them yet)
+- **Children at the playground** of Ferryman's Green: after school until half past six, at weekends from half past nine, not in rain. On the swings, the seesaw, the ship, in the sand, and playing catch.
+  They have a child's proportions (`CharacterModel._make_small`), not only a smaller scale, and `SchoolRule` protects them as it does pupils.
+- **Trams of line 1 come from the depot and go back to it** when the hour asks for more or fewer and Ines is within 260 m. One going home calls at Weighbridge Quay, shows DEPOT and stands in the hall;
+  one at a time sets out. Elsewhere, and on line 2, trams still come and go where nobody looks. `TramLines.ways_home` and `ways_out`, `TramService._change_tracks`.
+- **Real constables at the school gates:** a test with three who may shoot at sight. In the street they fire; once she is inside nobody does, they follow and arrest her, and nobody fires out of the school.
+  With the rule taken out the test counts 40 shots.
+
+### Plan: more kinds of vehicles (asked for on 25 Dec 2026, nothing built)
+The game has 11 cars, 4 boats and the tram. A new car is a design in `tools/blender/vehicle_designs*.py`, a `.tres` with its figures, a line in `CarSpec.IDS` and `MIXES`, and an engine sound.
+Everything else (doors, dents, lamps, traffic, garage, police) takes it from there. In this order, each step playable and tested by itself:
+1. **Four that belong to places already there,** on the wheels and physics of today:
+   - **ambulance** for the two hospitals: white and green, beacons, a bed in the back. Comes to people who are down and drives off again;
+   - **fire engine** for the fire station on Court Hill: heavy like the lorry, beacons, ladder on the roof. Comes to burning cars;
+   - **school bus** for Hollin Road: stands at the school at eight and at a quarter past three;
+   - **estate car,** the ordinary family car that both islands lack.
+2. **Work and leisure:** a refuse lorry with a morning round, a box van for the shops, an open off-roader for the farm tracks and the mountain, and a small three-wheeled delivery cart for the old
+   waterfront. The cart needs a look at `Car`: it counts on four wheels.
+3. **A bus line in Port Maren,** which has no trams: a 10 m bus, stops, a timetable, riding along. `TramService` shows how; a bus must drive in traffic, so `RouteDriver` steers it. The largest step for the town.
+4. **Motorcycles:** a scooter and a road bike. The most fun and the most work: two wheels that balance and lean, a riding pose, falling off, helmets, traffic that filters. A class of its own beside `Car`,
+   first as a trial in the test block, and only on the islands when it is good to ride.
+5. **An articulated lorry** for Landfall: a trailer on a joint, wide turns, reversing. Traffic may only use it on wide roads, because of the sharp junctions above.
+6. **On the water:** a fishing trawler that works off the coast, and a fast inflatable for the police or for sale. Boats exist already, so these are cheap and can come at any time.
+- **For every one of them:** original shapes and names; the same checks as for the last three cars (keeps its lane, fits between the lines, can be boarded, 0 to 100 and braking as set, sounds like something);
+  pictures from all sides; no more than 0.3 ms of frame time in a crowd (`scenes/still.tscn`). `test_port_maren_draws_the_same_cars_as_before` must be changed on purpose where Port Maren's mix changes.
+- **Suggested first:** step 1, then motorcycles if the user wants something new to drive rather than a livelier town.
+- **For the user to decide:** which step first; may Ines take ambulance and fire engine like any car (suggested: yes, and the police come); should missions use the new ones, or only traffic.
+
 ### Next work list
 1. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
-2. Small: child figures at the playground, trams that drive to and from the depot, constables at the school gates in a test.
+2. More kinds of vehicles: the plan is below. Nothing of it is built; it waits for the user's word on what comes first.
 
 ### Waiting for the user
 - **Drive the saloon, the coupe and the sports car, in the dry and in rain,** and say whether they are right, still loose, or now too stiff. Try a handbrake turn and a drift.

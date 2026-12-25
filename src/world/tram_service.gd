@@ -268,7 +268,7 @@ func _way_home() -> TramLines.Line:
 func _standing_at(way: TramLines.Line) -> Tram:
 	var place := way.track.place(way.berth)
 	for tram in _asleep + real:
-		if tram.global_position.distance_to(place) < 6.0:
+		if tram.global_position.distance_to(place) < 5.0:
 			return tram
 	return null
 
@@ -388,7 +388,7 @@ func _fill_depot(here: Vector3, at_once: bool) -> void:
 		for berth in berths:
 			if _asleep.size() >= _sleeping:
 				break
-			if (_asleep + real).any(func(one: Tram) -> bool: return one.global_position.distance_to(berth.origin) < 9.0):
+			if (_asleep + real).any(func(one: Tram) -> bool: return one.global_position.distance_to(berth.origin) < 5.0):
 				continue
 			if not at_once and _in_sight(berth):
 				break

@@ -121,6 +121,29 @@ func test_a_blocked_car_gives_up_the_junction() -> void:
 	check(first.roads_driven == 1, "it did not go once its way was clear")
 
 
+## Past its line it keeps the junction, as it stands in the way itself, but not for ever.
+func test_a_car_stuck_over_its_line_does_not_close_the_junction() -> void:
+	var graph := _crossing()
+	var post := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.8, 1.4, 0.5)
+	shape.shape = box
+	post.add_child(shape)
+	post.collision_layer = 0b100
+	post.position = graph.lane_transform(0, false, 0, 100.0).origin + Vector3(0, 0.8, 4.2)
+	add_child(post)
+	var first := _towards(graph, 0, 92.0, 1)
+	await physics_frames(TICKS)
+	check(first._booked == 0, "it has not booked its way")
+	var other := _towards(graph, 2, 60.0, 3)
+	await physics_frames(TICKS * 6)
+	check(other.roads_driven == 0, "the other did not wait at all")
+	await physics_frames(TICKS * 14)
+	check(is_instance_valid(other) and other.roads_driven == 1, "the other waits for good")
+	check(first.roads_driven == 0, "the first was not held up")
+
+
 ## The light it sees next is not that of the junction its tail is still in.
 func test_a_red_light_ahead_does_not_open_the_junction_behind() -> void:
 	var graph := _crossing()

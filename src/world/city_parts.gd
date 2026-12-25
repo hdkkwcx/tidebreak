@@ -9,6 +9,7 @@ var glass := MeshBatch.new()
 var signs := MeshBatch.new()
 var clear := MeshBatch.new()  # panes that really are see-through
 var glow := MeshBatch.new()
+var rails := MeshBatch.new()  # of the trams, see TramWay
 var lining: MeshBatch  # walls, floor and furniture of the room being drawn
 var boxes: Array[Array] = []  # [transform, size]
 var hulls: Array[PackedVector3Array] = []
@@ -17,6 +18,7 @@ var props: Dictionary[StringName, Array] = {}  # prop -> transforms in the world
 var rooms: Array[Dictionary] = []  # see Interiors.furnish
 var lamps: Array[Transform3D] = []  # street lamps besides those along the roads
 var words: Array[Array] = []  # [text, transform in the chunk, height, colour, how brightly it shines at night, typeface]
+var movers: Array[Array] = []  # [what, transform in the chunk]: the few things that move by themselves
 var spots: Array[DailyLife.Spot] = []  # where people do something, in the world
 
 

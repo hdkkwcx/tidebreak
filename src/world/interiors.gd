@@ -30,7 +30,7 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 
 
 ## Places on Skelmar whose rooms are laid out like one in Port Maren. Their names are lettered on by SkelmarCity.
-const SAME_AS := {&"landfall_garage": &"garage", &"landfall_home": &"safehouse"}
+const SAME_AS := {&"landfall_garage": &"garage", &"landfall_home": &"safehouse", &"skelmar_hospital": &"hospital"}
 
 
 static func kind(place: StringName) -> StringName:
@@ -71,6 +71,7 @@ static func plan(map: WorldMap) -> Dictionary[StringName, Dictionary]:
 		out[FerryHall.PLACE] = FerryHall.hall(map)
 	if map.places.has(KeeperRoom.PLACE):
 		out[KeeperRoom.PLACE] = KeeperRoom.room(map)
+	out.merge(SkelmarSites.rooms(map))
 	return out
 
 
@@ -836,7 +837,7 @@ func _boatyard() -> void:
 ## Colour of the lamps where it is not the usual warm one.
 const TINTS := {&"garage": Color(1.0, 0.92, 0.80), &"boatyard": Color(1.0, 0.92, 0.80), &"hospital": Color(0.96, 0.98, 1.0), &"bar": Color(1.0, 0.68, 0.38)}
 
-const DIM := {&"bar": 0.62, &"hospital": 0.36}  # rooms with many lamps, or that like the dark
+const DIM := {&"bar": 0.62, &"hospital": 0.36, &"meridian_house": 0.6, &"mercery_arcade": 0.5, &"mercery_garage": 0.8, &"mercery_passage": 0.7, &"bank": 0.55}  # rooms with many lamps, or that like the dark
 
 
 static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
@@ -852,8 +853,8 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 		var lamps: Array[Vector3] = room.lamps
 		for i in lamps.size():
 			var light := SpotLight3D.new()
-			light.light_color = TINTS.get(room.place, Color(1.0, 0.80, 0.58))
-			light.light_energy = DIM.get(room.place, 1.15) * pow(lamps[i].y, 1.2)
+			light.light_color = room.get("tint", TINTS.get(room.place, Color(1.0, 0.80, 0.58)))
+			light.light_energy = room.get("dim", DIM.get(room.place, 1.15)) * pow(lamps[i].y, 1.2)
 			light.spot_range = lamps[i].y + 5.0
 			light.spot_angle = 72.0
 			light.spot_attenuation = 0.8
@@ -867,11 +868,13 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 			near.add_child(light)
 		# What the walls and ceiling would throw back.
 		var fill := OmniLight3D.new()
-		fill.light_color = Color(1.0, 0.88, 0.74) if room.place != &"hospital" else Color(0.95, 0.98, 1.0)
-		fill.light_energy = {&"bar": 0.5, &"hospital": 0.45}.get(room.place, 1.1)
+		fill.light_color = room.get("tint", Color(1.0, 0.88, 0.74) if room.place != &"hospital" else Color(0.95, 0.98, 1.0))
+		fill.light_energy = {&"bar": 0.5, &"hospital": 0.45}.get(room.place, room.get("fill", 1.1))
 		fill.light_specular = 0.0
-		fill.omni_range = (room.size as Vector3).x * 0.75
+		fill.omni_range = room.get("reach", (room.size as Vector3).x * 0.75)
 		fill.omni_attenuation = 0.5
+		if room.get("sunk", false):
+			fill.light_cull_mask = LAYER
 		fill.distance_fade_enabled = true
 		fill.distance_fade_begin = 45.0
 		fill.distance_fade_length = 20.0

@@ -5,7 +5,7 @@ extends PropKit
 
 ## Hung on walls or too small to matter, so hidden sooner than the rest.
 const SMALL: Array[StringName] = [&"flowerbox", &"aircon", &"dish", &"wall_lamp", &"laundry", &"pots", &"board", &"produce", &"hydrant", &"bike", &"postbox",
-	&"lobster", &"surfboards", &"bistro", &"pallet_lean", &"gas", &"driftwood", &"bench", &"bin", &"bollard", &"grate", &"cabinet", &"nets"]
+	&"lobster", &"surfboards", &"bistro", &"pallet_lean", &"gas", &"driftwood", &"bench", &"bin", &"bollard", &"grate", &"cabinet", &"nets", &"flowerbed"]
 ## Too close to a wall or the ground for their shadows to be missed.
 const FLAT: Array[StringName] = [&"flowerbox", &"aircon", &"dish", &"wall_lamp", &"grate", &"driftwood"]
 const PAINTED: Array[StringName] = [&"container", &"skip", &"bike"]
@@ -48,6 +48,7 @@ func _init(materials: CityMaterials) -> void:
 	_hydrant()
 	_postbox()
 	_pole()
+	GardenProps.add(self)
 
 
 func _paint(colour: Color) -> Color:

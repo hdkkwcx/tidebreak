@@ -48,6 +48,7 @@ class Chunk:
 	var faces := PackedVector3Array()
 	var rooms: Array[Dictionary] = []
 	var words: Array[Array] = []
+	var movers: Array[Array] = []
 	var spots: Array[DailyLife.Spot] = []
 	var lamps: Array[Transform3D] = []
 	var signals: Array[Array] = []  # [junction, road, transform]
@@ -98,6 +99,7 @@ var _fars: Array[ArrayMesh] = []
 var _levels: ImageTexture
 var _meadow: Meadow
 var _opening: Array[Callable] = []  # what is still to be put into the scene, a little each frame
+var _lens_mesh: ArrayMesh
 var _growth: Image  # r how much grass grows, g (metres to the kerb + 8) / 16, b lushness; one pixel per ground sample
 
 
@@ -118,7 +120,12 @@ func _ready() -> void:
 		if Building.kit == null:
 			Building.kit = FacadeKit.new()
 		props = StreetKit.new(materials)
+	_lens()  # before anyone moves
 	materials.add_rooms(map.interiors)
+	if not map.mouths.is_empty():
+		for material: ShaderMaterial in [materials.building, materials.road]:
+			material.set_shader_parameter("tube_from", (map.mouths[0].xf as Transform3D).origin)
+			material.set_shader_parameter("tube_to", (map.mouths[1].xf as Transform3D).origin)
 	if _roads == null:
 		prepare()
 	if partial:
@@ -247,8 +254,9 @@ func _process(delta: float) -> void:
 	while not _opening.is_empty() and Time.get_ticks_usec() - began < FRAME_BUDGET_USEC:
 		(_opening.pop_front() as Callable).call()
 	if sister == null:
-		materials.water.set_shader_parameter("clock", Sea.clock)
-		BoatWake.look().set_shader_parameter("clock", Sea.clock)
+		for look: ShaderMaterial in [materials.water, BoatWake.look()]:
+			look.set_shader_parameter("clock", Sea.clock)
+			look.set_shader_parameter("tide", Sea.tide)
 	var viewer: Node3D = focus if is_instance_valid(focus) else get_viewport().get_camera_3d()
 	if viewer:
 		_stream(viewer.global_position)
@@ -444,6 +452,7 @@ func _drop(chunk: Chunk) -> void:
 	chunk.placed = {}
 	chunk.rooms = []
 	chunk.words = []
+	chunk.movers = []
 	chunk.spots = []
 	if chunk.near:
 		chunk.near.queue_free()
@@ -618,6 +627,8 @@ func _base_data(chunk: Chunk) -> Dictionary:
 			colours.append(cover)
 			var grows := clampf(1.0 - cover.r * 2.4, 0.0, 1.0) * clampf(1.0 - cover.g * 2.4, 0.0, 1.0) * clampf(1.5 - cover.a * 2.2, 0.0, 1.0)
 			grows *= smoothstep(0.72, 0.84, normals[-1].y) * smoothstep(1.6, 2.4, h)
+			if Tunnel.at_mouth(map, x, z):
+				grows = 0.0
 			growth.append_array([int(grows * 255.0), int(clampf((map.road_clearance(x, z) + 8.0) / 16.0, 0.0, 1.0) * 255.0), int(cover.b * 255.0)])
 	var out := {}
 	chunk.sea = highest < -22.0
@@ -635,6 +646,10 @@ func _base_data(chunk: Chunk) -> Dictionary:
 		var span := (room.bounds as Transform3D).origin - chunk.origin
 		if absf(span.x - CHUNK * 0.5) < CHUNK * 0.5 + 25.0 and absf(span.z - CHUNK * 0.5) < CHUNK * 0.5 + 25.0:
 			indices = _cut_floor(points, normals, colours, indices, room, chunk.origin)
+	for mouth in map.mouths:
+		var span := (mouth.bounds as Transform3D).origin - chunk.origin
+		if absf(span.x - CHUNK * 0.5) < CHUNK * 0.5 + 40.0 and absf(span.z - CHUNK * 0.5) < CHUNK * 0.5 + 40.0:
+			indices = _cut_floor(points, normals, colours, indices, mouth, chunk.origin)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
@@ -906,6 +921,9 @@ func _build_near(chunk: Chunk) -> void:
 	dressing.ground(CHUNK)
 	for piece: Array in _roads.by_chunk.get(chunk.key, []):
 		if map.graph.roads[(piece[0] as RoadBuilder.Strip).road].raised:
+			if map.info[(piece[0] as RoadBuilder.Strip).road].tunnel:
+				Tunnel.draw(parts, map, piece[0], piece[1], piece[2])
+				continue
 			Viaduct.draw(solid, parts.faces, parts.boxes, map, piece[0], piece[1], piece[2], chunk.origin)
 	_build_more(chunk, parts, solid)
 	chunk.boxes = parts.boxes
@@ -914,6 +932,7 @@ func _build_near(chunk: Chunk) -> void:
 	chunk.props = parts.props
 	chunk.rooms = parts.rooms
 	chunk.words = parts.words
+	chunk.movers = parts.movers
 	chunk.spots = parts.spots
 	chunk.lamps.append_array(parts.lamps)
 	for room in chunk.rooms:
@@ -931,11 +950,12 @@ func _build_near(chunk: Chunk) -> void:
 	parts.signs.add_to(mesh, materials.sign)
 	parts.clear.add_to(mesh, materials.clear)
 	parts.glow.add_to(mesh, materials.glow)
+	parts.rails.add_to(mesh, materials.rails)
 	chunk.mesh = mesh
 	for prop: StringName in chunk.trees:
 		chunk.props.get_or_add(prop, []).append_array(chunk.trees[prop])
 	for prop: StringName in chunk.props:
-		chunk.placed[prop] = _buffer(chunk.props[prop], chunk.origin, 0.25 if prop in [&"fig", &"parasol", &"palm", &"shrub", &"tuft"] else 0.0, prop in StreetKit.PAINTED)
+		chunk.placed[prop] = _buffer(chunk.props[prop], chunk.origin, 0.25 if prop in [&"fig", &"parasol", &"palm", &"fir", &"shrub", &"tuft"] else 0.0, prop in StreetKit.PAINTED)
 		if props.solid_size.has(prop):
 			var size: Vector3 = props.solid_size[prop]
 			for at: Transform3D in chunk.props[prop]:
@@ -1206,7 +1226,7 @@ func _plan_steps(chunk: Chunk) -> void:
 					node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			elif prop == &"shrub":
 				node.visibility_range_end = 220.0
-			if prop == &"tuft":
+			if prop == &"tuft" or prop == &"wheat" or prop == &"reed":
 				node.visibility_range_end = 130.0
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			chunk.near.add_child(node))
@@ -1214,6 +1234,8 @@ func _plan_steps(chunk: Chunk) -> void:
 		chunk.steps.append_array(Interiors.attach_steps(room, chunk.near))
 	for sign: Array in chunk.words:
 		chunk.steps.append(_add_words.bind(chunk, sign))
+	for mover: Array in chunk.movers:
+		chunk.steps.append(func() -> void: chunk.near.add_child(_mover(mover[0], mover[1])))
 	if not chunk.signals.is_empty():
 		chunk.steps.append(_add_lenses.bind(chunk))
 	chunk.steps.append(func() -> void:
@@ -1248,6 +1270,13 @@ func _plan_steps(chunk: Chunk) -> void:
 		chunk_ready.emit(chunk.key))
 
 
+func _mover(what: StringName, at: Transform3D) -> Node3D:
+	match what:
+		&"tunnel_lamp": return Tunnel.lamp(at)
+		&"tunnel_air": return Tunnel.air(at)
+	return WindRotor.create(materials.building, at)
+
+
 ## Lettering that is not on the painted sheet: names over gates, neon, notices.
 func _add_words(chunk: Chunk, sign: Array) -> void:
 	var words := Label3D.new()
@@ -1259,6 +1288,8 @@ func _add_words(chunk: Chunk, sign: Array) -> void:
 	words.modulate = sign[3]
 	words.shaded = sign[4] <= 0.0
 	words.double_sided = false
+	if sign.size() > 6:
+		words.horizontal_alignment = sign[6]
 	words.transform = sign[1]
 	words.visibility_range_end = 60.0 + float(sign[2]) * 220.0
 	words.set_meta(&"lit", sign[4])
@@ -1321,24 +1352,30 @@ func signal_state(junction: int, road: int) -> int:
 	return 2 if time < 11.0 else (1 if time < 13.5 else 0)
 
 
+## The lens of a traffic light. Made once: reading the ball back from the graphics card holds up the frame.
+func _lens() -> ArrayMesh:
+	if _lens_mesh == null:
+		var ball := SphereMesh.new()
+		ball.radius = 0.1
+		ball.height = 0.1
+		ball.radial_segments = 10
+		ball.rings = 4
+		var arrays := ball.get_mesh_arrays()
+		var uvs := PackedVector2Array()
+		uvs.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		uvs.fill(Vector2(1.6, 3.0))
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		_lens_mesh = ArrayMesh.new()
+		_lens_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		_lens_mesh.surface_set_material(0, materials.glow)
+	return _lens_mesh
+
+
 func _add_lenses(chunk: Chunk) -> void:
-	var ball := SphereMesh.new()
-	ball.radius = 0.1
-	ball.height = 0.1
-	ball.radial_segments = 10
-	ball.rings = 4
-	var arrays := ball.get_mesh_arrays()
-	var uvs := PackedVector2Array()
-	uvs.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-	uvs.fill(Vector2(1.6, 3.0))
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, materials.glow)
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_colors = true
-	many.mesh = mesh
+	many.mesh = _lens()
 	many.instance_count = chunk.signals.size() * 3
 	for i in chunk.signals.size():
 		var place: Transform3D = chunk.signals[i][2]

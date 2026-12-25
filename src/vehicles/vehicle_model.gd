@@ -8,6 +8,7 @@ const PAINT_SHADER := preload("res://src/vehicles/vehicle.gdshader")
 const GLASS_SHADER := preload("res://src/vehicles/vehicle_glass.gdshader")
 
 static var _materials: Dictionary[String, Material] = {}
+static var _hulls: Dictionary[Mesh, PackedVector3Array] = {}  # reading one back from the graphics card holds up the frame
 
 var wheels: Array[Node3D] = []  # hubs, front left, front right, rear left, rear right
 var spinners: Array[Node3D] = []
@@ -33,13 +34,24 @@ static func material(name: String) -> Material:
 	return _materials.get(name, _materials.Detail)
 
 
+## Reads the hulls of every kind of car ahead of time, or the first of each kind on the road causes a short stall.
+static func warm_up() -> void:
+	var nowhere: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	for id in CarSpec.IDS:
+		var model := VehicleModel.new()
+		model.build(CarSpec.named(id).model, nowhere)
+		model.free()
+
+
 func build(scene: PackedScene, mounts: Array[Vector3]) -> void:
 	var source := scene.instantiate()
 	for node in source.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		var id := StringName(mesh.name)
 		if id.begins_with("Hull"):
-			hulls.append(_points(mesh.mesh))
+			if not _hulls.has(mesh.mesh):
+				_hulls[mesh.mesh] = _points(mesh.mesh)
+			hulls.append(_hulls[mesh.mesh])
 			continue
 		if id == &"Wheel":
 			_add_wheels(mesh.mesh, mounts)

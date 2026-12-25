@@ -24,6 +24,7 @@ const CURRENT_RANGE := 1150.0  # beyond this the sea carries her back
 
 var rig := CameraRig.new()
 var car: Car
+var aboard: Node3D  # the tram she rides in. TramService sets it and moves her along with carry().
 var crouching := false
 var aiming := false
 var health := Health.new()
@@ -53,6 +54,7 @@ var _leaving := 0.0
 var _edge := 0.0  # side of the shelter that is open: -1, 0 or 1
 var _shelter_at := Vector3.ZERO
 var _settling := 0  # physics ticks until she is solid again after being moved
+var _reminded := 0.0  # seconds until the school's rule is mentioned again
 var _action := 0.0  # time left on a one-off clip such as a punch
 var _rng := RandomNumberGenerator.new()
 
@@ -111,17 +113,21 @@ func _physics_process(delta: float) -> void:
 		return
 	if health.dead:
 		return
+	_reminded -= delta
 	if car:
 		aiming = false
 		_drive()
 	else:
+		if held != 0 and SchoolRule.covers(global_position):
+			held = maxi(weapons.find_custom(func(owned: Weapon) -> bool: return owned.id == &"fists"), 0)
+			_remind()
 		if _climb_to.is_finite():
 			_climb(delta)
 			return
 		if ladder:
 			_on_ladder(delta)
 			return
-		swimming = Sea.is_swimming(global_position.y, swimming)
+		swimming = Sea.is_swimming(global_position.y - Sea.level(global_position.x, global_position.z), swimming)
 		aiming = Input.is_action_pressed("aim") and not weapon().is_melee() and not swimming
 		if swimming:
 			_swim(delta)
@@ -190,7 +196,7 @@ func _swim(delta: float) -> void:
 	if _air_time > 0.3 and velocity.y < -3.0:
 		AudioDirector.play_at(&"splash", global_position)
 	_air_time = 0.0
-	velocity = Vector3(flat.x, Sea.rise(global_position.y, velocity.y, delta), flat.z)
+	velocity = Vector3(flat.x, Sea.rise(global_position.y - Sea.level(global_position.x, global_position.z), velocity.y, delta), flat.z)
 	if flat.length() > 0.3:
 		rotation.y = lerp_angle(rotation.y, atan2(-flat.x, -flat.z), 1.0 - exp(-5.0 * delta))
 	move_and_slide()
@@ -444,6 +450,8 @@ func wake() -> void:
 
 ## Takes up her best hand tool if she holds nothing and has no loaded gun to reach for. Returns whether she did.
 func ready_a_tool() -> bool:
+	if SchoolRule.covers(global_position):
+		return false
 	if weapon().id != &"fists" or weapons.any(func(owned: Weapon) -> bool: return not owned.is_melee() and owned.loaded + owned.reserve > 0):
 		return false
 	var best := held
@@ -457,10 +465,25 @@ func ready_a_tool() -> bool:
 
 
 func _switch(by: int) -> void:
+	if SchoolRule.covers(global_position):
+		if weapons.size() > 1:
+			_remind()
+		return
 	held = wrapi(held + by, 0, weapons.size())
 
 
+## Says why nothing is drawn at the school, but not at every key press.
+func _remind() -> void:
+	if _reminded <= 0.0:
+		_reminded = 6.0
+		Events.message.emit(SchoolRule.REMINDER, 3.5)
+
+
 func _fight() -> void:
+	if SchoolRule.covers(global_position):
+		if Input.is_action_just_pressed("fire"):
+			_remind()
+		return
 	var tool := weapon()
 	var pressed := Input.is_action_pressed("fire") if tool.automatic else Input.is_action_just_pressed("fire")
 	if not pressed or (not tool.is_melee() and not aiming):
@@ -513,6 +536,8 @@ func _act(clip: StringName, seconds: float, rate := 1.0) -> void:
 
 
 func nearest_car() -> Car:
+	if aboard:
+		return null
 	var best: Car
 	var best_distance := REACH
 	for node in get_tree().get_nodes_in_group("cars"):
@@ -573,6 +598,18 @@ func place(at: Transform3D) -> void:
 	global_transform = at
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
+
+
+## Moves her along with the floor she stands on, once a tick. She stays upright, and it does not count as speed of her own.
+func carry(by: Transform3D) -> void:
+	var turned := by.basis.get_euler().y
+	global_transform = Transform3D(Basis(Vector3.UP, turned) * global_basis, by * global_position)
+	velocity = velocity.rotated(Vector3.UP, turned)
+	if cover:
+		_leave_cover()
+	if _climb_to.is_finite():
+		_climb_from = by * _climb_from
+		_climb_to = by * _climb_to
 
 
 ## Driver's side first, then passenger side, then the roof, whichever has room to stand.

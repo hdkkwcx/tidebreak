@@ -56,6 +56,7 @@ func add(map: WorldMap, over_bridge := false) -> Region:
 	lots.append_array(map.lots)
 	places.merge(map.places)
 	interiors.merge(map.interiors)
+	mouths.append_array(map.mouths)
 	regions.append(region)
 	grown.emit()
 	return region

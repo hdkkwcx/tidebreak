@@ -5,6 +5,7 @@ uniform float half_size = 1026.0;
 uniform sampler2D ground_two : filter_linear, repeat_disable;  // the second island, once it is there
 uniform vec2 middle_two = vec2(0.0);
 uniform float half_two = 0.0;
+uniform float tide = 0.0;  // how high the water stands in Saltmarsh, as Sea.tide
 uniform float clock = 0.0;  // seconds, the same as Sea.clock
 
 const vec4 WAVES[5] = {
@@ -19,6 +20,16 @@ float ground_at(vec2 p) {
 		return textureLod(ground_two, uv, 0.0).r;
 	}
 	return textureLod(ground, uv, 0.0).r;
+}
+
+// The surface without its waves. Saltmarsh.reach() repeats this.
+float tide_reach(vec2 p) {
+	p -= vec2(3980.0, -100.0);
+	return smoothstep(-480.0, -300.0, p.x) * (1.0 - smoothstep(1060.0, 1300.0, p.x)) * smoothstep(760.0, 860.0, p.y) * (1.0 - smoothstep(1500.0, 2100.0, p.y));
+}
+
+float level_at(vec2 p) {
+	return tide * tide_reach(p);
 }
 
 // Swell dies away in shallow water and inside the bay.

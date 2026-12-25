@@ -9,7 +9,8 @@ varying vec3 world;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec3 move = swell(world.xz, calm(world.xz, max(-ground_at(world.xz), 0.0)));
+	float level = level_at(world.xz);
+	vec3 move = swell(world.xz, calm(world.xz, max(level - ground_at(world.xz), 0.0))) + vec3(0.0, level, 0.0);
 	VERTEX = vec3(VERTEX.x, 0.07 + move.y, VERTEX.z);
 }
 

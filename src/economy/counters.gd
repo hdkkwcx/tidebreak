@@ -3,10 +3,11 @@ extends Node
 ## What is to be had at the counters that are not shops: a dressing at the hospital, a drink and a rumour at the Pilot's
 ## Rest, a bed in either of her homes, and at the lighthouse a chair to wait in until the tide turns.
 
-const PLACES: Array[StringName] = [&"hospital", &"bar", &"lighthouse", &"safehouse", &"landfall_home"]
+const PLACES: Array[StringName] = [&"hospital", &"bar", &"lighthouse", &"safehouse", &"landfall_home", &"skelmar_hospital", &"grand_hotel"]
 const REACH := 2.4
 const DRESSING := 90
 const DRINK := 14
+const ROOM := 120  # a night at the Sound Hotel
 const MORNING := 7.0
 const EVENING := 19.0
 const RUMOURS: Array[String] = [
@@ -21,6 +22,9 @@ const RUMOURS: Array[String] = [
 var set_hour := func(_hour: float) -> void: pass
 var is_open := func(_place: StringName) -> bool: return true
 
+## What else can be used like a counter, by name: anything with is_near(at), prompt() and use(). The lift of Meridian House.
+var others: Dictionary[StringName, Node] = {}
+
 var game: Game
 
 var _next_rumour := 0
@@ -30,6 +34,10 @@ var _waiting := false
 ## The counter she stands at, or an empty name.
 func offered() -> StringName:
 	var player := game.player
+	if player.car == null and not player.health.dead:
+		for name in others:  # also with the constables behind her, or she might be stuck up there
+			if others[name].is_near(player.global_position):
+				return name
 	if game.map == null or _waiting or player.health.dead or player.car or game.heat.level > 0:
 		return &""
 	for place in PLACES:
@@ -42,13 +50,19 @@ func offered() -> StringName:
 
 ## What the button does there: [action or empty, words].
 func prompt(place: StringName) -> Array:
+	if others.has(place):
+		return others[place].prompt()
 	match Interiors.kind(place):
 		&"safehouse":
 			return [&"interact", "Sleep until %s" % ("evening" if _wakes() == EVENING else "morning")]
 		&"hospital":
 			if game.player.health.current >= game.player.health.maximum - 0.5:
-				return [&"", "Imre has no work for you today"]
+				return [&"", "Imre has no work for you today" if place == &"hospital" else "Nothing to dress today"]
 			return _priced("Have it seen to for %d marks", "A dressing is %d marks", DRESSING)
+		&"grand_hotel":
+			if game.director.mission or game.interface._wanted_by_story():
+				return [&"", "No time for a hotel with a job in hand"]
+			return _priced("A room for %d marks, until " + ("evening" if _wakes() == EVENING else "morning"), "A room is %d marks", ROOM)
 		&"bar": return _priced("A drink for %d marks", "A drink is %d marks", DRINK)
 		&"lighthouse":
 			if game.director.mission:
@@ -62,14 +76,17 @@ func _priced(can: String, cannot: String, price: int) -> Array:
 
 
 func use(place: StringName) -> void:
+	if others.has(place):
+		others[place].use()
+		return
 	if prompt(place)[0] == &"":
 		return
 	match place:
-		&"hospital":
+		&"hospital", &"skelmar_hospital":
 			game.profile.spend(DRESSING)
 			game.player.health.heal(game.player.health.maximum)
 			AudioDirector.play_ui(&"cloth")
-			Events.message.emit("Imre: Keep it dry. I know who I am saying that to. Try.", 4.5)
+			Events.message.emit("Imre: Keep it dry. I know who I am saying that to. Try." if place == &"hospital" else "Sister Lunt: Two days without water on it. Yes, that includes the harbour.", 4.5)
 		&"bar":
 			game.profile.spend(DRINK)
 			game.player.health.heal(15.0)
@@ -77,6 +94,10 @@ func use(place: StringName) -> void:
 			_rumour()
 		&"lighthouse": _wait_for_the_tide()
 		&"safehouse", &"landfall_home": _sleep()
+		&"grand_hotel":
+			game.profile.spend(ROOM)
+			AudioDirector.play_ui(&"ui_spend")
+			_sleep()
 
 
 ## Halina knows where an old letter box stands, as long as there is one left. She pencils it on the chart.

@@ -1,7 +1,7 @@
 class_name Sea
 extends RefCounted
-## What the sea does to things that end up in it. For swimmers and cars the surface is y = 0 everywhere; boats ride the
-## waves that shaders/sea_waves.gdshaderinc draws.
+## What the sea does to things that end up in it. For swimmers and cars the surface is flat, at y = 0 except where the
+## tide of Saltmarsh reaches; boats ride the waves that shaders/sea_waves.gdshaderinc draws.
 
 const FLOAT_DEPTH := 1.1  # feet below the surface when a person floats
 const DEEP := 1.05  # feet this deep means swimming
@@ -10,6 +10,7 @@ const WAVES: Array[Vector4] = [Vector4(0.86, 0.51, 47.0, 0.34), Vector4(0.98, -0
 	Vector4(-0.31, 0.95, 9.7, 0.06), Vector4(0.71, -0.71, 5.9, 0.035)]
 
 static var clock := 0.0  ## Seconds, moved on by the city, which hands it to the shaders as well.
+static var tide := 0.0  ## How high the water stands in Saltmarsh, set by Causeways.
 static var map: WorldMap
 ## Where boats and swimmers may go besides the sea round Port Maren: [from, to, metres round the line between them].
 static var waters: Array[Array] = []
@@ -35,7 +36,17 @@ static func adrift(x: float, z: float, reach: float) -> Vector3:
 static func depth(x: float, z: float) -> float:
 	if map == null or not map.covers(x, z):
 		return 34.0
-	return maxf(-map.height(x, z), 0.0)
+	return maxf(level(x, z) - map.height(x, z), 0.0)
+
+
+## The surface without its waves.
+static func level(x: float, z: float) -> float:
+	if x < 2000.0:
+		return 0.0
+	var lake := Glassback.water_at(x, z)
+	if not is_nan(lake):
+		return lake
+	return tide * Saltmarsh.reach(x, z) if tide != 0.0 else 0.0
 
 
 ## How much of the full swell reaches a place: little in the shallows and inside the bay.
@@ -50,9 +61,10 @@ static func height(x: float, z: float) -> float:
 	for wave in WAVES:
 		var k := TAU / wave.z
 		sum += cos(k * (wave.x * x + wave.y * z) - sqrt(9.8 * k) * clock) * wave.w
-	return sum * strength(x, z)
+	return sum * strength(x, z) + level(x, z)
 
 
+## feet: how high they are over Sea.level().
 static func is_swimming(feet: float, already: bool) -> bool:
 	return feet < (-DEEP + 0.15 if already else -DEEP)
 

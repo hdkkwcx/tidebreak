@@ -7,9 +7,12 @@ const HEIGHT := 12.0  # metres above the camera where drops begin
 const FALL := 13.0
 const STEP := 4.0  # the height field follows in steps this long, since each one redraws the roofs
 
+static var in_cabin := false  ## Under the roof of a moving tram, which the height field knows nothing of.
+
 ## 0 none, 1 a downpour.
 var amount := 0.0
 var wind := 0.0
+var covered := false  # deep inside a tunnel, where not even the open end is near
 ## Colour of the distant veils: light from the sky.
 var tint := Color.GRAY
 
@@ -65,7 +68,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
-	var falling := amount > 0.01 and camera != null
+	var falling := amount > 0.01 and camera != null and not covered
 	if falling != _drops.visible:
 		_show(falling)
 	if not falling:
@@ -84,7 +87,7 @@ func _process(delta: float) -> void:
 	var ahead := -camera.global_basis.z.slide(Vector3.UP).limit_length(1.0) * 8.0
 	var lead := (_speed.slide(Vector3.UP) - fall.slide(Vector3.UP)) * (HEIGHT / FALL)
 	_drops.global_position = eye + Vector3.UP * HEIGHT + ahead + lead.limit_length(40.0)
-	_drops.amount_ratio = clampf(amount, 0.05, 1.0)
+	_drops.amount_ratio = 0.0 if in_cabin else clampf(amount, 0.05, 1.0)
 	_splashes.global_position = eye
 	var middle := eye + ahead
 	_roofs.global_position = Vector3(snappedf(middle.x, STEP), snappedf(middle.y, STEP * 2.0), snappedf(middle.z, STEP))

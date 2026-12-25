@@ -2412,6 +2412,98 @@
 				"spot/thunder_4.ogg"
 			]
 		},
+		"tram_bell": {
+			"level": -17,
+			"bus": "Effects",
+			"volume": -3,
+			"unit": 9.0,
+			"reach": 160,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 4,
+			"category": "signal",
+			"loop": false,
+			"files": [
+				"signal/tram_bell_1.wav",
+				"signal/tram_bell_2.wav"
+			]
+		},
+		"tram_chime": {
+			"level": -23,
+			"bus": "Effects",
+			"volume": -3,
+			"unit": 5.0,
+			"reach": 60,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 4,
+			"category": "signal",
+			"loop": false,
+			"files": [
+				"signal/tram_chime.wav"
+			]
+		},
+		"tram_doors": {
+			"level": -23,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 5.0,
+			"reach": 55,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/tram_doors_1.wav",
+				"foley/tram_doors_2.wav"
+			]
+		},
+		"tram_motor": {
+			"level": -23,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 110,
+			"voices": 4,
+			"pitch": 0.0,
+			"priority": 2,
+			"category": "machine",
+			"loop": true,
+			"files": [
+				"machine/tram_motor.ogg"
+			]
+		},
+		"tram_rails": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 6.0,
+			"reach": 90,
+			"voices": 4,
+			"pitch": 0.0,
+			"priority": 2,
+			"category": "machine",
+			"loop": true,
+			"files": [
+				"machine/tram_rails.ogg"
+			]
+		},
+		"tram_squeal": {
+			"level": -25,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 6.0,
+			"reach": 85,
+			"voices": 4,
+			"pitch": 0.0,
+			"priority": 2,
+			"category": "machine",
+			"loop": true,
+			"files": [
+				"machine/tram_squeal.ogg"
+			]
+		},
 		"turbo_release": {
 			"level": -22,
 			"bus": "Effects",

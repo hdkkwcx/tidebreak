@@ -36,6 +36,12 @@ func _init() -> void:
 	_curtain()
 	_fins()
 	_loggia()
+	_glazed()
+	_ribbon()
+	_grid()
+	_louvre()
+	_lobby(&"lobby", false)
+	_lobby(&"lobby_door", true)
 	_shop()
 	_door(&"door", 0.55, 2.35, 0.4)
 	_door(&"door_double", 0.95, 2.6, 0.7)
@@ -150,6 +156,71 @@ func _fins() -> void:
 		_box(Slot.WALL, Vector3(x - 0.17, 0, -0.42), Vector3(x + 0.17, H, 0.12), 1 + 2 + 16)
 	_box(Slot.METAL, Vector3(-0.8, 0.7, -0.42), Vector3(-0.74, H, -0.36), 1 + 2 + 16)
 	_box(Slot.METAL, Vector3(0.74, 0.7, -0.42), Vector3(0.8, H, -0.36), 1 + 2 + 16)
+
+
+## All glass, with hardly a frame: a dark strip hides each floor.
+func _glazed() -> void:
+	_start(&"glazed")
+	_pane(-W, W, 0.3, H, -0.05)
+	_quad(Slot.TRIM, Vector3(-W, 0, -0.03), Vector3(W, 0, -0.03), Vector3(W, 0.3, -0.03), Vector3(-W, 0.3, -0.03), 0.9)
+	_box(Slot.METAL, Vector3(-W, 0.27, -0.05), Vector3(W, 0.33, 0.03), 4 + 8 + 16)
+	for x: float in [-W, 0.0]:
+		_box(Slot.METAL, Vector3(x - 0.03, 0, -0.05), Vector3(x + 0.03, H, 0.05), 1 + 2 + 16)
+
+
+## Bands of window that run right round, between bands of wall.
+func _ribbon() -> void:
+	_start(&"ribbon")
+	_quad(Slot.WALL, Vector3(-W, 0, 0), Vector3(W, 0, 0), Vector3(W, 1.0, 0), Vector3(-W, 1.0, 0))
+	_quad(Slot.WALL, Vector3(-W, 2.75, 0), Vector3(W, 2.75, 0), Vector3(W, H, 0), Vector3(-W, H, 0))
+	_quad(Slot.WALL, Vector3(-W, 2.75, -0.22), Vector3(W, 2.75, -0.22), Vector3(W, 2.75, 0), Vector3(-W, 2.75, 0), 0.5)
+	_pane(-W, W, 1.0, 2.75, -0.2)
+	_box(Slot.TRIM, Vector3(-W, 0.93, -0.22), Vector3(W, 1.02, 0.1), 4 + 8 + 16)
+	for x: float in [-W, 0.0]:
+		_box(Slot.METAL, Vector3(x - 0.04, 1.0, -0.2), Vector3(x + 0.04, 2.75, -0.12), 1 + 2 + 16)
+
+
+## A deep square frame round every window, which throws its own shade.
+func _grid() -> void:
+	_start(&"grid")
+	_opening(-1.26, 1.26, 0.26, 2.94, 0.6)
+	_pane(-1.26, 1.26, 0.26, 2.94, -0.58)
+	_box(Slot.METAL, Vector3(-0.04, 0.26, -0.58), Vector3(0.04, 2.94, -0.5), 1 + 2 + 16)
+	_box(Slot.METAL, Vector3(-1.26, 0.9, -0.58), Vector3(1.26, 0.97, -0.5), 4 + 8 + 16)
+
+
+## A floor of machines behind slats.
+func _louvre() -> void:
+	_start(&"louvre")
+	_quad(Slot.METAL, Vector3(-W, 0, -0.25), Vector3(W, 0, -0.25), Vector3(W, H, -0.25), Vector3(-W, H, -0.25), 0.5)
+	for i in 8:
+		var y := 0.1 + i * 0.4
+		_quad(Slot.METAL, Vector3(-W, y, 0.0), Vector3(W, y, 0.0), Vector3(W, y + 0.24, -0.2), Vector3(-W, y + 0.24, -0.2))
+	_box(Slot.METAL, Vector3(-W - 0.05, 0, -0.2), Vector3(-W + 0.05, H, 0.04), 1 + 2 + 16)
+
+
+## The tall ground floor of an office tower: panes from floor to ceiling, and a revolving door where people go in. Drawn for a floor
+## about twice as high as the bay, so what a person measures by is half its height here.
+func _lobby(name: StringName, door: bool) -> void:
+	_start(name)
+	_box(Slot.WALL, Vector3(-W, 2.9, -0.5), Vector3(W, H, 0.0), 8 + 16)
+	_box(Slot.WALL, Vector3(-W, 0.0, -0.5), Vector3(-W + 0.16, 2.9, 0.0), 1 + 16)
+	_box(Slot.WALL, Vector3(W - 0.16, 0.0, -0.5), Vector3(W, 2.9, 0.0), 2 + 16)
+	_pane(-W, W, 0.0, 2.9, -0.45)
+	_box(Slot.METAL, Vector3(-W, 1.32, -0.45), Vector3(W, 1.38, -0.34), 4 + 8 + 16)
+	if not door:
+		_box(Slot.TRIM, Vector3(-W, 0.0, -0.45), Vector3(W, 0.09, -0.3), 4 + 16)
+		for x: float in [-0.48, 0.48]:
+			_box(Slot.METAL, Vector3(x - 0.025, 0.0, -0.45), Vector3(x + 0.025, 2.9, -0.36), 1 + 2 + 16)
+		return
+	# A drum of dark metal and glass, with its leaves half turned.
+	for x: float in [-0.98, 0.98]:
+		_box(Slot.METAL, Vector3(x - 0.05, 0.0, -0.45), Vector3(x + 0.05, 1.32, -0.02), 63 - 8 - 32)
+	_box(Slot.METAL, Vector3(-1.03, 1.12, -0.45), Vector3(1.03, 1.3, 0.04), 63 - 32)
+	_quad(Slot.METAL, Vector3(-0.93, 0.0, -0.4), Vector3(0.93, 0.0, -0.4), Vector3(0.93, 1.12, -0.4), Vector3(-0.93, 1.12, -0.4), 0.35)
+	for x: float in [-0.46, 0.0, 0.46]:
+		_box(Slot.TRIM, Vector3(x - 0.02, 0.02, -0.4), Vector3(x + 0.02, 1.1, -0.34 + 0.2 * float(x == 0.0)), 1 + 2 + 16)
+		_box(Slot.TRIM, Vector3(x - 0.2, 0.52, -0.36), Vector3(x + 0.2, 0.54, -0.33), 4 + 16)
 
 
 ## A balcony cut back into the building.

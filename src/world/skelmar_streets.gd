@@ -193,9 +193,21 @@ func _shore() -> void:
 
 ## Hairpins from the top of the town to the pass, a road by the dam, and a way down to the north shore.
 func _mountains() -> void:
-	_spots({"P1": Vector2(120, -930), "P2": Vector2(60, -1140), "P3": Vector2(560, -860)})
-	_way(&"coast", ["H2:0", Vector2(330, -830), Vector2(240, -870), "P1"])
+	_spots({"P1": Vector2(120, -930), "P2": Vector2(60, -1140), "P3": Vector2(560, -860), "V1": Vector2(330, -830), "V2": Vector2(352, -868), "V3": Vector2(380, -1343), "Q1": Vector2(800, -790), "Q2": Vector2(858, -892)})
+	_way(&"coast", ["H2:0", "V1", Vector2(240, -870), "P1"])
 	_way(&"coast", ["P1", Vector2(30, -900), Vector2(-40, -950), Vector2(40, -1000), Vector2(120, -1010), Vector2(130, -1060), Vector2(50, -1070), Vector2(10, -1110), "P2"])
 	_way(&"coast", ["P2", Vector2(100, -1190), Vector2(40, -1230), "K7"])
-	_way(&"coast", ["H2:40", "P3", Vector2(800, -790), Vector2(920, -740), "F2"])
+	_way(&"coast", ["H2:40", "P3", "Q1", Vector2(920, -740), "F2"])
+	_map.fixed[_ids["Q2"]] = Glassback.CREST
+	_way(&"farm", ["Q1", Vector2(885, -798), Vector2(962, -832), Vector2(955, -910), Vector2(908, -930), "Q2"])
+	_way(&"coast", ["V1", "V2"])
+	_way(&"coast", ["V3", "K8"])
+	var from := _map.graph.junctions[_ids["V2"]]
+	var to := _map.graph.junctions[_ids["V3"]]
+	var line := PackedVector3Array()
+	var count := roundi(from.distance_to(to) / WorldMap.STEP)
+	for i in count + 1:
+		line.append(from.lerp(to, float(i) / count))
+	_map.tunnels.append(_map.add_road(&"coast", _ids["V2"], _ids["V3"], line, NAN, 60.0, true))
+	_map.info[_map.tunnels[-1]].tunnel = true
 	_way(&"coast", ["H2:320", Vector2(-150, -770), Vector2(-340, -830), "K5"])

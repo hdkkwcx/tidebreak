@@ -14,6 +14,7 @@ class RoadInfo:
 	## For a raised road: metres above the sea it runs at, and over what distance from each end it gets there. NAN: straight from end to end.
 	var deck := NAN
 	var ramp := 60.0
+	var tunnel := false  # raised, but under the ground: see Tunnel
 	var apart := false  # drawn by something else than the city, as the great bridge is
 
 	## Centre line to the outer edge of the pavement or verge.
@@ -37,6 +38,11 @@ class Site:
 	var width: float
 	var depth: float
 	var road := -1
+	# What a builder may leave here while the island is planned, all in the space of the site except the trees:
+	var bare: Array[Array] = []  # no grass grows there: [middle, direction, half its size], each a Vector2 in x and z
+	var trees: Array[Array] = []  # [prop, transform in the world], seen from near and far like all other trees
+	var mouths: Array[Vector2] = []  # from and to along the front: ways in for cars, where nobody parks
+	var far := MeshBatch.new()  # its outline from afar, for the skyline shader
 
 	func middle() -> Vector3:
 		return front * Vector3(0, 0, depth * 0.5)
@@ -54,6 +60,7 @@ class Lot:
 	var id: int
 	var place: StringName  # empty for ordinary buildings
 	var footing: float  # lowest ground under the lot
+	var design := 0  # which row of Tower.TABLE, for an office tower; above 0, an arcade that must have shops
 
 const HALF := 1024.0  # Port Maren reaches this far from the middle of the world
 const CELL := 4.0
@@ -92,6 +99,7 @@ var parking: Array[Transform3D] = []
 var parking_mix: Dictionary[int, StringName] = {}  # a type or a mix of cars for some of them, else what is usual there
 var sites: Array[Site] = []
 var lots: Array[Lot] = []
+var mouths: Array[Dictionary] = []  # of tunnels, two each: see Tunnel.plan
 var interiors: Dictionary[StringName, Dictionary] = {}  # place -> marked spots of a room Ines can enter, see Interiors.plan
 
 var names: Dictionary[String, int] = {}  # plan name -> junction, such as "K1" or "2:40" (ring 2, bearing 40)
@@ -162,6 +170,11 @@ func height(x: float, z: float) -> float:
 
 func position_on_ground(x: float, z: float) -> Vector3:
 	return Vector3(x, height(x, z), z)
+
+
+## The same for the chart, on which a lake lies as far below zero as it is deep.
+func chart_bytes() -> PackedByteArray:
+	return ground_bytes()
 
 
 ## Height samples as raw 32-bit floats, for the water shader.
@@ -437,11 +450,16 @@ func measure_junction(j: int) -> void:
 
 ## Gives every road sample the highest height that stays at or below the natural ground and never climbs faster
 ## than MAX_GRADE along any route. Roads therefore cut into hills instead of standing on banks.
+## No road lies lower than this, whatever the ground does.
+func lowest_road(_x: float, _z: float) -> float:
+	return QUAY_HEIGHT
+
+
 func _grade_roads() -> void:
 	var level := PackedFloat32Array()
 	for j in graph.junctions.size():
 		var at := graph.junctions[j]
-		level.append(fixed.get(j, maxf(natural_height(at.x, at.z), QUAY_HEIGHT)))
+		level.append(fixed.get(j, maxf(natural_height(at.x, at.z), lowest_road(at.x, at.z))))
 	var lines: Array[PackedFloat32Array] = []
 	var rises: Array[PackedFloat32Array] = []
 	for r in graph.roads.size():
@@ -450,7 +468,7 @@ func _grade_roads() -> void:
 		var rise := PackedFloat32Array([0.0])
 		var travelled := 0.0
 		for i in points.size():
-			line.append(maxf(natural_height(points[i].x, points[i].z), QUAY_HEIGHT))
+			line.append(maxf(natural_height(points[i].x, points[i].z), lowest_road(points[i].x, points[i].z)))
 			if i == 0:
 				continue
 			var span := points[i].distance_to(points[i - 1])
@@ -582,15 +600,18 @@ func _shape_ground() -> void:
 ## Grid index -> (metres outside the corridor, road height there) for the ground near a road.
 func _road_reach(r: int) -> Dictionary:
 	var out := {}
-	if graph.roads[r].raised:
-		return out
 	var points := graph.roads[r].points
+	if graph.roads[r].raised and not info[r].tunnel:
+		return out
 	var width := info[r].reach()
 	var reach := width + 40.0
 	var last := points.size() - 1
 	var i := 0
 	while i < last:
 		var j := mini(i + 2, last)
+		if info[r].tunnel and minf(points[i].distance_to(points[0]), points[j].distance_to(points[last])) > 8.0:  # only outside its mouths
+			i = j
+			continue
 		var ax := points[i].x
 		var az := points[i].z
 		var ah := points[i].y

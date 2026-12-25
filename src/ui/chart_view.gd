@@ -203,6 +203,6 @@ static func _grounds(map: WorldMap) -> Array[Array]:
 
 
 static func _heights(map: WorldMap) -> ImageTexture:
-	var image := Image.create_from_data(map.samples, map.samples, false, Image.FORMAT_RF, map.ground_bytes())
+	var image := Image.create_from_data(map.samples, map.samples, false, Image.FORMAT_RF, map.chart_bytes())
 	image.convert(Image.FORMAT_RH)
 	return ImageTexture.create_from_image(image)

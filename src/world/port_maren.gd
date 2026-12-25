@@ -12,6 +12,7 @@ static var alone := false  ## Tests set this to leave out the second island, whi
 
 var city := City.new()
 var skelmar: SkelmarCity  # null until it is ready
+var trams: TramService  # with the second island
 var bridge: GreatBridge
 var gates: BridgeGates
 var atlas: Atlas  # both islands and the bridge as one map
@@ -63,12 +64,13 @@ func _ready() -> void:
 	for id in Berths.LANDINGS:
 		game.places[StringName(id + "_jetty")] = Transform3D(Berths.frame(id).basis, Berths.landing(id))
 	game.audio.surface_at = _surface
-	game.floor_at = func(at: Vector3) -> float: return atlas.height(at.x, at.z)
+	game.floor_at = func(at: Vector3) -> float: return Tunnel.floor_at(atlas, at)
 	game.prepare_ground = load_around
 	game.dispatch.is_ready = is_loaded
 	var signals := CitySignals.new()
 	signals.world = self
 	game.population.signals = signals
+	game.population.is_wet = func(at: Vector3) -> bool: return atlas.height(at.x, at.z) < -0.3
 	game.population.make_car = func() -> Car: return Car.create(CarSpec.random(_rng).id)
 	game.population.make_car_of = func(mix: StringName) -> Car: return Car.create(CarSpec.random(_rng, mix).id)
 	var life := game.population.life
@@ -121,6 +123,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _planning.is_started():
 		_planning.wait_to_finish().free()
+	SchoolRule.close()
 	if Sea.map == atlas:
 		Sea.map = null
 		Sea.waters = []
@@ -159,8 +162,18 @@ func _welcome(island: SkelmarCity) -> void:
 	skelmar.night = day.night
 	skelmar.focus = city.focus
 	add_child(skelmar)
-	atlas.add(skelmar.map, true)
+	var region := atlas.add(skelmar.map, true)
+	SchoolRule.open(skelmar.map)
 	game.places.merge(skelmar.map.places)
+	add_child(Causeways.create(skelmar, game))
+	for site in skelmar.map.sites:
+		if site.id == MeridianHouse.PLACE:
+			var lift := Lift.at(site, game)
+			lift.prepare = load_around
+			add_child(lift)
+			game.counters.others[&"lift"] = lift
+	trams = TramService.new(game, day, (skelmar.map as SkelmarMap).trams, region)
+	add_child(trams)
 
 
 ## Puts Ines where a saved game left her, or outside the boatyard for a new one, and hands the view back to her.
@@ -209,6 +222,8 @@ func _process(delta: float) -> void:
 		skelmar.focus = city.focus
 	elif _planning.is_started() and not _planning.is_alive():
 		_welcome(_planning.wait_to_finish())
+	if SchoolRule.site and SchoolRule.rings(game.profile.hour, day.hour, game.profile.day) and SchoolRule.covers(game.player.global_position, 150.0):
+		AudioDirector.play_at(&"cable_car_bell", SchoolRule.site.front * Vector3(0, 9.0, 30.0), 3.0, 0.8)
 	if day.hour < game.profile.hour - 12.0:
 		game.profile.day += 1  # past midnight
 	game.profile.hour = day.hour
@@ -222,7 +237,8 @@ func _process(delta: float) -> void:
 	_wait = 0.5
 	_open_waters()
 	var here := game.player.global_position
-	AudioDirector.sheltered = atlas.interior_at(here) != &""
+	AudioDirector.sheltered = atlas.interior_at(here) != &"" or Tunnel.holds(atlas, here) or game.player.aboard != null
+	day.rain.covered = Tunnel.holds(atlas, here, 14.0)
 	var district := atlas.district_at(here)
 	if district != _district:
 		_district = district
@@ -234,17 +250,22 @@ func _process(delta: float) -> void:
 func _surface(at: Vector3) -> StringName:
 	var room := atlas.interior_at(at)
 	if room != &"":
-		return &"wood" if room == KeeperRoom.PLACE or Interiors.has(room) and Interiors.spec_of(room).floor == &"boards" else &"stone"
+		return &"wood" if room == KeeperRoom.PLACE or atlas.interiors[room].get("boards", false) or Interiors.has(room) and Interiors.spec_of(room).floor == &"boards" else &"stone"
 	var below := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.5, 1))
 	if not below.is_empty() and below.collider.has_meta(&"underfoot"):
 		return below.collider.get_meta(&"underfoot")
-	if at.y < 0.05:
+	if at.y < 0.05 or at.y < Sea.level(at.x, at.z) - 0.05:
 		return &"water"
-	var above := at.y - atlas.height(at.x, at.z)
+	var above := at.y - Tunnel.floor_at(atlas, at)
 	if atlas.road_clearance(at.x, at.z) <= 0.0:
 		# Pavements belong to the road corridor, but stand a kerb's height above it.
 		return &"stone" if above > WorldMap.PAVEMENT_RISE * 0.5 else &"tarmac"
 	return &"stone" if above > 0.3 else city_at(at).ground_sound(at.x, at.z)  # steps, walls and roofs
+
+
+## Whether a place is in the school's car park, out of hours and out of sight.
+func _has_gone_home(at: Vector3) -> bool:
+	return SchoolRule.covers(at) and not SchoolRule.in_session(day.hour, game.profile.day) and not game.population._in_view(at)
 
 
 ## Keeps a few parked cars near the player, and clears those left far behind.
@@ -253,7 +274,7 @@ func _park_near(here: Vector3) -> void:
 		var car := _parked[spot]
 		if not is_instance_valid(car):
 			_parked.erase(spot)
-		elif car.driver == null and car.global_position.distance_to(here) > PARKED_RANGE * 1.3:
+		elif car.driver == null and (car.global_position.distance_to(here) > PARKED_RANGE * 1.3 or _has_gone_home(car.global_position)):
 			_parked.erase(spot)
 			car.queue_free()
 	var kept: Array[Vector3] = []  # the cars of a job in hand come back where they stood
@@ -264,7 +285,7 @@ func _park_near(here: Vector3) -> void:
 		if _parked.size() >= MAX_PARKED:
 			return
 		var spot := atlas.parking[i]
-		if _parked.has(i) or spot.origin.distance_to(here) > PARKED_RANGE or not is_loaded(spot.origin):
+		if _parked.has(i) or spot.origin.distance_to(here) > PARKED_RANGE or not is_loaded(spot.origin) or _has_gone_home(spot.origin):
 			continue
 		if kept.any(func(at: Vector3) -> bool: return spot.origin.distance_to(at) < 6.0):
 			continue

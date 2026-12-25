@@ -2,6 +2,7 @@ extends Node
 ## Rides through the city in a computer-driven car and reports frame times, then quits.
 ## godot --path . res://scenes/bench.tscn -- --seconds=60 --hour=11 --weather=rain --pace=1.8 --heat=0
 ## --on=bridge starts on the great bridge, --on=T2:T3 on that road of Skelmar; both wait for the second island.
+## Junctions with a colon in their name take the other sign: "--on=H1:0>H1:60".
 
 func _ready() -> void:
 	var options := {"seconds": "60", "pace": "1.6", "heat": "0", "on": ""}
@@ -57,7 +58,8 @@ func _ready() -> void:
 		times.append(ms)
 		gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()))
 		if ms > 25.0:
-			spikes.append("%.0f@%.1fs" % [ms, (Time.get_ticks_msec() - began) / 1000.0])
+			spikes.append("%.0f@%.1fs gpu %.0f scripts %.0f physics %.0f people %d cars %d" % [ms, (Time.get_ticks_msec() - began) / 1000.0, gpu[-1], Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+				Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, game.population.people.size(), game.population.cars.size()])
 		if not is_instance_valid(ride):
 			break
 		game.player.global_position = ride.global_position
@@ -70,6 +72,7 @@ func _ready() -> void:
 	print("BENCH %.0f m, %d frames: median %.1f p95 %.1f p99 %.1f worst %.1f ms; gpu median %.1f p95 %.1f; over 16.7 ms %.1f%%; spikes %s" % [travelled, times.size(),
 		at.call(times, 0.5), at.call(times, 0.95), at.call(times, 0.99), times[-1], at.call(gpu, 0.5), at.call(gpu, 0.95),
 		100.0 * times.filter(func(t: float) -> bool: return t > 16.7).size() / times.size(), spikes.slice(0, 14)])
+	print("BENCH ended at %s" % last)
 	print("BENCH video memory %.0f MB, static memory %.0f MB, nodes %d, draw calls %d" % [Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	get_tree().quit()
@@ -79,6 +82,10 @@ func _go_to(world: PortMaren, where: String) -> void:
 	while world.skelmar == null or not world.skelmar._opening.is_empty():
 		await get_tree().process_frame
 	var at := game_place(world, where)
+	if at == Vector3.ZERO:
+		print("BENCH no road ", where)
+		get_tree().quit(1)
+		return
 	world.load_around(at)
 	world.game.player.place(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.5))
 	for i in 600:
@@ -88,6 +95,8 @@ func _go_to(world: PortMaren, where: String) -> void:
 static func game_place(world: PortMaren, where: String) -> Vector3:
 	if where == "bridge":
 		return world.atlas.graph.lane_transform(world.city.map.graph.roads.size() - 1, true, 1, 40.0).origin
-	var names := where.split(":", true, 1)
+	var names := where.split(">" if ">" in where else ":", true, 1)
 	var map := world.skelmar.map
+	if names.size() != 2 or not map.names.has(names[0]) or not map.names.has(names[1]) or map.road_between(names[0], names[1]) < 0:
+		return Vector3.ZERO
 	return map.graph.lane_transform(map.road_between(names[0], names[1]), true, 0, 20.0).origin

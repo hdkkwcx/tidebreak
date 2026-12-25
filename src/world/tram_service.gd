@@ -1,0 +1,503 @@
+class_name TramService
+extends Node3D
+## Runs the trams of Skelmar. Every tram has its place on a line at any time; only those near Ines are real, with a body that
+## drives, stops and opens its doors. The others go by the timetable. It also carries her along when she rides, and seats passengers.
+
+const BECOMES_REAL := 430.0  # metres from her
+const FADES_AT := 520.0  # beyond this a real one goes back to being a number
+const UNSEEN := 400.0  # from here on nobody notices one appear in a street
+const HELD_AT := 330.0  # one that may not appear yet waits here for its chance
+const MOST_REAL := 12
+const PLAN_EVERY := 0.5
+const FARE := 2
+const CLOSE := 45.0  # metres a tram keeps from the next while both are only numbers
+const SEATED := 70.0  # metres up to which one sees who sits inside
+const MOST_SEATED := 13
+const ANIMATED := 30.0
+## Places for passengers: [x, z, degrees, clip]. Turned by 0 degrees they look ahead.
+const PLACES: Array[Array] = [[-0.86, -1.66, 0.0, &"Sitting_Idle"], [0.86, 0.86, 180.0, &"Sitting_Idle"], [-0.83, 4.2, -90.0, &"Sitting_Talking"], [0.86, -0.86, 0.0, &"Sitting_Idle"],
+	[-0.41, 1.66, 180.0, &"Sitting_Idle"], [-0.62, -3.3, -90.0, &"Idle_TalkingPhone"], [0.83, -4.2, 90.0, &"Sitting_Idle"], [-0.86, 0.86, 180.0, &"Sitting_Idle"],
+	[-0.62, 2.7, -60.0, &"Idle_FoldArms"], [-0.83, -5.0, -90.0, &"Sitting_Idle"], [0.83, 5.0, 90.0, &"Sitting_Idle"]]
+
+
+## One tram of the timetable.
+class Run:
+	var line: TramLines.Line
+	var seconds := 0.0  # into its round
+	var along := 0.0
+	var tram: Tram  # while it is real
+	var full := 0.5
+
+
+class Seat:
+	var model: CharacterModel
+	var tram: Tram
+
+
+var game: Game
+var day: DayCycle
+var lines: TramLines
+var graph: RoadGraph
+var signals: TrafficSignals
+var first_road := 0
+var first_junction := 0
+var runs: Array[Run] = []
+var real: Array[Tram] = []
+var rider: Tram  # the one Ines is in
+
+var _spare: Array[Tram] = []
+var _asleep: Array[Tram] = []  # in the depot
+var _sleeping := 0
+var _wait := 0.0
+var _hour := -1.0
+var _was_at := Vector3.INF
+var _fresh := 2  # plans during which trams may appear anywhere, because she has only just arrived herself
+var _paid := false
+var _seats: Array[Seat] = []
+var _refresh := 0.0
+var _boarding: Array[Array] = []  # [pedestrian, tram]
+var _rng := RandomNumberGenerator.new()
+
+
+func _init(on: Game, clock: DayCycle, plan: TramLines, of: Atlas.Region) -> void:
+	game = on
+	day = clock
+	lines = plan
+	graph = on.graph
+	signals = on.population.signals
+	first_road = of.first_road
+	first_junction = of.first_junction
+	process_physics_priority = 10  # after she has taken her own step
+
+
+func _ready() -> void:
+	_rng.randomize()
+	for at in lines.setbacks:
+		graph.setbacks[Vector3i(at.x + first_road, at.y, at.z)] = lines.setbacks[at]
+
+
+func _exit_tree() -> void:
+	_let_go()
+
+
+func may_go(gate: TramLines.Gate) -> bool:
+	return signals.may_go(first_junction + gate.junction, gate.heading, first_road + gate.road)
+
+
+func _physics_process(delta: float) -> void:
+	_wait -= delta
+	if _wait <= 0.0:
+		_wait = PLAN_EVERY
+		_plan(PLAN_EVERY)
+	var player := game.player
+	var here := player.global_position
+	if rider == null and player.car == null and not player.health.dead:
+		for tram in real:
+			if tram.global_position.distance_squared_to(here) < 90.0 and tram.holds(here):
+				_take_aboard(tram)
+	elif rider and (player.car or not _still_in()):
+		_let_go()
+	for tram in real:
+		var away := tram.global_position.distance_to(here)
+		if away < 12.0 and tram.state != Tram.State.ROLL and _in_door(tram, here):
+			tram.held_open = true
+		var before := tram.global_transform
+		if tram.tick(delta, away):
+			var after := tram.pose()
+			tram.global_transform = after
+			if tram == rider:
+				player.carry(after * before.affine_inverse())
+
+
+# --- The timetable ------------------------------------------------------------------------------------------------
+
+func _plan(delta: float) -> void:
+	var here := game.player.global_position
+	if not _was_at.is_finite() or _was_at.distance_to(here) > 60.0:
+		_fresh = 3
+	_was_at = here
+	_fresh -= 1
+	var slept := _hour < 0.0 or absf(wrapf(day.hour - _hour, -12.0, 12.0)) > 0.4
+	_hour = day.hour
+	if slept:
+		for run in runs.duplicate():
+			if run.tram == null or run.tram != rider and not _seen(run.tram.global_position):
+				_drop(run)
+	for number: int in lines.lines:
+		_staff(number, slept)
+	for run in runs:
+		if run.tram:
+			run.along = run.tram.along
+			run.seconds = run.line.seconds_at(run.along)
+			continue
+		var place := run.line.track.place(run.along)
+		var away := place.distance_to(here)
+		if away < BECOMES_REAL and real.size() < MOST_REAL and _may_appear(run, place, away):
+			_make_real(run)
+		elif away > HELD_AT and _gap(run) > CLOSE:
+			run.seconds = fposmod(run.seconds + delta * _haste(run), run.line.round)
+			run.along = run.line.along(run.seconds)
+	for i in range(real.size() - 1, -1, -1):
+		if real[i] != rider and real[i].global_position.distance_to(here) > FADES_AT:
+			_retire(i)
+	_fill_depot(here)
+	if real.size() + _spare.size() < 3:  # one at a time, long before they are needed
+		_spare.append(_new_tram())
+
+
+## Puts as many trams on a line as the hour asks for, and takes them off where nobody is near.
+func _staff(number: int, at_once: bool) -> void:
+	var line := lines.lines[number]
+	var wanted := TramLines.service(number, day.hour)
+	var mine := runs.filter(func(run: Run) -> bool: return run.line == line)
+	if at_once and mine.is_empty():
+		for i in wanted:
+			_add(line, fposmod(line.round * i / wanted + day.hour * 3600.0 / 30.0, line.round))
+		return
+	if mine.size() < wanted:
+		# In the middle of the longest gap.
+		var longest := 0.0
+		var from := 0.0
+		for run: Run in mine:
+			var gap := _gap(run)
+			if gap > longest:
+				longest = gap
+				from = run.along
+		var at := fposmod(from + longest * 0.5, line.track.length)
+		if mine.is_empty() or line.track.place(at).distance_to(game.player.global_position) > BECOMES_REAL:
+			_add(line, line.seconds_at(at))
+	elif mine.size() > wanted:
+		for run: Run in mine:
+			if run.tram == null:
+				_drop(run)
+				return
+
+
+func _add(line: TramLines.Line, seconds: float) -> void:
+	var run := Run.new()
+	run.line = line
+	run.seconds = seconds
+	run.along = line.along(seconds)
+	run.full = _crowd(day.hour)
+	runs.append(run)
+
+
+func _drop(run: Run) -> void:
+	if run.tram:
+		_retire(real.find(run.tram))
+	runs.erase(run)
+
+
+static func _crowd(hour: float) -> float:
+	if hour > 6.5 and hour < 9.5 or hour > 15.3 and hour < 18.8:
+		return randf_range(0.75, 1.0)
+	return randf_range(0.3, 0.6) if hour > 6.0 and hour < 22.0 else randf_range(0.0, 0.3)
+
+
+## Metres to the next tram of the same line.
+func _gap(run: Run) -> float:
+	var best := run.line.track.length
+	for other in runs:
+		if other != run and other.line == run.line:
+			best = minf(best, fposmod(other.along - run.along, run.line.track.length))
+	return best
+
+
+## Those that come too close to the next one dawdle, and those left behind hurry.
+func _haste(run: Run) -> float:
+	var mean := run.line.track.length / maxf(TramLines.service(run.line.number, day.hour), 1.0)
+	return clampf(remap(_gap(run) / mean, 0.4, 1.6, 0.75, 1.25), 0.75, 1.25)
+
+
+## The trams that have no work stand in the hall of the depot, while she is near enough to see them.
+func _fill_depot(here: Vector3) -> void:
+	if lines._home == null:
+		return
+	var away := lines._home.middle().distance_to(here)
+	if away > 260.0 and not _asleep.is_empty():
+		_spare.append(_asleep.pop_back())
+		_spare[-1].put_away()
+	elif away < 220.0:
+		if _asleep.is_empty():
+			var out := TramLines.service(1, day.hour) + TramLines.service(2, day.hour)
+			_sleeping = clampi(roundi(8.0 - out * 0.32), 2, 8)
+		if _asleep.size() < _sleeping:
+			var tram: Tram = _spare.pop_back() if not _spare.is_empty() else _new_tram()
+			tram.park(TramDepot.berths(lines._home)[_asleep.size()])
+			_asleep.append(tram)
+
+
+# --- Real ones ----------------------------------------------------------------------------------------------------
+
+func _new_tram() -> Tram:
+	var tram := Tram.new()
+	tram.service = self
+	tram.position = Vector3(SkelmarMap.MIDDLE.x, -80.0, SkelmarMap.MIDDLE.y)
+	add_child(tram)
+	return tram
+
+
+func _seen(at: Vector3) -> bool:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or at.distance_to(camera.global_position) > UNSEEN:
+		return false
+	return camera.is_position_in_frustum(at + Vector3.UP * 1.5)
+
+
+func _may_appear(run: Run, place: Vector3, away: float) -> bool:
+	for tram in real:
+		if tram.global_position.distance_to(place) < 20.0:
+			return false
+	for gate in run.line.gates:  # not in the middle of a junction
+		if fposmod(run.along + Tram.NOSE - gate.halt + 1.0, run.line.track.length) < fposmod(gate.leave - gate.halt, run.line.track.length) + 18.0:
+			return false
+	var pose := run.line.track.pose(run.along)
+	if _fresh <= 0 and away < UNSEEN and (_seen(place) or _seen(pose * Vector3(0, 0, 7.0)) or _seen(pose * Vector3(0, 0, -7.0))):
+		return false
+	var query := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.5, 1.4, 15.5)
+	query.shape = box
+	query.transform = pose * Transform3D(Basis.IDENTITY, Vector3(0, 1.0, 0))
+	query.collision_mask = 0b110
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func _make_real(run: Run) -> void:
+	var tram: Tram = _spare.pop_back() if not _spare.is_empty() else _new_tram()
+	tram.start(run.line, run.along)
+	tram.full = run.full
+	run.tram = tram
+	real.append(tram)
+	tram.refresh(day.night > 0.3, 999.0)
+
+
+func _retire(i: int) -> void:
+	var tram := real[i]
+	for run in runs:
+		if run.tram == tram:
+			run.tram = null
+	for seat in _seats:
+		if seat.tram == tram:
+			seat.tram = null
+			seat.model.visible = false
+	real.remove_at(i)
+	tram.put_away()
+	_spare.append(tram)
+
+
+# --- Ines aboard --------------------------------------------------------------------------------------------------
+
+## Whether she stands in one of its doorways, or is about to.
+static func _in_door(tram: Tram, at: Vector3) -> bool:
+	var p := tram.global_transform.affine_inverse() * at
+	var patience := 1.3 if tram.state == Tram.State.OPEN and tram._clock > TramLines.DWELL + 8.0 else 1.6
+	return p.x > 0.6 and p.x < patience and p.y > -0.4 and p.y < 1.5 and absf(absf(p.z) - TramLines.DOOR) < 0.85
+
+
+func _take_aboard(tram: Tram) -> void:
+	rider = tram
+	tram.ridden = true
+	_paid = false
+	game.player.aboard = tram
+	game.player.platform_floor_layers = 0  # it is this service that moves her, not the floor
+	game.player.platform_wall_layers = 0
+	game.player.rig.cabin = tram
+	Rain.in_cabin = true
+
+
+func _let_go() -> void:
+	if rider:
+		rider.ridden = false
+	rider = null
+	Rain.in_cabin = false
+	if is_instance_valid(game) and is_instance_valid(game.player):
+		game.player.aboard = null
+		game.player.platform_floor_layers = 0xFFFFFFFF
+		game.player.rig.cabin = null
+
+
+## She may walk about in it as she likes, but while it rolls she cannot fall out, whatever happens.
+func _still_in() -> bool:
+	var player := game.player
+	if rider.holds(player.global_position):
+		return true
+	if rider.state != Tram.State.ROLL or player.global_position.distance_to(rider.global_position) > 9.0:
+		return false  # got off, or was taken somewhere else
+	var p := rider.global_transform.affine_inverse() * player.global_position
+	player.global_position = rider.global_transform * Vector3(clampf(p.x, -0.75, 0.75), clampf(p.y, TramModel.FLOOR + 0.01, 1.2), clampf(p.z, -5.2, 5.2))
+	return true
+
+
+## Called by a tram that has come to rest at a platform.
+func reached_stop(tram: Tram) -> void:
+	tram.full = clampf(tram.full + _rng.randf_range(-0.25, 0.25), 0.0, _crowd(day.hour) + 0.1)
+	var stop := tram.line.stops[tram.stop_at]
+	if tram.global_position.distance_to(game.player.global_position) > 90.0:
+		return
+	var town := game.population
+	var going := _rng.randi_range(1, 3)
+	for person in town.people:
+		if going <= 0:
+			break
+		if person.pose != &"" and person.mood != Pedestrian.Mood.DOWN and absf((stop.at.affine_inverse() * person.global_position).z + float(stop.berths[tram.line.number])) < 9.0 \
+				and lines.near_stop(person.global_position):
+			going -= 1
+			_boarding.append([person, tram])
+
+
+## Someone who is inside becomes one of the passengers, who are only there to be seen.
+func _swallow(person: Pedestrian) -> void:
+	game.population.people.erase(person)
+	person.queue_free()
+
+
+## The doors have shut and it sets off.
+func left_stop(tram: Tram) -> void:
+	for person: Pedestrian in game.population.people.duplicate():
+		if tram.holds(person.global_position):
+			_swallow(person)
+	for pair in _boarding:
+		if pair[1] == tram and is_instance_valid(pair[0]) and (pair[0] as Pedestrian)._door.is_finite():
+			(pair[0] as Pedestrian)._door = Vector3.INF  # missed it
+			(pair[0] as Pedestrian).pose = &"Stand"
+	_boarding = _boarding.filter(func(pair: Array) -> bool: return pair[1] != tram)
+	if tram != rider:
+		return
+	if not _paid:
+		_paid = true
+		if game.profile.spend(FARE):
+			game.hud.note("Tram", "Fare: %d marks" % FARE)
+		else:
+			game.hud.note("Tram", "No fare. The driver looks the other way.")
+	game.hud.note("Next stop", tram.line.stops[tram.stop_at].name)
+
+
+## Those who wait walk to the door once it is open, and a few passengers get off.
+func _board() -> void:
+	for i in range(_boarding.size() - 1, -1, -1):
+		var person: Variant = _boarding[i][0]
+		var tram: Tram = _boarding[i][1]
+		if not is_instance_valid(person) or tram.line == null:
+			_boarding.remove_at(i)
+			continue
+		var who := person as Pedestrian
+		if tram.state != Tram.State.OPEN or who.mood == Pedestrian.Mood.FLEE:
+			continue
+		if who.pose != &"":
+			if tram._clock > 1.0:
+				var p := tram.global_transform.affine_inverse() * who.global_position
+				game.population.send_in(who, tram.by_door(0 if p.z < 0.0 else 1, 0.35))
+	for tram in real:
+		if tram.state != Tram.State.OPEN and tram.state != Tram.State.CLOSING:
+			continue
+		tram.held_open = false
+		if tram.global_position.distance_to(game.player.global_position) > 100.0:
+			continue
+		for person: Pedestrian in game.population.people.duplicate():
+			if person.global_position.distance_squared_to(tram.global_position) > 80.0:
+				continue
+			if person._door.is_finite() and tram.holds(person.global_position) and (tram.global_transform.affine_inverse() * person.global_position).x < 0.85:
+				_swallow(person)
+			elif _in_door(tram, person.global_position):
+				if tram._clock > TramLines.DWELL + 20.0 and tram.state == Tram.State.OPEN:
+					_swallow(person)  # stuck there, and the tram behind is waiting
+				else:
+					tram.held_open = true
+	for tram in real:
+		if tram.state == Tram.State.OPEN and tram._clock > 0.4 and not tram.has_meta(&"let_out") and tram.global_position.distance_to(game.player.global_position) < 80.0:
+			tram.set_meta(&"let_out", true)
+			for which in 2:
+				if tram.full > 0.1 and _rng.randf() < 0.45:
+					game.population.step_off(tram.by_door(which, 0.35))
+		elif tram.state == Tram.State.ROLL and tram.has_meta(&"let_out"):
+			tram.remove_meta(&"let_out")
+
+
+## Something has stood on the track for long. People are rung away, and cars nobody watches are towed.
+func make_way(tram: Tram, who: Node3D) -> void:
+	if who is Pedestrian:
+		(who as Pedestrian).flee(tram.global_position)
+	elif who is Car and tram.blocked_for > 25.0 and (who as Car) in game.population.cars and (who as Car).driver == null:
+		game.population._on_stranded(who)
+
+
+# --- Passengers, lamps, sounds ------------------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	var here := game.player.global_position
+	for tram in real:
+		tram.sound(delta)
+	_refresh -= delta
+	if _refresh > 0.0:
+		return
+	_refresh = 0.12
+	for tram in real:
+		tram.refresh(day.night > 0.3, tram.global_position.distance_to(here))
+	_board()
+	_seat(here)
+
+
+## One change at a time: a passenger is made, or moves to the tram that needs one most.
+func _seat(here: Vector3) -> void:
+	var near := real.filter(func(tram: Tram) -> bool: return tram.global_position.distance_squared_to(here) < SEATED * SEATED)
+	near.sort_custom(func(a: Tram, b: Tram) -> bool: return a.global_position.distance_squared_to(here) < b.global_position.distance_squared_to(here))
+	var left := MOST_SEATED
+	var idle: Array[Seat] = []
+	for seat in _seats:
+		if seat.tram and not seat.tram in near:
+			seat.tram = null
+			seat.model.visible = false
+		if seat.tram == null:
+			idle.append(seat)
+		else:
+			var away := seat.tram.global_position.distance_to(here)
+			_animate(seat.model, away < ANIMATED)
+	for tram: Tram in near:
+		var wanted := mini(mini(roundi(tram.full * PLACES.size()), left), 7 if tram == near[0] else 4)
+		var mine := _seats.filter(func(seat: Seat) -> bool: return seat.tram == tram)
+		left -= wanted
+		if mine.size() < wanted:
+			# Nobody pops up in front of her while the tram stands beside her with its doors shut.
+			var seat: Seat = idle.pop_back() if not idle.is_empty() else null
+			if seat == null and _seats.size() < MOST_SEATED:
+				seat = Seat.new()
+				seat.model = CharacterModel.create(CharacterModel.random_look(_rng, &"civilian"))
+				_seats.append(seat)
+			if seat:
+				_sit(seat, tram, mine)
+			return
+		if mine.size() > wanted + 1 and tram.state == Tram.State.OPEN:
+			(mine[-1] as Seat).tram = null
+			(mine[-1] as Seat).model.visible = false
+			return
+
+
+func _sit(seat: Seat, tram: Tram, others: Array) -> void:
+	var taken := others.map(func(other: Seat) -> int: return other.model.get_meta(&"place"))
+	for i in PLACES.size():
+		var k := (i + tram.get_index()) % PLACES.size()
+		if k in taken:
+			continue
+		var place := PLACES[k]
+		var model := seat.model
+		if model.get_parent() != tram:
+			if model.get_parent():
+				model.get_parent().remove_child(model)
+			tram.add_child(model)
+		model.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(place[2])), Vector3(place[0], TramModel.FLOOR, place[1]))
+		model.reset_physics_interpolation()
+		model.set_meta(&"place", k)
+		model.visible = true
+		model.process_mode = Node.PROCESS_MODE_INHERIT
+		model.play(place[3], 0.0)
+		seat.tram = tram
+		return
+
+
+static func _animate(model: CharacterModel, on: bool) -> void:
+	var mode := Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	if model.process_mode != mode:
+		model.process_mode = mode
+		if not on:
+			model._show_full(false)

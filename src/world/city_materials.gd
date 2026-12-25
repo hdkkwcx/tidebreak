@@ -32,6 +32,7 @@ var leaves := ShaderMaterial.new()
 var glow := ShaderMaterial.new()
 var water := ShaderMaterial.new()
 var furniture := ShaderMaterial.new()
+var rails := ShaderMaterial.new()  # tram rails
 var clear := StandardMaterial3D.new()  # panes with a real room behind them
 
 var _rooms: Array[Array] = []  # [middle, into the room, half its size]
@@ -59,6 +60,8 @@ func _init() -> void:
 		var material: ShaderMaterial = pair[0]
 		material.shader = load("res://shaders/%s.gdshader" % pair[1])
 	furniture.set_shader_parameter("noise_map", stains)
+	rails.shader = load("res://shaders/tram_rail.gdshader")
+	rails.render_priority = -1  # under skid marks and glass
 	for material: ShaderMaterial in [building, road, terrain]:
 		material.set_shader_parameter("colour_layers", load("res://assets/city/colour.jpg"))
 		material.set_shader_parameter("surface_layers", load("res://assets/city/surface.jpg"))

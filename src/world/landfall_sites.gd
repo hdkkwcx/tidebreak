@@ -8,6 +8,19 @@ const NEON: Array[Color] = [Color(1.0, 0.10, 0.07), Color(0.06, 0.70, 1.0), Colo
 const BAY := 5.0
 
 
+static func plan(map: WorldMap, site: WorldMap.Site) -> void:
+	match site.kind:
+		&"lorry_park", &"lorry_rest": plan_lorries(map, site)
+		&"fuel": plan_fuel(map, site)
+
+
+static func draw(kit: SiteKit) -> void:
+	match kit.site.kind:
+		&"lorry_park", &"lorry_rest": lorry_park(kit)
+		&"fuel": fuel(kit)
+		&"containers": containers(kit)
+
+
 static func _bays(site: WorldMap.Site) -> int:
 	return int((site.width - 24.0) / BAY)
 

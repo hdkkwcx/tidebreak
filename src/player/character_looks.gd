@@ -7,7 +7,10 @@ extends RefCounted
 ## face (slider name -> amount, see "sliders" in the body set's manifest),
 ## outfit (piece name -> Array of up to three colours), pattern (0 to 1).
 
-const ROLES: Array[StringName] = [&"civilian", &"dockworker", &"office", &"constable", &"gang", &"shopkeeper"]
+const ROLES: Array[StringName] = [&"civilian", &"dockworker", &"office", &"constable", &"gang", &"shopkeeper", &"teacher"]
+const PUPIL_ROLES: Array[StringName] = [&"pupil", &"pupil_sport"]  # apart from the rest, who are all adults
+## Those met only where they work or play, drawn from the same wardrobe.
+const TRADES: Array[StringName] = [&"nurse", &"firefighter", &"lawyer", &"athlete", &"mourner", &"gardener"]
 
 const HAIR_COLOURS: Array[Color] = [Color("17120f"), Color("231811"), Color("3a271a"), Color("553823"), Color("7a5432"), Color("a37c4a"), Color("6e2f1a")]
 const GREY_HAIR: Array[Color] = [Color("8d8a86"), Color("b9b6b1"), Color("5f5c59")]
@@ -32,7 +35,14 @@ const HIVIS: Array[Color] = [Color("e8621c"), Color("d3e02f")]
 const TAPE := Color("d5d9db")
 ## The Ashworks crew mark themselves with rust and black, never with a symbol or a real colour set.
 const CREW: Array[Color] = [Color("8a3b22"), Color("1f1d1d"), Color("5e2c1f")]
+## Hollin Road High School: pine green and saffron.
+const SCHOOL := Color("234a3e")
+const SCHOOL_TRIM := Color("d39a34")
 const UNIFORM := Color("2a3a44")
+const SCRUBS: Array[Color] = [Color("3f7f86"), Color("5b86a8"), Color("dfe4e2"), Color("4a6f8f")]
+const FIRE := Color("4a4238")
+## Two teams, and those who play for neither.
+const KITS: Array[Color] = [Color("a8322a"), Color("a8322a"), Color("e8d9a0"), Color("e8d9a0"), Color("3f6f86"), Color("55585c")]
 const UNIFORM_TRIM := Color("c9b98a")
 
 
@@ -50,6 +60,8 @@ static func ines() -> Dictionary:
 
 
 static func random(rng: RandomNumberGenerator, role: StringName, manifest: Dictionary) -> Dictionary:
+	if role in PUPIL_ROLES:
+		return _pupil(rng, role, manifest)
 	# Age, body, face and tone are drawn before the role is looked at, so no role favours any of them.
 	var age := 20 + int(56.0 * pow(rng.randf(), 1.6))
 	var man := rng.randf() < 0.5
@@ -88,6 +100,42 @@ static func random(rng: RandomNumberGenerator, role: StringName, manifest: Dicti
 	var under: Array = manifest.get("hat_hair", info.hair)
 	if look.hair != "" and not look.hair in under and outfit.keys().any(func(piece: String) -> bool: return piece.begins_with("hat_")):
 		look.hair = _pick(rng, under.filter(func(style: String) -> bool: return style in info.hair))
+	return look
+
+
+## Someone of 14 to 18 in plain school clothes: a shirt or a jumper in the school's colours and long trousers for everybody.
+## Marked as a pupil, which puts them under the protection of SchoolRule.
+static func _pupil(rng: RandomNumberGenerator, role: StringName, manifest: Dictionary) -> Dictionary:
+	var look := random(rng, &"civilian", manifest)
+	var sex: String = manifest.bodies[look.body].sex
+	var slight: Array = manifest.bodies.keys().filter(func(id: String) -> bool:
+		return id in ["m_slim", "m_average", "f_slim"] and manifest.bodies[id].sex == sex)
+	slight.sort()
+	if not slight.is_empty():
+		look.body = _pick(rng, slight)
+		look.head = rng.randi() % int(manifest.bodies[look.body].heads.size())
+	var rare: Array = manifest.get("rare_hair", {}).get(sex, [])
+	var styles: Array = manifest.bodies[look.body].hair.filter(func(style: String) -> bool: return not style in rare)
+	look.hair = _pick(rng, styles if not styles.is_empty() else manifest.bodies[look.body].hair)
+	look.pupil = true
+	look.age = rng.randi_range(14, 18)
+	look.scale = lerpf(0.88, 0.96, (look.age - 14) / 4.0) * rng.randf_range(0.98, 1.02) * (1.03 if sex == "f" else 1.0)
+	look.beard = 0.0
+	if look.face.has("age"):
+		look.face.age = 0.0
+	if look.hair_colour in GREY_HAIR:
+		look.hair_colour = _pick(rng, HAIR_COLOURS.slice(0, 7 if look.tone < 0.35 else 3))
+	look.pattern = 0.0
+	var outfit := {}
+	if role == &"pupil_sport":
+		outfit.sweater = [_pick(rng, [SCHOOL.lightened(0.1), SCHOOL_TRIM]), SCHOOL_TRIM, SCHOOL]  # a loose training top
+	elif rng.randf() < 0.62:
+		outfit.sweater = [SCHOOL.lightened(rng.randf_range(0.0, 0.06)), SCHOOL_TRIM, SCHOOL]
+	else:
+		outfit.shirt = [Color("dfe3e0"), Color.WHITE, SCHOOL]
+	outfit.trousers = [Color("2b2e33").lightened(rng.randf_range(0.0, 0.07))]
+	outfit[_pick(rng, ["shoes", "trainers"]) if role == &"pupil" else "trainers"] = [_pick(rng, LEATHER) if role == &"pupil" else _pick(rng, TRAINERS), Color("33343a")]
+	look.outfit = outfit
 	return look
 
 
@@ -144,6 +192,10 @@ static func _outfit(rng: RandomNumberGenerator, role: StringName, man: bool) -> 
 				out.skirt = out.trousers
 				out.erase("trousers")
 			out.shoes = [_pick(rng, LEATHER), Color("26272b")]
+		&"teacher":
+			out[_pick(rng, ["shirt", "sweater", "suit"])] = [_pick(rng, NEUTRAL + SUITS), Color("dcdad2"), _pick(rng, SHIRTS)]
+			out.trousers = [_pick(rng, SUITS)]
+			out.shoes = [_pick(rng, LEATHER), Color("26272b")]
 		&"constable":
 			out.uniform = [Color("b8c1c2"), UNIFORM.darkened(0.45), Color("b8c1c2")]
 			out.duty = [UNIFORM.darkened(0.25), Color("15181b"), UNIFORM_TRIM]
@@ -170,6 +222,37 @@ static func _outfit(rng: RandomNumberGenerator, role: StringName, man: bool) -> 
 				out.pattern = float(rng.randf() < 0.5)
 				out[_pick(rng, ["trousers", "jeans"])] = [_pick(rng, NEUTRAL)]
 			out[_pick(rng, ["shoes", "trainers"])] = [_pick(rng, LEATHER), Color("33343a")]
+		&"nurse":
+			var scrubs: Color = _pick(rng, SCRUBS)
+			out.tee = [scrubs]
+			out.trousers = [scrubs.darkened(0.08)]
+			out.trainers = [Color("e4e2dc"), Color("c9c7c2")]
+		&"firefighter":
+			out[_pick(rng, ["jacket", "workshirt", "workshirt"])] = [FIRE, FIRE.darkened(0.3), TAPE]
+			out.worktrousers = [FIRE.darkened(0.1)]
+			out.boots = [Color("161514")]
+			if rng.randf() < 0.45:
+				out.hat_hardhat = [Color("c9a227")]
+		&"lawyer":
+			var cloth: Color = _pick(rng, [Color("17181c"), Color("1e222b"), Color("2a2928")])
+			out.suit = [cloth, Color("eceae4"), _pick(rng, [Color("d9d5ca"), Color("6d2730"), Color("26384f")])]
+			out["trousers" if man or rng.randf() < 0.6 else "skirt"] = [cloth]
+			out.shoes = [Color("16130f"), Color("1b1b1d")]
+		&"athlete":
+			out.tee = [_pick(rng, KITS)]
+			out.trousers = [_pick(rng, [Color("1c1e24"), Color("23304a"), Color("3a3d42")])]
+			out.trainers = [_pick(rng, TRAINERS), Color("e2e0da")]
+			if rng.randf() < 0.12:
+				out.hat_cap = [_pick(rng, NEUTRAL), Color("1f1d1d")]
+		&"mourner":
+			out[_pick(rng, ["suit", "jacket", "sweater"])] = [_pick(rng, [Color("17171a"), Color("232328"), Color("2c2a2a")]), Color("d5d3cd"), Color("1a1a1c")]
+			out[_pick(rng, ["trousers", "skirt_long"]) if not man else "trousers"] = [Color("1b1b1e")]
+			out.shoes = [Color("16130f"), Color("1b1b1d")]
+		&"gardener":
+			out.dungarees = [Color("3f5237"), _pick(rng, SHIRTS), Color("9a9ea1")]
+			out.boots = [_pick(rng, LEATHER)]
+			if rng.randf() < 0.6:
+				out.hat_cap = [Color("3f5237"), Color("2b3726")]
 		_:
 			out[_pick(rng, ["tee", "shirt", "sweater", "jacket", "workshirt"])] = [_pick(rng, SHIRTS + NEUTRAL), _pick(rng, SHIRTS), _pick(rng, SHIRTS)]
 			out.pattern = float(rng.randf() < 0.45)

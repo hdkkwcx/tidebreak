@@ -15,11 +15,20 @@ const CANAL: Array[Vector2] = [Vector2(-1330, -1330), Vector2(-1090, -960), Vect
 const CANAL_HALF := 12.0
 const CANAL_BED := -4.6
 ## [middle, width, height] of the mountains.
+const AIRSTRIP := Rect2(1325, -325, 90, 320)
 const PEAKS: Array[Array] = [[Vector2(240, -1160), Vector2(230, 170), 205.0], [Vector2(-170, -1090), Vector2(170, 150), 120.0], [Vector2(640, -1190), Vector2(190, 150), 150.0],
 	[Vector2(930, -960), Vector2(170, 160), 105.0], [Vector2(420, -980), Vector2(150, 90), 70.0]]
 const RESERVOIR := Vector2(690, -960)
-const RESERVOIR_LEVEL := 78.0
+const RESERVOIR_LEVEL := 75.0
+## Hollin Road High School and its road lie on a shelf: a hill here would put the campus metres above or below its own gate.
+const SCHOOL := Rect2(755, -175, 245, 245)
+const SCHOOL_LEVEL := 10.6
 const DISTRICTS_HERE: Array[StringName] = [&"landfall", &"cut", &"mercery", &"court", &"southside", &"hollin", &"acre", &"saltmarsh", &"glassback"]
+
+var gardens: Dictionary[int, float] = {}  # number of a house -> depth of the garden behind it
+var pylons: Array[Transform3D] = []
+var tunnels: Array[int] = []  # roads
+var trams: TramLines
 
 
 static func at(p: Vector2) -> Vector2:
@@ -41,6 +50,8 @@ static func plan(with_seed: int) -> SkelmarMap:
 	SkelmarStreets.new(map).build()
 	map.shape()
 	map.settle(SkelmarLots.new(map))
+	Gardens.park(map)
+	map.trams = TramLines.new(map)
 	Crossing.join_east(map)
 	return map
 
@@ -110,16 +121,45 @@ func natural_height(x: float, z: float) -> float:
 	land += mountain * smoothstep(0.0, 170.0, inland) + high * (hills * 16.0 + detail * 3.0) * smoothstep(30.0, 200.0, inland)
 	# The valley behind the dam.
 	var lake := 1.0 - smoothstep(70.0, 210.0, ((p - RESERVOIR) * Vector2(0.75, 1.0)).length())
-	land = lerpf(land, RESERVOIR_LEVEL - 16.0, lake)
+	land = Glassback.gorge(p, lerpf(land, RESERVOIR_LEVEL - 16.0, lake))
 	var marsh := smoothstep(760.0, 900.0, p.y + hills * 60.0) * smoothstep(-520.0, -420.0, p.x) * smoothstep(1180.0, 980.0, p.x)
-	land = lerpf(land, 0.55 + hills * 1.5 + detail * 0.7, marsh)
+	if marsh > 0.0:
+		land = lerpf(land, Saltmarsh.ground(hills, detail, _hill_noise.get_noise_2d(x * 1.5 + 700.0, z * 1.5), inland), marsh)
+		var road := Saltmarsh.road_level(p)
+		if road >= 0.0:
+			land = minf(land, road)
 	# Level quays along the canal, and level ground under the business district.
 	var basin := smoothstep(140.0, 60.0, canal) * smoothstep(-720.0, -560.0, p.y) * (1.0 - marsh) * smoothstep(1000.0, 850.0, p.y)
 	land = lerpf(land, QUAY_HEIGHT, basin)
 	var flat := smoothstep(70.0, 0.0, _outside(p, Rect2(-560, -130, 590, 560)))
 	land = lerpf(land, 5.0, flat * (1.0 - basin))
+	land = lerpf(land, 11.0, smoothstep(150.0, 0.0, _outside(p, AIRSTRIP)))
+	var shelf := smoothstep(80.0, 0.0, _outside(p, SCHOOL))
+	land = lerpf(land, SCHOOL_LEVEL, shelf)
+	flat = maxf(flat, shelf)
 	land += detail * 0.4 * (1.0 - flat) * (1.0 - basin) * (1.0 - marsh)
-	return maxf(land, minf(inland * 0.05, 0.35))
+	# High enough inland that no wave ever washes over a meadow.
+	return maxf(land, lerpf(minf(inland * 0.05, 0.35) + 2.0 * smoothstep(25.0, 110.0, inland), -3.0, marsh))
+
+
+func chart_bytes() -> PackedByteArray:
+	var out := _ground.duplicate()
+	var from := at(Glassback.LAKE.position)
+	var to := at(Glassback.LAKE.end)
+	for gz in range(ceili((from.y - low.y) / CELL), floori((to.y - low.y) / CELL) + 1):
+		for gx in range(ceili((from.x - low.x) / CELL), floori((to.x - low.x) / CELL) + 1):
+			var level := Glassback.water_at(gx * CELL + low.x, gz * CELL + low.y)
+			if not is_nan(level) and out[gz * samples + gx] < level:
+				out[gz * samples + gx] -= level
+	return out.to_byte_array()
+
+
+func lowest_road(x: float, z: float) -> float:
+	var wet := Saltmarsh.road_level(local(x, z))
+	if wet >= 0.0:
+		return wet
+	var high := Glassback.road_level(local(x, z))
+	return high if high >= 0.0 else super(x, z)
 
 
 static func _outside(p: Vector2, area: Rect2) -> float:
@@ -150,6 +190,12 @@ static func district_of(p: Vector2) -> StringName:
 
 ## What the ground is covered with, as City._ground_cover() asks: paving, black sand, lushness, ash.
 func cover(x: float, z: float, h: float) -> Color:
+	if SCHOOL.grow(20.0).has_point(local(x, z)):
+		for site in sites:
+			if site.kind == &"school":
+				var campus := SchoolSite.cover(site, Vector3(x, 0.0, z))
+				if campus.a >= 0.0:
+					return campus
 	var clear := road_clearance(x, z)
 	var p := local(x, z)
 	var paved := 0.0
@@ -161,10 +207,15 @@ func cover(x: float, z: float, h: float) -> Color:
 			ash = 0.35
 			lush = 0.4
 		&"cut":
-			paved = maxf(smoothstep(60.0, 30.0, clear), smoothstep(60.0, 40.0, canal_distance(p)))
+			paved = maxf(smoothstep(60.0, 30.0, clear), smoothstep(60.0, 40.0, canal_distance(p))) * smoothstep(720.0, 640.0, p.y)
 			ash = 0.4
 		&"mercery":
 			paved = smoothstep(70.0, 50.0, clear)
+			for site in sites:
+				if site.kind in [&"plaza", &"car_park"]:  # no grass through the paving, nor in the stairs that lead below
+					var at := site.front.affine_inverse() * Vector3(x, h, z)
+					if absf(at.x) < site.width * 0.5 + 18.0 and at.z > -2.0 and at.z < site.depth + (62.0 if site.kind == &"plaza" else 2.0):
+						paved = 1.0
 			lush = 0.8
 		&"court":
 			paved = smoothstep(12.0, 3.0, clear)
@@ -175,15 +226,22 @@ func cover(x: float, z: float, h: float) -> Color:
 		&"hollin":
 			lush = 0.85
 		&"acre":
-			lush = 0.74
+			var field := Fields.cover(p)
+			lush = field.x
+			ash = field.y * smoothstep(5.0, 9.0, clear)
 		&"saltmarsh":
 			lush = 0.52
 		&"glassback":
 			lush = 0.5
 			ash = 0.25
+	if trams and trams.paves(x, z):
+		paved = 1.0
 	if h > 55.0:
 		ash = maxf(ash, smoothstep(60.0, 120.0, h) * 0.8)
 	var sand := smoothstep(4.0, 2.4, h) if district_of(p) not in [&"cut", &"saltmarsh"] else 0.0
+	if Saltmarsh.reach(x, z) > 0.4:  # mud up to where the tide comes
+		var mud := smoothstep(1.25, 0.35, h) * smoothstep(0.5, 2.0, clear)
+		return Color(0.0, mud * 0.55, lush, mud * 0.8)
 	if h < 0.2:
 		sand = 1.0
 		paved = 0.0

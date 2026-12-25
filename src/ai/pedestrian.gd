@@ -18,6 +18,7 @@ var health := Health.new()
 var rng := RandomNumberGenerator.new()
 ## A clip to hold while nothing is wrong, for people who sit or lean somewhere. They leave it for good when they run.
 var pose := &""
+var rest := 0.0  # how likely someone on a round stops for a moment at each turn
 var silenced := false  # read by Heat: a downed witness never finishes a call
 
 ## Optional, so the behaviour can be tested without a model.
@@ -26,12 +27,15 @@ var model: CharacterModel
 ## For those with somewhere to go: they walk on from street to street, and after so many seconds turn in at a door.
 var town: Population
 var errand := 0.0
+## What happens at the end of the path: lap starts over, once is gone, anything else turns back.
+var goes := &""
 
 var _door := Vector3.INF
 var _backwards := false
 var _swims := false
 var _timer := 0.0
 var _danger := Vector3.ZERO
+var _haste := 0.0  # how fast they jump out of a car's way
 
 
 func _ready() -> void:
@@ -52,9 +56,14 @@ func _ready() -> void:
 	Events.noise_made.connect(_on_noise)
 	if model:
 		add_child(model)
+		if model.look.get("pupil", false):
+			add_to_group(SchoolRule.PUPILS)
 
 
 func take_damage(info: DamageInfo) -> void:
+	if SchoolRule.spares(self):
+		flee(info.attacker.global_position if info.attacker else info.position)
+		return
 	health.take_damage(info)
 	if model and mood != Mood.DOWN:
 		model.flinch(info.direction, clampf(info.amount / 24.0, 0.6, 1.6), info.position)
@@ -68,7 +77,19 @@ func flee(from: Vector3) -> void:
 	_danger = from
 	_door = Vector3.INF
 	_timer = FLEE_TIME
+	_haste = 0.0
 	mood = Mood.FLEE
+
+
+## Gets out of the way of a car: `way` leads clear of it and is as long as there is to go.
+func jump_aside(way: Vector3) -> void:
+	if mood == Mood.DOWN:
+		return
+	flee(global_position - way)
+	_timer = 1.1
+	_haste = clampf(way.length() * 5.0, 5.4, 9.0)
+	velocity.x = way.normalized().x * _haste
+	velocity.z = way.normalized().z * _haste
 
 
 ## True if this person has a clear view of the spot.
@@ -119,7 +140,9 @@ func _physics_process(delta: float) -> void:
 				mood = Mood.STROLL
 		Mood.FLEE:
 			way = global_position - _danger
-			pace = 5.4
+			pace = maxf(_haste, 5.4)
+			if town:
+				way = town.dry_way(global_position, way)
 			if _timer <= 0.0:
 				mood = Mood.STROLL
 				_rejoin()
@@ -138,11 +161,12 @@ func _physics_process(delta: float) -> void:
 					_next_step()
 	way.y = 0.0
 	way = way.normalized() * pace
-	velocity.x = move_toward(velocity.x, way.x, 14.0 * delta)
-	velocity.z = move_toward(velocity.z, way.z, 14.0 * delta)
-	_swims = Sea.is_swimming(global_position.y, _swims)
+	var grip := 14.0 if mood != Mood.FLEE else 26.0
+	velocity.x = move_toward(velocity.x, way.x, grip * delta)
+	velocity.z = move_toward(velocity.z, way.z, grip * delta)
+	_swims = Sea.is_swimming(global_position.y - Sea.level(global_position.x, global_position.z), _swims)
 	if _swims:
-		velocity = Vector3(velocity.x * 0.96, Sea.rise(global_position.y, velocity.y, delta), velocity.z * 0.96)
+		velocity = Vector3(velocity.x * 0.96, Sea.rise(global_position.y - Sea.level(global_position.x, global_position.z), velocity.y, delta), velocity.z * 0.96)
 	else:
 		velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
 	if way.length() > 0.1:
@@ -165,6 +189,18 @@ func _next_step() -> void:
 		_timer = 0.0
 		if _door.is_finite():
 			return
+	if step >= path.size() and goes in [&"lap", &"once"]:
+		if goes == &"lap":
+			step = 0
+		else:
+			step = path.size() - 1
+			gone.emit(self)
+			return
+	if goes == &"lap":
+		if rng.randf() < rest:
+			mood = Mood.PAUSE
+			_timer = rng.randf_range(0.6, 3.5)
+		return
 	if step < 0 or step >= path.size():
 		var next := town.onward(path, step > 0, rng) if town else []
 		if not next.is_empty():

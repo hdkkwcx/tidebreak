@@ -10,15 +10,6 @@ const HERE := {
 	&"house": [10.0, 14.0, 9.0, 12.0, 6.0, 9.0, 6.0, 11.0, 1, 2],
 	&"farmhouse": [13.0, 18.0, 9.0, 12.0, 12.0, 22.0, 90.0, 190.0, 2, 2],
 }
-## A real skyline has a few tall ones among many of middling height.
-const OFFICE := [28.0, 38.0, 26.0, 34.0, 3.0, 6.0, 9.0, 18.0, 11, 30]
-const TALLEST := 38  # floors, 145 m to the roof
-
-
-const MOST_TOWERS := 19
-
-var _towers := 0
-
 
 func build() -> void:
 	_reserve_decks()
@@ -28,7 +19,11 @@ func build() -> void:
 		var b := SkelmarMap.at(SkelmarMap.CANAL[i])
 		if SkelmarMap.CANAL[i].y > CanalQuay.FROM and SkelmarMap.CANAL[i - 1].y < CanalQuay.UNTIL:
 			_reserve((a + b) * 0.5, (b - a).normalized(), Vector2(a.distance_to(b) * 0.5 + 4.0, 29.0))
+	for r: int in _map.tunnels:
+		Tunnel.plan(_map, r)
+	Glassback.reserve(_map)
 	SkelmarSites.plan(_map, self)
+	PowerLine.plan(_map, self)
 	for r in _map.graph.roads.size():
 		if _map.graph.roads[r].raised:
 			continue
@@ -40,11 +35,23 @@ func build() -> void:
 	_map = null
 
 
+## Nobody parks in front of a way in for cars.
+func _paths_and_parking() -> void:
+	var first := _map.parking.size()  # those before belong to the sites, and parking_mix counts on their places
+	super()
+	for i in range(_map.parking.size() - 1, first - 1, -1):
+		for site in _map.sites:
+			var at := site.front.affine_inverse() * _map.parking[i].origin
+			if at.z > -14.0 and at.z < 1.0 and site.mouths.any(func(mouth: Vector2) -> bool: return at.x > mouth.x - 3.6 and at.x < mouth.y + 3.6):
+				_map.parking.remove_at(i)
+				break
+
+
 ## Nothing is built under a raised road.
 func _reserve_decks() -> void:
 	for r in _map.graph.roads.size():
 		var road := _map.graph.roads[r]
-		if not road.raised:
+		if not road.raised or r in _map.tunnels:
 			continue
 		for i in range(1, road.points.size()):
 			var a := Vector2(road.points[i - 1].x, road.points[i - 1].z)
@@ -54,10 +61,10 @@ func _reserve_decks() -> void:
 
 ## A second row behind the street fronts: workshops, back houses, stores. It fills the blocks as it does in any old town.
 func _yards() -> void:
-	const BEHIND := {&"landfall": &"shed", &"cut": &"warehouse", &"court": &"tenement", &"southside": &"tenement", &"mercery": &"block"}
+	const BEHIND := {&"landfall": &"shed", &"cut": &"warehouse", &"court": &"tenement", &"southside": &"tenement", &"mercery": &"block", &"acre": &"shed"}
 	for i in _map.lots.size():
 		var lot := _map.lots[i]
-		if not BEHIND.has(lot.district) or lot.place != &"" or lot.style == &"office" or _random.randf() < 0.4:
+		if not BEHIND.has(lot.district) or lot.place != &"" or lot.style == &"office" or (lot.district != &"acre" and _random.randf() < 0.4):
 			continue
 		var style: StringName = BEHIND[lot.district]
 		if style == &"tenement" and _random.randf() < 0.3 or style == &"warehouse" and _random.randf() < 0.45:
@@ -84,19 +91,17 @@ func _yards() -> void:
 
 
 func _shape_of(style: StringName) -> Array:
-	return OFFICE if style == &"office" else HERE[style] if HERE.has(style) else SHAPES[style]
+	return HERE[style] if HERE.has(style) else SHAPES[style]
 
 
 func _add(r: int, front: Transform3D, width: float, depth: float, floors: int, style: StringName, place: StringName) -> void:
-	if style == &"office":
-		_towers += 1
-		floors = TALLEST if _towers == 9 else floors
 	super(r, front, width, depth, floors, style, place)
+	if style == &"house":
+		Gardens.plan(_map, self, _map.lots[-1])
 
 
 func _style(district: StringName, kind: StringName, at: Vector2) -> StringName:
 	var roll := _random.randf()
-	var p := SkelmarMap.local(at.x, at.y)
 	match district:
 		&"landfall":
 			if kind == &"coast":
@@ -109,13 +114,11 @@ func _style(district: StringName, kind: StringName, at: Vector2) -> StringName:
 				return &""
 			return &"warehouse" if roll < (0.45 if kind == &"haul" else 0.16) else &"canal_house"
 		&"mercery":
-			if p.y < 215.0 and roll < 0.55 and _towers < MOST_TOWERS:
-				return &"office"
-			return &"block"
+			return &"block"  # the office towers already stand: see Tower.plan()
 		&"court":
 			if kind == &"coast" or kind == &"farm":
 				return &""
-			return &"arcade" if p.distance_to(SkelmarMap.HILL) < 330.0 or roll < 0.5 else &"tenement"
+			return &"arcade" if SkelmarMap.local(at.x, at.y).distance_to(SkelmarMap.HILL) < 330.0 or roll < 0.5 else &"tenement"
 		&"southside":
 			return &"" if kind == &"coast" else (&"tenement" if roll < 0.8 else &"block")
 		&"hollin":

@@ -20,6 +20,7 @@ var make_look := func() -> CharacterModel: return null
 var make_car_of := func(_mix: StringName) -> Car: return make_car.call()
 var make_look_of := func(_role: StringName) -> CharacterModel: return make_look.call()
 var life := DailyLife.new()
+var is_wet := func(_at: Vector3) -> bool: return false  # whether a place lies in the water
 
 var cars: Array[Car] = []
 var people: Array[Pedestrian] = []
@@ -58,10 +59,14 @@ func _physics_process(delta: float) -> void:
 	life.district = life.district_at.call(focus.global_position)
 	var most_people := roundi(max_people * life.people())
 	var most_cars := roundi(max_cars * life.cars())
+	# A school is full whatever its district is like: room for those with a place there, and as many in the streets as ever.
+	var gathered := maxi(most_people, roundi(max_people * SchoolRule.crowd(focus.global_position, life.hour, life.day)))
 	if DailyLife.PEOPLE.has(life.district):
-		_thin_out(most_people, most_cars)
-	if _take_spots(most_people):
+		_thin_out(gathered, most_cars)
+	if _take_spots(gathered):
 		return
+	if gathered > most_people:
+		most_people = mini(most_people + _spots.size(), max_people)
 	for attempt in ATTEMPTS:
 		if cars.size() < most_cars and not _near_roads.is_empty() and _spawn_car():
 			break
@@ -117,7 +122,7 @@ func _thin_out(most_people: int, most_cars: int) -> void:
 ## Fills the benches, stalls and stops near by whose hour it is, and empties those whose hour has passed. True if someone was placed.
 func _take_spots(most: int) -> bool:
 	for ticket: int in _spots.keys():
-		if not is_instance_valid(_spots[ticket]) or _spots[ticket].is_queued_for_deletion() or _spots[ticket].pose == &"":
+		if not is_instance_valid(_spots[ticket]) or _spots[ticket].is_queued_for_deletion() or _spots[ticket].pose == &"" and _spots[ticket].goes == &"":
 			_spots.erase(ticket)
 	for at: DailyLife.Spot in life.spots_near.call(focus.global_position, SPOT_REACH):
 		var open := at.open(life.hour, life.day, life.wet)
@@ -135,7 +140,18 @@ func _take_spots(most: int) -> bool:
 		person.pose = at.clip
 		person.model = make_look_of.call(at.role)
 		person.transform = at.at
+		if at.goes != &"":
+			person.path = at.way
+			person.goes = at.goes
+			person.rest = at.rest
+			person.pose = &""
+			person.position += Vector3.UP * 0.1
+			person.gone.connect(func(who: Pedestrian) -> void:
+				people.erase(who)
+				who.queue_free())
 		add_child(person)
+		if at.goes != &"":
+			person.stroll_pace = at.pace * person.rng.randf_range(0.92, 1.08)
 		people.append(person)
 		_spots[at.ticket] = person
 		return true
@@ -152,17 +168,36 @@ func onward(path: PackedVector3Array, at_end: bool, rng_of: RandomNumberGenerato
 			continue
 		seen[near.x] = true
 		var other := footpaths[near.x]
-		if other[0].distance_to(here) < CORNER:
+		if other[0].distance_to(here) < CORNER and _is_dry_between(here, other[0]):
 			choices.append([other, 0, false])
-		if other[-1].distance_to(here) < CORNER:
+		if other[-1].distance_to(here) < CORNER and _is_dry_between(here, other[-1]):
 			choices.append([other, other.size() - 1, true])
 	return [] if choices.is_empty() else choices[rng_of.randi_range(0, choices.size() - 1)]
+
+
+## The way to run from danger: straight on, or along the water's edge where the next steps would lead into it. Zero: nowhere to go.
+func dry_way(from: Vector3, way: Vector3) -> Vector3:
+	var ahead := Vector3(way.x, 0, way.z).normalized()
+	for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2]:
+		var run := ahead.rotated(Vector3.UP, turn)
+		if not is_wet.call(from + run * 0.8) and not is_wet.call(from + run * 2.0) and not is_wet.call(from + run * 3.4):
+			return run
+	return Vector3.ZERO if not is_wet.call(from) else ahead
+
+
+## Whether one can walk straight from one place to another without falling into a canal or a dock.
+func _is_dry_between(a: Vector3, b: Vector3) -> bool:
+	var steps := ceili(a.distance_to(b) / 1.5)
+	for i in range(1, steps):
+		if is_wet.call(a.lerp(b, float(i) / steps)):
+			return false
+	return true
 
 
 ## A door someone on this stretch of pavement may turn in at.
 func door_by(at: Vector3) -> Vector3:
 	for door: Transform3D in _doors:
-		if door.origin.distance_squared_to(at) < DOOR_NEAR * DOOR_NEAR:
+		if door.origin.distance_squared_to(at) < DOOR_NEAR * DOOR_NEAR and _is_dry_between(at, door.origin):
 			return door.origin
 	return Vector3.INF
 
@@ -188,10 +223,18 @@ func _run_over() -> void:
 	var walkers := get_tree().get_nodes_in_group("pedestrians")
 	for group: StringName in [&"police", &"guards", &"player"]:
 		walkers.append_array(get_tree().get_nodes_in_group(group))
+	# Nobody the school's rule protects is ever struck. They get out of the way.
+	var wards := walkers.filter(SchoolRule.spares)
+	if not wards.is_empty():
+		walkers = walkers.filter(func(person: Node) -> bool: return not SchoolRule.spares(person))
 	for node in get_tree().get_nodes_in_group("cars"):
 		var car := node as Car
 		if car.linear_velocity.length() < 3.0:
 			continue
+		for person in wards:
+			var way := SchoolRule.way_out(person.global_position, car)
+			if way != Vector3.ZERO:
+				person.jump_aside(way)
 		var inverse := car.global_transform.affine_inverse()
 		for person: Node3D in walkers:
 			if person.global_position.distance_squared_to(car.global_position) > 20.0 or person.get("car") != null:
@@ -228,6 +271,9 @@ func _spawn_car() -> bool:
 		return false
 	for node in get_tree().get_nodes_in_group("cars"):
 		if (node as Node3D).global_position.distance_to(spot.origin) < 14.0:
+			return false
+	for node in get_tree().get_nodes_in_group("trams"):
+		if (node as Node3D).global_position.distance_to(spot.origin) < 22.0:
 			return false
 	var car: Car = make_car_of.call(life.mix(spot.origin))
 	car.transform = spot.translated(Vector3.UP * 0.3)
@@ -301,6 +347,32 @@ func _walker(at: Vector3, path: PackedVector3Array, segment: int) -> void:
 			who.queue_free())
 	add_child(person)
 	people.append(person)
+
+
+## Someone who waited gets up, walks through a door and is gone.
+func send_in(person: Pedestrian, door: Vector3) -> void:
+	person.pose = &""
+	person._door = door
+	person._timer = 0.0
+	if person.gone.get_connections().is_empty():
+		person.gone.connect(func(who: Pedestrian) -> void:
+			people.erase(who)
+			who.queue_free())
+
+
+## Someone gets off here and walks on along the nearest pavement. False if there is none, or enough people are about.
+func step_off(at: Vector3) -> bool:
+	var best := 12.0
+	var step := Vector2i(-1, 0)
+	for near in _near_steps:
+		var away := footpaths[near.x][near.y].distance_to(at)
+		if away < best:
+			best = away
+			step = near
+	if step.x < 0 or people.size() >= max_people:
+		return false
+	_walker(at, footpaths[step.x], step.y)
+	return true
 
 
 ## Someone dragged from their car lands beside it and runs. A calm one gets out on the pavement side and walks on.

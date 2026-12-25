@@ -47,6 +47,22 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `Interiors.SAME_AS` lets a place on Skelmar use the room of one in Port Maren. Compare `Interiors.kind(place)`, not the place itself.
 - Tests build Port Maren alone unless they set `PortMaren.alone = false` first.
 
+### Building on Skelmar
+- `SkelmarSites.TABLE` lists the special plots, `builder_of(kind)` the class that builds one: `plan(map, site, lots)` reserves ground and fills in the site, on a thread;
+  `rooms(map, site)` gives the rooms to enter; `draw(kit)` builds it with a `SiteKit` (`CivicKit`, `MerceryKit` for more). In `plan()` fill `site.bare` (plots without grass:
+  middle, direction, half size), `site.trees`, `site.mouths` (holes in the ground) and `site.far` (its outline from afar).
+- `DailyLife` spots say who stands, sits or walks where and when. A walker has `way` (points), `pace`, `rest` and `goes`: `lap` for rounds, `once` to walk off, else there and
+  back. `CourtSites.beat()` makes one. `Shopkeepers.DRESS` and `HOURS` hold the staff. A new hospital or police station goes into `Game.HOSPITALS` or `STATIONS`.
+- `Tower.TABLE` holds the office towers, `Lot.design` the row. `Lift` hooks into `game.counters.others`, which takes anything with `is_near(at)`, `prompt()` and `use()`.
+- `SchoolRule.covers(at)`, `spares(who)`, `holds_back(who)`, `is_off_limits(at)`: no weapons inside the gates, pupils (group `pupils`) cannot be hurt, no job goes there.
+- Trams: `SkelmarMap.trams` (`TramLines`: lines, stops, `near_stop(at)`, `service(line, hour)`) is data, safe on threads. `PortMaren.trams` (`TramService`) runs them and moves
+  a rider with `player.carry(by)`; `player.aboard` is the tram or null. `RoadGraph.setbacks[Vector3i(road, from its a, lane)]` puts a stop line further back.
+- Ground under ground: `Tunnel.holds(map, at)` and `Tunnel.floor_at(map, at)`. Ask these before calling a low place "fallen out of the world".
+- Water: `Sea.level` follows the tide, `Saltmarsh` and `Causeways` go by it, `Glassback.WATER` is the lake. `population.is_wet` keeps people out; `dry_way` finds the way along a quay.
+- `Fields`, `Gardens`, `PowerLine`: crops by season of the plot, the gardens behind the houses of the suburb, the pylons.
+- `City._mover(what, at)` makes things that move by themselves near her (wind rotor, tunnel lamps).
+- In `building.gdshader` UV is (metres above the ground, openness 0 to 1), not a texture place. Corners go anticlockwise seen from the front.
+
 ## Physics layers
 1 world, 2 characters, 3 vehicles, 4 props, 5 hitboxes, 6 triggers.
 
@@ -102,7 +118,7 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - Shops: `open_shop(&"gun_shop" | &"clothes_shop" | &"garage")`, `shop_here()`. `counter_at: Callable(place) -> Vector3` says where she is served: the room's
   `counter` in `WorldMap.interiors` if there is one, or the pavement. The rules are in `src/economy/` (`Shop.items()`, `Shop.buy(id)`), apart from the panels.
 - `hud.hold` ({text, share}) shows "Hold E" with a bar; the mission director fills it in on every `use` step.
-- A story job is saved in `Profile.job` at each checkpoint, with her place and car, and `director.resume()` takes it up. Side jobs are not kept.
+- A story job is saved in `Profile.job` at each checkpoint, with her place and car, and `director.resume()` takes it up. Side jobs keep themselves with `SideJobs.note()` and `resume()`.
 - `director.replay(id)` plays a finished job again for `REPLAY_SHARE` of the pay, without moving the story. Steps can hand her a weapon (`gives`) and
   choose what their guards carry (`armed`); a guard with a hand weapon closes in and swings.
 - Anything that walks calls `Footing.over_kerbs(self, STEEPEST, delta)` just before `move_and_slide()`, or kerbs stop it.

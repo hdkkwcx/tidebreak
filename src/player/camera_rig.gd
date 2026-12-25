@@ -5,12 +5,14 @@ extends Node3D
 const MOUSE_SENSITIVITY := 0.0024
 const PAD_SPEED := Vector2(3.2, 2.2)
 const CLEARANCE := 0.22
+const CABIN := AABB(Vector3(-1.02, 0.55, -5.25), Vector3(2.04, 2.05, 10.5))  # room for the camera in a tram
 
 static var look_scale := 1.0
 static var look_invert := false
 
 var target: Node3D
 var car: Car
+var cabin: Node3D  # the tram she rides in: the view moves and turns with it and stays between its walls
 var _swell := 0.0
 var aiming := false
 var yaw := 0.0
@@ -23,6 +25,9 @@ var _since_look := 10.0
 var _climb := Vector2.ZERO  # recoil still to come, yaw and pitch
 var _punch := 0.0
 var _punch_side := 1.0
+var _cabin_was := Transform3D.IDENTITY
+var _cabin_now := Transform3D.IDENTITY
+var _in_cabin := false
 var _probe := SphereShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
 
@@ -38,6 +43,20 @@ func _ready() -> void:
 	_query.collision_mask = 1
 	if target:
 		_focus = target.global_position + Vector3.UP * 1.5
+
+
+## Follows the cabin before anything else, so that nothing trails behind it.
+func _ride() -> void:
+	if cabin == null:
+		_in_cabin = false
+		return
+	_cabin_now = cabin.get_global_transform_interpolated()
+	if _in_cabin:
+		var by := _cabin_now * _cabin_was.affine_inverse()
+		_focus = by * _focus
+		yaw = wrapf(yaw + by.basis.get_euler().y, -PI, PI)
+	_cabin_was = _cabin_now
+	_in_cabin = true
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -77,6 +96,7 @@ func _process(delta: float) -> void:
 	if target == null:
 		return
 	_recoil(delta)
+	_ride()
 	_since_look += delta
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if stick.length_squared() > 0.0:
@@ -113,6 +133,10 @@ func _process(delta: float) -> void:
 			wanted_distance = 1.5
 			wanted_fov = 48.0
 			shoulder = 0.55
+		elif cabin:
+			wanted_distance = 2.2
+			wanted_fov = 70.0
+			shoulder = 0.3
 
 	_focus = focus if car else _focus.lerp(focus, 1.0 - exp(-22.0 * delta))
 	if _focus.distance_to(focus) > 4.0:
@@ -129,6 +153,17 @@ func _process(delta: float) -> void:
 func _clear_fraction(from: Vector3, motion: Vector3) -> float:
 	if motion.is_zero_approx():
 		return 1.0
+	if _in_cabin:
+		var into := _cabin_now.affine_inverse()
+		var p := into * from
+		if CABIN.has_point(p):
+			# The bodies of a moving tram are a tick ahead of what is drawn, so its walls are worked out instead.
+			var way := into.basis * motion
+			var share := 1.0
+			for axis in 3:
+				if absf(way[axis]) > 0.0001:
+					share = minf(share, ((CABIN.end[axis] if way[axis] > 0.0 else CABIN.position[axis]) - p[axis]) / way[axis])
+			return maxf(share, 0.0)
 	_query.transform = Transform3D(Basis.IDENTITY, from)
 	_query.motion = motion
 	return get_world_3d().direct_space_state.cast_motion(_query)[0]

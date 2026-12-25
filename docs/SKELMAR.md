@@ -6,7 +6,7 @@ You come off the bridge at **Landfall**, among toll gates, lorry parks and neon 
 ## What changes from `docs/SECOND_ISLAND.md`
 - **Size:** three times Port Maren, so about 8 km² of land, 50 to 55 km of road and 2,600 to 3,000 buildings.
 - **Kept:** all six districts, the full Court Hill, trams, tides, 12 radio masts, the bridge opening after the story, and chapter two about Tomas Reil.
-- **The name:** Skelmar stays, once I have checked that no game, film or brand uses it.
+- **The name:** Skelmar stays. A quick web search on 24 Dec 2026 found no game, film or brand that uses it.
 
 ## New: a city that works
 - **Planning:** main roads, then side streets, then lanes. Shops gather at tram stops, workshops by the canal, and homes sit away from the lorries.

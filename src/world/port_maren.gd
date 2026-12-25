@@ -25,6 +25,7 @@ var _parked: Dictionary[int, Car] = {}  # parking spot -> car
 var _district := &""
 var _wait := 0.0
 var _planning := Thread.new()
+var _arriving: Array[Callable] = []  # what is left to do before the second island is there, one step a frame
 
 
 ## Traffic obeys the same lamps the player sees.
@@ -83,7 +84,8 @@ func _ready() -> void:
 		if argument.begins_with("--at=") and city.map.places.has(StringName(argument.trim_prefix("--at="))):
 			home = city.map.places[StringName(argument.trim_prefix("--at="))]
 			saved = null
-	var start := _place_of(saved) if saved else home * Story.STAND
+	# The title flies over this harbour, and "Continue" takes her to her place: loading it now would only keep the title waiting.
+	var start := _place_of(saved) if saved and not TitleScreen.wanted(self) else home * Story.STAND
 	game.player.position = start + Vector3.UP * 0.2
 	game.player.rotation.y = home.basis.get_euler().y
 	city.night = day.night
@@ -142,9 +144,17 @@ func is_loaded(at: Vector3) -> bool:
 
 ## Makes the ground near a point solid before returning, and the second island with it if that is where it lies.
 func load_around(at: Vector3) -> void:
-	if at.x > FAR_SIDE and skelmar == null and _planning.is_started():
-		_welcome(_planning.wait_to_finish())
+	if at.x > FAR_SIDE:
+		_have_skelmar()
 	city_at(at).load_around(at)
+
+
+## Waits until the second island is there, if it is on its way.
+func _have_skelmar() -> void:
+	if _planning.is_started():
+		_welcome(_planning.wait_to_finish())
+	while not _arriving.is_empty():
+		(_arriving.pop_front() as Callable).call()
 
 
 ## Boats and swimmers may cross once the bridge is open. Until then the current brings them back, as it always has.
@@ -157,26 +167,31 @@ func _open_waters() -> void:
 			Sea.waters.append([SkelmarMap.MIDDLE - Vector2(300, 0), SkelmarMap.MIDDLE + Vector2(300, 0), 1900.0])
 
 
-## The second island joins the scene and the map.
+## The second island joins the scene and the map, in steps, because all of them together hold up a frame. `skelmar` is
+## set once it can be used.
 func _welcome(island: SkelmarCity) -> void:
-	skelmar = island
-	skelmar.night = day.night
-	skelmar.focus = city.focus
-	add_child(skelmar)
-	var region := atlas.add(skelmar.map, true)
-	SchoolRule.open(skelmar.map)
-	game.places.merge(skelmar.map.places)
-	StoryTwo.mark(game.director.spots, skelmar.map)
-	skelmar._opening.push_front(func() -> void: add_child(Causeways.create(skelmar, game)))  # not in this frame, which is full enough
-	game.masts.open_up((skelmar.map as SkelmarMap).masts)
-	for site in skelmar.map.sites:
-		if site.id == MeridianHouse.PLACE:
-			var lift := Lift.at(site, game)
-			lift.prepare = load_around
-			add_child(lift)
-			game.counters.others[&"lift"] = lift
-	trams = TramService.new(game, day, (skelmar.map as SkelmarMap).trams, region)
-	add_child(trams)
+	var map := island.map as SkelmarMap
+	_arriving.append(func() -> void:
+		island.night = day.night
+		island.focus = city.focus
+		add_child(island))
+	_arriving.append(func() -> void:
+		atlas.add(map, true)
+		SchoolRule.open(map)
+		game.places.merge(map.places)
+		StoryTwo.mark(game.director.spots, map))
+	_arriving.append(func() -> void: game.masts.open_up(map.masts))
+	_arriving.append(func() -> void:
+		for site in map.sites:
+			if site.id == MeridianHouse.PLACE:
+				var lift := Lift.at(site, game)
+				lift.prepare = load_around
+				add_child(lift)
+				game.counters.others[&"lift"] = lift
+		trams = TramService.new(game, day, map.trams, atlas.regions[-1])
+		add_child(trams)
+		skelmar = island)
+	_arriving.append(func() -> void: add_child(Causeways.create(island, game)))
 
 
 ## Puts Ines where a saved game left her, or outside the boatyard for a new one, and hands the view back to her.
@@ -212,8 +227,8 @@ func _resume() -> void:
 	for i in 3:
 		await get_tree().physics_frame
 	# A job of the second chapter cannot go on before its island is there.
-	if skelmar == null and _planning.is_started() and StoryTwo.ORDER.has(game.profile.job.get("id", &"")):
-		_welcome(_planning.wait_to_finish())
+	if skelmar == null and StoryTwo.ORDER.has(game.profile.job.get("id", &"")):
+		_have_skelmar()
 	game.director.resume()
 
 
@@ -228,6 +243,8 @@ func _process(delta: float) -> void:
 		skelmar.night = day.night
 		MastLamp.night = day.night
 		skelmar.focus = city.focus
+	if not _arriving.is_empty():
+		(_arriving.pop_front() as Callable).call()
 	elif _planning.is_started() and not _planning.is_alive():
 		_welcome(_planning.wait_to_finish())
 	if SchoolRule.site and SchoolRule.rings(game.profile.hour, day.hour, game.profile.day) and SchoolRule.covers(game.player.global_position, 150.0):

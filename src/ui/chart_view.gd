@@ -25,6 +25,7 @@ var _roads := MeshInstance2D.new()
 var _course_edge := MeshInstance2D.new()
 var _course := MeshInstance2D.new()
 var _drawn_course := -1
+var _redrawing := -1  # the task that draws the grown chart
 
 
 func _init() -> void:
@@ -74,13 +75,27 @@ static func _drawn(graph: RoadGraph, map: WorldMap) -> Array:
 ## Draws the chart anew in a thread after the world has grown, and shows it when it is done.
 func show_grown(graph: RoadGraph, map: WorldMap) -> void:
 	var made := [[]]
+	_finish_drawing()
 	var task := WorkerThreadPool.add_task(func() -> void: made[0] = _drawn(graph, map), false, "chart")
+	_redrawing = task
 	while not WorkerThreadPool.is_task_completed(task):
 		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
+		if _redrawing != task:
+			return  # the game was left, or the world has grown again
+	_finish_drawing()
 	_meshes.clear()
 	_meshes[[graph.get_instance_id(), graph.roads.size()]] = made[0]
 	show_city(graph, map)
+
+
+func _finish_drawing() -> void:
+	if _redrawing >= 0:
+		WorkerThreadPool.wait_for_task_completion(_redrawing)
+	_redrawing = -1
+
+
+func _exit_tree() -> void:
+	_finish_drawing()
 
 
 func refresh() -> void:

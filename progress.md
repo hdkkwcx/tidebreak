@@ -38,6 +38,13 @@ The user found the cars slippery. Now no car spins in a turn or a swerve unless 
 - Five new tests, all of which fail on the version before or on the unfinished changes. Cars in traffic are no slower (5.6 against 5.5 m/s at the busiest corner, three runs each).
 - Weak point: once in about 50 minutes of rush hour, before the stop lines were moved, a tram's side brushed a standing car at (4219, -259).
 
+### Loading Skelmar (done, 25 Dec 2026)
+- Measure with `godot --path . res://scenes/start_times.tscn -- --save=skelmar` (also `--save=maren`, `--enter=skelmar`, `--title`), with nothing else running.
+- **With a save on Skelmar** the title stands after 2.5 s, before 4.8 s: the game loaded her place, then the harbour behind the title, then her place again on "Continue".
+- **When the island joins** the longest frame is about 20 ms, before 33 to 38. It joins in five steps, one a frame (`PortMaren._arriving`); whoever needs it earlier gets all of it at once.
+- **The frame of 370 to 530 ms** noted before is not Skelmar's. It is the first picture the game draws, on either island, and lies behind the cover. So does the second that "Continue" takes.
+- Leaving the game while the chart is drawn anew no longer leaves the drawing behind. `tests/test_arrival.gd` tries all this.
+
 ### Rare failures (25 Dec 2026)
 - **"Low Water" and "The Cold Side"** stood still for 40 to 49 s: the stand-in at Ines's wheel had passed outside the last marks, driven past the finish and waited there. No fault of
   the game. Thrown past the marks on purpose it failed the same way; now it goes back for them, as a player would.
@@ -47,8 +54,7 @@ The user found the cars slippery. Now no car spins in a turn or a swerve unless 
 
 ### Next work list
 1. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
-2. Measure start-up time and the frame in which Skelmar joins. A save that starts her on Skelmar loads the island during start-up, with one frame of 370 to 530 ms.
-3. Small: child figures at the playground, trams that drive to and from the depot, constables at the school gates in a test.
+2. Small: child figures at the playground, trams that drive to and from the depot, constables at the school gates in a test.
 
 ### Waiting for the user
 - **Drive the saloon, the coupe and the sports car, in the dry and in rain,** and say whether they are right, still loose, or now too stiff. Try a handbrake turn and a drift.
@@ -110,8 +116,7 @@ Found on the way, in stage 7:
 - The quays of The Cut have rungs, and a boat below them can be boarded and left there.
 - **Frame times, 25 Dec 2026.** Rides through Port Maren came out 1.4 ms slower than before stage 4 (six pairs, 11.35 against 9.95), but a ride takes another way each time.
   From the same viewpoints (`scenes/still.tscn`, new) both versions agree within 0.11 ms with nobody about and 0.3 ms with a crowd. Compare versions with that tool.
-  Skelmar: towers 13.3 ms, at night 14.2, bridge 7.7, mountains 10.6. Worst frame of all rides 18.4 ms. Not measured again: the frame in which the island joins (36 ms before
-  the causeways were moved out of it), and start-up time.
+  Skelmar: towers 13.3 ms, at night 14.2, bridge 7.7, mountains 10.6. Worst frame of all rides 18.4 ms.
 
 ### How each part is finished
 - Each part gets its own branch and joins `main` only when every test passes, frame times hold (compare with `scenes/still.tscn`) and I have looked at pictures of it.

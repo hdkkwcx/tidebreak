@@ -12,7 +12,7 @@ const ROW_END := 121.0  # where Lantern Row meets the street behind
 const LANE := 5.5  # half its width between the shop fronts
 const OUTER := 12.5
 const ROW := &"mercery_arcade"
-const SHOPS: Array[Array] = [["TALLOW & WICK", Color(0.42, 0.20, 0.16)], ["HESKETH GLOVES", Color(0.16, 0.30, 0.26)], ["THE PAPER BOAT", Color(0.20, 0.30, 0.44)], ["OAMARU TEA", Color(0.50, 0.36, 0.16)],
+const SHOPS: Array[Array] = [["TALLOW & WICK", Color(0.42, 0.20, 0.16)], ["HESKETH GLOVES", Color(0.16, 0.30, 0.26)], ["THE PAPER BOAT", Color(0.20, 0.30, 0.44)], ["MARROWLEAF TEA", Color(0.50, 0.36, 0.16)],
 	["SOLLY FENN, WATCHES", Color(0.16, 0.18, 0.22)], ["CLOTH & COMPASS", Color(0.38, 0.22, 0.34)], ["BRINDLE CAKES", Color(0.62, 0.34, 0.30)], ["MAREN MAPS", Color(0.20, 0.38, 0.40)],
 	["PIP & MARROW", Color(0.36, 0.40, 0.20)], ["THE SPOON DRAWER", Color(0.52, 0.42, 0.28)], ["LOWTIDE RECORDS", Color(0.22, 0.20, 0.34)], ["ANSELM SHOES", Color(0.34, 0.22, 0.14)],
 	["FERN & FROND", Color(0.18, 0.34, 0.20)], ["QUIET HOUR BOOKS", Color(0.30, 0.16, 0.16)], ["SALT CARAMEL", Color(0.62, 0.46, 0.26)], ["VELLUM", Color(0.44, 0.42, 0.38)]]

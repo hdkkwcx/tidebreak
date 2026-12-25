@@ -103,11 +103,14 @@ static func _pupil(rng: RandomNumberGenerator, role: StringName, manifest: Dicti
 	var look := random(rng, &"civilian", manifest)
 	var sex: String = manifest.bodies[look.body].sex
 	var slight: Array = manifest.bodies.keys().filter(func(id: String) -> bool:
-		return id != manifest.lead and manifest.bodies[id].sex == sex and manifest.bodies[id].age < 40)
+		return id in ["m_slim", "m_average", "f_slim"] and manifest.bodies[id].sex == sex)
 	slight.sort()
 	if not slight.is_empty():
 		look.body = _pick(rng, slight)
 		look.head = rng.randi() % int(manifest.bodies[look.body].heads.size())
+	var rare: Array = manifest.get("rare_hair", {}).get(sex, [])
+	var styles: Array = manifest.bodies[look.body].hair.filter(func(style: String) -> bool: return not style in rare)
+	look.hair = _pick(rng, styles if not styles.is_empty() else manifest.bodies[look.body].hair)
 	look.pupil = true
 	look.age = rng.randi_range(14, 18)
 	look.scale = lerpf(0.88, 0.96, (look.age - 14) / 4.0) * rng.randf_range(0.98, 1.02) * (1.03 if sex == "f" else 1.0)
@@ -119,7 +122,7 @@ static func _pupil(rng: RandomNumberGenerator, role: StringName, manifest: Dicti
 	look.pattern = 0.0
 	var outfit := {}
 	if role == &"pupil_sport":
-		outfit.tee = [_pick(rng, [SCHOOL, SCHOOL_TRIM]), SCHOOL_TRIM, SCHOOL]
+		outfit.sweater = [_pick(rng, [SCHOOL.lightened(0.1), SCHOOL_TRIM]), SCHOOL_TRIM, SCHOOL]  # a loose training top
 	elif rng.randf() < 0.62:
 		outfit.sweater = [SCHOOL.lightened(rng.randf_range(0.0, 0.06)), SCHOOL_TRIM, SCHOOL]
 	else:

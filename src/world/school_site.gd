@@ -32,7 +32,7 @@ const HARD: Array[Array] = [
 	[Vector2(-12, 3.4), Vector2(12, 36), 13], [Vector2(12, 16), Vector2(54, 18.6), 13], [Vector2(-44, 32.5), Vector2(-12, 36), 13], [Vector2(12, 32.5), Vector2(44, 36), 13],
 	[Vector2(-44, 7), Vector2(-12, 14.5), 13],  # bicycles
 	[Vector2(41, 36), Vector2(45.6, 82), 13], [Vector2(51.4, 18.6), Vector2(54, 36), 13], [Vector2(44, 33.4), Vector2(54, 36), 13],
-	[Vector2(-40, 36), Vector2(41, 104), 13],  # under the buildings and the courtyard
+	[Vector2(-40, 36), Vector2(24, 104), 13], [Vector2(24, 36), Vector2(41, 82), 13], [Vector2(24, 98), Vector2(41, 104), 13],  # under the buildings and the courtyard
 	[Vector2(45.6, 60), Vector2(78.4, 86), 11], [Vector2(-76, 96.5), Vector2(-40, 104), 13],
 	[Vector2(63, 106), Vector2(93, 142.5), 17],  # ball courts
 ]

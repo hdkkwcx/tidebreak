@@ -140,12 +140,21 @@ static func _sport(kit: SiteKit) -> void:
 		_stand(kit, Vector3(-66.0 + i * 1.6, 0.47, 102.55), 180.0, &"Sitting_Idle", &"pupil", CLUBS, 0.6)
 	for hours: Vector2 in [LUNCH, CLUBS]:
 		_group(kit, Vector2(71.0, 114.0), 3, 15.0, hours, 0.8)
-		_stand(kit, Vector3(86.4, OUT, 115.5), 270.0, &"OverhandThrow", &"pupil_sport", hours, 0.8)
+		_group(kit, Vector2(84.0, 118.6), 2, 40.0, hours, 0.8)
 	for hours: Vector2 in [LESSONS[0], LESSONS[1], LESSONS[2], CLUBS]:
-		for i in 4:
-			_stand(kit, Vector3(55.0 + i * 3.4, IN, 74.2), 180.0, [&"OverhandThrow", &"Idle"][i % 2], &"pupil_sport", hours, 0.95, false)
-			_stand(kit, Vector3(55.0 + i * 3.4, IN, 79.2), 0.0, [&"Idle", &"OverhandThrow"][i % 2], &"pupil_sport", hours, 0.95, false)
-		_stand(kit, Vector3(69.0, IN, 69.6), 150.0, &"Idle_FoldArms", &"teacher", hours, 1.0, false)
+		for i in 4:  # half of them warm up round the hall, the others wait their turn
+			_walk(kit, _round(i), &"pupil_sport", hours, 2.9 + 0.15 * i, &"lap", 0.95)
+			_stand(kit, Vector3(58.4 + i * 1.5, IN, 75.0), 180.0 + 12.0 * i, [&"Idle", &"Idle_Talking", &"Idle_FoldArms", &"Idle"][i], &"pupil_sport", hours, 0.95, false)
+		_stand(kit, Vector3(66.0, IN, 73.4), 60.0, &"Idle_FoldArms", &"teacher", hours, 1.0, false)
+
+
+## Round the floor of the gym, close to its lines.
+static func _round(first: int) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for i in 28:
+		var a := -TAU * (i + first * 3.0) / 28.0
+		out.append(Vector3(62.0 + 12.4 * signf(cos(a)) * pow(absf(cos(a)), 0.6), IN, 76.4 + 6.2 * signf(sin(a)) * pow(absf(sin(a)), 0.6)))
+	return out
 
 
 ## Once round the track in the middle of a lane, with the infield on the left.

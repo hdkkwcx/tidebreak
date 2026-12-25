@@ -63,7 +63,10 @@ func repair_price() -> int:
 
 ## What the garage writes down about a car.
 static func describe(which: Car) -> Dictionary:
-	return {"type": which.spec.id, "paint": which.paint, "health": which.health / which.spec.health, "tyres": tyres_of(which)}
+	var kept := {"type": which.spec.id, "paint": which.paint, "health": which.health / which.spec.health, "tyres": tyres_of(which)}
+	if which.town != &"":
+		kept.town = which.town
+	return kept
 
 
 static func condition(kept: Dictionary) -> String:
@@ -75,6 +78,7 @@ static func bring_out(kept: Dictionary, at: Transform3D, parent: Node) -> Car:
 	var next := Car.create(kept.type)
 	if kept.paint != Color.TRANSPARENT:  # cars from older saves come in any colour
 		next.paint = kept.paint
+	next.town = kept.get("town", &"")
 	next.transform = at
 	next.handbrake = true
 	parent.add_child(next)
@@ -110,6 +114,7 @@ func _renew() -> void:
 	var old := car
 	var next := Car.create(old.spec.id)
 	next.paint = old.paint
+	next.town = old.town
 	next.transform = old.transform
 	next.handbrake = true
 	var inside := player.car == old

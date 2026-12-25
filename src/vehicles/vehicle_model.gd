@@ -4,6 +4,8 @@ extends Node3D
 
 const FULL_DETAIL := 70.0
 const PANELS: Array[StringName] = [&"Hood", &"Trunk", &"DoorL", &"DoorR", &"BumperF", &"BumperR"]
+const TOWN := &"Skelmar"  # Port Maren's lettering is the plain one
+const OTHER := "_Skelmar"
 const PAINT_SHADER := preload("res://src/vehicles/vehicle.gdshader")
 const GLASS_SHADER := preload("res://src/vehicles/vehicle_glass.gdshader")
 
@@ -43,11 +45,18 @@ static func warm_up() -> void:
 		model.free()
 
 
-func build(scene: PackedScene, mounts: Array[Vector3]) -> void:
+## `town` picks the lettering where a model has more than one: "DoorL_Skelmar" then takes the place of "DoorL".
+func build(scene: PackedScene, mounts: Array[Vector3], town := &"") -> void:
 	var source := scene.instantiate()
 	for node in source.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		var id := StringName(mesh.name)
+		if String(id).ends_with(OTHER):
+			if town != TOWN:
+				continue
+			id = StringName(String(id).trim_suffix(OTHER))
+		elif town == TOWN and source.has_node(String(id) + OTHER):
+			continue
 		if id.begins_with("Hull"):
 			if not _hulls.has(mesh.mesh):
 				_hulls[mesh.mesh] = _points(mesh.mesh)

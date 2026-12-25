@@ -24,6 +24,7 @@ static var _shapes: Dictionary[StringName, Array] = {}
 @export_group("Body")
 @export var body_size := Vector3(1.84, 0.62, 4.45)
 @export var paint := Color(0.09, 0.27, 0.29, 0.5): set = _set_paint
+@export var town := &""  ## Whose lettering a patrol car wears: VehicleModel.TOWN, or nothing for Port Maren. Set it before adding the car.
 @export var drag_area := 1.1
 @export_group("Drivetrain")
 @export var engine_power := 165000.0
@@ -156,7 +157,7 @@ func _ready() -> void:
 	_ray.collision_mask = 1
 	_ray.exclude = [get_rid()]
 	_mount_wheels()
-	model.build(spec.model, spec.wheel_positions)
+	model.build(spec.model, spec.wheel_positions, town)
 	model.put(&"paint", paint)
 	add_child(model)
 	_add_shapes()

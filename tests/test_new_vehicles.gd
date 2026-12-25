@@ -141,3 +141,18 @@ func _inside(tram: TramModel, point: Vector3) -> int:
 
 func _gap(fore: MeshInstance3D, aft: MeshInstance3D) -> float:
 	return (aft.position.z + aft.get_aabb().position.z) - (fore.position.z + fore.get_aabb().end.z)
+
+
+func test_each_island_letters_its_own_patrol_cars() -> void:
+	var doors := {}
+	for town: StringName in [&"", VehicleModel.TOWN]:
+		var car := Car.create(&"patrol")
+		car.town = town
+		car.position = Vector3(0, 0.5, 0)
+		add_child(car)
+		check(car.model.panels.size() == VehicleModel.PANELS.size(), "%d panels on a patrol car of %s" % [car.model.panels.size(), town])
+		doors[town] = [car.model.panels[&"DoorL"].mesh, car.model.panels[&"DoorR"].mesh]
+		check(car.model.find_children("Door*", "MeshInstance3D", false, false).size() == 2, "both letterings show at once")
+		check(CarShop.describe(car).get("town", &"") == town, "the garage forgets whose car it was")
+		car.free()
+	check(doors[&""][0] != doors[VehicleModel.TOWN][0] and doors[&""][1] != doors[VehicleModel.TOWN][1], "the doors read the same")

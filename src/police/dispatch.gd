@@ -296,6 +296,8 @@ func _send_car() -> bool:
 
 func _place_car(spot: Transform3D) -> Car:
 	var car := Car.create(&"patrol")
+	if spot.origin.x > PortMaren.FAR_SIDE:
+		car.town = VehicleModel.TOWN
 	car.transform = spot.translated(Vector3.UP * 0.3)
 	add_child(car)
 	cars.append(car)

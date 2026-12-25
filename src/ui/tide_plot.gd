@@ -12,7 +12,7 @@ func _init() -> void:
 
 func _draw() -> void:
 	var plot := Rect2(0, 44, size.x, size.y - 126.0)
-	UiStyle.write(self, UiStyle.name_face(), Vector2(0, 26), "Tide at Port Maren", 30, UiStyle.INK)
+	UiStyle.write(self, UiStyle.name_face(), Vector2(0, 26), "The day's tide", 30, UiStyle.INK)
 	UiStyle.write(self, UiStyle.figures(), Vector2(size.x, 26), UiStyle.clock(hour), 30, UiStyle.TEAL, 1.0)
 	for i in 9:  # every three hours
 		var x := plot.position.x + plot.size.x * i / 8.0

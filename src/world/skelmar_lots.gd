@@ -10,15 +10,6 @@ const HERE := {
 	&"house": [10.0, 14.0, 9.0, 12.0, 6.0, 9.0, 6.0, 11.0, 1, 2],
 	&"farmhouse": [13.0, 18.0, 9.0, 12.0, 12.0, 22.0, 90.0, 190.0, 2, 2],
 }
-## A real skyline has a few tall ones among many of middling height.
-const OFFICE := [28.0, 38.0, 26.0, 34.0, 3.0, 6.0, 9.0, 18.0, 11, 30]
-const TALLEST := 38  # floors, 145 m to the roof
-
-
-const MOST_TOWERS := 19
-
-var _towers := 0
-
 
 func build() -> void:
 	_reserve_decks()
@@ -100,13 +91,10 @@ func _yards() -> void:
 
 
 func _shape_of(style: StringName) -> Array:
-	return OFFICE if style == &"office" else HERE[style] if HERE.has(style) else SHAPES[style]
+	return HERE[style] if HERE.has(style) else SHAPES[style]
 
 
 func _add(r: int, front: Transform3D, width: float, depth: float, floors: int, style: StringName, place: StringName) -> void:
-	if style == &"office":
-		_towers += 1
-		floors = TALLEST if _towers == 9 else floors
 	super(r, front, width, depth, floors, style, place)
 	if style == &"house":
 		Gardens.plan(_map, self, _map.lots[-1])
@@ -114,7 +102,6 @@ func _add(r: int, front: Transform3D, width: float, depth: float, floors: int, s
 
 func _style(district: StringName, kind: StringName, at: Vector2) -> StringName:
 	var roll := _random.randf()
-	var p := SkelmarMap.local(at.x, at.y)
 	match district:
 		&"landfall":
 			if kind == &"coast":
@@ -127,13 +114,11 @@ func _style(district: StringName, kind: StringName, at: Vector2) -> StringName:
 				return &""
 			return &"warehouse" if roll < (0.45 if kind == &"haul" else 0.16) else &"canal_house"
 		&"mercery":
-			if p.y < 215.0 and roll < 0.55 and _towers < MOST_TOWERS:
-				return &"office"
-			return &"block"
+			return &"block"  # the office towers already stand: see Tower.plan()
 		&"court":
 			if kind == &"coast" or kind == &"farm":
 				return &""
-			return &"arcade" if p.distance_to(SkelmarMap.HILL) < 330.0 or roll < 0.5 else &"tenement"
+			return &"arcade" if SkelmarMap.local(at.x, at.y).distance_to(SkelmarMap.HILL) < 330.0 or roll < 0.5 else &"tenement"
 		&"southside":
 			return &"" if kind == &"coast" else (&"tenement" if roll < 0.8 else &"block")
 		&"hollin":

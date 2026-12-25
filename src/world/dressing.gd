@@ -75,7 +75,7 @@ func building(on: Building, bays: Array[Array]) -> void:
 				_stand(&"pots" if not industrial else &"pallet_lean", at, 0.36, lot.road, 0.0)
 		elif name == &"blank" and bay[0] == 2 and not story and lot.district != &"northshore":
 			_blank_bay(at, bay[1], on.masses[0].floors)
-		elif bay[1] > 0:
+		elif bay[1] > 0 and lot.style not in [&"grand_hotel", &"bank"]:  # too well kept for machines on the wall
 			_upper(lot, at, name, bay[0], bay[1])
 	if not story:
 		_flanks(on, by_street)

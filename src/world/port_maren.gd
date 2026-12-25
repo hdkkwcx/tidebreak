@@ -165,6 +165,12 @@ func _welcome(island: SkelmarCity) -> void:
 	SchoolRule.open(skelmar.map)
 	game.places.merge(skelmar.map.places)
 	add_child(Causeways.create(skelmar, game))
+	for site in skelmar.map.sites:
+		if site.id == MeridianHouse.PLACE:
+			var lift := Lift.at(site, game)
+			lift.prepare = load_around
+			add_child(lift)
+			game.counters.others[&"lift"] = lift
 
 
 ## Puts Ines where a saved game left her, or outside the boatyard for a new one, and hands the view back to her.

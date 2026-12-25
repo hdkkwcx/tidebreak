@@ -209,6 +209,11 @@ func cover(x: float, z: float, h: float) -> Color:
 			ash = 0.4
 		&"mercery":
 			paved = smoothstep(70.0, 50.0, clear)
+			for site in sites:
+				if site.kind in [&"plaza", &"car_park"]:  # no grass through the paving, nor in the stairs that lead below
+					var at := site.front.affine_inverse() * Vector3(x, h, z)
+					if absf(at.x) < site.width * 0.5 + 18.0 and at.z > -2.0 and at.z < site.depth + (62.0 if site.kind == &"plaza" else 2.0):
+						paved = 1.0
 			lush = 0.8
 		&"court":
 			paved = smoothstep(12.0, 3.0, clear)

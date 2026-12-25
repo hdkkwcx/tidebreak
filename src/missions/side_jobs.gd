@@ -153,16 +153,18 @@ func build(kind: StringName) -> Mission:
 	var mission := Mission.new()
 	mission.id = StringName("job_%s" % kind)
 	var here := game.player.global_position
+	var skelmar := here.x > PortMaren.FAR_SIDE
 	var steps: Array[Dictionary] = []
 	match kind:
 		&"fare":
 			mission.title = "Fare Across Town"
 			var pick := _kerb(here, 60.0, 260.0)
-			var drop := _kerb(pick.origin, 260.0, 800.0)
+			var to := _address(pick.origin, 260.0, 1100.0) if skelmar else &""
+			var drop := _kerb_at(to) if to != &"" else _kerb(pick.origin, 260.0, 800.0)
 			var far := _drive_length(pick.origin, drop.origin)
 			var name: String = RIDERS[rng.randi() % RIDERS.size()]
 			steps.append({"goal": "Pick up %s" % name, "kind": "reach", "at": pick.origin, "radius": 7.0, "by_car": true, "slow": true, "rider": _pavement(pick)})
-			steps.append({"goal": "Drive %s across town" % name, "kind": "reach", "at": drop.origin, "radius": 7.0, "by_car": true, "slow": true,
+			steps.append({"goal": "Drive %s %s" % [name, "to " + Places.title(to) if to != &"" else "across town"], "kind": "reach", "at": drop.origin, "radius": 7.0, "by_car": true, "slow": true,
 				"limit": _time_for(far, 9.0), "aboard": true, "lines": [[name, RIDER_LINES[rng.randi() % RIDER_LINES.size()]]]})
 			mission.reward = _round(60 + far * 0.32)
 			mission.set_meta(&"summary", "Someone needs a lift and pays by the kilometre. Any car will do.")
@@ -170,19 +172,22 @@ func build(kind: StringName) -> Mission:
 			mission.title = "Three Parcels"
 			var at := here
 			var total := 0.0
+			var seen: Array[StringName] = []
 			for i in 3:
-				var next := _kerb(at, 120.0, 420.0)
+				var to := _address(at, 60.0, 700.0, seen) if skelmar else &""
+				seen.append(to)
+				var next := _kerb_at(to) if to != &"" else _kerb(at, 120.0, 420.0)
 				var far := _drive_length(at, next.origin)
 				total += far
-				steps.append({"goal": "Deliver parcel %d of 3" % (i + 1), "kind": "use", "at": _pavement(next).origin, "radius": 3.0, "seconds": 0.8,
+				steps.append({"goal": "Deliver parcel %d of 3%s" % [i + 1, ", " + Places.title(to) if to != &"" else ""], "kind": "use", "at": _pavement(next).origin, "radius": 3.0, "seconds": 0.8,
 					"limit": _time_for(far, 7.0) + (30.0 if i == 0 else 8.0)})
 				at = next.origin
 			mission.reward = _round(80 + total * 0.3)
-			mission.set_meta(&"summary", "Maren Ferry Tickets has parcels nobody collected. Take them round by hand.")
+			mission.set_meta(&"summary", "%s has parcels nobody collected. Take them round by hand." % ("Sound Freight" if skelmar else "Maren Ferry Tickets"))
 		&"recovery":
 			mission.title = "Unpaid Instalments"
 			var spot := _kerb(here, 120.0, 420.0)
-			var yard: Vector3 = game.places[&"garage"] * (Story.STAND + Vector3(0, 0, -4.4))
+			var yard: Vector3 = game.places[&"landfall_garage" if skelmar and game.places.has(&"landfall_garage") else &"garage"] * (Story.STAND + Vector3(0, 0, -4.4))
 			steps.append({"goal": "Find the car and take it back", "kind": "flag", "flag": &"in_target", "at": spot.origin, "radius": 6.0, "target": spot})
 			steps.append({"goal": "Bring it to the garage in one piece", "kind": "reach", "at": yard, "radius": 9.0, "by_car": true, "slow": true, "needs_target": true})
 			mission.reward = _round(180 + _drive_length(spot.origin, yard) * 0.3)
@@ -312,6 +317,39 @@ func _kerb(from: Vector3, near: float, far: float) -> Transform3D:
 			best = spot
 		if miss == 0.0:
 			break
+	return best
+
+
+## Somewhere on Skelmar with a name, between two distances from a point, to drive to or bring something to. Empty if there is none.
+func _address(from: Vector3, near: float, far: float, but: Array[StringName] = []) -> StringName:
+	var found: Array[StringName] = []
+	for id: StringName in game.places:
+		var at: Vector3 = (game.places[id] as Transform3D).origin
+		var distance := at.distance_to(from)
+		if at.x > PortMaren.FAR_SIDE and Places.TITLES.has(id) and distance > near and distance < far and not but.has(id) and id != &"landfall_home" and not SchoolRule.is_off_limits(at):
+			found.append(id)
+	return found[rng.randi() % found.size()] if not found.is_empty() else &""
+
+
+## The lane before a place, on its own side of the road.
+func _kerb_at(place: StringName) -> Transform3D:
+	var door: Vector3 = (game.places[place] as Transform3D).origin
+	var graph := game.graph
+	var best := Transform3D(Basis.IDENTITY, door)
+	var nearest := INF
+	for id in graph.roads_near(door, 40.0):
+		var road := graph.roads[id]
+		if road.length < 30.0 or road.raised:
+			continue
+		for from_a: bool in [true, false]:
+			var at := 12.0
+			while at <= road.length - 12.0:
+				var spot := graph.lane_transform(id, from_a, road.lanes - 1, at)
+				var away := spot.origin.distance_squared_to(door)
+				if away < nearest:
+					nearest = away
+					best = spot
+				at += 4.0
 	return best
 
 

@@ -837,7 +837,7 @@ func _boatyard() -> void:
 ## Colour of the lamps where it is not the usual warm one.
 const TINTS := {&"garage": Color(1.0, 0.92, 0.80), &"boatyard": Color(1.0, 0.92, 0.80), &"hospital": Color(0.96, 0.98, 1.0), &"bar": Color(1.0, 0.68, 0.38)}
 
-const DIM := {&"bar": 0.62, &"hospital": 0.36}  # rooms with many lamps, or that like the dark
+const DIM := {&"bar": 0.62, &"hospital": 0.36, &"meridian_house": 0.6, &"mercery_arcade": 0.5, &"mercery_garage": 0.8, &"mercery_passage": 0.7, &"bank": 0.55}  # rooms with many lamps, or that like the dark
 
 
 static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
@@ -873,6 +873,8 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 		fill.light_specular = 0.0
 		fill.omni_range = room.get("reach", (room.size as Vector3).x * 0.75)
 		fill.omni_attenuation = 0.5
+		if room.get("sunk", false):
+			fill.light_cull_mask = LAYER
 		fill.distance_fade_enabled = true
 		fill.distance_fade_begin = 45.0
 		fill.distance_fade_length = 20.0

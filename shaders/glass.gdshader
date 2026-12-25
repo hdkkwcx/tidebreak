@@ -1,6 +1,7 @@
 shader_type spatial;
 // Window panes with a room behind each bay. UV is metres from the bay's lower left corner.
 // COLOR.rgb are per-window random numbers; COLOR.a is the use: 0 home, 0.33 office, 0.6 public hall, 0.66 shop, 1 industry.
+// Offices at 0.22, 0.27, 0.40 and 0.46 have coated panes: green, blue, bronze and silver. See Tower.COATS.
 
 uniform float night = 0.0;
 uniform float daylight = 1.0;
@@ -122,6 +123,12 @@ void fragment() {
 	ALBEDO = vec3(0.012, 0.016, 0.017);
 	ROUGHNESS = 0.06;
 	METALLIC = 0.0;
+	if (office && abs(COLOR.a - 0.33) > 0.035) {
+		ALBEDO = COLOR.a < 0.245 ? vec3(0.20, 0.42, 0.39) : (COLOR.a < 0.3 ? vec3(0.22, 0.34, 0.48) : (COLOR.a < 0.43 ? vec3(0.50, 0.34, 0.20) : vec3(0.52, 0.55, 0.56)));
+		METALLIC = 0.82;
+		ROUGHNESS = 0.09;
+		EMISSION *= mix(0.45, 1.0, night);
+	}
 	SPECULAR = 0.5;
 	// Old glass is never quite flat.
 	NORMAL_MAP = vec3(0.5 + 0.012 * sin(UV.x * 2.7 + seed * 40.0), 0.5 + 0.012 * sin(UV.y * 2.1 + seed * 23.0), 1.0);

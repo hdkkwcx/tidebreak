@@ -267,3 +267,25 @@ func test_she_steers_through_the_keys() -> void:
 	check(peak < 20.0, "the coupe slides %.0f degrees under her hands" % peak)
 	ines.leave_car()
 	check(car.steer == 0.0 and not car.drifting, "she left with a hand on the wheel")
+
+
+## A car on the handbrake must not creep down a hill, into whatever waits below it.
+func test_a_parked_car_stays_on_a_hill() -> void:
+	var trials := await _line_up([0.0], 0.0)
+	var ground: StaticBody3D = _world.get_child(0)
+	for angle: float in [6.0, 12.0]:
+		var tilt := Basis(Vector3.RIGHT, deg_to_rad(angle))
+		ground.transform = Transform3D(tilt, Vector3(0, 4.0, 15000))
+		for trial in trials:
+			var car := trial.car
+			_controls(car, 0.0, 0.0, true)
+			car.linear_velocity = Vector3.ZERO
+			car.angular_velocity = Vector3.ZERO
+			car.global_transform = ground.transform * Transform3D(Basis.IDENTITY, Vector3(car.global_position.x, 2.05, 0))
+		await physics_frames(TICKS * 4)
+		for trial in trials:
+			trial.from = trial.car.global_position
+		await physics_frames(TICKS * 30)
+		for trial in trials:
+			var crept := trial.car.global_position.distance_to(trial.from)
+			check(crept < 0.05, "%s crept %.2f m in 30 s on %.0f degrees" % [trial.car.spec.id, crept, angle])

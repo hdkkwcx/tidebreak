@@ -6,6 +6,7 @@ shader_type spatial;
 // 0.7 kerb, 0.8 pavement, 0.9 cobbled pavement, 1.0 gravel verge.
 #include "res://shaders/city_layers.gdshaderinc"
 #include "res://shaders/wet.gdshaderinc"
+#include "res://shaders/tube.gdshaderinc"
 
 uniform float night = 0.0;
 uniform vec3 lamp_colour : source_color = vec3(1.0, 0.66, 0.36);
@@ -158,7 +159,7 @@ void fragment() {
 	}
 	vec3 relief = surface_normal(surface);
 	float rough = clamp(surface.b, 0.3, 1.0);
-	wet_ground(colour, rough, relief, world.xz, mix(broad, fine, 0.45), length(VERTEX), TIME);
+	if (!in_tube(world)) wet_ground(colour, rough, relief, world.xz, mix(broad, fine, 0.45), length(VERTEX), TIME);
 	ALBEDO = colour;
 	NORMAL_MAP = relief;
 	ROUGHNESS = rough;

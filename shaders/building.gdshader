@@ -3,6 +3,7 @@ shader_type spatial;
 // UV is (metres above the building's own ground, baked occlusion).
 #include "res://shaders/city_layers.gdshaderinc"
 global uniform float wetness;
+#include "res://shaders/tube.gdshaderinc"
 // Rooms that can be entered, where rain does not reach: world to room, and half the size of each.
 uniform mat4 rooms[8];
 uniform vec3 room_half[8];
@@ -55,6 +56,7 @@ void fragment() {
 	// Rain darkens and polishes what faces up, and walls a little.
 	float soaked = wetness * mix(0.3, 1.0, smoothstep(0.3, 0.8, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));
 	if (soaked > 0.0) {
+		if (in_tube(world)) { soaked = 0.0; }
 		for (int i = 0; i < room_count; i++) {
 			vec3 in_room = abs((rooms[i] * vec4(world, 1.0)).xyz) - room_half[i];
 			if (max(in_room.x, max(in_room.y - 0.2, in_room.z)) < 0.03) { soaked = 0.0; }

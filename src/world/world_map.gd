@@ -166,6 +166,11 @@ func position_on_ground(x: float, z: float) -> Vector3:
 	return Vector3(x, height(x, z), z)
 
 
+## The same for the chart, on which a lake lies as far below zero as it is deep.
+func chart_bytes() -> PackedByteArray:
+	return ground_bytes()
+
+
 ## Height samples as raw 32-bit floats, for the water shader.
 func ground_bytes() -> PackedByteArray:
 	return _ground.to_byte_array()

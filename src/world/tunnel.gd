@@ -39,19 +39,37 @@ static func plan(map: WorldMap, r: int) -> void:
 		map.reserve(Vector2(middle.x, middle.z) - Vector2(into.x, into.z) * 6.0, Vector2(middle.x, middle.z) + Vector2(into.x, into.z) * (long + 3.0), FACE.x + 1.0)
 
 
-## Whether a place is inside the tube, a little way in from the mouth.
-static func holds(map: WorldMap, at: Vector3) -> bool:
-	if map.mouths.is_empty():
-		return false
+## Whether a place is inside the tube, at least so many metres in from the mouth.
+static func holds(map: WorldMap, at: Vector3, deep := 0.0) -> bool:
+	return not is_nan(_road_under(map, at, deep))
+
+
+## What carries someone here: the road for those inside a tunnel, the ground for everyone else.
+static func floor_at(map: WorldMap, at: Vector3) -> float:
+	var road := _road_under(map, at, 0.0)
+	return map.height(at.x, at.z) if is_nan(road) else road
+
+
+static func _road_under(map: WorldMap, at: Vector3, deep: float) -> float:
 	for i in range(0, map.mouths.size(), 2):
 		var a: Transform3D = map.mouths[i].xf
 		var b: Transform3D = map.mouths[i + 1].xf
 		var run := b.origin - a.origin
 		var t := (at - a.origin).dot(run) / run.length_squared()
-		if t > 0.0 and t < 1.0:
+		var least := deep / run.length()
+		if t > least and t < 1.0 - least:
 			var on := a.origin + run * t
-			if Vector2(at.x - on.x, at.z - on.z).length() < HALF + 0.5 and at.y > on.y - 6.0 and at.y < on.y + 12.0:
-				return true
+			if Vector2(at.x - on.x, at.z - on.z).length() < HALF + 0.5 and at.y > on.y - 40.0 and at.y < on.y + CROWN + 1.5:
+				return on.y
+	return NAN
+
+
+## Whether grass would grow through the road at a mouth.
+static func at_mouth(map: WorldMap, x: float, z: float) -> bool:
+	for mouth in map.mouths:
+		var p := (mouth.xf as Transform3D).affine_inverse() * Vector3(x, (mouth.xf as Transform3D).origin.y, z)
+		if absf(p.x) < HALF + 3.0 and p.z > -3.0 and p.z < mouth.long + 14.0:
+			return true
 	return false
 
 

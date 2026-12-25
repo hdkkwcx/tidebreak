@@ -10,6 +10,7 @@ const STEP := 4.0  # the height field follows in steps this long, since each one
 ## 0 none, 1 a downpour.
 var amount := 0.0
 var wind := 0.0
+var covered := false  # deep inside a tunnel, where not even the open end is near
 ## Colour of the distant veils: light from the sky.
 var tint := Color.GRAY
 
@@ -65,7 +66,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
-	var falling := amount > 0.01 and camera != null
+	var falling := amount > 0.01 and camera != null and not covered
 	if falling != _drops.visible:
 		_show(falling)
 	if not falling:

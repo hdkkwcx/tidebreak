@@ -120,6 +120,10 @@ func _ready() -> void:
 			Building.kit = FacadeKit.new()
 		props = StreetKit.new(materials)
 	materials.add_rooms(map.interiors)
+	if not map.mouths.is_empty():
+		for material: ShaderMaterial in [materials.building, materials.road]:
+			material.set_shader_parameter("tube_from", (map.mouths[0].xf as Transform3D).origin)
+			material.set_shader_parameter("tube_to", (map.mouths[1].xf as Transform3D).origin)
 	if _roads == null:
 		prepare()
 	if partial:
@@ -621,6 +625,8 @@ func _base_data(chunk: Chunk) -> Dictionary:
 			colours.append(cover)
 			var grows := clampf(1.0 - cover.r * 2.4, 0.0, 1.0) * clampf(1.0 - cover.g * 2.4, 0.0, 1.0) * clampf(1.5 - cover.a * 2.2, 0.0, 1.0)
 			grows *= smoothstep(0.72, 0.84, normals[-1].y) * smoothstep(1.6, 2.4, h)
+			if Tunnel.at_mouth(map, x, z):
+				grows = 0.0
 			growth.append_array([int(grows * 255.0), int(clampf((map.road_clearance(x, z) + 8.0) / 16.0, 0.0, 1.0) * 255.0), int(cover.b * 255.0)])
 	var out := {}
 	chunk.sea = highest < -22.0

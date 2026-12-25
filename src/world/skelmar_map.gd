@@ -134,6 +134,18 @@ func natural_height(x: float, z: float) -> float:
 	return maxf(land, lerpf(minf(inland * 0.05, 0.35) + 2.0 * smoothstep(25.0, 110.0, inland), -3.0, marsh))
 
 
+func chart_bytes() -> PackedByteArray:
+	var out := _ground.duplicate()
+	var from := at(Glassback.LAKE.position)
+	var to := at(Glassback.LAKE.end)
+	for gz in range(ceili((from.y - low.y) / CELL), floori((to.y - low.y) / CELL) + 1):
+		for gx in range(ceili((from.x - low.x) / CELL), floori((to.x - low.x) / CELL) + 1):
+			var level := Glassback.water_at(gx * CELL + low.x, gz * CELL + low.y)
+			if not is_nan(level) and out[gz * samples + gx] < level:
+				out[gz * samples + gx] -= level
+	return out.to_byte_array()
+
+
 func lowest_road(x: float, z: float) -> float:
 	var wet := Saltmarsh.road_level(local(x, z))
 	if wet >= 0.0:

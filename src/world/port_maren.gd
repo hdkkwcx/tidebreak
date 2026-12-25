@@ -63,7 +63,7 @@ func _ready() -> void:
 	for id in Berths.LANDINGS:
 		game.places[StringName(id + "_jetty")] = Transform3D(Berths.frame(id).basis, Berths.landing(id))
 	game.audio.surface_at = _surface
-	game.floor_at = func(at: Vector3) -> float: return atlas.height(at.x, at.z)
+	game.floor_at = func(at: Vector3) -> float: return Tunnel.floor_at(atlas, at)
 	game.prepare_ground = load_around
 	game.dispatch.is_ready = is_loaded
 	var signals := CitySignals.new()
@@ -224,6 +224,7 @@ func _process(delta: float) -> void:
 	_open_waters()
 	var here := game.player.global_position
 	AudioDirector.sheltered = atlas.interior_at(here) != &"" or Tunnel.holds(atlas, here)
+	day.rain.covered = Tunnel.holds(atlas, here, 14.0)
 	var district := atlas.district_at(here)
 	if district != _district:
 		_district = district
@@ -241,7 +242,7 @@ func _surface(at: Vector3) -> StringName:
 		return below.collider.get_meta(&"underfoot")
 	if at.y < 0.05 or at.y < Sea.level(at.x, at.z) - 0.05:
 		return &"water"
-	var above := at.y - atlas.height(at.x, at.z)
+	var above := at.y - Tunnel.floor_at(atlas, at)
 	if atlas.road_clearance(at.x, at.z) <= 0.0:
 		# Pavements belong to the road corridor, but stand a kerb's height above it.
 		return &"stone" if above > WorldMap.PAVEMENT_RISE * 0.5 else &"tarmac"

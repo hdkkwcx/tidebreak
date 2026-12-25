@@ -400,7 +400,10 @@ func _board() -> void:
 			if person._door.is_finite() and tram.holds(person.global_position) and (tram.global_transform.affine_inverse() * person.global_position).x < 0.85:
 				_swallow(person)
 			elif _in_door(tram, person.global_position):
-				tram.held_open = true
+				if tram._clock > TramLines.DWELL + 20.0 and tram.state == Tram.State.OPEN:
+					_swallow(person)  # stuck there, and the tram behind is waiting
+				else:
+					tram.held_open = true
 	for tram in real:
 		if tram.state == Tram.State.OPEN and tram._clock > 0.4 and not tram.has_meta(&"let_out") and tram.global_position.distance_to(game.player.global_position) < 80.0:
 			tram.set_meta(&"let_out", true)

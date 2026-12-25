@@ -47,7 +47,8 @@ const LANES := 6
 
 ## Before any house is placed: car parks, extra buildings, footpaths. The plot is level and reserved.
 static func plan(map: SkelmarMap, site: WorldMap.Site, _lots: SkelmarLots) -> void:
-	site.bare = true
+	site.bare.append([Vector2(0, site.depth * 0.5), Vector2.RIGHT, Vector2(site.width, site.depth) * 0.5 + Vector2.ONE])
+	draw_far(site.far, Transform3D.IDENTITY)
 	for bay in BAYS.size():
 		if bay % 3 == 1:  # the rest stand empty
 			continue

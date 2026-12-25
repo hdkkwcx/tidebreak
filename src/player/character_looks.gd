@@ -9,6 +9,8 @@ extends RefCounted
 
 const ROLES: Array[StringName] = [&"civilian", &"dockworker", &"office", &"constable", &"gang", &"shopkeeper", &"teacher"]
 const PUPIL_ROLES: Array[StringName] = [&"pupil", &"pupil_sport"]  # apart from the rest, who are all adults
+## Those met only where they work or play, drawn from the same wardrobe.
+const TRADES: Array[StringName] = [&"nurse", &"firefighter", &"lawyer", &"athlete", &"mourner", &"gardener"]
 
 const HAIR_COLOURS: Array[Color] = [Color("17120f"), Color("231811"), Color("3a271a"), Color("553823"), Color("7a5432"), Color("a37c4a"), Color("6e2f1a")]
 const GREY_HAIR: Array[Color] = [Color("8d8a86"), Color("b9b6b1"), Color("5f5c59")]
@@ -37,6 +39,10 @@ const CREW: Array[Color] = [Color("8a3b22"), Color("1f1d1d"), Color("5e2c1f")]
 const SCHOOL := Color("234a3e")
 const SCHOOL_TRIM := Color("d39a34")
 const UNIFORM := Color("2a3a44")
+const SCRUBS: Array[Color] = [Color("3f7f86"), Color("5b86a8"), Color("dfe4e2"), Color("4a6f8f")]
+const FIRE := Color("4a4238")
+## Two teams, and those who play for neither.
+const KITS: Array[Color] = [Color("a8322a"), Color("a8322a"), Color("e8d9a0"), Color("e8d9a0"), Color("3f6f86"), Color("55585c")]
 const UNIFORM_TRIM := Color("c9b98a")
 
 
@@ -216,6 +222,37 @@ static func _outfit(rng: RandomNumberGenerator, role: StringName, man: bool) -> 
 				out.pattern = float(rng.randf() < 0.5)
 				out[_pick(rng, ["trousers", "jeans"])] = [_pick(rng, NEUTRAL)]
 			out[_pick(rng, ["shoes", "trainers"])] = [_pick(rng, LEATHER), Color("33343a")]
+		&"nurse":
+			var scrubs: Color = _pick(rng, SCRUBS)
+			out.tee = [scrubs]
+			out.trousers = [scrubs.darkened(0.08)]
+			out.trainers = [Color("e4e2dc"), Color("c9c7c2")]
+		&"firefighter":
+			out[_pick(rng, ["jacket", "workshirt", "workshirt"])] = [FIRE, FIRE.darkened(0.3), TAPE]
+			out.worktrousers = [FIRE.darkened(0.1)]
+			out.boots = [Color("161514")]
+			if rng.randf() < 0.45:
+				out.hat_hardhat = [Color("c9a227")]
+		&"lawyer":
+			var cloth: Color = _pick(rng, [Color("17181c"), Color("1e222b"), Color("2a2928")])
+			out.suit = [cloth, Color("eceae4"), _pick(rng, [Color("d9d5ca"), Color("6d2730"), Color("26384f")])]
+			out["trousers" if man or rng.randf() < 0.6 else "skirt"] = [cloth]
+			out.shoes = [Color("16130f"), Color("1b1b1d")]
+		&"athlete":
+			out.tee = [_pick(rng, KITS)]
+			out.trousers = [_pick(rng, [Color("1c1e24"), Color("23304a"), Color("3a3d42")])]
+			out.trainers = [_pick(rng, TRAINERS), Color("e2e0da")]
+			if rng.randf() < 0.12:
+				out.hat_cap = [_pick(rng, NEUTRAL), Color("1f1d1d")]
+		&"mourner":
+			out[_pick(rng, ["suit", "jacket", "sweater"])] = [_pick(rng, [Color("17171a"), Color("232328"), Color("2c2a2a")]), Color("d5d3cd"), Color("1a1a1c")]
+			out[_pick(rng, ["trousers", "skirt_long"]) if not man else "trousers"] = [Color("1b1b1e")]
+			out.shoes = [Color("16130f"), Color("1b1b1d")]
+		&"gardener":
+			out.dungarees = [Color("3f5237"), _pick(rng, SHIRTS), Color("9a9ea1")]
+			out.boots = [_pick(rng, LEATHER)]
+			if rng.randf() < 0.6:
+				out.hat_cap = [Color("3f5237"), Color("2b3726")]
 		_:
 			out[_pick(rng, ["tee", "shirt", "sweater", "jacket", "workshirt"])] = [_pick(rng, SHIRTS + NEUTRAL), _pick(rng, SHIRTS), _pick(rng, SHIRTS)]
 			out.pattern = float(rng.randf() < 0.45)

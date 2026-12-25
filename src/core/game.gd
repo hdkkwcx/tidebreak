@@ -4,6 +4,16 @@ extends Node3D
 
 signal defeated
 
+## Where she comes round or is let go, and what she hears there. The nearest one counts, so each island has its own.
+const HOSPITALS: Dictionary[StringName, String] = {
+	&"hospital": "Patched up at St. Elmo Hospital. The bill came out of your pocket.",
+	&"skelmar_hospital": "Patched up at Southside Infirmary. The bill came out of your pocket.",
+}
+const STATIONS: Dictionary[StringName, String] = {
+	&"police_station": "Booked, fined and back on the street.",
+	&"skelmar_police": "Booked and fined by Skelmar's constables, and back on the street.",
+}
+
 var map: WorldMap  # none on the test block
 var graph: RoadGraph
 var footpaths: Array[PackedVector3Array] = []
@@ -108,7 +118,7 @@ func _physics_process(delta: float) -> void:
 	if player.health.dead:
 		_down += delta
 		if _down > 3.0:
-			_recover(&"hospital", "Patched up at St. Elmo Hospital. The bill came out of your pocket.")
+			_recover(HOSPITALS)
 		return
 
 
@@ -156,12 +166,23 @@ func _on_entered(car: Car) -> void:
 
 func _on_arrested() -> void:
 	if not player.health.dead:
-		_recover(&"police_station", "Booked, fined and back on the street.")
+		_recover(STATIONS)
 
 
-## Wakes Ines at a known place with a fine of a tenth of her money, up to 2000.
-func _recover(place: StringName, text: String) -> void:
+## Of the places in a list, the one closest to her. Those that this world does not have do not count.
+func _nearest(choices: Dictionary[StringName, String]) -> StringName:
+	var best: StringName = choices.keys()[0]
+	for place in choices:
+		if places.has(place) and (not places.has(best) or places[place].origin.distance_to(player.global_position) < places[best].origin.distance_to(player.global_position)):
+			best = place
+	return best
+
+
+## Wakes Ines at the nearest of these places with a fine of a tenth of her money, up to 2000.
+func _recover(choices: Dictionary[StringName, String]) -> void:
 	_down = 0.0
+	var place := _nearest(choices)
+	var text := choices[place]
 	if player.car:
 		player.leave_car()
 	profile.spend(mini(profile.money / 10, 2000))

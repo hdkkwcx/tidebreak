@@ -18,6 +18,7 @@ var health := Health.new()
 var rng := RandomNumberGenerator.new()
 ## A clip to hold while nothing is wrong, for people who sit or lean somewhere. They leave it for good when they run.
 var pose := &""
+var rest := 0.0  # how likely someone on a round stops for a moment at each turn
 var silenced := false  # read by Heat: a downed witness never finishes a call
 
 ## Optional, so the behaviour can be tested without a model.
@@ -194,6 +195,11 @@ func _next_step() -> void:
 		else:
 			step = path.size() - 1
 			gone.emit(self)
+			return
+	if goes == &"lap":
+		if rng.randf() < rest:
+			mood = Mood.PAUSE
+			_timer = rng.randf_range(0.6, 3.5)
 		return
 	if step < 0 or step >= path.size():
 		var next := town.onward(path, step > 0, rng) if town else []

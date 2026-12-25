@@ -143,6 +143,9 @@ func _take_spots(most: int) -> bool:
 		if at.goes != &"":
 			person.path = at.way
 			person.goes = at.goes
+			person.rest = at.rest
+			person.pose = &""
+			person.position += Vector3.UP * 0.1
 			person.gone.connect(func(who: Pedestrian) -> void:
 				people.erase(who)
 				who.queue_free())

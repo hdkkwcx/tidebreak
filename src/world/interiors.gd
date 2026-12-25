@@ -30,7 +30,7 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 
 
 ## Places on Skelmar whose rooms are laid out like one in Port Maren. Their names are lettered on by SkelmarCity.
-const SAME_AS := {&"landfall_garage": &"garage", &"landfall_home": &"safehouse"}
+const SAME_AS := {&"landfall_garage": &"garage", &"landfall_home": &"safehouse", &"skelmar_hospital": &"hospital"}
 
 
 static func kind(place: StringName) -> StringName:

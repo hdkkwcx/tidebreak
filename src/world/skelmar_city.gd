@@ -73,7 +73,22 @@ func _plant(chunk: Chunk) -> void:
 	var orchard := Fields.orchard(map, chunk.origin, random)
 	if not orchard.is_empty():
 		chunk.trees.get_or_add(&"fig", []).append_array(orchard)
+	for site in map.sites:
+		for tree in site.trees:
+			if map.chunk_of((tree[1] as Transform3D).origin) == chunk.key:
+				chunk.trees.get_or_add(tree[0], []).append(tree[1])
 	_plant_streets(chunk, random)
+
+
+## Houses, and what the builders of the sites want seen from afar.
+func _far_data(chunk: Chunk) -> ArrayMesh:
+	var mesh := super(chunk)
+	var far := MeshBatch.new()
+	for site in map.sites:
+		if not site.far.is_empty() and map.chunk_of(site.middle()) == chunk.key:
+			far.merge(site.far, Transform3D(site.front.basis, site.front.origin - chunk.origin))
+	far.add_to(mesh, materials.skyline)
+	return mesh
 
 
 func _street_tree(district: StringName, kind: StringName) -> StringName:
@@ -121,12 +136,6 @@ func _open_up() -> void:
 		lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(lake)
 		_pylons = null)
-
-
-func _far_more(chunk: Chunk, far: MeshBatch) -> void:
-	for site in map.sites:
-		if site.kind == &"school" and map.chunk_of(site.middle()) == chunk.key:
-			SchoolSite.draw_far(far, Transform3D(site.front.basis, site.front.origin - chunk.origin))
 
 
 ## Rooms on this island share the look of those in Port Maren, but not their names.

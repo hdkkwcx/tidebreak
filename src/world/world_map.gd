@@ -38,7 +38,11 @@ class Site:
 	var width: float
 	var depth: float
 	var road := -1
-	var bare := false  # no wild grass grows on it
+	# What a builder may leave here while the island is planned, all in the space of the site except the trees:
+	var bare: Array[Array] = []  # no grass grows there: [middle, direction, half its size], each a Vector2 in x and z
+	var trees: Array[Array] = []  # [prop, transform in the world], seen from near and far like all other trees
+	var mouths: Array[Vector2] = []  # from and to along the front: ways in for cars, where nobody parks
+	var far := MeshBatch.new()  # its outline from afar, for the skyline shader
 
 	func middle() -> Vector3:
 		return front * Vector3(0, 0, depth * 0.5)

@@ -73,6 +73,7 @@ class Spot:
 	var way := PackedVector3Array()  # for those who walk instead of staying: their path, at this pace. goes: see Pedestrian
 	var pace := 1.4
 	var goes := &""
+	var rest := 0.0  # how likely they stop for a moment at each turn of the way
 
 	func open(hour_now: float, day_now: int, wet_now: bool) -> bool:
 		if dry and wet_now or not DailyLife.is_on(days, day_now):

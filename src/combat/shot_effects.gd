@@ -12,7 +12,7 @@ const BURSTS := 9  # of each kind at once
 
 ## Flash size and light, by weapon.
 const FLASH := {&"pistol": 0.30, &"smg": 0.27, &"rifle": 0.44, &"shotgun": 0.62}
-const HITS := {&"stone": &"bullet_stone", &"metal": &"bullet_metal", &"wood": &"bullet_wood", &"dirt": &"bullet_dirt", &"water": &"bullet_water", &"body": &"bullet_body"}
+const HITS := {&"stone": &"bullet_stone", &"metal": &"bullet_metal", &"wood": &"bullet_wood", &"dirt": &"bullet_dirt", &"water": &"bullet_water", &"body": &"bullet_body", &"glass": &"glass_hit"}
 ## How a surface breaks. dust: colour. bits: colour, how many, size, speed. mark: size, 0 for none.
 const BREAKS := {
 	&"stone": {"dust": Color(0.62, 0.59, 0.54, 0.55), "bits": Color(0.34, 0.32, 0.30), "count": 9, "size": 0.022, "speed": 3.4, "mark": 0.105},
@@ -21,6 +21,7 @@ const BREAKS := {
 	&"dirt": {"dust": Color(0.24, 0.19, 0.14, 0.60), "bits": Color(0.13, 0.10, 0.07), "count": 13, "size": 0.034, "speed": 3.6, "mark": 0.0},
 	&"water": {"dust": Color(0.92, 0.96, 0.97, 0.50), "bits": Color(0.85, 0.92, 0.95), "count": 16, "size": 0.026, "speed": 4.4, "mark": 0.0},
 	&"body": {"dust": Color(0.20, 0.03, 0.03, 0.42), "bits": Color(0.16, 0.02, 0.02), "count": 5, "size": 0.014, "speed": 1.8, "mark": 0.0},
+	&"glass": {"dust": Color(0.80, 0.86, 0.88, 0.25), "bits": Color(0.78, 0.90, 0.92), "count": 14, "size": 0.018, "speed": 3.8, "mark": 0.080},
 }
 
 ## Set by the city: what is underfoot at a position.
@@ -148,7 +149,7 @@ func _trace(from: Vector3, path: Vector3) -> void:
 
 # ---- where it lands --------------------------------------------------------------------------------------------------
 
-## What a trace hit: stone, metal, wood, dirt, water or body.
+## What a trace hit: stone, metal, wood, dirt, glass, water or body.
 func surface_of(trace: Dictionary) -> StringName:
 	if trace.get("wet", false):
 		return &"water"
@@ -480,8 +481,8 @@ static func _flame_picture() -> ImageTexture:
 
 ## A dark hole in what the surface looks like once broken.
 static func _hole_picture(kind: StringName) -> ImageTexture:
-	var rim: Color = {&"stone": Color(0.66, 0.63, 0.58), &"metal": Color(0.62, 0.62, 0.62), &"wood": Color(0.66, 0.50, 0.32)}[kind]
-	var hole := {&"stone": 0.24, &"metal": 0.42, &"wood": 0.34}[kind] as float
+	var rim: Color = {&"stone": Color(0.66, 0.63, 0.58), &"metal": Color(0.62, 0.62, 0.62), &"wood": Color(0.66, 0.50, 0.32), &"glass": Color(0.86, 0.93, 0.95)}[kind]
+	var hole := {&"stone": 0.24, &"metal": 0.42, &"wood": 0.34, &"glass": 0.20}[kind] as float
 	var noise := FastNoiseLite.new()
 	noise.frequency = 0.05
 	var picture := Image.create(64, 64, false, Image.FORMAT_RGBA8)

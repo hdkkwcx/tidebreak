@@ -20,6 +20,14 @@ static func edge(z: float, side: float, out := 0.0) -> Transform3D:
 	return Transform3D(Basis.looking_at(Vector3(-away.x, 0, -away.y), Vector3.UP), Vector3(p.x, TOP, p.y))
 
 
+## Whether a boat here lies below a quay wall with rungs in it, so that people can get from one to the other.
+static func has_rungs(at: Vector3) -> bool:
+	if at.x < PortMaren.FAR_SIDE:
+		return false
+	var p := SkelmarMap.local(at.x, at.z)
+	return p.y > FROM and p.y < UNTIL and absf(p.x - SkelmarMap.canal_x(p.y)) < FACE + 3.0
+
+
 ## Whether a bridge passes over the walk here.
 static func under_bridge(z: float, margin := 13.0) -> bool:
 	return SkelmarStreets.CROSSINGS.any(func(at: float) -> bool: return absf(at - z) < margin)
@@ -80,6 +88,17 @@ static func draw(parts: CityParts, map: SkelmarMap, chunk: City.Chunk) -> void:
 
 static func _furnish(parts: CityParts, here: Callable) -> void:
 	var random := RandomNumberGenerator.new()
+	var iron := SiteKit.paint(SiteKit.DARK)
+	for i in range(1, int((UNTIL - FROM) / 16.0)):  # rungs in the wall, between the barges
+		for side: float in [-1.0, 1.0]:
+			var at := edge(FROM + i * 16.0, side)
+			if not here.call(at.origin):
+				continue
+			at.origin -= parts.origin
+			for x: float in [-0.24, 0.24]:
+				parts.solid.rod(at * Vector3(x, -TOP - 0.4, -0.16), at * Vector3(x, 0.02, -0.16), 0.025, iron, 4)
+			for k in 11:
+				parts.solid.rod(at * Vector3(-0.24, -0.1 - k * 0.32, -0.16), at * Vector3(0.24, -0.1 - k * 0.32, -0.16), 0.018, iron, 3)
 	for i in int((UNTIL - FROM) / 16.0):
 		var z := FROM + 8.0 + i * 16.0
 		for side: float in [-1.0, 1.0]:
@@ -108,7 +127,7 @@ static func _furnish(parts: CityParts, here: Callable) -> void:
 			elif roll < 0.72:
 				for k: float in [-0.5, 0.5]:  # two who stopped to talk
 					parts.spots.append(DailyLife.spot(at.translated_local(Vector3(k * 1.3 - 3.0, 0, 3.4)) * Transform3D(Basis(Vector3.UP, PI * 0.5 * (1.0 if k > 0.0 else -1.0)), Vector3.ZERO), &"Idle_Talking", &"civilian", Vector2(9.0, 24.0), 0.5))
-			if i % 3 == 0 and random.randf() < 0.75:
+			if i % 3 == 0 and random.randf() < 0.75 and (side < 0.0 or absf(z - StoryTwo.QUAY_END) > 30.0):  # one berth is kept for the court
 				_barge(parts, edge(z, side, -2.9 - random.randf() * 0.3), side, random)
 	_market(parts, here)
 

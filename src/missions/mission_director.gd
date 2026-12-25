@@ -12,6 +12,8 @@ var game: Game
 var mission: Mission
 var guards: Array[Guard] = []
 var quarry: Quarry
+var stage := Stage.new()
+var spots: Dictionary[StringName, Transform3D] = {}  # what only the story knows by name, so it is not on the map
 var seen := false  # by a guard on watch, during this job
 var save_path := "user://tidebreak.save"
 
@@ -30,19 +32,27 @@ func _ready() -> void:
 	game.defeated.connect(_on_defeated)
 	Events.character_died.connect(_on_death)
 	game.player.entered_car.connect(func(car: Car) -> void: _ride = car)
+	stage.game = game
+	add_child(stage)
+
+
+## Every place a job can name: those of the map, and the story's own spots.
+func places() -> Dictionary[StringName, Transform3D]:
+	return game.places if spots.is_empty() else game.places.merged(spots)
 
 
 func offered() -> StringName:
-	return Story.next(game.profile.finished) if mission == null else &""
+	var next := Story.next(game.profile.finished) if mission == null else &""
+	return next if next != &"" and Story.is_reachable(next, places()) else &""
 
 
 func start(id: StringName) -> void:
-	run(Story.build(id, game.places))
+	run(Story.build(id, places()))
 
 
 ## Plays a finished job again from the start, for a quarter of the pay. The story itself stays where it is.
 func replay(id: StringName) -> void:
-	var again := Story.build(id, game.places)
+	var again := Story.build(id, places())
 	_cheapen(again)
 	run(again)
 
@@ -62,9 +72,9 @@ func resume() -> bool:
 			return false
 		_put_back(job)
 		return game.jobs.resume(job)
-	if mission or not Story.MISSIONS.has(job.get("id", &"")) or (game.profile.finished.has(job.id) and not job.get("replay", false)):
+	if mission or not Story.jobs.has(job.get("id", &"")) or (game.profile.finished.has(job.id) and not job.get("replay", false)):
 		return false
-	var next := Story.build(job.id, game.places)
+	var next := Story.build(job.id, places())
 	if next == null:
 		return false
 	# The job may have been saved when the mission had other steps.
@@ -110,7 +120,7 @@ func run(next: Mission, from := 0) -> void:
 
 ## Saves the story job at its checkpoint, so that quitting does not lose it. SideJobs.note() does the same for side jobs.
 func _keep_job() -> void:
-	if mission == null or not Story.MISSIONS.has(mission.id):
+	if mission == null or not Story.jobs.has(mission.id):
 		return
 	var job := game.profile.job
 	if job.get("id", &"") == mission.id and job.step == mission.checkpoint:
@@ -118,6 +128,13 @@ func _keep_job() -> void:
 	game.profile.job = {"id": mission.id, "step": mission.checkpoint, "steps": mission.steps.size(), "at": _checkpoint_at, "car": _note_car(),
 		"replay": game.profile.finished.has(mission.id)}
 	game.interface.save_game()
+
+
+## The last car she drove, if it still runs and stands within a distance of her.
+func own_car(within: float) -> Car:
+	if is_instance_valid(_ride) and not _ride.wrecked and _ride.driver in [null, game.player] and _ride.global_position.distance_to(game.player.global_position) < within:
+		return _ride
+	return null
 
 
 ## The car she is in or has just left.
@@ -170,7 +187,7 @@ func _state() -> Dictionary:
 		"position": player.global_position, "in_car": player.car != null, "afloat": player.car is Boat, "heat": game.heat.level,
 		"speed": player.car.linear_velocity.length() if player.car else 0.0,
 		"using": Input.is_action_pressed("interact") and not player.health.dead,
-		"seen": seen, "foes": guards.filter(func(guard: Guard) -> bool: return is_instance_valid(guard) and not guard.health.dead).size(),
+		"in_wheels": player.car != null and player.car == stage.wheels, "seen": seen, "foes": guards.filter(func(guard: Guard) -> bool: return is_instance_valid(guard) and not guard.health.dead).size(),
 	}
 
 
@@ -179,8 +196,8 @@ func _process(delta: float) -> void:
 	_update_hud()
 	if mission == null:
 		var id := offered()
-		if id != &"" and game.places.has(Story.MISSIONS[id].start):
-			var spot := game.places[Story.MISSIONS[id].start].origin
+		if id != &"" and game.places.has(Story.jobs[id].start):
+			var spot := game.places[Story.jobs[id].start].origin
 			if game.player.global_position.distance_to(spot) < OFFER_RANGE and Input.is_action_just_pressed("interact"):
 				start(id)
 	elif _failed_for >= 0.0:
@@ -207,10 +224,10 @@ func _update_hud() -> void:
 	if mission == null:
 		var id := offered()
 		hud.goal = ""
-		if id != &"" and game.places.has(Story.MISSIONS[id].start):
-			hud.goal_at = game.places[Story.MISSIONS[id].start].origin
+		if id != &"" and game.places.has(Story.jobs[id].start):
+			hud.goal_at = game.places[Story.jobs[id].start].origin
 			if game.player.global_position.distance_to(hud.goal_at) < OFFER_RANGE:
-				hud.goal = "Interact to start: %s" % Story.MISSIONS[id].title
+				hud.goal = "Interact to start: %s" % Story.jobs[id].title
 	elif _failed_for >= 0.0:
 		hud.goal = "Interact to retry from the checkpoint, or open the phone to give up"
 	else:
@@ -222,10 +239,15 @@ func _update_hud() -> void:
 		if step.has("quarry") and quarry and is_instance_valid(quarry.car):
 			hud.goal += "   %d%%" % ceili(quarry.driver.nerve() * 100.0)
 			step.at = quarry.car.global_position
+		if step.has("shadow") and quarry is Shadow and is_instance_valid(quarry.car):
+			hud.goal += "   noticed %d%%" % roundi((quarry as Shadow).suspicion * 100.0)
+			step.at = quarry.car.global_position
 		if mission.can_use() and not game.player.health.dead:
 			hud.hold = {"text": step.goal, "share": mission.use_time / step.seconds}
 		if step.has("at") and step.kind != "slip":
 			hud.goal_at = step.at
+		if step.has("with") and game.player.car == null and is_instance_valid(stage.companion):
+			hud.goal_at = stage.companion.global_position  # he waits in the car
 
 
 func _on_step(index: int, step: Dictionary) -> void:
@@ -241,10 +263,15 @@ func _on_step(index: int, step: Dictionary) -> void:
 		game.heat.raise_to(step.heat, game.player.global_position)
 		game.heat.spotted(game.player.global_position)  # a search that was about to end starts again
 	_say_goodbye()
+	stage.set_up(step)
 	if step.has("meets"):
 		_meet(step.meets)
+		if step.has("stands"):  # at a set place instead of beside her
+			_met.global_transform = places()[step.place] * Transform3D(Basis(Vector3.UP, deg_to_rad(step.stands[1])), step.stands[0])
 	if step.has("quarry"):
 		_start_chase(step.quarry)
+	elif step.has("shadow"):
+		_start_shadow(step)
 	elif step.get("where", &"") == &"quarry" and quarry and is_instance_valid(quarry.car):
 		step.at = quarry.car.global_position
 	if step.has("berth"):
@@ -252,7 +279,7 @@ func _on_step(index: int, step: Dictionary) -> void:
 	if step.has("sentries"):
 		_post_sentries(step)
 	if step.has("guards"):
-		_spawn_guards(step.guards, step.get("armed", &"pistol"))
+		_spawn_guards(step.guards, step.get("armed", &"pistol"), step.at if step.has("place") else game.player.global_position)
 		if game.player.ready_a_tool():
 			Events.message.emit("The wrench is in your hand. For next time: Keel Street Arms, on the map, sells guns.", 7.0)
 	if mission == game.jobs.current:
@@ -270,6 +297,9 @@ func _post_sentries(step: Dictionary) -> void:
 	seen = false
 	var hall: Transform3D = game.places[step.place] * Transform3D(Basis.IDENTITY, Vector3(0, 0, FerryHall.START))
 	var bounds := AABB(Vector3(-FerryHall.WIDE * 0.5, -1.0, -0.5), Vector3(FerryHall.WIDE, FerryHall.TALL, FerryHall.DEEP + 1.0))
+	if step.has("room"):  # measured from the front of its plot
+		hall = game.places[step.place] * Transform3D(Basis.IDENTITY, Vector3(0, step.floor, 0))
+		bounds = OldCitySites.COURT_ROOMS
 	var posted: Array[Sentry] = []
 	for path: PackedVector2Array in step.sentries:
 		var man := Sentry.new()
@@ -306,9 +336,22 @@ func _arm(guard: Guard, armed: StringName) -> void:
 	guard.model = CharacterModel.create(CharacterModel.random_look(_rng, &"gang"))
 
 
-func _start_chase(type: StringName) -> void:
+## Someone drives off on an errand, and she is to follow him there without being noticed.
+func _start_shadow(step: Dictionary) -> void:
+	var shadow := Shadow.new()
+	shadow.errand.to = places()[step.to].origin
+	shadow.arrived.connect(func() -> void:
+		if mission:
+			mission.raise_flag(step.flag))
+	shadow.noticed.connect(func() -> void:
+		if mission:
+			mission.fail("He noticed you"))
+	_start_chase(step.shadow, shadow)
+
+
+func _start_chase(type: StringName, chase := Quarry.new()) -> void:
 	_clear_quarry()
-	quarry = Quarry.new()
+	quarry = chase
 	quarry.game = game
 	quarry.type = type
 	quarry.caught.connect(func() -> void:
@@ -369,26 +412,27 @@ func _clear_scene() -> void:
 	_clear_guards()
 	_clear_quarry()
 	_say_goodbye()
+	stage.clear()
 
 
-func _spawn_guards(count: int, armed: StringName) -> void:
+func _spawn_guards(count: int, armed: StringName, centre: Vector3) -> void:
 	_clear_guards()
 	var space := game.get_world_3d().direct_space_state
 	var room := SphereShape3D.new()
 	room.radius = 0.6
 	for i in count:
-		var spot := game.player.global_position
+		var spot := centre
 		for attempt in 60:
 			var way := Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(11.0, 20.0)
-			var above := game.player.global_position + Vector3(way.x, 6.0, way.y)
+			var above := centre + Vector3(way.x, 6.0, way.y)
 			var ground := space.intersect_ray(PhysicsRayQueryParameters3D.create(above, above + Vector3.DOWN * 14.0, 1))
-			if ground.is_empty() or absf(ground.position.y - game.player.global_position.y) > 3.0:
+			if ground.is_empty() or absf(ground.position.y - centre.y) > 3.0:
 				continue
 			var query := PhysicsShapeQueryParameters3D.new()
 			query.shape = room
 			query.transform.origin = ground.position + Vector3.UP
 			query.collision_mask = 0b111
-			if space.intersect_shape(query, 1).is_empty() and _is_open(space, ground.position, game.player.global_position):
+			if space.intersect_shape(query, 1).is_empty() and _is_open(space, ground.position, centre):
 				spot = ground.position
 				break
 		var guard := Guard.new()
@@ -454,7 +498,7 @@ func _retry() -> void:
 func _on_success(id: StringName, reward: int) -> void:
 	_clear_quarry(false)
 	_clear_scene()
-	if Story.MISSIONS.has(id):
+	if Story.jobs.has(id):
 		game.profile.finish(id)
 	game.profile.job = {}
 	game.profile.earn(reward)

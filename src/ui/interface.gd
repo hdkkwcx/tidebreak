@@ -76,7 +76,7 @@ func _ready() -> void:
 	restore()
 	shop_screen.closed.connect(save_game)
 	game.menu.facts = func() -> Array: return [["Marks", UiStyle.grouped(game.profile.money)],
-		["Story", "%d of %d" % [game.profile.finished.size(), Story.ORDER.size()]], ["Played", _played(game.profile.seconds_played)]]
+		["Story", "%d of %d" % [game.profile.finished.size(), Story.whole.size()]], ["Played", _played(game.profile.seconds_played)]]
 	game.menu.hour = func() -> float: return game.profile.hour
 	game.player.entered_car.connect(func(_car: Car) -> void: _radio_hint = 7.0)
 	get_viewport().gui_focus_changed.connect(_on_focus)

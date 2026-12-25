@@ -17,6 +17,12 @@ extends Node
 ## carry instead of pistols, quarry: StringName, the kind of car of someone to chase, and meets: StringName, who from Cast is there.
 ## sentries: Array[PackedVector2Array], rounds for guards on watch (see FerryHall.ROUNDS), who stay for the steps after it.
 ## boat: StringName, a boat that waits for her at the jetty named by berth: StringName (see Berths.JETTIES).
+## Chapter two adds: on_foot: bool and afloat: bool, how she has to arrive. meets with stands: [spot from the front of the plot, degrees],
+## where that person waits (0 degrees looks at the street). until: a time of day or tide that is waited for behind a dark screen, see
+## MissionDirector.WAITS. shadow: StringName, the kind of car to follow unnoticed, and to: the place it goes. wheels: StringName, a vehicle
+## that stands at the place to be taken, and needs_wheels on the steps that need it whole. with: StringName, who rides beside her, and
+## leaves: StringName, a car put ready if she has none. room and floor: which room the sentries watch, and how high it lies.
+## Guards on a step with a place come out around that place instead of around her. lies: a place in the water where the step's boat waits. barge: the court's barge sets off, keeps_barge: and stays.
 ## A step with where: &"berth" is at that jetty. A step with where: &"quarry" instead of a place happens at the car that was chased.
 
 signal step_started(index: int, step: Dictionary)
@@ -146,6 +152,10 @@ func _is_done(step: Dictionary) -> bool:
 	match step.kind:
 		"reach":
 			if step.get("by_car", false) and not state.in_car:
+				return false
+			if step.get("needs_wheels", false) and not state.get("in_wheels", false):
+				return false
+			if step.get("on_foot", false) and state.in_car or step.get("afloat", false) and not state.get("afloat", false):
 				return false
 			if step.get("slow", false) and state.get("speed", 0.0) > 2.0:
 				return false

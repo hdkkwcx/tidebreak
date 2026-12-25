@@ -30,7 +30,7 @@ func test_every_step_is_complete() -> void:
 func test_all_eight_missions_can_be_finished_in_order() -> void:
 	var finished: Array[StringName] = []
 	var earned := [0]
-	while Story.next(finished) != &"":
+	while Story.next(finished) in Story.ORDER:
 		var id := Story.next(finished)
 		var mission := Story.build(id, _places())
 		var state := {"position": Vector3(9999, 0, 0), "in_car": false, "heat": 0, "using": false}

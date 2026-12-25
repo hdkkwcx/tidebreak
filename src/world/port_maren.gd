@@ -100,6 +100,7 @@ func _ready() -> void:
 	add_child(gates)
 	city.focus = game.player  # only once she is in the world
 	keepers.game = game
+	game.director.stage.material = city.materials.building
 	keepers.map = atlas
 	keepers.is_ready = is_loaded
 	add_child(keepers)
@@ -165,6 +166,7 @@ func _welcome(island: SkelmarCity) -> void:
 	var region := atlas.add(skelmar.map, true)
 	SchoolRule.open(skelmar.map)
 	game.places.merge(skelmar.map.places)
+	StoryTwo.mark(game.director.spots, skelmar.map)
 	add_child(Causeways.create(skelmar, game))
 	for site in skelmar.map.sites:
 		if site.id == MeridianHouse.PLACE:
@@ -207,6 +209,9 @@ func _place_of(profile: Profile) -> Vector3:
 func _resume() -> void:
 	for i in 3:
 		await get_tree().physics_frame
+	# A job of the second chapter cannot go on before its island is there.
+	if skelmar == null and _planning.is_started() and StoryTwo.ORDER.has(game.profile.job.get("id", &"")):
+		_welcome(_planning.wait_to_finish())
 	game.director.resume()
 
 

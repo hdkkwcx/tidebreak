@@ -139,7 +139,7 @@ func show_title() -> void:
 	if _saved:
 		button("Continue", _begin.bind(_saved), 38).grab_focus()
 		var summary := words("     %s, %s marks, %d of %d story jobs done" % [Interface._played(_saved.seconds_played), UiStyle.grouped(_saved.money),
-			_saved.finished.size(), Story.ORDER.size()], 22)
+			_saved.finished.size(), Story.whole.size()], 22)
 		summary.autowrap_mode = TextServer.AUTOWRAP_OFF
 		gap(12)
 	var fresh := button("New game", _new_game, 38)
@@ -170,7 +170,7 @@ func _new_game() -> void:
 		return
 	_head.visible = true
 	ask("Start again?", "Your saved game, with %s marks and %d of %d story jobs, will be replaced. This cannot be undone." % [
-		UiStyle.grouped(_saved.money), _saved.finished.size(), Story.ORDER.size()],
+		UiStyle.grouped(_saved.money), _saved.finished.size(), Story.whole.size()],
 		"Replace it and start again", "Keep my saved game", _begin.bind(Profile.new(), true), show_title)
 
 

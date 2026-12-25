@@ -13,6 +13,8 @@ const FAR_STONE := Color(0.72, 0.68, 0.59)
 const FAR_SLATE := Color(0.27, 0.29, 0.31)
 const LAW_FLOOR := 1.5  # height of the hall over the square
 const BOOK_FLOOR := 0.6
+## The hall and Court 1, from the front of the plot and the height of their floor.
+const COURT_ROOMS := AABB(Vector3(-8.0, -1.0, 17.9), Vector3(16.0, 6.0, 17.7))
 
 
 static func plan(map: WorldMap, site: WorldMap.Site) -> void:

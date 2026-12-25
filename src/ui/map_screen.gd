@@ -153,7 +153,7 @@ func _goal_title() -> String:
 	var story := game.director.offered()
 	if game.director.mission:
 		return game.director.mission.title
-	return "Story: %s" % Story.MISSIONS[story].title if story != &"" else "Job"
+	return "Story: %s" % Story.jobs[story].title if story != &"" else "Job"
 
 
 func _held() -> Array:

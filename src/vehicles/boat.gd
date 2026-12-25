@@ -288,13 +288,14 @@ func way_ashore(body: Shape3D) -> Vector3:
 	if driver is CollisionObject3D:
 		query.exclude = [get_rid(), (driver as CollisionObject3D).get_rid()]
 	var side := body_size.x * 0.5
+	var highest := CanalQuay.TOP + 0.3 if CanalQuay.has_rungs(global_position) else 2.4
 	for out: float in [0.7, 1.3, 1.9]:
 		for along: float in [0.0, -1.6, 1.6, -3.0]:
 			for way: float in [-1.0, 1.0]:
 				var over := global_transform * Vector3(way * (side + out), 0.0, along)
-				over.y = 3.2
-				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(over, over + Vector3.DOWN * 4.0, 1, query.exclude))
-				if hit.is_empty() or hit.normal.y < 0.6 or hit.position.y > 2.4 or hit.position.y < -0.7:
+				over.y = highest + 0.8
+				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(over, over + Vector3.DOWN * (highest + 1.6), 1, query.exclude))
+				if hit.is_empty() or hit.normal.y < 0.6 or hit.position.y > highest or hit.position.y < -0.7:
 					continue
 				query.transform = Transform3D(Basis.IDENTITY, hit.position + Vector3.UP * 1.05)
 				if space.intersect_shape(query, 1).is_empty():

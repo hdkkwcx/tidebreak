@@ -9,6 +9,12 @@ const PEOPLE := {
 	&"halina": {"role": &"shopkeeper", "seed": 33},  # keeps the harbour bar
 	&"imre": {"role": &"shopkeeper", "seed": 16},  # at the hospital's desk
 	&"quill": {"role": &"gang", "seed": 48},  # starts the races
+	# On Skelmar.
+	&"tove": {"role": &"dockworker", "seed": 34},  # Dray & Daughter, motors
+	&"sloane": {"role": &"office", "seed": 51},
+	&"mette": {"role": &"shopkeeper", "seed": 14},  # of the stilt houses
+	&"tomas": {"role": &"civilian", "seed": 21},
+	&"vail": {"role": &"lawyer", "seed": 11},  # keeps the register
 }
 
 

@@ -150,7 +150,7 @@ func test_bullets_tell_surfaces_apart() -> void:
 	var effects := ShotEffects.new()
 	add_child(effects)
 	effects.surface_at = func(_at: Vector3) -> StringName: return &"grass"
-	var cases := {&"wood": &"wood", &"metal": &"metal", &"stone": null}
+	var cases := {&"wood": &"wood", &"metal": &"metal", &"glass": &"glass", &"stone": null}
 	var x := 0.0
 	var pistol := Weapon.make(&"pistol")
 	await physics_frames(2)
@@ -161,7 +161,7 @@ func test_bullets_tell_surfaces_apart() -> void:
 		check(traces[0].hit and effects.surface_of(traces[0]) == kind, "%s taken for %s" % [kind, effects.surface_of(traces[0]) if traces[0].hit else &"nothing"])
 		effects._on_shot(Vector3(x, 1, 0), traces, &"pistol")
 		x += 4.0
-	check(effects._marks.size() == 3, "%d marks" % effects._marks.size())
+	check(effects._marks.size() == cases.size(), "%d marks" % effects._marks.size())
 	var ground := {"from": Vector3(0, 1, 0), "to": Vector3(0, 0, -1), "hit": true, "normal": Vector3.UP, "collider": _wall(null, Vector3(40, 0, 0)), "shape": 0}
 	check(effects.surface_of(ground) == &"dirt", "grass taken for %s" % effects.surface_of(ground))
 	# A shot at the open sea ends where it goes in.

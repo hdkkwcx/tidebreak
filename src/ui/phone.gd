@@ -233,7 +233,7 @@ func show_thread(id: StringName) -> void:
 		if entry.with != id:
 			continue
 		if entry.after != &"":
-			var when := words("After %s" % Story.MISSIONS[entry.after].title, 20)
+			var when := words("After %s" % Story.jobs[entry.after].title, 20)
 			when.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		for line: Array in entry.lines:
 			column.add_child(Bubble.of(line[0], line[1]))
@@ -288,7 +288,7 @@ func show_notes() -> void:
 
 func show_give_up() -> void:
 	page("Give it up?", game.director.mission.title, show_notes)
-	words("The job ends here and pays nothing. You can take it again from the start." if Story.MISSIONS.has(game.director.mission.id) else "The job ends here and pays nothing.", 23)
+	words("The job ends here and pays nothing. You can take it again from the start." if Story.jobs.has(game.director.mission.id) else "The job ends here and pays nothing.", 23)
 	gap(8)
 	var keep := button("Keep at it", show_notes, 25)
 	button("Give up", func() -> void:
@@ -302,7 +302,7 @@ func _offers() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var story := game.director.offered()
 	if story != &"":
-		var source := Story.MISSIONS[story]
+		var source := Story.jobs[story]
 		out.append({"id": story, "title": source.title, "pay": source.reward, "story": true,
 			"summary": "%s. Starts at %s." % [source.steps[0].goal, Places.title(source.start)],
 			"at": game.places[source.start].origin if game.places.has(source.start) else Vector3.INF})
@@ -333,10 +333,10 @@ func show_jobs() -> void:
 func show_finished() -> void:
 	page("Finished jobs", "", show_jobs)
 	var first: Button
-	for id in Story.ORDER:
+	for id in Story.whole:
 		if not game.profile.finished.has(id):
 			continue
-		var source := Story.MISSIONS[id]
+		var source := Story.jobs[id]
 		var pay := int(source.reward * MissionDirector.REPLAY_SHARE)
 		var job := {"id": id, "title": source.title, "pay": pay, "again": true, "start": game.director.replay.bind(id),
 			"summary": "%s. You keep everything you have, and the story stays where it is." % source.steps[0].goal}

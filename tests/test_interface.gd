@@ -238,7 +238,7 @@ func test_everything_can_be_reached_with_a_gamepad() -> void:
 func test_messages_keep_up_with_the_story() -> void:
 	var finished: Array[StringName] = []
 	var seen := 0
-	for id in Story.ORDER + ([&""] as Array[StringName]):
+	for id in Story.whole + ([&""] as Array[StringName]):
 		var now := Messages.received(finished).size()
 		check(now >= seen, "messages went missing")
 		seen = now
@@ -248,7 +248,7 @@ func test_messages_keep_up_with_the_story() -> void:
 			finished.append(id)
 	check(seen == Messages.LIST.size(), "%d of %d messages ever arrive" % [seen, Messages.LIST.size()])
 	for entry in Messages.LIST:
-		check(entry.after == &"" or Story.MISSIONS.has(entry.after), "%s waits for an unknown job" % entry.id)
+		check(entry.after == &"" or Story.jobs.has(entry.after), "%s waits for an unknown job" % entry.id)
 
 
 func test_camera_flies_and_comes_back() -> void:

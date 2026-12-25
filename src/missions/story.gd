@@ -12,6 +12,10 @@ const ORDER: Array[StringName] = [
 ## middle of an older version starts again from its beginning. 0 where the number stayed the same but the steps did not.
 const OLD_STEPS: Dictionary[StringName, int] = {&"high_line": 4, &"shift_change": 0, &"lee_shore": 5}
 
+## Both chapters: every job by name, and the order they come in. The bridge opens after the last of ORDER, the first chapter.
+static var jobs: Dictionary[StringName, Dictionary] = _both()
+static var whole: Array[StringName] = ORDER + StoryTwo.ORDER
+
 ## Places are marked at a building's front door, facing the road. People stand on the pavement in front of it.
 const STAND := Vector3(0, 0, -1.3)
 
@@ -134,14 +138,26 @@ const MISSIONS: Dictionary[StringName, Dictionary] = {
 
 ## The next story mission, or an empty name when the story is over.
 static func next(finished: Array[StringName]) -> StringName:
-	for id in ORDER:
+	for id in whole:
 		if not finished.has(id):
 			return id
 	return &""
 
 
+static func _both() -> Dictionary[StringName, Dictionary]:
+	var out: Dictionary[StringName, Dictionary] = {}
+	out.merge(MISSIONS)
+	out.merge(StoryTwo.MISSIONS)
+	return out
+
+
+## Whether every place a job needs is there. Those on Skelmar come a few seconds after the game has begun.
+static func is_reachable(id: StringName, places: Dictionary[StringName, Transform3D]) -> bool:
+	return places.has(jobs[id].start) and jobs[id].steps.all(func(step: Dictionary) -> bool: return not step.has("place") or places.has(step.place))
+
+
 static func build(id: StringName, places: Dictionary[StringName, Transform3D]) -> Mission:
-	var source := MISSIONS[id]
+	var source := jobs[id]
 	var mission := Mission.new()
 	mission.id = id
 	mission.title = source.title

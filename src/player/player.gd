@@ -543,7 +543,10 @@ func nearest_car() -> Car:
 	for node in get_tree().get_nodes_in_group("cars"):
 		var candidate := node as Car
 		var distance := candidate.global_position.distance_to(global_position)
-		if candidate is not Boat and candidate.body_size.z > 6.0:  # the cab of a lorry is far from its middle
+		if candidate is Boat and CanalQuay.has_rungs(candidate.global_position):  # down the wall
+			distance = Vector2(candidate.global_position.x - global_position.x, candidate.global_position.z - global_position.z).length()
+			distance = maxf(distance - 1.0, absf(candidate.global_position.y - global_position.y) - 2.0)
+		elif candidate is not Boat and candidate.body_size.z > 6.0:  # the cab of a lorry is far from its middle
 			distance = candidate.to_global(candidate.spec.seat * Vector3(0, 0, 1)).distance_to(global_position)
 		if distance < best_distance and candidate.driver == null:
 			best = candidate

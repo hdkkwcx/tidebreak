@@ -127,7 +127,7 @@ func test_all_eight_missions_play_through_in_the_city() -> void:
 		if not game.profile.finished.has(id):
 			game.director.abandon()
 			game.profile.finish(id)
-	check(Story.next(game.profile.finished) == &"", "the story is not over")
+	check(Story.next(game.profile.finished) == StoryTwo.ORDER[0] and game.director.offered() == &"", "chapter two is offered without its island")
 	_clean()
 
 

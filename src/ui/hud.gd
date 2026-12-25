@@ -107,8 +107,8 @@ func _ready() -> void:
 
 ## Shows a spoken line or a short notice. "Name: words" gives the name its own colour.
 func say(text: String, seconds := 4.0) -> void:
-	for id in Story.MISSIONS:
-		if text == Story.MISSIONS[id].title:
+	for id in Story.jobs:
+		if text == Story.jobs[id].title:
 			announce("Story", text)
 			return
 	var parts := split_line(text)

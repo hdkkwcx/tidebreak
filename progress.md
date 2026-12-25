@@ -4,7 +4,9 @@ Read this first when resuming. Tidebreak is an original open-world action game: 
 Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 25 Dec 2026
-- **Skelmar is built:** all seven stages are on `main`. The app in `build/` was made from it, with the new driving. 309 tests passed on that game code, without script or engine errors.
+- **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 326 tests passed on that game code, without script or engine errors.
+- **The first start of a new Mac build is slow:** Metal prepares the shaders, and the window stands still meanwhile. Two tries were cut off at 60 and 25 s before one got through; later starts are quick.
+  To check a build, let the first start run to its end. A cure would be to show the cover first and prepare the shaders behind it; not looked into.
 - Parts 2, 3 and 5 of the older work list are done. Part 4 (sound) has new car sounds ready, which wait for the user's choice.
 - The bridge to Skelmar opens when the first story is finished. Chapter two starts from there.
 - Fixed on 25 Dec 2026: opening the phone started a looping ring that nothing stopped. It opens with the usual interface sound now, and ringing somebody
@@ -61,6 +63,9 @@ The user found the cars slippery. Now no car spins in a turn or a swerve unless 
 - **Radio:** a mast's programme could begin with the last instant of the piece before it, through rounding.
 - **Weak point:** once in 32 runs of 100 s a tram of line 2 brushes a car that stands 3 m or more over its line, at (3847, -44). The version before does the same.
 
+- **Traffic in Skelmar moves faster for it:** four busy places for 5 minutes each, one run a version: cars average 7.6, 7.7, 7.9 and 6.4 m/s, before 6.1, 5.1, 6.4 and 3.5. No tram waited over 60 s (before, two did).
+- **Frame times are the same** as before the day's work: eight fixed views, two runs each, all within 0.1 ms (`scenes/still.tscn`, nobody about). A ride through Skelmar has a median of 13.9 ms in both.
+
 ### Small additions (done, 25 Dec 2026; the user has not seen them yet)
 - **Children at the playground** of Ferryman's Green: after school until half past six, at weekends from half past nine, not in rain. On the swings, the seesaw, the ship, in the sand, and playing catch.
   They have a child's proportions (`CharacterModel._make_small`), not only a smaller scale, and `SchoolRule` protects them as it does pupils.
@@ -94,6 +99,8 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 2. More kinds of vehicles: the plan is below. Nothing of it is built; it waits for the user's word on what comes first.
 
 ### Waiting for the user
+- **Say which vehicles come first** (plan above), or leave the order as it is.
+- **Look at the small additions:** the playground of Ferryman's Green after school or at the weekend, and the tram depot near the stop Weighbridge Quay when the rush hours begin and end.
 - **Drive the saloon, the coupe and the sports car, in the dry and in rain,** and say whether they are right, still loose, or now too stiff. Try a handbrake turn and a drift.
 - **Try the Windows game on one friend's PC before sending it to the others.** If it fails, ask for `%APPDATA%\Godot\app_userdata\Tidebreak\logs\godot.log`
   and the name of the graphics card. Try: walk, drive, shoot, enter a building, save, quit, load.

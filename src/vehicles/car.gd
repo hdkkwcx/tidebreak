@@ -253,6 +253,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		state.apply_force(normal * load, offset)
 		_apply_tyre(state, i, normal, offset, velocity, load, drive, braking)
 
+	if handbrake and grounded_wheels >= 3 and state.linear_velocity.length() < 0.3 and xf.basis.y.y > 0.93:
+		# The brakes only answer to movement: on a hill a waiting car would creep down, and into whatever stands there.
+		state.apply_central_force(-state.total_gravity.slide(xf.basis.y) * mass)
+
 	var v := state.linear_velocity
 	state.apply_central_force(-v * v.length() * AIR_DENSITY_HALF * drag_area)
 	_float(state, dt)

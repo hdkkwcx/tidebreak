@@ -102,6 +102,30 @@ func test_the_lines_are_whole_and_keep_to_the_roads() -> void:
 		check(track.length > 100.0 and minf(trams._home.middle().distance_to(track.points[0]), trams._home.middle().distance_to(track.points[-1])) < 60.0, "the depot is not joined to the lines")
 
 
+## Cars come to rest with their middle a metre or two over the line. Even so a tram that turns must get past them.
+func test_a_turning_tram_clears_the_cars_that_wait() -> void:
+	var map := _plan()
+	for number in map.trams.lines:
+		var line := map.trams.lines[number]
+		for gate in line.gates:
+			var far := fposmod(gate.leave - gate.enter, line.track.length)
+			if line.track.pose(gate.enter).basis.z.dot(line.track.pose(gate.enter + far).basis.z) > 0.9:
+				continue
+			for road in map.graph.links[gate.junction]:
+				var facts := map.graph.roads[road]
+				if road == gate.road:
+					continue
+				for lane in facts.lanes:
+					var forward := facts.b == gate.junction
+					var back: float = map.trams.setbacks.get(Vector3i(road, int(forward), lane), 0.0)
+					check(back < facts.length * 0.5, "cars on road %d wait %.1f m back, and it is only %.0f m long" % [road, back, facts.length])
+					var car := _outline(map.graph.lane_transform(road, forward, lane, facts.length - TrafficDriver.INSET - 2.5 - back + 1.7), 0.9, 2.25)
+					for i in int(far + 12.0):
+						if not Geometry2D.intersect_polygons(car, _outline(line.track.pose(gate.enter + i), 1.12, TramLines.NOSE)).is_empty():
+							check(false, "line %d would touch a car waiting on road %d, lane %d" % [number, road, lane])
+							break
+
+
 func test_every_stop_can_be_reached_on_foot() -> void:
 	var map := _plan()
 	for stop in map.trams.stops:
@@ -196,6 +220,123 @@ func test_it_waits_for_a_car_and_for_her() -> void:
 		await physics_frames(120 * 4)
 		check(tram.speed > 1.0 or tram.state != Tram.State.ROLL, "it does not go on")
 	await _end()
+
+
+## A car that waits at the stop line can only go once the junction is free, so a tram behind it must not hold the junction.
+func test_it_leaves_the_junction_to_a_car_in_front() -> void:
+	var world := await _start(6, 11.0)
+	await _empty_streets()
+	var tram := _send(6, [-12.0, -16.0, -20.0, -25.0])
+	check(tram != null, "no tram could be sent")
+	if tram:
+		var gate := tram.line.gates[tram._gate]
+		var car := _block(tram.line.track.pose(gate.halt - 3.0))
+		var stood := 0
+		var kept := 0
+		for i in 45 * 10:  # long enough for the light to turn green
+			await physics_frames(12)
+			if tram.speed == 0.0 and tram.state == Tram.State.ROLL and tram.blocked_by == car:
+				stood += 1
+				kept += int(tram._granted or tram._pass._booked >= 0)
+		check(stood > 50, "it never stood behind the car")
+		check(kept == 0, "it kept the junction for %.1f s of the %.1f s it stood there" % [kept * 0.1, stood * 0.1])
+		car.queue_free()
+		var from := tram.along
+		await physics_frames(120 * 60)
+		check(fposmod(tram.along - from, tram.line.track.length) > 15.0, "it does not go on when the car has gone")
+	await _end()
+
+
+## In a bend the middle of the tram comes further in than its nose. Whatever stands there has to be seen in time.
+func test_it_brakes_for_what_its_side_would_touch() -> void:
+	var bend := _inside_bend(_plan().trams.lines[2])
+	var near := _nearest_stop(bend[1])
+	var world := await _start(near, 11.0)
+	await _empty_streets()
+	var tram := _send(near, [40.0, 60.0, 80.0, 100.0, 150.0])
+	check(tram != null, "no tram could be sent")
+	if tram:
+		tram.start(world.trams.lines.lines[2], bend[0] - 45.0)
+		var post := _block(Transform3D(Basis.IDENTITY, bend[1]), Vector3(0.2, 2.0, 0.2))
+		var hardest := 0.0
+		var before := tram.speed
+		for i in 120 * 90:
+			await physics_frames(1)
+			hardest = maxf(hardest, (before - tram.speed) * 120.0)
+			before = tram.speed
+			if tram.speed == 0.0 and tram.blocked_by == post:
+				break
+		check(tram.speed == 0.0 and tram.blocked_by == post, "it did not stop for the post")
+		check(hardest < Tram.HARD + 0.5, "it braked with %.1f m/s2" % hardest)
+		var side := tram.global_transform.affine_inverse() * post.global_position
+		check(absf(side.x) > 1.2 or absf(side.z) > Tram.NOSE, "the post is inside the tram, at %s" % side)
+	await _end()
+
+
+## People on a crossing walk on until they touch the side of a tram that stands there. It has to leave them behind, but nobody in front.
+func test_it_leaves_those_who_stand_at_its_side() -> void:
+	var bend := _inside_bend(_plan().trams.lines[2])
+	var world := await _start(_nearest_stop(bend[1]), 11.0)
+	await _empty_streets()
+	var tram := _send(_nearest_stop(bend[1]), [40.0, 60.0, 80.0, 100.0, 150.0])
+	check(tram != null, "no tram could be sent")
+	if tram:
+		for place: Vector3 in [Vector3(1.3, 0.05, 2.0), Vector3(0.6, 0.05, -Tram.NOSE - 1.0)]:
+			tram.start(world.trams.lines.lines[2], bend[0] - 1.0)
+			tram.speed = 0.0
+			var person := Pedestrian.new()
+			world.add_child(person)
+			person.disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+			person.process_mode = Node.PROCESS_MODE_DISABLED  # stands there whatever happens
+			person.global_position = tram.global_transform * place
+			await physics_frames(5)
+			var from := tram.along
+			await physics_frames(120 * 7)
+			var gone := tram.along - from
+			check(gone < 0.05 if place.z < 0.0 else gone > 3.0, "it went %.1f m with somebody at %s" % [gone, place])
+			person.queue_free()
+			await physics_frames(3)
+	await _end()
+
+
+func _nearest_stop(at: Vector3) -> int:
+	var stops := _plan().trams.stops
+	return range(stops.size()).reduce(func(a: int, b: int) -> int: return a if stops[a].at.origin.distance_to(at) <= stops[b].at.origin.distance_to(at) else b)
+
+
+## Something solid on the track that the tram takes for a car.
+func _block(at: Transform3D, size := Vector3(1.8, 1.4, 4.4)) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = 0b100
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	(shape.shape as BoxShape3D).size = size
+	body.add_child(shape)
+	_world.add_child(body)
+	body.global_transform = at.translated(Vector3.UP * 1.0)
+	return body
+
+
+## The bend in which most room opens beside the nose: metres along the line, and a place there that only the flank would touch.
+func _inside_bend(line: TramLines.Line) -> Array:
+	var track := line.track
+	var best := []
+	var widest := 1.3  # metres between the middle of the nose and the place, as it goes by
+	for at in range(60, int(track.length) - 60):
+		var pose := track.pose(at)
+		if pose.basis.z.angle_to(track.pose(at - 5.0).basis.z) < 0.15:
+			continue
+		for side: float in [-1.0, 1.0]:
+			var p := pose * Vector3(side * 1.0, 0, 0)
+			var room := INF
+			for k in 60:
+				var q := track.pose(at - 12.0 + k * 0.4).affine_inverse() * p
+				if absf(q.z + Tram.NOSE) < 0.6:
+					room = minf(room, absf(q.x))
+			if room > widest and room < INF:
+				widest = room
+				best = [float(at), p]
+	return best
 
 
 func test_she_rides_to_the_next_stop() -> void:

@@ -118,7 +118,10 @@ func test_she_rides_up_to_the_terrace_and_down_again() -> void:
 			check(await _walk(house, Vector3(0, 0, 18)) and await _walk(house, Vector3(0, 0, 25.4)), "she cannot get back into the lift")
 		else:
 			check(absf(high) < 0.3, "back down she stands at %.1f m" % high)
-	check(await _walk(house, Vector3(0, 0, 14)), "she cannot leave the lift")
+	var out := await _walk(house, Vector3(0, 0, 14))
+	var lift: Lift = game.counters.others[&"lift"]
+	check(out, "she cannot leave the lift: at %s, doors open %s, blocked %s, health %.0f, heat %d with %d constables" % [house.front.affine_inverse() * player.global_position,
+		lift._open, not lift._doors[0][2].disabled, player.health.current, game.heat.level, game.dispatch.on_duty()])  # failed once in 40 times, never explained
 	await _end()
 
 

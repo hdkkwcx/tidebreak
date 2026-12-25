@@ -11,6 +11,7 @@ const WAY := Vector2(115.0, 230.0)  # length of the drive, nearest and furthest
 const WAY_AGAIN := Vector2(60.0, 160.0)  # when the first try was held up
 const APART := 50.0  # never starts closer than this in a straight line
 const PATIENCE := 60.0
+const JAMMED := 35.0  # seconds without moving, longer than any red light, until the driver looks for another way
 const MOST_TRIES := 2
 const CLOSE_ENOUGH := 35.0
 const IN_THE_WAY := 3.8
@@ -30,6 +31,7 @@ var _stop := Vector3.INF
 var _taken := 0.0
 var _tries := 0
 var _stood := 0.0
+var _idle := 0.0
 var _wait := 0.0
 
 
@@ -168,6 +170,7 @@ func _send(car: Car, way: Dictionary) -> void:
 	_stop = way.stop
 	_taken = 0.0
 	_stood = 0.0
+	_idle = 0.0
 
 
 func _follow(delta: float) -> void:
@@ -184,12 +187,13 @@ func _follow(delta: float) -> void:
 			AudioDirector.play_ui(&"ui_notify")
 		return
 	_stood = 0.0
+	_idle = _idle + delta if absf(car.speed) < 0.5 else 0.0
 	if _stop.distance_to(game.player.global_position) > GONE_OFF:
 		if not game.population._in_view(car.global_position):
 			_valet = null
 			_put_back(car)
 			_refund("You were gone. The car is back in its bay")
-	elif _taken > PATIENCE:
+	elif _taken > PATIENCE or _idle > JAMMED:
 		_held_up(car)
 
 

@@ -10,6 +10,7 @@ const PULL := 1.0  # m/s2 when setting off
 const BRAKE := 1.7  # the most it brakes for lights and stops
 const HARD := 4.5  # the most it brakes for somebody on the track
 const GAP := 1.6  # metres left to whatever stands in the way
+const SIDE_GAP := 0.3  # metres short of the place where its side would touch something
 const DOORS := 1.3  # seconds to open or shut them
 const LISTEN := 95.0
 const HALF_WIDE := 1.2
@@ -353,18 +354,51 @@ func _look_ahead() -> void:
 			here = next
 			from = to
 	if free > 0.3:
-		# The sides: in a bend the middle cuts the corner, and changing lanes the whole flank moves over.
-		var soon := track.pose(along + speed * 0.22 + 0.3)
-		if soon.basis.z.dot(global_basis.z) < 0.99999 or speed < 0.5:
-			_body_query.transform = soon * Transform3D(Basis.IDENTITY, Vector3(0, 1.05, 0.1))
-			hits = space.intersect_shape(_body_query, 1)
-			if not hits.is_empty():
-				found = hits[0].collider
-				free = 0.0
+		# The sides: in a bend the middle cuts the corner, and changing lanes the whole flank moves over. Looked at as far on as it
+		# takes to stop, or it would halt dead beside a car in the next lane.
+		var on := speed * 0.22 + 0.3
+		var last := speed * speed / (2.0 * 2.2) + on
+		var fits := 0.0
+		while on < free:
+			var side := _beside(on)
+			if side:
+				found = side
+				for i in 3:
+					var half := (fits + on) * 0.5
+					if _beside(half):
+						on = half
+					else:
+						fits = half
+				free = minf(free, fits - SIDE_GAP + GAP) if fits > 0.05 else 0.0
+				break
+			fits = on
+			if on >= last:
+				break
+			on = minf(on + 1.2, last)
 	clear = free if found else INF
 	if found != blocked_by:
 		blocked_by = found
 		blocked_for = 0.0
+
+
+## What the body would touch so many metres further on. On a straight only the nose can meet anything.
+func _beside(on: float) -> Node3D:
+	var soon := line.track.pose(along + on)
+	if speed >= 0.5 and soon.basis.z.dot(global_basis.z) >= 0.99999:
+		return null
+	_body_query.transform = soon * Transform3D(Basis.IDENTITY, Vector3(0, 1.05, 0.1))
+	for hit in get_world_3d().direct_space_state.intersect_shape(_body_query, 6):
+		if _in_way(hit.collider):
+			return hit.collider
+	return null
+
+
+## People on a crossing press on against a tram that stands there. If it waited for those along its side, neither would ever get away.
+func _in_way(who: Node3D) -> bool:
+	if who is not Pedestrian:
+		return true
+	var side := global_transform.affine_inverse() * who.global_position
+	return absf(side.z) > NOSE - 0.6 or absf(side.x) < 1.1
 
 
 ## Asks for the way over the next junction, and gives back the last one once the tail is off it.
@@ -383,6 +417,11 @@ func _ask_way() -> void:
 	var inside := to_line > length - 60.0
 	var stopping := speed * speed / (2.0 * PULL) + 9.0
 	if not inside and to_line > stopping:
+		return
+	if not inside and blocked_by != null and clear < to_line:
+		# Somebody waits at the line before it. They could never go while the junction was kept for a tram behind them.
+		_pass.leave()
+		_granted = false
 		return
 	var may := service.may_go(gate)
 	if _granted:

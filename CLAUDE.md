@@ -16,6 +16,7 @@ Read `progress.md` first: state of play, next work list, weak points, capture op
 - Frame times: `godot --path . res://scenes/bench.tscn -- --seconds=60 --hour=11` (add `--on=bridge` or `--on=G11:G21` for a road of Skelmar)
 - Compare two versions from fixed viewpoints: `godot --path . res://scenes/still.tscn` (add `-- --crowd=1` for people and traffic)
 - Build the app: `godot --headless --path . --export-release macOS build/Tidebreak.app`
+- Build the Windows zip for friends: `tools/windows/package.sh` (makes `build/Tidebreak-Windows.zip`)
 - Restore the downloaded textures and models, which Git ignores: `python3 tools/fetch_polyhaven.py`, then import
 
 ## Layout

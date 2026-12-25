@@ -1,0 +1,39 @@
+TIDEBREAK for Windows
+
+START
+1. Unzip the whole folder first. Do not start the game from inside the zip.
+2. Double-click Tidebreak.exe. Keep Tidebreak.pck beside it: it holds the game.
+3. Windows may say "Windows protected your PC", because the game is not signed by
+   a company. Choose "More info", then "Run anyway".
+The first start can take longer than later ones.
+
+WHAT YOU NEED
+64-bit Windows 10 or 11 and a graphics card with Direct3D 12 or Vulkan.
+A gaming PC is best. Install the newest driver for your graphics card.
+
+CONTROLS (a gamepad works too; every key is under Pause, Keys and buttons)
+Move  W A S D          Run  Shift            Jump, handbrake  Space
+Look  Mouse            Aim  Right button     Fire, strike  Left button
+Interact  E            Get in or out  F      Crouch  C
+Reload  R              Take cover  Q         Change weapon  Mouse wheel
+Map  M                 Phone  T              Radio  X
+Pause  Esc
+
+IF IT IS SLOW
+Pause, Settings, Quality: Low. A smaller window helps as well.
+
+IF IT DOES NOT START, OR LOOKS WRONG
+1. Update the driver of your graphics card.
+2. Double-click "Start with Vulkan.bat". It uses another way to draw.
+3. Still wrong? Press Windows+R, paste the line below and press Enter:
+   %APPDATA%\Godot\app_userdata\Tidebreak\logs
+   Send the file godot.log to whoever gave you the game, and say which graphics
+   card you have.
+
+SAVING
+Leave with Pause, Quit to desktop: that saves your game. Closing the window with
+the X or Alt+F4 does not. In the middle of a job, it goes on from the last
+checkpoint. The saves are in
+%APPDATA%\Godot\app_userdata\Tidebreak
+
+Licences are in the folder "licences".

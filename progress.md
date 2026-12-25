@@ -16,6 +16,8 @@ Skelmar), lead (Ines Varga), story, look and music.
 5. Small: child figures at the playground, trams that drive to and from the depot, constables at the school gates in a test.
 
 ### Waiting for the user
+- **Try the Windows game on one friend's PC before sending it to the others.** If it fails, ask for `%APPDATA%\Godot\app_userdata\Tidebreak\logs\godot.log`
+  and the name of the graphics card. Try: walk, drive, shoot, enter a building, save, quit, load.
 - **More recordings, if you like the recorded guns.** BigSoundBank asks programs not to fetch its files, but gives people one zip: make a free account,
   add these to the favourites, then "Download favorites" as WAV into Downloads. Check that each page says "Free and Royalty Free".
   - Car doors: https://bigsoundbank.com/s0971.html, https://bigsoundbank.com/s1276.html. Glass: https://bigsoundbank.com/s0148.html, https://bigsoundbank.com/s0771.html
@@ -256,6 +258,15 @@ places in one run. `in_`, `back_`, `till_` and `door_` before a place's name sho
 `godot --headless --path . --export-release macOS build/Tidebreak.app` (Apple silicon, macOS 13 or later, about 1 GB). It needs the official 4.8
 export templates in `~/Library/Application Support/Godot/export_templates/4.8.stable`; only `macos.zip` and `version.txt` are installed.
 The app is signed ad hoc, not notarised, so another Mac will ask before opening it. `build/` is not in Git.
+
+## Building the Windows game
+`tools/windows/package.sh` exports the game (64-bit Intel/AMD) and packs it with `READ ME.txt`, a starter for Vulkan and the licences into
+`build/Tidebreak-Windows.zip`. It needs `windows_release_x86_64.exe` from the official 4.8 export templates, in the folder named above.
+- It draws with Direct3D 12 and falls back to Vulkan. The official templates bring no Direct3D files of their own, so the game uses the one in Windows.
+- Windows uses FSR2 where the Mac uses MetalFX. On the M6 at Medium it costs 0 to 0.2 ms more from the viewpoints of `still.tscn`, and looks right by day and in rain at night.
+- New players on Windows start at Medium quality (`Settings.first_quality`).
+- The Windows data was run on the Mac with the Mac program, and showed the start of the game correctly. **The `.exe` itself has never been run:** there is no PC here.
+- The game is not signed, so Windows warns before the first start.
 
 ## Performance of Port Maren before Skelmar (24 Dec 2026, Apple M6, 1920x1080, quiet machine)
 Newer figures are under "Found on the way, in stage 7". Rides differ from run to run; do not compare them with this table.

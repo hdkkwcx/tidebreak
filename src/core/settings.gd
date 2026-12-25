@@ -19,11 +19,17 @@ var subtitles := 1  # small, medium, large
 var shake := true
 
 
+## Where a new player starts. High was measured on an Apple M6; what is inside a PC is anybody's guess.
+static func first_quality(system: String) -> int:
+	return 1 if system == "Windows" else 2
+
+
 static func restore(path := PATH) -> Settings:
 	var settings := Settings.new()
+	settings.quality = first_quality(OS.get_name())
 	var file := ConfigFile.new()
 	if file.load(path) == OK:
-		settings.quality = clampi(int(file.get_value("video", "quality", 2)), 0, QUALITY.size() - 1)
+		settings.quality = clampi(int(file.get_value("video", "quality", settings.quality)), 0, QUALITY.size() - 1)
 		settings.fullscreen = bool(file.get_value("video", "fullscreen", false))
 		settings.volume = clampf(float(file.get_value("audio", "volume", 0.8)), 0.0, 1.0)
 		settings.look_speed = clampf(float(file.get_value("input", "look_speed", 1.0)), 0.2, 3.0)

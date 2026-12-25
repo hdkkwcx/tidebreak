@@ -18,6 +18,8 @@ func test_settings_survive_a_restart_and_reject_nonsense() -> void:
 	settings.save(path)
 	check(Settings.restore(path).quality == 3, "accepted an unknown quality level")
 	DirAccess.remove_absolute(path)
+	check(Settings.restore(path).quality == Settings.first_quality(OS.get_name()), "a new player starts at another quality")
+	check(Settings.first_quality("Windows") == 1 and Settings.first_quality("macOS") == 2, "wrong first quality")
 
 
 func test_menu_pauses_and_resumes() -> void:

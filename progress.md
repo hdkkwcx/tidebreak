@@ -10,6 +10,36 @@ Skelmar), lead (Ines Varga), story, look and music.
 - Fixed on 25 Dec 2026: opening the phone started a looping ring that nothing stopped. It opens with the usual interface sound now, and ringing somebody
   rings once. `test_game_audio` fails if any interface sound loops. The Windows zip was made before this and still has the fault.
 
+### PLAN, waiting for the user's go: cars that hold the road
+The user finds the cars slippery (25 Dec 2026). Nothing in the game has been changed for this yet.
+
+**What was measured,** with nine cars on a flat plate, steered as the keyboard does it (full lock or nothing):
+- A quick right-left swerve at 100 km/h throws every car into a slide, dry: patrol 26 degrees, sports 30, taxi 52, saloon 62 and hatch 65 (both spin), coupe spins right round.
+- The coupe spins even in a plain turn at 60 km/h. In rain, with the throttle on, the sports car does nearly the same (44 degrees), and the tourer at 100 (31).
+- Plain turns in the other cars are fine in the dry: 3 to 13 degrees of slide, straight again in about a second. Lorry and farm truck were not measured.
+
+**Why:**
+- A key turns the wheels to full lock in about a tenth of a second, and straight across to the other side. No tyre can follow that.
+- The rear tyres hold hardly more than the front ones (0.94 to 1.07 times), and once they slide they lose up to a quarter of their grip.
+- Nothing helps her catch a slide.
+
+**What to change:**
+1. Steering, for the player only (`player.gd`): wind the wheel on over about a quarter of a second, turn it no further than the front tyres can use, and
+   steer gently into a slide. Keyboard and gamepad alike.
+2. Rear tyres (`rear_grip` in `assets/vehicles/*.tres`): about 12% more, and more than that for the coupe. Traffic, police and rivals drive the same cars, so they gain too.
+3. Keep the characters apart: the coupe and the sports car stay the liveliest, the van and the lorry the dullest.
+4. Leave alone: the handbrake slide, top speeds, braking, and longer braking and less grip in rain.
+Tried outside the game, 1 and 2 together bring the swerve at 100 km/h down to 6 to 13 degrees, 8 to 13 in rain, straight again in about a second. No car spins.
+Neither is enough alone: the coupe still spins in turns with only 1, and still slides 47 degrees in the swerve with only 2. The price: in the same time most cars turn a little less, 9 degrees at worst.
+
+**How to check it:**
+5. Turn the measurement into a test: no car but one on the handbrake may spin in a turn or a swerve, dry or wet, and the handbrake must still bring the tail round.
+6. Run the races, the chase in "High Line", the deliveries and the traffic tests: rivals and the fleeing car may become faster. Adjust them if prizes or chases shift.
+7. All tests, frame times, a new Mac app. The Windows zip stays as it is.
+8. The user drives the saloon, the coupe and the sports car, in the dry and in rain, and says whether it is right, still loose, or now too stiff.
+
+**For the user to say, if they like:** which car felt worst, and whether they play with keyboard or gamepad. Without an answer: all cars, both.
+
 ### Next work list
 1. Trams that wait for good behind a car at a junction: finish and test the changes in the worktree `agent-a9d8ae6937c5ed918`, or start again. See "Found on the way, in stage 7".
 2. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.

@@ -97,8 +97,14 @@ func _drive(id: StringName, kind: StringName, skill := 0.92) -> void:
 	var idle: Dictionary[Node, float] = {}
 	var longest := 0.0
 	var where := ""
+	var missed := 0
 	while races.running == id and is_instance_valid(mission) and mission.running:
 		await physics_frames(12)
+		if driver is RaceDriver and races.running == id and races._gate < races.line.gates.size():
+			var gate := races.line.gates[races._gate]
+			if driver.progress > gate.along - 3.0 and ((gate.at as Transform3D).affine_inverse() * car.global_position).z < -9.0:
+				missed += 1
+				_turn_back(driver, gate.along - 25.0)
 		for entry in races._done:
 			times[entry.name if entry.name != "" else "Ines"] = entry.time
 		for who: Variant in rivals + [car]:
@@ -122,4 +128,22 @@ func _drive(id: StringName, kind: StringName, skill := 0.92) -> void:
 		if not times.has(name):
 			words.append("%s %.0f m behind" % [name, length - behind[name]])
 			check(length - behind[name] < length * 0.3, "%s: %s is only at %.0f of %.0f m" % [id, name, behind[name], length])
-	print("RACE %s, %.0f m, place %d: %s" % [id, length, note.get("place", 0), ", ".join(words)])
+	check(missed < 3, "%s: she missed the marks %d times" % [id, missed])
+	print("RACE %s, %.0f m, place %d: %s%s" % [id, length, note.get("place", 0), ", ".join(words), ", went back for marks %d times" % missed if missed else ""])
+
+
+## Knocked wide, she can pass outside a pair of marks. A player sees that and turns round; the stand-in only knows the road ahead.
+func _turn_back(driver: RaceDriver, along: float) -> void:
+	var line := driver.line
+	var car := driver.get_parent() as Car
+	var spot := line.at(along)
+	driver.progress = along
+	driver._best = along
+	driver._gate = 0
+	driver.finished = false
+	driver._detour.clear()
+	driver._path = line.points.slice(line.along.bsearch(along))
+	car.global_transform = spot.translated(Vector3.UP * 0.4)
+	car.linear_velocity = -spot.basis.z * 6.0
+	car.angular_velocity = Vector3.ZERO
+	car.reset_physics_interpolation()

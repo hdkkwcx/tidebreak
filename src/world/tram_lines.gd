@@ -46,6 +46,8 @@ const STOPS: Array[Array] = [
 ## The way to the depot, which nobody rides: [junctions, where its rails begin on the first road, where they end on the last].
 const YARD_FROM := 3.0  # metres into the depot's plot, where its own rails begin
 const YARD := [["E2", "G01", "G02", "G03", "D0"], ["D0", "G03", "G02", "G01", "G11"]]
+const HOME_LINE := 1  # the line whose trams come from the depot and go back to it before her eyes
+const YARD_PACE := 2.6  # m/s inside its gates
 const COLOURS := {1: Color(0.92, 0.56, 0.16), 2: Color(0.16, 0.62, 0.62)}
 const TOWARDS := {1: ["LANDFALL", "HOLLIN GREEN"], 2: ["COURT HILL", "MERCERY PLAZA"]}
 ## Between these stops, by their number on the line, the second name of TOWARDS is on the boards.
@@ -174,6 +176,11 @@ class Line:
 	var arrive := PackedFloat32Array()  # seconds into the round at which a tram reaches each point
 	var depart := PackedFloat32Array()  # and leaves it
 	var round := 0.0  # seconds for all of it
+	# Only for the ways to the depot and out of it, which have two ends and no stops:
+	var board := ""
+	var joins := 0.0  # metres along where it leaves the line, or comes on to it
+	var offset := 0.0  # what to add to a place on the stretch they share to have the same place on the line
+	var berth := 0.0  # where a tram stands in the hall
 
 	## Where the timetable has a tram that set out so many seconds ago.
 	func along(seconds: float) -> float:
@@ -203,6 +210,8 @@ class Span:
 var lines: Dictionary[int, Line] = {}
 var stops: Array[Stop] = []
 var yard: Array[Track] = []  # to the depot and back
+var ways_home: Array[Line] = []  # from the last stop before it to a place in the hall
+var ways_out: Array[Line] = []  # from the hall to where line 1 goes on
 var spans: Array[Span] = []
 var setbacks: Dictionary[Vector3i, float] = {}  # where cars have to wait further back, see RoadGraph
 var by_chunk: Dictionary[Vector2i, Array] = {}  # chunk -> [[track, first point, last], ...]
@@ -222,6 +231,9 @@ func _init(map: WorldMap) -> void:
 	for number: int in lines:
 		_time(lines[number])
 		_hold_back(lines[number])
+	if _home:
+		for i in TramDepot.TRACKS.size():
+			_join_depot(i)
 	_hang()
 	_clear_parking()
 	_bend_paths()
@@ -477,6 +489,73 @@ func _yard(way: Array, out: bool) -> Track:
 	trimmed.length = trimmed.marks[-1]
 	trimmed.hidden.resize(trimmed.points.size())
 	return trimmed
+
+
+## One way between the depot and the line: a stretch of the line itself, the rails in the streets, and those of one track in the hall.
+func _join_depot(which: int) -> void:
+	var out := which >= 2
+	var main := lines[HOME_LINE]
+	var names: Array = YARD[1 if out else 0]
+	var way := Line.new()
+	way.number = HOME_LINE
+	for i in names.size() - 1:
+		way.legs.append(_leg(names[i], names[i + 1]))
+	var hall := TramDepot.tracks(_home)[which].points
+	var street := yard[1 if out else 0].points
+	var shared: Leg
+	for leg in main.legs:
+		if leg.road == way.legs[-1 if out else 0].road and leg.forward == way.legs[-1 if out else 0].forward:
+			shared = leg
+	var track := Track.new()
+	track.closed = false
+	if out:
+		hall.reverse()
+		var last := street.size() - 1  # the first place from which on it is the line
+		while last > 0 and _away(main.track, street[last - 1]) < 0.05:
+			last -= 1
+		var from := main.track.marks.bsearch(_nearest_on(main.track, shared, street[last]) + 0.05)
+		for p in hall + street.slice(0, last + 1):
+			_append(track, p)
+		_append(track, main.track.points[from])
+		way.joins = track.marks[-1]
+		way.offset = main.track.marks[from] - way.joins
+		for i in range(from + 1, shared.last + 1):
+			_append(track, main.track.points[i])
+		way.board = "%d  %s" % [HOME_LINE, towards(HOME_LINE, way.offset + way.joins)]
+	else:
+		var halt := 0.0
+		for i in main.stops.size():
+			if main.stops[i].leg == shared or main.stops[i].leg.road == shared.road and main.stops[i].leg.forward == shared.forward:
+				halt = main.halts[i]
+		var from := main.track.marks.bsearch(halt - 20.0)
+		var until := main.track.marks.bsearch(_nearest_on(main.track, shared, street[0]) - 0.05)
+		for i in range(from, until):
+			_append(track, main.track.points[i])
+		way.offset = main.track.marks[from]
+		way.joins = track.marks[-1]
+		for p in street + hall:
+			_append(track, p)
+		way.board = "DEPOT"
+	# A little further than the buffers, for looking ahead only.
+	_append(track, track.points[-1] + (track.points[-1] - track.points[-2]).normalized() * 20.0)
+	track.length = track.marks[-1]
+	track.hidden.resize(track.points.size())
+	way.track = track
+	for leg in way.legs:
+		leg.first = 0
+		leg.last = track.points.size()
+	way.berth = _nearest_on(track, way.legs[0], _home.front * Vector3(TramDepot.TRACKS[which], 0.04, TramDepot.FRONT_BERTH))
+	way.halts.append(track.length if out else way.berth)
+	for i in way.legs.size() - 1:
+		_add_gate(way, way.legs[i], way.legs[i + 1])
+	_time(way)
+	for i in track.points.size():
+		if paves(track.points[i].x, track.points[i].z):
+			way.pace[i] = minf(way.pace[i], YARD_PACE)
+	for i in range(track.points.size() - 2, -1, -1):
+		way.pace[i] = minf(way.pace[i], sqrt(way.pace[i + 1] * way.pace[i + 1] + 2.0 * PULL * 0.9 * (track.marks[i + 1] - track.marks[i])))
+	_hold_back(way)
+	(ways_out if out else ways_home).append(way)
 
 
 ## Whether a place is in the yard of the depot, where no grass grows.

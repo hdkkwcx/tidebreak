@@ -54,7 +54,9 @@ var held_open := false  # somebody stands in a doorway
 var stop_at := 0  # the next stop, as a number in line.halts
 var full := 0.5  # how many of its seats are taken
 var ridden := false  # Ines is aboard
+var destination := ""  # on its boards, instead of where the line goes
 
+var _room := GAP  # what it leaves to whatever stands in the way: less in the depot, where they stand close
 var _gate := 0
 var _pass := Pass.new()
 var _granted := false
@@ -133,6 +135,8 @@ func _notification(what: int) -> void:
 ## Takes its place on a line, under way or at a stop with its doors open.
 func start(on: TramLines.Line, at: float) -> void:
 	line = on
+	destination = on.board
+	_room = 0.5 if on.stops.is_empty() else GAP
 	_points = line.track.points
 	_marks = line.track.marks
 	_pace = line.pace
@@ -170,8 +174,22 @@ func start(on: TramLines.Line, at: float) -> void:
 	_board = ""
 
 
+## Goes on over other rails, where the same place is so many metres along.
+func change_to(on: TramLines.Line, at: float) -> void:
+	var pace := speed
+	var since := _since_start
+	_pass.leave()
+	start(on, at)
+	speed = pace
+	_since_start = since
+
+
 ## Stands in the depot with its lamps off.
 func park(at: Transform3D) -> void:
+	_pass.leave()
+	_hush()
+	line = null
+	speed = 0.0
 	global_transform = at
 	reset_physics_interpolation()
 	_show_doors(0.0)
@@ -272,7 +290,7 @@ func _drive(delta: float) -> void:
 	var wanted := minf(_pace[i - 1], _pace[i])
 	var length := line.track.length
 	var to_stop := fposmod(line.halts[stop_at] - along, length)
-	if to_stop > length - 30.0:
+	if to_stop > length - 30.0 and line.track.closed or line.halts[stop_at] < along and not line.track.closed:
 		to_stop = 0.0  # a little past it
 	wanted = minf(wanted, _easing(to_stop, PULL))
 	if not _granted and not line.gates.is_empty():
@@ -283,7 +301,7 @@ func _drive(delta: float) -> void:
 		# Too late to stop in comfort: it goes on, like everybody else.
 		if speed * speed < 2.0 * BRAKE * 1.3 * to_line + 0.4 or to_line == 0.0:
 			wanted = minf(wanted, _easing(to_line, PULL * 1.2))
-	var free := maxf(clear - GAP, 0.0)
+	var free := maxf(clear - _room, 0.0)
 	var stopping := sqrt(2.0 * 2.2 * free)
 	if speed <= wanted:
 		speed = minf(speed + PULL * minf(0.3 + _since_start * 0.6, 1.0) * delta, wanted)
@@ -293,8 +311,11 @@ func _drive(delta: float) -> void:
 		speed = maxf(stopping, speed - HARD * delta)
 	if clear <= 0.05:
 		speed = 0.0
-	if to_stop < 0.04 or to_stop < 0.4 and speed < 0.02 and clear > GAP:
+	if to_stop < 0.04 or to_stop < 0.4 and speed < 0.02 and clear > _room:
 		speed = 0.0
+		if line.stops.is_empty():
+			service.came_home(self)
+			return
 		state = State.OPENING
 		_clock = 0.0
 		_say(&"tram_doors")
@@ -369,7 +390,7 @@ func _look_ahead() -> void:
 						on = half
 					else:
 						fits = half
-				free = minf(free, fits - SIDE_GAP + GAP) if fits > 0.05 else 0.0
+				free = minf(free, fits - SIDE_GAP + _room) if fits > 0.05 else 0.0
 				break
 			fits = on
 			if on >= last:
@@ -465,7 +486,7 @@ func _room_beyond(gate: TramLines.Gate) -> bool:
 ## Standing in the street: the bell, and in the end somebody has to give way.
 func _wait(delta: float, away: float) -> void:
 	_since_start = 0.0
-	if blocked_by == null or not is_instance_valid(blocked_by) or clear > GAP + 0.3:
+	if blocked_by == null or not is_instance_valid(blocked_by) or clear > _room + 0.3:
 		blocked_for = 0.0
 		return
 	blocked_for += delta
@@ -493,7 +514,7 @@ func refresh(night: bool, away: float) -> void:
 	if lamps != _lamps:
 		_lamps = lamps
 		model.light(true, night, braking == 1, lamps.z)
-	var words := "%d  %s" % [line.number, service.lines.towards(line.number, along)]
+	var words := destination if destination != "" else "%d  %s" % [line.number, service.lines.towards(line.number, along)]
 	if words != _board:
 		_board = words
 		model.show_destination(words)

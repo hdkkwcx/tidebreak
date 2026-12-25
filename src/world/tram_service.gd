@@ -14,6 +14,8 @@ const CLOSE := 45.0  # metres a tram keeps from the next while both are only num
 const SEATED := 70.0  # metres up to which one sees who sits inside
 const MOST_SEATED := 13
 const ANIMATED := 30.0
+const BY_DEPOT := 260.0  # as near as this she may see them come and go
+const CALLED_HOME := 600.0  # metres before the last stop from which one may be sent home
 ## Places for passengers: [x, z, degrees, clip]. Turned by 0 degrees they look ahead.
 const PLACES: Array[Array] = [[-0.86, -1.66, 0.0, &"Sitting_Idle"], [0.86, 0.86, 180.0, &"Sitting_Idle"], [-0.83, 4.2, -90.0, &"Sitting_Talking"], [0.86, -0.86, 0.0, &"Sitting_Idle"],
 	[-0.41, 1.66, 180.0, &"Sitting_Idle"], [-0.62, -3.3, -90.0, &"Idle_TalkingPhone"], [0.83, -4.2, 90.0, &"Sitting_Idle"], [-0.86, 0.86, 180.0, &"Sitting_Idle"],
@@ -27,6 +29,7 @@ class Run:
 	var along := 0.0
 	var tram: Tram  # while it is real
 	var full := 0.5
+	var bound := 0  # -1 on its way home to the depot, 1 on its way out of it
 
 
 class Seat:
@@ -49,6 +52,7 @@ var held := false  # no tram runs while a race uses or crosses their streets
 var _spare: Array[Tram] = []
 var _asleep: Array[Tram] = []  # in the depot
 var _sleeping := 0
+var _arrived: Array[Tram] = []  # come to rest in the hall in this tick
 var _wait := 0.0
 var _hour := -1.0
 var _was_at := Vector3.INF
@@ -109,6 +113,9 @@ func _physics_process(delta: float) -> void:
 			tram.global_transform = after
 			if tram == rider:
 				player.carry(after * before.affine_inverse())
+	for tram in _arrived:
+		_put_to_bed(tram)
+	_arrived.clear()
 
 
 # --- The timetable ------------------------------------------------------------------------------------------------
@@ -128,11 +135,16 @@ func _plan(delta: float) -> void:
 				_drop(run)
 	if held:
 		return
+	_change_tracks()
 	for number: int in lines.lines:
 		_staff(number, slept)
 	for run in runs:
 		if run.tram:
-			run.along = run.tram.along
+			var way := run.tram.line
+			if way == run.line:
+				run.along = run.tram.along
+			else:  # on the depot's rails: where it leaves the line, or will come on to it
+				run.along = way.offset + (maxf(run.tram.along, way.joins) if run.bound > 0 else minf(run.tram.along, way.joins))
 			run.seconds = run.line.seconds_at(run.along)
 			continue
 		var place := run.line.track.place(run.along)
@@ -167,10 +179,12 @@ func _make_way_for_race() -> void:
 func _staff(number: int, at_once: bool) -> void:
 	var line := lines.lines[number]
 	var wanted := TramLines.service(number, day.hour)
-	var mine := runs.filter(func(run: Run) -> bool: return run.line == line)
+	var mine := runs.filter(func(run: Run) -> bool: return run.line == line and run.bound >= 0)
 	if at_once and mine.is_empty():
 		for i in wanted:
 			_add(line, fposmod(line.round * i / wanted + day.hour * 3600.0 / 30.0, line.round))
+		return
+	if number == TramLines.HOME_LINE and _by_depot() and (mine.size() < wanted and _send_out(line) or mine.size() > wanted and _call_home(line, mine)):
 		return
 	if mine.size() < wanted:
 		# In the middle of the longest gap.
@@ -189,6 +203,136 @@ func _staff(number: int, at_once: bool) -> void:
 			if run.tram == null:
 				_drop(run)
 				return
+
+
+# --- To the depot and out of it ------------------------------------------------------------------------------------
+
+func _by_depot() -> bool:
+	return lines._home != null and lines._home.middle().distance_to(game.player.global_position) < BY_DEPOT
+
+
+## A tram from the front of the hall sets out, one at a time.
+func _send_out(line: TramLines.Line) -> bool:
+	if real.size() >= MOST_REAL or runs.any(func(run: Run) -> bool: return run.bound > 0):
+		return false
+	for way in lines.ways_out:
+		var tram := _standing_at(way)
+		if tram == null or not tram in _asleep:
+			continue
+		_asleep.erase(tram)
+		_sleeping -= 1
+		_add(line, line.seconds_at(way.offset + way.joins))
+		var run := runs[-1]
+		run.bound = 1
+		run.tram = tram
+		run.full = 0.0
+		tram.start(way, way.berth)
+		tram.speed = 0.0
+		tram.full = 0.0
+		tram._since_start = 0.0
+		real.append(tram)
+		tram.refresh(day.night > 0.3, 999.0)
+		return true
+	return false
+
+
+## The next tram that comes to the last stop before the depot goes home from there.
+func _call_home(line: TramLines.Line, mine: Array) -> bool:
+	if runs.filter(func(run: Run) -> bool: return run.bound < 0).size() >= lines.ways_home.size() or _way_home() == null:
+		return false
+	var way := lines.ways_home[0]
+	var best: Run
+	var least := CALLED_HOME
+	for run: Run in mine:
+		var left := fposmod(way.offset - run.along, line.track.length)
+		if run.bound == 0 and left < least and (run.tram == null or run.tram != rider):
+			least = left
+			best = run
+	if best == null:
+		return false
+	best.bound = -1
+	if best.tram:
+		best.tram.destination = way.board
+	return true
+
+
+## A way home with a free place at its end, that no other tram is on.
+func _way_home() -> TramLines.Line:
+	for way in lines.ways_home:
+		if _standing_at(way) == null and not real.any(func(tram: Tram) -> bool: return tram.line == way):
+			return way
+	return null
+
+
+## The tram in the hall at the depot's end of a way.
+func _standing_at(way: TramLines.Line) -> Tram:
+	var place := way.track.place(way.berth)
+	for tram in _asleep + real:
+		if tram.global_position.distance_to(place) < 6.0:
+			return tram
+	return null
+
+
+## Moves trams from the line to the depot's rails and back, on the stretch where both are the same.
+func _change_tracks() -> void:
+	for run: Run in runs.duplicate():
+		if run.bound == 0:
+			continue
+		var tram := run.tram
+		if run.bound > 0:
+			if tram == null:
+				run.bound = 0
+			elif tram.along > tram.line.joins + TramLines.NOSE + 1.0:
+				tram.change_to(run.line, tram.along + tram.line.offset)
+				tram.full = 0.1
+				run.bound = 0
+			continue
+		if tram and tram.line != run.line:
+			continue
+		var way := lines.ways_home[0]
+		var at := fposmod(run.along - way.offset if tram == null else tram.along - way.offset, run.line.track.length)
+		var last := way.gates[0].halt - TramLines.NOSE - 9.0  # before it asks for the junction as a tram of the line
+		if at > way.joins + 200.0:  # not there yet
+			if tram and tram != rider:
+				tram.destination = way.board
+		elif tram == null:
+			if at > last:
+				runs.erase(run)
+		elif tram == rider or at > last:
+			run.bound = 0  # she is taken where she wanted to go
+			tram.destination = ""
+		elif tram.state == Tram.State.ROLL and tram.line.halts[tram.stop_at] != _last_halt(way):
+			way = _way_home()
+			if way:
+				tram.change_to(way, at)
+
+
+## Where the last stop before the depot is on the line.
+func _last_halt(way: TramLines.Line) -> float:
+	for halt in lines.lines[TramLines.HOME_LINE].halts:
+		if halt > way.offset and halt < way.offset + way.joins:
+			return halt
+	return -1.0
+
+
+## Called by a tram that has reached its place in the hall.
+func came_home(tram: Tram) -> void:
+	if not tram in _arrived:
+		_arrived.append(tram)
+
+
+func _put_to_bed(tram: Tram) -> void:
+	for run: Run in runs.duplicate():
+		if run.tram == tram:
+			runs.erase(run)
+	for seat in _seats:
+		if seat.tram == tram:
+			seat.tram = null
+			seat.model.visible = false
+	real.erase(tram)
+	tram.park(tram.global_transform)
+	_asleep.append(tram)
+	_sleeping = maxi(_sleeping, _asleep.size())
 
 
 func _add(line: TramLines.Line, seconds: float) -> void:
@@ -241,9 +385,15 @@ func _fill_depot(here: Vector3, at_once: bool) -> void:
 			var out := TramLines.service(1, day.hour) + TramLines.service(2, day.hour)
 			_sleeping = clampi(roundi(8.0 - out * 0.32), 2, 8)
 		var berths := TramDepot.berths(lines._home)
-		while _asleep.size() < _sleeping and (at_once or not _in_sight(berths[_asleep.size()])):
+		for berth in berths:
+			if _asleep.size() >= _sleeping:
+				break
+			if (_asleep + real).any(func(one: Tram) -> bool: return one.global_position.distance_to(berth.origin) < 9.0):
+				continue
+			if not at_once and _in_sight(berth):
+				break
 			var tram: Tram = _spare.pop_back() if not _spare.is_empty() else _new_tram()
-			tram.park(berths[_asleep.size()])
+			tram.park(berth)
 			_asleep.append(tram)
 			if not at_once:
 				break
@@ -309,9 +459,11 @@ func _make_real(run: Run) -> void:
 
 func _retire(i: int) -> void:
 	var tram := real[i]
-	for run in runs:
+	for run: Run in runs.duplicate():
 		if run.tram == tram:
 			run.tram = null
+			if run.bound < 0 and tram.line != run.line:
+				runs.erase(run)
 	for seat in _seats:
 		if seat.tram == tram:
 			seat.tram = null
@@ -366,6 +518,9 @@ func _still_in() -> bool:
 
 ## Called by a tram that has come to rest at a platform.
 func reached_stop(tram: Tram) -> void:
+	if tram.destination != "":  # everybody out
+		tram.full = 0.0
+		return
 	tram.full = clampf(tram.full + _rng.randf_range(-0.25, 0.25), 0.0, _crowd(day.hour) + 0.1)
 	var stop := tram.line.stops[tram.stop_at]
 	if tram.global_position.distance_to(game.player.global_position) > 90.0:
@@ -502,7 +657,7 @@ func _seat(here: Vector3) -> void:
 			if seat:
 				_sit(seat, tram, mine)
 			return
-		if mine.size() > wanted + 1 and tram.state == Tram.State.OPEN:
+		if mine.size() > wanted + (1 if tram.full > 0.0 else 0) and tram.state == Tram.State.OPEN:
 			(mine[-1] as Seat).tram = null
 			(mine[-1] as Seat).model.visible = false
 			return

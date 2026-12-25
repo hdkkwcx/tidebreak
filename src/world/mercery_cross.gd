@@ -18,7 +18,7 @@ const SHOPS: Array[Array] = [["TALLOW & WICK", Color(0.42, 0.20, 0.16)], ["HESKE
 	["FERN & FROND", Color(0.18, 0.34, 0.20)], ["QUIET HOUR BOOKS", Color(0.30, 0.16, 0.16)], ["SALT CARAMEL", Color(0.62, 0.46, 0.26)], ["VELLUM", Color(0.44, 0.42, 0.38)]]
 
 
-static func plan(map: SkelmarMap, site: WorldMap.Site, lots: SkelmarLots) -> void:
+static func lay_out(map: SkelmarMap, site: WorldMap.Site, lots: SkelmarLots) -> void:
 	var reserve := func(x0: float, x1: float, z0: float, z1: float) -> void:
 		var at := site.front * Vector3((x0 + x1) * 0.5, 0, (z0 + z1) * 0.5)
 		lots._reserve(Vector2(at.x, at.z), Vector2(site.front.basis.x.x, site.front.basis.x.z), Vector2(x1 - x0, z1 - z0) * 0.5)
@@ -27,6 +27,7 @@ static func plan(map: SkelmarMap, site: WorldMap.Site, lots: SkelmarLots) -> voi
 	reserve.call(-OUTER - 0.4, OUTER + 0.4, DEEP, ROW_END)
 	for side: float in [-1.0, 1.0]:  # two houses with colonnades look on to the square
 		lots._add(site.road, site.front * Transform3D(Basis.IDENTITY, Vector3(side * 31.5, 0, DEEP + 0.4)), 36.0, 17.0, 5 if side < 0.0 else 6, &"arcade", &"")
+		map.lots[-1].design = 1  # shops look on to the square, whatever the dice say
 	var path := func(points: Array[Vector3]) -> void:
 		var line := PackedVector3Array()
 		for at in points:
@@ -60,7 +61,7 @@ func draw() -> void:
 func _ground() -> void:
 	var hole := MerceryGarage.STAIR
 	for part: Array in [[WEST, 0.0, EAST, hole.position.y], [WEST, hole.position.y, hole.position.x, hole.end.y], [hole.end.x, hole.position.y, EAST, hole.end.y], [WEST, hole.end.y, EAST, DEEP + 0.45]]:
-		kit.paving(part[0], part[1], part[2], part[3], Color(0.63, 0.61, 0.57), 11, 0.03, 0.5)
+		kit.paving(part[0], part[1], part[2], part[3], Color(0.50, 0.48, 0.44), 11, 0.03, 0.5)
 	var u := Vector2(20, 1)
 	# Slabs two metres wide, laid in a running pattern of three greys.
 	for i in 50:
@@ -70,13 +71,13 @@ func _ground() -> void:
 			var middle := Vector2(x + 1.0, z + 1.0)
 			if hole.grow(0.1).intersects(Rect2(x, z, 2, 2)) or middle.distance_to(Vector2(0, MIDDLE.z)) < 14.2:
 				continue
-			var tone: Color = [Color(0.72, 0.69, 0.63), Color(0.66, 0.64, 0.59), Color(0.69, 0.66, 0.61)][(i + j * 2) % 3] if (i % 8 > 0) else Color(0.44, 0.45, 0.46)
+			var tone: Color = [Color(0.60, 0.55, 0.47), Color(0.53, 0.49, 0.43), Color(0.57, 0.52, 0.45)][(i + j * 2) % 3] if (i % 8 > 0) else Color(0.34, 0.35, 0.36)
 			_parts.solid.quad(_xf * Vector3(x + 0.015, 0.04, z + 1.985), _xf * Vector3(x + 1.985, 0.04, z + 1.985), _xf * Vector3(x + 1.985, 0.04, z + 0.015), _xf * Vector3(x + 0.015, 0.04, z + 0.015),
 				paint(tone * _random.randf_range(0.95, 1.05)), u, u, u, u)
 	# Rings round the Noon Mark, light and dark by turns, with the hours let into them in brass.
 	var radii := [16.0, 15.0, 14.6, 12.4, 12.1, 10.2, 9.9, 8.4]
 	for k in radii.size() - 1:
-		var tone: Color = [Color(0.42, 0.44, 0.45), Color(0.80, 0.77, 0.70)][k % 2]
+		var tone: Color = [Color(0.34, 0.35, 0.36), Color(0.68, 0.61, 0.50)][k % 2]
 		for i in 64:
 			var a := TAU * i / 64.0
 			var b := TAU * (i + 1) / 64.0
@@ -314,7 +315,7 @@ func _lantern_row() -> void:
 func _front(side: float, z: float, bay: float, shop: Array) -> void:
 	var x := side * LANE
 	var paint_of: Color = shop[1]
-	_turned(Vector3(x, 0.04, z), -90.0 * side, func() -> void:  # now -z looks into the lane
+	_turned(Vector3(x, 0.04, z), 90.0 * side, func() -> void:  # now -z looks into the lane
 		var w := bay * 0.5
 		_box(Vector3(-w, 0, -0.02), Vector3(w, 7.6, 0.2), Color(0.80, 0.74, 0.63), 11, 32)
 		for edge: float in [-1.0, 1.0]:
@@ -330,7 +331,7 @@ func _front(side: float, z: float, bay: float, shop: Array) -> void:
 		_box(Vector3(-w + 0.24, 4.3, -0.1), Vector3(w - 0.24, 4.42, 0), Color(0.62, 0.56, 0.46))
 		_box(Vector3(-w - 0.0, 7.2, -0.3), Vector3(w, 7.6, 0), Color(0.86, 0.80, 0.69)))
 	var out := Vector3(-side, 0, 0)
-	var turn := -90.0 * side
+	var turn := 90.0 * side
 	for part: float in [-1.0, 1.0]:
 		var middle := z + part * (0.8 + bay * 0.5 - 0.24) * 0.5
 		kit.pane(Vector3(x - side * 0.05, 1.77, middle), bay * 0.5 - 1.04, 2.36, out)

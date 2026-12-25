@@ -54,7 +54,7 @@ class Lot:
 	var id: int
 	var place: StringName  # empty for ordinary buildings
 	var footing: float  # lowest ground under the lot
-	var design := 0  # which row of Tower.TABLE, for an office tower
+	var design := 0  # which row of Tower.TABLE, for an office tower; above 0, an arcade that must have shops
 
 const HALF := 1024.0  # Port Maren reaches this far from the middle of the world
 const CELL := 4.0

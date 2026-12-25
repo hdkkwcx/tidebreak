@@ -3,10 +3,11 @@ extends Node
 ## What is to be had at the counters that are not shops: a dressing at the hospital, a drink and a rumour at the Pilot's
 ## Rest, a bed in either of her homes, and at the lighthouse a chair to wait in until the tide turns.
 
-const PLACES: Array[StringName] = [&"hospital", &"bar", &"lighthouse", &"safehouse", &"landfall_home"]
+const PLACES: Array[StringName] = [&"hospital", &"bar", &"lighthouse", &"safehouse", &"landfall_home", &"grand_hotel"]
 const REACH := 2.4
 const DRESSING := 90
 const DRINK := 14
+const ROOM := 120  # a night at the Sound Hotel
 const MORNING := 7.0
 const EVENING := 19.0
 const RUMOURS: Array[String] = [
@@ -58,6 +59,10 @@ func prompt(place: StringName) -> Array:
 			if game.player.health.current >= game.player.health.maximum - 0.5:
 				return [&"", "Imre has no work for you today"]
 			return _priced("Have it seen to for %d marks", "A dressing is %d marks", DRESSING)
+		&"grand_hotel":
+			if game.director.mission or game.interface._wanted_by_story():
+				return [&"", "No time for a hotel with a job in hand"]
+			return _priced("A room for %d marks, until " + ("evening" if _wakes() == EVENING else "morning"), "A room is %d marks", ROOM)
 		&"bar": return _priced("A drink for %d marks", "A drink is %d marks", DRINK)
 		&"lighthouse":
 			if game.director.mission:
@@ -89,6 +94,10 @@ func use(place: StringName) -> void:
 			_rumour()
 		&"lighthouse": _wait_for_the_tide()
 		&"safehouse", &"landfall_home": _sleep()
+		&"grand_hotel":
+			game.profile.spend(ROOM)
+			AudioDirector.play_ui(&"ui_spend")
+			_sleep()
 
 
 ## Halina knows where an old letter box stands, as long as there is one left. She pencils it on the chart.

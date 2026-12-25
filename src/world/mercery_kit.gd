@@ -27,12 +27,13 @@ func into_room() -> void:
 	_lamps = []
 
 
-func leave_room(place: StringName, low: Vector3, high: Vector3) -> void:
+## sunk: under the ground, so that its light must not reach what stands above it.
+func leave_room(place: StringName, low: Vector3, high: Vector3, sunk := false) -> void:
 	var foot := Vector3((low.x + high.x) * 0.5, low.y, low.z)
 	var hung: Array[Vector3] = []
 	for at in _lamps:
 		hung.append(at - foot)
-	_parts.rooms.append({"place": place, "mesh": _solid, "lamps": hung, "xf": kit.xf * Transform3D(Basis.IDENTITY, foot), "size": high - low})
+	_parts.rooms.append({"place": place, "mesh": _solid, "lamps": hung, "xf": kit.xf * Transform3D(Basis.IDENTITY, foot), "size": high - low, "sunk": sunk})
 	_solid = _parts.solid
 
 
@@ -111,3 +112,43 @@ func bed(x0: float, z0: float, x1: float, z1: float, y := 0.0, high := 0.5, plan
 		kit.prop(plants, at, i * 97.0, 0.5 + 0.09 * (i % 3))
 		if i % 2 == 0:
 			kit.prop(&"tuft", at + (Vector3(0.6, 0, 0.1) if along else Vector3(0.1, 0, 0.6)), i * 41.0, 1.2)
+
+
+## A wall along x (or along z if `across`) with openings in it, seen from both sides. It starts at `from` and is `thick` deep.
+## Gaps, in order: [middle along the wall, half its width, sill, head, whether there is glass in it].
+func pierced(from: Vector3, long: float, high: float, thick: float, colour: Color, gaps: Array[Array], across := false, frame := BRONZE) -> void:
+	var piece := func(a: float, b: float, y0: float, y1: float) -> void:
+		if b - a > 0.01 and y1 - y0 > 0.01:
+			kit.block(from + (Vector3(0, y0, a) if across else Vector3(a, y0, 0)), from + (Vector3(thick, y1, b) if across else Vector3(b, y1, thick)), colour, 11, &"stone")
+	var at := 0.0
+	for gap in gaps:
+		var a: float = gap[0] - gap[1]
+		var b: float = gap[0] + gap[1]
+		piece.call(at, a, 0.0, high)
+		piece.call(a, b, 0.0, gap[2])
+		piece.call(a, b, gap[3], high)
+		if gap[4]:
+			var p := from + (Vector3(thick * 0.5, gap[2], a) if across else Vector3(a, gap[2], thick * 0.5))
+			var q := from + (Vector3(thick * 0.5, gap[2], b) if across else Vector3(b, gap[2], thick * 0.5))
+			screen(p, q, gap[3] - gap[2], frame, maxi(roundi(gap[1] * 1.6), 1))
+			for k in range(1, int((gap[3] - gap[2]) / 1.3)):
+				_rod(p + Vector3.UP * 1.3 * k, q + Vector3.UP * 1.3 * k, 0.025, frame, 4)
+		at = b
+	piece.call(at, long, 0.0, high)
+
+
+## A ring of lamps that hangs from the ceiling.
+func chandelier(at: Vector3, radius: float, top: float, real := true) -> void:
+	for i in 24:
+		var a := TAU * i / 24.0
+		var b := TAU * (i + 1) / 24.0
+		var p := at + Vector3(cos(a), 0, sin(a)) * radius
+		_rod(p, at + Vector3(cos(b), 0, sin(b)) * radius, 0.03, BRASS, 5)
+		if i % 2 == 0:
+			_drum(p + Vector3.UP * 0.02, 0.05, 0.1, CREAM, 6)
+			strip(p + Vector3(-0.035, 0.12, -0.035), p + Vector3(0.035, 0.24, 0.035), 3.0)
+		if i % 6 == 0:
+			_rod(p, Vector3(at.x, at.y + (top - at.y) * 0.5, at.z), 0.012, BRASS, 4)
+	_rod(at + Vector3.UP * (top - at.y) * 0.5, Vector3(at.x, top, at.z), 0.02, BRASS, 5)
+	if real:
+		_lamps.append(at - Vector3.UP * 0.05)

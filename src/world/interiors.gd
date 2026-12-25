@@ -873,6 +873,8 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 		fill.light_specular = 0.0
 		fill.omni_range = (room.size as Vector3).x * 0.75
 		fill.omni_attenuation = 0.5
+		if room.get("sunk", false):
+			fill.light_cull_mask = LAYER
 		fill.distance_fade_enabled = true
 		fill.distance_fade_begin = 45.0
 		fill.distance_fade_length = 20.0

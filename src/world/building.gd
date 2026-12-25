@@ -424,7 +424,7 @@ func _arcade() -> void:
 	var w := lot.width * 0.5
 	_paint(_pick(SANDSTONE), 11 if _random.randf() < 0.7 else 0, Color(0.88, 0.85, 0.77), 11, _pick(DOORS), Color(0.46, 0.5, 0.5), 7)
 	plinth_height = 0.5
-	shops = _random.randf() < 0.72
+	shops = _random.randf() < 0.72 or lot.design > 0
 	var ground := _mass(-w, w, 0.0, lot.depth, 0.0, 1, 4.6)
 	ground.bay = 4.0
 	ground.ground = &"shop" if shops else &"door_double"

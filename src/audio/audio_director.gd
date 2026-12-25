@@ -504,7 +504,7 @@ func cue_programme(mast: int) -> void:
 		var before := 0.0
 		for piece: Dictionary in on_air.pieces:
 			if int(piece.get("mast", 0)) == mast + 1:
-				on_air.offset = before - _radio_clock
+				on_air.offset = before - _radio_clock + 0.001  # rounding must not land in the piece before
 				for one: Dictionary in _all_stations:
 					if one.id == on_air.id:
 						one.offset = on_air.offset

@@ -64,6 +64,14 @@ func test_the_station_grows_by_one() -> void:
 	AudioDirector.set_radio(Masts.STATION)
 	var now := AudioDirector.now_playing()
 	check(now.title == AudioDirector.programme_of(9).title and now.position < 1.0, "on the air is %s" % now)
+	var clock: float = AudioDirector._radio_clock
+	for i in 400:  # whatever the hour, rounding included
+		AudioDirector._radio_clock = i * 7.31 + i * i * 0.0137
+		AudioDirector.cue_programme(9)
+		var then := AudioDirector.now_playing()
+		check(then.title == AudioDirector.programme_of(9).title and then.position < 1.0, "at %.4f on the air is %s" % [AudioDirector._radio_clock, then])
+	AudioDirector._radio_clock = clock
+	AudioDirector.cue_programme(9)
 	check(AudioDirector.next_station() == &"" and AudioDirector.next_station() != Masts.STATION, "the dial skips")
 	AudioDirector.set_radio(Masts.STATION)
 	AudioDirector.set_masts([])

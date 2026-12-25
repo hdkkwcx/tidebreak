@@ -99,6 +99,87 @@ func test_nobody_enters_a_junction_without_room_beyond() -> void:
 	check(car.global_position.z < -8.0, "did not go once there was room")
 
 
+## Two who each wait for the other would close the junction for good.
+func test_a_blocked_car_gives_up_the_junction() -> void:
+	var graph := _crossing()
+	var first := _towards(graph, 0, 60.0, 1)
+	for i in TICKS * 10:
+		await physics_frames(1)
+		if first._booked == 0:
+			break
+	check(first._booked == 0, "it never booked its way")
+	var stopped := Car.new()
+	stopped.transform = graph.lane_transform(0, false, 0, 92.5).translated(Vector3.UP * 0.3)
+	stopped.handbrake = true
+	add_child(stopped)
+	var other := _towards(graph, 2, 40.0, 3)
+	await physics_frames(TICKS * 14)
+	check((first.get_parent() as Car).global_position.z > 8.0 and first.roads_driven == 0, "the first was not held up")
+	check(is_instance_valid(other) and other.roads_driven == 1, "the other still waits for a car that cannot go")
+	stopped.queue_free()
+	await physics_frames(TICKS * 8)
+	check(first.roads_driven == 1, "it did not go once its way was clear")
+
+
+## The light it sees next is not that of the junction its tail is still in.
+func test_a_red_light_ahead_does_not_open_the_junction_behind() -> void:
+	var graph := _crossing()
+	var ahead := graph.roads[1].b
+	graph.signalled[ahead] = true
+	var road := RoadGraph.Road.new()
+	road.a = ahead
+	road.b = graph.add_junction(Vector3(0, 0, -200))
+	road.points = PackedVector3Array([Vector3(0, 0, -100), Vector3(0, 0, -200)])
+	graph.add_road(road)
+	var signals := TrafficSignals.new()
+	signals.graph = graph
+	var driver := _towards(graph, 0, 60.0, 1)
+	driver.signals = signals
+	var tail := TrafficDriver.INSET + (driver.get_parent() as Car).body_size.z * 0.5 - 1.0
+	var seen := 0
+	for i in TICKS * 14:
+		while signals.may_go(ahead, Vector3.FORWARD, 1):
+			signals.time += 0.5
+		await physics_frames(1)
+		if driver.road_id == 1 and driver.distance < tail - 0.3:
+			seen += 1
+			if driver._booked != 0:
+				check(false, "it gave up the junction %.1f m before its tail was out" % (tail - driver.distance))
+				return
+	check(seen > 5, "it never came through")
+
+
+func test_a_road_that_closes_ahead_is_not_entered() -> void:
+	var graph := _crossing()
+	var driver := _towards(graph, 0, 60.0, 1)
+	await physics_frames(20)
+	graph.shut_road(1, true)
+	await physics_frames(TICKS * 10)
+	check(driver.roads_driven == 1 and driver.road_id in [2, 3], "it is on road %d" % driver.road_id)
+	check((graph.crossing.get(0, []) as Array).is_empty(), "the junction is still booked")
+
+
+func test_nobody_picks_a_turn_no_car_can_make() -> void:
+	var graph := RoadGraph.new()
+	var middle := graph.add_junction(Vector3.ZERO)
+	for at: Vector3 in [Vector3(0, 0, 100), Vector3(60, 0, 80), Vector3(0, 0, -100)]:  # the second lies back beside the first
+		var road := RoadGraph.Road.new()
+		road.a = middle
+		road.b = graph.add_junction(at)
+		road.points = PackedVector3Array([Vector3.ZERO, at])
+		graph.add_road(road)
+	var driver := TrafficDriver.new()
+	driver.graph = graph
+	for i in 40:
+		driver.rng.seed = i
+		driver.start(0, false, 0, 50.0)
+		check(driver.next_road == 2, "took road %d" % driver.next_road)
+	graph.shut_road(2, true)
+	driver.start(0, false, 0, 50.0)
+	check(driver.next_road == 1, "stands still where there is no other way")
+	driver.free()
+
+
 func test_driver_sees_a_car_stopped_on_a_fast_bend() -> void:
 	var graph := _loop()
 	var bend := RoadGraph.Road.new()

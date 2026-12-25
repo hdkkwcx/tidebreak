@@ -10,6 +10,7 @@ const CORNER_SPEED := 5.2
 const LOOK := 18.0  # longest straight look along the lane
 const STUCK_AFTER := 25.0
 const PATHS_APART := 2.5  # two ways through a junction closer than this cannot be driven at once
+const TIGHTEST := 2.5  # radius of the sharpest turn worth trying: below it a car swings on to the other side and may stay there
 const OVERSTAYED := 10.0  # seconds a car may stand in a junction before the others stop waiting for it
 
 var graph: RoadGraph
@@ -76,6 +77,9 @@ func _physics_process(delta: float) -> void:
 	off_line = absf((_car.global_position - here.origin).dot(here.basis.x))
 	if distance > _exit_distance() + _gap():
 		_advance_road()
+	elif _may_change() and next_road >= 0 and graph.shut.has(next_road) and distance < _exit_distance():
+		_leave_junction()
+		_choose_next()  # it was closed after this car had picked it
 
 	var speed := maxf(_car.speed, 0.0)
 	# Look less far ahead in junctions, so tight turns are followed instead of cut.
@@ -127,6 +131,7 @@ func _wanted_speed(speed: float) -> float:
 	var road := graph.roads[road_id]
 	var wanted := road.speed_limit * pace
 	var to_exit := _exit_distance() - distance
+	var clear := _clear_ahead(speed) - 2.2
 	if next_road < 0:
 		wanted = minf(wanted, _speed_to_stop(to_exit - 2.0))
 	else:
@@ -142,10 +147,12 @@ func _wanted_speed(speed: float) -> float:
 			# Carry on if it is too late to stop comfortably.
 			if speed * speed / (2.0 * COMFORT_BRAKING * 1.5) < to_exit + 3.5 - line:
 				wanted = minf(wanted, _speed_to_stop(to_exit - line))
-				_leave_junction()
+				_give_up(junction)
+		elif to_exit > line - 0.7 and speed < 0.3 and clear <= 0.0:  # past its line it is in the way itself, and keeps its claim
+			_give_up(junction)  # whoever stands in front may be waiting for this very car
 		elif to_exit > -1.0 and to_exit < 3.5 + line + speed * speed / (2.0 * COMFORT_BRAKING) and not _may_cross(junction, to_exit, speed):
 			wanted = minf(wanted, _speed_to_stop(to_exit - line))
-	return minf(wanted, _speed_to_stop(_clear_ahead(speed) - 2.2))
+	return minf(wanted, _speed_to_stop(clear))
 
 
 ## Books the way through a junction. Refused while someone is crossing it, or when there is no room to get out on the far side.
@@ -187,6 +194,12 @@ static func _meets(a: PackedVector3Array, b: PackedVector3Array) -> bool:
 			if p.distance_squared_to(q) < PATHS_APART * PATHS_APART:
 				return true
 	return false
+
+
+## Lets others across the junction ahead. The one its tail is still in stays booked.
+func _give_up(junction: int) -> void:
+	if _booked == junction:
+		_leave_junction()
 
 
 func _leave_junction() -> void:
@@ -277,6 +290,11 @@ func _advance_road() -> void:
 	_choose_next()
 
 
+## Whether it goes where it likes.
+func _may_change() -> bool:
+	return true
+
+
 func _choose_next() -> void:
 	var road := graph.roads[road_id]
 	var junction := road.b if from_a else road.a
@@ -284,7 +302,19 @@ func _choose_next() -> void:
 	for id in graph.links[junction]:
 		if id != road_id and graph.roads[id].length > INSET * 2.5 and not graph.shut.has(id):
 			options.append(id)
+	var easy: Array[int] = options.filter(func(id: int) -> bool: return _radius(id, junction) > TIGHTEST)
+	if not easy.is_empty():
+		options = easy
 	next_road = -1 if options.is_empty() else options[rng.randi_range(0, options.size() - 1)]
 	if next_road >= 0:
 		next_from_a = graph.roads[next_road].a == junction
 		next_lane = mini(lane, graph.roads[next_road].lanes - 1)
+
+
+## How tight the turn into another road would be, in metres.
+func _radius(id: int, junction: int) -> float:
+	var into_it := graph.roads[id].a == junction
+	var out := graph.lane_transform(road_id, from_a, lane, _exit_distance())
+	var into := graph.lane_transform(id, into_it, mini(lane, graph.roads[id].lanes - 1), INSET)
+	var turn := out.basis.z.angle_to(into.basis.z)
+	return out.origin.distance_to(into.origin) / (2.0 * sin(turn * 0.5)) if turn > 0.3 else INF

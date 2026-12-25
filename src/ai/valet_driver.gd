@@ -29,6 +29,10 @@ func _physics_process(delta: float) -> void:
 	super(delta)
 
 
+func _may_change() -> bool:
+	return false  # its way is set
+
+
 func _choose_next() -> void:
 	if legs.is_empty():
 		next_road = -1

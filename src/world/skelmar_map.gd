@@ -21,6 +21,8 @@ const RESERVOIR := Vector2(690, -960)
 const RESERVOIR_LEVEL := 78.0
 const DISTRICTS_HERE: Array[StringName] = [&"landfall", &"cut", &"mercery", &"court", &"southside", &"hollin", &"acre", &"saltmarsh", &"glassback"]
 
+var trams: TramLines
+
 
 static func at(p: Vector2) -> Vector2:
 	return p + MIDDLE
@@ -41,6 +43,7 @@ static func plan(with_seed: int) -> SkelmarMap:
 	SkelmarStreets.new(map).build()
 	map.shape()
 	map.settle(SkelmarLots.new(map))
+	map.trams = TramLines.new(map)
 	Crossing.join_east(map)
 	return map
 

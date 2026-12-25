@@ -229,6 +229,9 @@ func _spawn_car() -> bool:
 	for node in get_tree().get_nodes_in_group("cars"):
 		if (node as Node3D).global_position.distance_to(spot.origin) < 14.0:
 			return false
+	for node in get_tree().get_nodes_in_group("trams"):
+		if (node as Node3D).global_position.distance_to(spot.origin) < 22.0:
+			return false
 	var car: Car = make_car_of.call(life.mix(spot.origin))
 	car.transform = spot.translated(Vector3.UP * 0.3)
 	add_child(car)
@@ -301,6 +304,32 @@ func _walker(at: Vector3, path: PackedVector3Array, segment: int) -> void:
 			who.queue_free())
 	add_child(person)
 	people.append(person)
+
+
+## Someone who waited gets up, walks through a door and is gone.
+func send_in(person: Pedestrian, door: Vector3) -> void:
+	person.pose = &""
+	person._door = door
+	person._timer = 0.0
+	if person.gone.get_connections().is_empty():
+		person.gone.connect(func(who: Pedestrian) -> void:
+			people.erase(who)
+			who.queue_free())
+
+
+## Someone gets off here and walks on along the nearest pavement. False if there is none, or enough people are about.
+func step_off(at: Vector3) -> bool:
+	var best := 12.0
+	var step := Vector2i(-1, 0)
+	for near in _near_steps:
+		var away := footpaths[near.x][near.y].distance_to(at)
+		if away < best:
+			best = away
+			step = near
+	if step.x < 0 or people.size() >= max_people:
+		return false
+	_walker(at, footpaths[step.x], step.y)
+	return true
 
 
 ## Someone dragged from their car lands beside it and runs. A calm one gets out on the pavement side and walks on.

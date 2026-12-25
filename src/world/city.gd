@@ -931,6 +931,7 @@ func _build_near(chunk: Chunk) -> void:
 	parts.signs.add_to(mesh, materials.sign)
 	parts.clear.add_to(mesh, materials.clear)
 	parts.glow.add_to(mesh, materials.glow)
+	parts.rails.add_to(mesh, materials.rails)
 	chunk.mesh = mesh
 	for prop: StringName in chunk.trees:
 		chunk.props.get_or_add(prop, []).append_array(chunk.trees[prop])
@@ -1259,6 +1260,8 @@ func _add_words(chunk: Chunk, sign: Array) -> void:
 	words.modulate = sign[3]
 	words.shaded = sign[4] <= 0.0
 	words.double_sided = false
+	if sign.size() > 6:
+		words.horizontal_alignment = sign[6]
 	words.transform = sign[1]
 	words.visibility_range_end = 60.0 + float(sign[2]) * 220.0
 	words.set_meta(&"lit", sign[4])

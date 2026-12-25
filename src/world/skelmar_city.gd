@@ -59,10 +59,35 @@ func _plant(chunk: Chunk) -> void:
 		elif roll < chance * 2.2 + 0.02:
 			chunk.trees.get_or_add(&"shrub", []).append(at)
 	_plant_streets(chunk, random)
+	for tree: StringName in chunk.trees:
+		chunk.trees[tree] = _off_stops(chunk.trees[tree], 0)
 
 
 func _street_tree(district: StringName, kind: StringName) -> StringName:
 	return &"fig" if kind == &"avenue" or (district in [&"mercery", &"southside"] and kind == &"street") else &""
+
+
+## The usual street furniture, but not where the trams stop.
+func _furnish(chunk: Chunk) -> void:
+	var had := {}
+	for prop: StringName in chunk.props:
+		had[prop] = chunk.props[prop].size()
+	var lit := chunk.lamps.size()
+	super(chunk)
+	for prop: StringName in chunk.props:
+		if prop != &"signal":
+			chunk.props[prop] = _off_stops(chunk.props[prop], had.get(prop, 0))
+	chunk.lamps.assign(_off_stops(chunk.lamps, lit))
+
+
+## Leaves out what stands on a tram stop, except the first `keep` things.
+func _off_stops(things: Array, keep: int) -> Array:
+	var trams := (map as SkelmarMap).trams
+	var out := things.slice(0, keep)
+	for i in range(keep, things.size()):
+		if not trams.near_stop((things[i] as Transform3D).origin, 0.4, 0.6):
+			out.append(things[i])
+	return out
 
 
 func _build_more(chunk: Chunk, parts: CityParts, _solid: MeshBatch) -> void:
@@ -74,7 +99,10 @@ func _build_more(chunk: Chunk, parts: CityParts, _solid: MeshBatch) -> void:
 			LandfallSites.hotel_sign(parts, building)
 		elif Interiors.SAME_AS.has(building.lot.place):
 			_name_over_door(parts, building)
+	for prop: StringName in parts.props:
+		parts.props[prop] = _off_stops(parts.props[prop], 0)  # pots and boards of the shops behind a stop
 	CanalQuay.draw(parts, map, chunk)
+	TramWay.draw(parts, map, chunk)
 
 
 ## Rooms on this island share the look of those in Port Maren, but not their names.

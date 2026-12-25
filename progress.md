@@ -18,6 +18,8 @@ Agreed with the user on 24 Dec 2026. Status: parts 2, 3 and 5 done; part 4 has t
 - Try what part 5 added: buy a boat at the boatyard, race for Quill (flags on the map), look for the old letter boxes, and walk into St. Elmo Hospital, the
   Pilot's Rest (open 17:00 to 05:00) and the lighthouse keeper's room.
 - **Say whether the letters may stand as they are.** They give Ines a mother, Judit, and a father, Tomas Reil, whose end is left open. `docs/STORY.md` has the outline.
+- **Listen to Skelmar's new sounds,** all synthesised: the trams (motor, rails, squeal in bends, bell, door chime, doors), the lorry, farm truck and tourer engines.
+  The school bell is the cable car's bell, pitched down; the lift of Meridian House hums with the cable car's motor.
 - Listen to the two new boat sounds, `boat_wash` and `boat_slap`. They are synthesised, like the rest.
 
 ### Now: Skelmar, the second island
@@ -31,9 +33,21 @@ file still holds the details of the districts, the bridge, the story and the lim
 4. [x] Landfall and The Cut, with daily life. `DailyLife` says who is about by district, hour, weekday and rain; `Population` fills its spots (benches, tables, stalls)
    and lets people come out of doors, walk on round corners and go in again. Landfall: lorry parks, freight yard, filling stations, neon hotels, a second garage and
    home. The Cut: quays with barges, café tables, a market on Wednesdays and Saturdays. She can sleep in either home. 2,860 buildings.
-5. [ ] Court Hill, business district, trams, high school, public buildings, then Long Acre and its suburb.
-6. [ ] Saltmarsh and The Glassback.
+5. [x] Court Hill (law courts, town hall, library, market hall, hospital, fire station, constabulary, parks, cemetery), The Mercery (18 towers; Meridian House with
+   lobby, lift and roof terrace; Mercery Cross, Lantern Row, car park below the square, bank, the Sound Hotel to sleep in), Hollin Road High School with its day,
+   two tram lines to ride (33 stops, depot), Long Acre (fields that grow, airstrip, power line) and the suburb with its gardens.
+6. [x] Saltmarsh (causeways that the tide covers, reeds, mud) and The Glassback (dam, lake, road tunnel, firs, snow). 2,835 buildings, 50.4 km of road, 8 km2.
 7. [ ] Chapter two, races, masts, rooms, balance, full play-through.
+
+Found on the way, in stages 5 and 6:
+- **Every new car stalled the game for about 13 ms, a traffic light for 10,** in Port Maren too: each read its shape back from the graphics card. Both are now
+  read once, at start-up. Worst frame in the towers before 33 ms, now 18. Never call `surface_get_arrays()` or `get_mesh_arrays()` while the game runs.
+- Medians on 24 Dec 2026 with other work running: towers 13.2 ms, towers at night 14.4, Court Hill 13.6, mountains 11.5, marsh 9.0, tunnel 10.1. Port Maren
+  turn about with the version before stage 4: 8.9 before, 9.2 now, then 12.1 before, 11.9 now. No frame over 20 ms in any of them. The towers are the heaviest place.
+- Weak points: patrol cars on Skelmar read "Port Maren Constabulary". No child figures at the playground. No tram drives to or from the depot; those asleep there are
+  put down within 220 m of her. A tram and a standing car overlapped once in 45 minutes of rush hour, at the turn onto the ring of Court Hill; the lines there were
+  moved back since, and the long run not repeated. The key of the full map is taller than the screen. No test puts real constables at the school gates.
+- The name: a quick web search on 24 Dec 2026 found no game, film, brand or company called Skelmar, Dunmarrow, Velmora Solan or Holdfast Carriers. Not a trademark search.
 
 ### How each part is finished
 - Each part gets its own branch and joins `main` only when every test passes, frame times hold (about 7 to 8 ms now) and I have looked at pictures of it.

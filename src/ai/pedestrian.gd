@@ -18,6 +18,8 @@ var health := Health.new()
 var rng := RandomNumberGenerator.new()
 ## A clip to hold while nothing is wrong, for people who sit or lean somewhere. They leave it for good when they run.
 var pose := &""
+var on_beat := false  # goes round and round its path, as joggers and players do
+var rest := 0.0  # how likely someone on a beat stops for a moment at each turn
 var silenced := false  # read by Heat: a downed witness never finishes a call
 
 ## Optional, so the behaviour can be tested without a model.
@@ -159,6 +161,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _next_step() -> void:
+	if on_beat:
+		step = (step + 1) % path.size()
+		if rng.randf() < rest:
+			mood = Mood.PAUSE
+			_timer = rng.randf_range(0.6, 3.5)
+		return
 	step += -1 if _backwards else 1
 	if town and errand < 0.0:
 		_door = town.door_by(global_position)

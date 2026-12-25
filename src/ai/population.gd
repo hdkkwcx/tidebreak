@@ -117,7 +117,7 @@ func _thin_out(most_people: int, most_cars: int) -> void:
 ## Fills the benches, stalls and stops near by whose hour it is, and empties those whose hour has passed. True if someone was placed.
 func _take_spots(most: int) -> bool:
 	for ticket: int in _spots.keys():
-		if not is_instance_valid(_spots[ticket]) or _spots[ticket].is_queued_for_deletion() or _spots[ticket].pose == &"":
+		if not is_instance_valid(_spots[ticket]) or _spots[ticket].is_queued_for_deletion() or _spots[ticket].pose == &"" and not _spots[ticket].on_beat:
 			_spots.erase(ticket)
 	for at: DailyLife.Spot in life.spots_near.call(focus.global_position, SPOT_REACH):
 		var open := at.open(life.hour, life.day, life.wet)
@@ -135,7 +135,15 @@ func _take_spots(most: int) -> bool:
 		person.pose = at.clip
 		person.model = make_look_of.call(at.role)
 		person.transform = at.at
+		if not at.beat.is_empty():
+			person.pose = &""
+			person.on_beat = true
+			person.path = at.beat
+			person.rest = at.rest
+			person.position += Vector3.UP * 0.1
 		add_child(person)
+		if person.on_beat:
+			person.stroll_pace = at.pace * person.rng.randf_range(0.93, 1.07)
 		people.append(person)
 		_spots[at.ticket] = person
 		return true

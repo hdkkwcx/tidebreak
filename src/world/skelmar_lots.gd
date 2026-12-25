@@ -40,6 +40,18 @@ func build() -> void:
 	_map = null
 
 
+## Nobody parks in front of a way in for cars.
+func _paths_and_parking() -> void:
+	var first := _map.parking.size()  # those before belong to the sites, and parking_mix counts on their places
+	super()
+	for i in range(_map.parking.size() - 1, first - 1, -1):
+		for site in _map.sites:
+			var at := site.front.affine_inverse() * _map.parking[i].origin
+			if at.z > -14.0 and at.z < 1.0 and site.mouths.any(func(mouth: Vector2) -> bool: return at.x > mouth.x - 3.6 and at.x < mouth.y + 3.6):
+				_map.parking.remove_at(i)
+				break
+
+
 ## Nothing is built under a raised road.
 func _reserve_decks() -> void:
 	for r in _map.graph.roads.size():

@@ -70,6 +70,9 @@ class Spot:
 	var days := 0  # 0 every day, 1 working days, 2 weekends, 3 market days
 	var dry := true  # out in the open, so nobody is there in the rain
 	var ticket := 0  # tells spots apart
+	var beat: PackedVector3Array = []  # whoever has one goes round these places at this pace instead of holding the clip
+	var pace := 1.4
+	var rest := 0.0  # how likely they stop for a moment at each
 
 	func open(hour_now: float, day_now: int, wet_now: bool) -> bool:
 		if dry and wet_now or not DailyLife.is_on(days, day_now):

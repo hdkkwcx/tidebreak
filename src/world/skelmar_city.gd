@@ -58,7 +58,22 @@ func _plant(chunk: Chunk) -> void:
 			chunk.trees.get_or_add(prop, []).append(at)
 		elif roll < chance * 2.2 + 0.02:
 			chunk.trees.get_or_add(&"shrub", []).append(at)
+	for site in map.sites:
+		for tree in site.trees:
+			if map.chunk_of((tree[1] as Transform3D).origin) == chunk.key:
+				chunk.trees.get_or_add(tree[0], []).append(tree[1])
 	_plant_streets(chunk, random)
+
+
+## Houses, and what the builders of the sites want seen from afar.
+func _far_data(chunk: Chunk) -> ArrayMesh:
+	var mesh := super(chunk)
+	var far := MeshBatch.new()
+	for site in map.sites:
+		if not site.far.is_empty() and map.chunk_of(site.middle()) == chunk.key:
+			far.merge(site.far, Transform3D(site.front.basis, site.front.origin - chunk.origin))
+	far.add_to(mesh, materials.skyline)
+	return mesh
 
 
 func _street_tree(district: StringName, kind: StringName) -> StringName:

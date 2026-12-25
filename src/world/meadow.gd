@@ -111,6 +111,11 @@ func _footprints() -> Image:
 	for lot in _city.map.lots:
 		var middle := lot.transform * Vector3(0, 0, lot.depth * 0.5)
 		fill.call(Vector2(middle.x, middle.z), Vector2(lot.transform.basis.x.x, lot.transform.basis.x.z), Vector2(lot.width, lot.depth) * 0.5 + Vector2.ONE * 0.2)
+	for site in _city.map.sites:
+		for area in site.bare:
+			var at := site.front * Vector3(area[0].x, 0, area[0].y)
+			var way := site.front.basis * Vector3(area[1].x, 0, area[1].y)
+			fill.call(Vector2(at.x, at.z), Vector2(way.x, way.z), area[2])
 	for line in _city.map.stairs:
 		var run := Vector2(line[1].x - line[0].x, line[1].z - line[0].z)
 		var middle := (line[0] + line[1]) * 0.5

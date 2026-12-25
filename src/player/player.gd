@@ -24,6 +24,7 @@ const CURRENT_RANGE := 1150.0  # beyond this the sea carries her back
 
 var rig := CameraRig.new()
 var car: Car
+var aboard: Node3D  # the tram she rides in. TramService sets it and moves her along with carry().
 var crouching := false
 var aiming := false
 var health := Health.new()
@@ -535,6 +536,8 @@ func _act(clip: StringName, seconds: float, rate := 1.0) -> void:
 
 
 func nearest_car() -> Car:
+	if aboard:
+		return null
 	var best: Car
 	var best_distance := REACH
 	for node in get_tree().get_nodes_in_group("cars"):
@@ -595,6 +598,18 @@ func place(at: Transform3D) -> void:
 	global_transform = at
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
+
+
+## Moves her along with the floor she stands on, once a tick. She stays upright, and it does not count as speed of her own.
+func carry(by: Transform3D) -> void:
+	var turned := by.basis.get_euler().y
+	global_transform = Transform3D(Basis(Vector3.UP, turned) * global_basis, by * global_position)
+	velocity = velocity.rotated(Vector3.UP, turned)
+	if cover:
+		_leave_cover()
+	if _climb_to.is_finite():
+		_climb_from = by * _climb_from
+		_climb_to = by * _climb_to
 
 
 ## Driver's side first, then passenger side, then the roof, whichever has room to stand.

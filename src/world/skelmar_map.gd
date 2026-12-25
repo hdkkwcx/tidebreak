@@ -28,6 +28,7 @@ const DISTRICTS_HERE: Array[StringName] = [&"landfall", &"cut", &"mercery", &"co
 var gardens: Dictionary[int, float] = {}  # number of a house -> depth of the garden behind it
 var pylons: Array[Transform3D] = []
 var tunnels: Array[int] = []  # roads
+var trams: TramLines
 
 
 static func at(p: Vector2) -> Vector2:
@@ -50,6 +51,7 @@ static func plan(with_seed: int) -> SkelmarMap:
 	map.shape()
 	map.settle(SkelmarLots.new(map))
 	Gardens.park(map)
+	map.trams = TramLines.new(map)
 	Crossing.join_east(map)
 	return map
 
@@ -232,6 +234,8 @@ func cover(x: float, z: float, h: float) -> Color:
 		&"glassback":
 			lush = 0.5
 			ash = 0.25
+	if trams and trams.paves(x, z):
+		paved = 1.0
 	if h > 55.0:
 		ash = maxf(ash, smoothstep(60.0, 120.0, h) * 0.8)
 	var sand := smoothstep(4.0, 2.4, h) if district_of(p) not in [&"cut", &"saltmarsh"] else 0.0

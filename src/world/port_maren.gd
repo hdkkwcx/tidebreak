@@ -12,6 +12,7 @@ static var alone := false  ## Tests set this to leave out the second island, whi
 
 var city := City.new()
 var skelmar: SkelmarCity  # null until it is ready
+var trams: TramService  # with the second island
 var bridge: GreatBridge
 var gates: BridgeGates
 var atlas: Atlas  # both islands and the bridge as one map
@@ -161,7 +162,7 @@ func _welcome(island: SkelmarCity) -> void:
 	skelmar.night = day.night
 	skelmar.focus = city.focus
 	add_child(skelmar)
-	atlas.add(skelmar.map, true)
+	var region := atlas.add(skelmar.map, true)
 	SchoolRule.open(skelmar.map)
 	game.places.merge(skelmar.map.places)
 	add_child(Causeways.create(skelmar, game))
@@ -171,6 +172,8 @@ func _welcome(island: SkelmarCity) -> void:
 			lift.prepare = load_around
 			add_child(lift)
 			game.counters.others[&"lift"] = lift
+	trams = TramService.new(game, day, (skelmar.map as SkelmarMap).trams, region)
+	add_child(trams)
 
 
 ## Puts Ines where a saved game left her, or outside the boatyard for a new one, and hands the view back to her.
@@ -234,7 +237,7 @@ func _process(delta: float) -> void:
 	_wait = 0.5
 	_open_waters()
 	var here := game.player.global_position
-	AudioDirector.sheltered = atlas.interior_at(here) != &"" or Tunnel.holds(atlas, here)
+	AudioDirector.sheltered = atlas.interior_at(here) != &"" or Tunnel.holds(atlas, here) or game.player.aboard != null
 	day.rain.covered = Tunnel.holds(atlas, here, 14.0)
 	var district := atlas.district_at(here)
 	if district != _district:

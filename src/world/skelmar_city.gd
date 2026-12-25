@@ -78,6 +78,8 @@ func _plant(chunk: Chunk) -> void:
 			if map.chunk_of((tree[1] as Transform3D).origin) == chunk.key:
 				chunk.trees.get_or_add(tree[0], []).append(tree[1])
 	_plant_streets(chunk, random)
+	for tree: StringName in chunk.trees:
+		chunk.trees[tree] = _off_stops(chunk.trees[tree], 0)
 
 
 ## Houses, and what the builders of the sites want seen from afar.
@@ -95,6 +97,29 @@ func _street_tree(district: StringName, kind: StringName) -> StringName:
 	return &"fig" if kind == &"avenue" or (district in [&"mercery", &"southside"] and kind == &"street") else &""
 
 
+## The usual street furniture, but not where the trams stop.
+func _furnish(chunk: Chunk) -> void:
+	var had := {}
+	for prop: StringName in chunk.props:
+		had[prop] = chunk.props[prop].size()
+	var lit := chunk.lamps.size()
+	super(chunk)
+	for prop: StringName in chunk.props:
+		if prop != &"signal":
+			chunk.props[prop] = _off_stops(chunk.props[prop], had.get(prop, 0))
+	chunk.lamps.assign(_off_stops(chunk.lamps, lit))
+
+
+## Leaves out what stands on a tram stop, except the first `keep` things.
+func _off_stops(things: Array, keep: int) -> Array:
+	var trams := (map as SkelmarMap).trams
+	var out := things.slice(0, keep)
+	for i in range(keep, things.size()):
+		if not trams.near_stop((things[i] as Transform3D).origin, 0.4, 0.6):
+			out.append(things[i])
+	return out
+
+
 func _build_more(chunk: Chunk, parts: CityParts, _solid: MeshBatch) -> void:
 	for site in map.sites:
 		if map.chunk_of(site.middle()) == chunk.key:
@@ -106,7 +131,10 @@ func _build_more(chunk: Chunk, parts: CityParts, _solid: MeshBatch) -> void:
 			_name_over_door(parts, building)
 		elif building.lot.style == &"house":
 			Gardens.draw(parts, map as SkelmarMap, building)
+	for prop: StringName in parts.props:
+		parts.props[prop] = _off_stops(parts.props[prop], 0)  # pots and boards of the shops behind a stop
 	CanalQuay.draw(parts, map, chunk)
+	TramWay.draw(parts, map, chunk)
 	Fields.draw(parts, map, chunk)
 	Saltmarsh.draw(parts, map as SkelmarMap, chunk)
 	Glassback.draw(parts, map as SkelmarMap, chunk)

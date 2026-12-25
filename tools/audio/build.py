@@ -17,7 +17,7 @@ import soundfile as sf
 import dsp
 from catalogue import CATEGORIES, SOUNDS
 
-import ambience, effects_foot, effects_gun, effects_object, effects_recorded, engines, interface  # noqa: F401,E401  (register sounds)
+import ambience, effects_foot, effects_gun, effects_object, effects_recorded, effects_tram, engines, interface  # noqa: F401,E401  (register sounds)
 import music
 
 OUT = Path(__file__).resolve().parents[2] / "assets" / "audio"

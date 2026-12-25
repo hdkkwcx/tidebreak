@@ -1,0 +1,316 @@
+extends TestCase
+## The trams of Skelmar: their lines, their hours, what they stop for, and a ride from one stop to the next.
+
+const SAVE := "user://trams_test.save"
+
+static var _map: SkelmarMap
+
+var _world: PortMaren
+
+
+func _plan() -> SkelmarMap:
+	if _map == null:
+		_map = SkelmarMap.plan(7)
+	return _map
+
+
+func _start(number: int, hour: float) -> PortMaren:
+	PortMaren.alone = false
+	_world = PortMaren.new()
+	_world.game.director.save_path = SAVE
+	_world.game.profile.finished.append(Story.ORDER[-1])
+	add_child(_world)
+	PortMaren.alone = true
+	_world.load_around(_plan().trams.stops[number].at.origin)
+	_world.day.hour = hour
+	_world.day.hours_per_second = 0.0
+	_world.game.player.place(Transform3D(Basis.IDENTITY, _stop(number).spot(-13.0, 3.0) + Vector3.UP * 0.05))
+	await physics_frames(5)
+	return _world
+
+
+func _end() -> void:
+	Input.action_release("move_forward")
+	_world.queue_free()
+	await physics_frames(3)
+	for suffix: String in ["", ".bak", ".tmp"]:
+		if FileAccess.file_exists(SAVE + suffix):
+			DirAccess.remove_absolute(SAVE + suffix)
+
+
+## The same stop in the running world, or in the plan before there is one.
+func _stop(number: int) -> TramLines.Stop:
+	return (_world.skelmar.map as SkelmarMap).trams.stops[number]
+
+
+## Takes a tram of the timetable and puts it on the street some metres before a stop.
+func _send(number: int, back: Array) -> Tram:
+	var service := _world.trams
+	var stop := _stop(number)
+	var line: TramLines.Line = service.lines.lines[stop.lines[0]]
+	for run in service.runs:
+		if run.line != line or run.tram:
+			continue
+		for i in range(service.real.size() - 1, -1, -1):  # nothing else in its way
+			service._retire(i)
+		for metres: float in back:
+			run.along = fposmod(line.halts[line.stops.find(stop)] - metres, line.track.length)
+			run.seconds = line.seconds_at(run.along)
+			service._fresh = 3
+			var place := line.track.place(run.along)
+			if service._may_appear(run, place, place.distance_to(_world.game.player.global_position)):
+				service._make_real(run)
+				return run.tram
+	return null
+
+
+## Takes cars and people off the street and keeps them off.
+func _empty_streets() -> void:
+	var town := _world.game.population
+	town.max_cars = 0
+	town.max_people = 0
+	for car: Car in town.cars.duplicate():
+		car.queue_free()
+	town.cars.clear()
+	for person: Pedestrian in town.people.duplicate():
+		person.queue_free()
+	town.people.clear()
+	await physics_frames(2)
+
+
+func test_the_lines_are_whole_and_keep_to_the_roads() -> void:
+	var map := _plan()
+	var trams := map.trams
+	check(trams.lines.size() == 2 and trams.lines[1].stops.size() >= 18 and trams.lines[2].stops.size() >= 12, "lines or stops are missing")
+	for number: int in trams.lines:
+		var line := trams.lines[number]
+		var points := line.track.points
+		check(points[0].distance_to(points[-1]) < 0.05, "line %d does not close" % number)
+		for i in range(1, points.size()):
+			var step := points[i].distance_to(points[i - 1])
+			check(step < 40.0, "line %d has a gap of %.1f m at %s" % [number, step, points[i]])
+			var near := map.graph.nearest_road(points[i])
+			var wide: float = map.info[near.road].half_width
+			check(near.distance < wide + 6.0, "line %d leaves the road by %.1f m at %s" % [number, near.distance - wide, points[i]])
+			if i > 1:
+				var bend := (points[i] - points[i - 1]).normalized().angle_to((points[i - 1] - points[i - 2]).normalized())
+				check(bend < 0.2, "line %d has a kink of %.2f at %s" % [number, bend, points[i]])
+		for i in line.halts.size():
+			var gap := fposmod(line.halts[(i + 1) % line.halts.size()] - line.halts[i], line.track.length)
+			check(gap > 150.0 and gap < 450.0, "line %d: %.0f m from %s to the next stop" % [number, gap, line.stops[i].name])
+	for track in trams.yard:
+		check(track.length > 100.0 and minf(trams._home.middle().distance_to(track.points[0]), trams._home.middle().distance_to(track.points[-1])) < 60.0, "the depot is not joined to the lines")
+
+
+func test_every_stop_can_be_reached_on_foot() -> void:
+	var map := _plan()
+	for stop in map.trams.stops:
+		for ahead: float in [-stop.half * 0.7, 0.0, stop.half * 0.7]:
+			var edge := stop.spot(ahead, TramLines.EDGE + 0.3)
+			var behind := stop.spot(ahead, stop.leg.kerb - stop.leg.lane + stop.leg.pavement * 0.5)
+			check(edge.y - behind.y < 0.35, "%s: a step of %.2f m from the pavement" % [stop.name, edge.y - behind.y])
+			check(not map.is_built(edge.x, edge.z) and not map.is_built(behind.x, behind.z), "%s stands in a building" % stop.name)
+		for number: int in stop.lines:
+			var line := map.trams.lines[number]
+			var tram := line.track.pose(line.halts[line.stops.find(stop)])
+			for door: float in [-TramLines.DOOR, TramLines.DOOR]:
+				var step := (tram * Vector3(TramLines.HALF_WIDE, TramModel.FLOOR, door)).y - stop.spot(float(stop.berths[number]) - door, TramLines.EDGE + 0.05).y
+				check(step > -0.05 and step < 0.2, "%s: a step of %.2f m into the tram" % [stop.name, step])
+		for car in map.parking:
+			check(absf((stop.at.affine_inverse() * car.origin).x - 1.0) > 2.6 or absf((stop.at.affine_inverse() * car.origin).z) > stop.half + 2.0, "a car is parked at %s" % stop.name)
+
+
+func test_the_hour_decides_how_many_run() -> void:
+	for number: int in [1, 2]:
+		check(TramLines.service(number, 3.0) == 0 and TramLines.service(number, 1.4) > 0 and TramLines.service(number, 5.1) > 0, "line %d: night hours" % number)
+		check(TramLines.service(number, 8.0) > TramLines.service(number, 13.0) - 1 and TramLines.service(number, 8.0) > TramLines.service(number, 23.0), "line %d: rush hours" % number)
+	var world := await _start(5, 8.0)
+	await physics_frames(130)
+	var trams := world.trams
+	var rush := trams.runs.size()
+	check(rush == TramLines.service(1, 8.0) + TramLines.service(2, 8.0), "%d trams at eight" % rush)
+	check(trams.real.size() <= TramService.MOST_REAL and trams.real.size() < rush, "%d of %d are real" % [trams.real.size(), rush])
+	world.day.hour = 3.0
+	world.game.player.place(Transform3D(Basis.IDENTITY, _stop(28).spot(-13.0, 3.0) + Vector3.UP * 0.05))
+	await physics_frames(360)
+	check(trams.runs.size() == 0 and trams.real.size() == 0, "%d trams run at three in the morning" % trams.runs.size())
+	await _end()
+
+
+func test_a_tram_calls_at_a_stop() -> void:
+	await _start(6, 11.0)
+	await _empty_streets()
+	var tram := _send(6, [60.0, 70.0, 50.0, 40.0, 30.0])
+	check(tram != null, "no tram could be sent")
+	if tram:
+		var fastest := 0.0
+		var hardest := 0.0
+		var before := tram.speed
+		var ticks := 0
+		while tram.state == Tram.State.ROLL and ticks < 120 * 40:
+			await physics_frames(1)
+			ticks += 1
+			fastest = maxf(fastest, tram.speed)
+			if before > 0.15:
+				hardest = maxf(hardest, (before - tram.speed) * 120.0)
+			before = tram.speed
+		var stop := _stop(6)
+		var off := (stop.at.affine_inverse() * tram.global_position).z + float(stop.berths[tram.line.number])
+		check(tram.state == Tram.State.OPENING and absf(off) < 0.3, "it is in state %d, %.2f m off its place" % [tram.state, off])
+		check(fastest <= TramLines.FASTEST + 0.01 and hardest < 3.0, "up to %.1f m/s, braking with %.1f m/s2" % [fastest, hardest])
+		await physics_frames(ceili(Tram.DOORS * 120.0) + 5)
+		check(tram.state == Tram.State.OPEN and tram._doors[0].disabled, "the doors are shut")
+		await physics_frames(120 * 18)
+		check(tram.state == Tram.State.ROLL and not tram._doors[0].disabled, "it did not leave")
+	await _end()
+
+
+func test_it_waits_for_a_car_and_for_her() -> void:
+	var world := await _start(6, 11.0)
+	await _empty_streets()
+	var tram := _send(6, [70.0, 75.0, 60.0])
+	check(tram != null, "no tram could be sent")
+	if tram:
+		var ahead := tram.line.track.pose(tram.along + 40.0)
+		var car := Car.new()
+		car.handbrake = true
+		world.add_child(car)
+		car.global_transform = ahead.translated(Vector3.UP * 0.5)
+		car.reset_physics_interpolation()
+		await physics_frames(120 * 14)
+		var rest := (ahead.affine_inverse() * tram.global_position).z
+		check(tram.speed == 0.0 and tram.state == Tram.State.ROLL and rest > TramLines.NOSE + 1.5, "it came within %.1f m of the car's middle" % rest)
+		check((ahead.origin - car.global_position).length() < 1.2, "it pushed the car")
+		car.queue_free()
+		await physics_frames(3)
+		var player := world.game.player
+		var spot := tram.line.track.pose(tram.along + TramLines.NOSE + 5.0)
+		player.place(Transform3D(Basis.IDENTITY, spot.origin + Vector3.UP * 0.1))
+		var health := player.health.current
+		var bell := tram._bell
+		await physics_frames(120 * 12)
+		check(tram.speed == 0.0 and (spot.origin - player.global_position).length() < 0.5, "it ran into her")
+		check(player.health.current == health and tram.blocked_by == player, "she is hurt, or it does not see her")
+		check(tram._bell != bell, "it does not ring")
+		player.place(Transform3D(Basis.IDENTITY, _stop(6).spot(-13.0, 3.0) + Vector3.UP * 0.05))
+		await physics_frames(120 * 4)
+		check(tram.speed > 1.0 or tram.state != Tram.State.ROLL, "it does not go on")
+	await _end()
+
+
+func test_she_rides_to_the_next_stop() -> void:
+	var world := await _start(5, 11.0)
+	var player := world.game.player
+	await _empty_streets()
+	var tram := _send(5, [30.0, 35.0, 40.0, 25.0])
+	check(tram != null, "no tram could be sent")
+	if tram:
+		var ticks := 0
+		while tram.state != Tram.State.OPEN and ticks < 120 * 40:
+			await physics_frames(1)
+			ticks += 1
+		var goal := func(out: float) -> void:
+			var to := tram.global_transform * Vector3(out, 0, TramLines.DOOR) - player.global_position
+			player.rig.yaw = atan2(-to.x, -to.z)
+		player.place(Transform3D(Basis.IDENTITY, tram.global_transform * Vector3(2.4, 0.4, TramLines.DOOR)))
+		await physics_frames(20)
+		var money := world.game.profile.money
+		Input.action_press("move_forward")
+		ticks = 0
+		while (tram.global_transform.affine_inverse() * player.global_position).x > 0.0 and ticks < 120 * 8:
+			goal.call(-0.4)
+			await physics_frames(1)
+			ticks += 1
+		Input.action_release("move_forward")
+		check(world.trams.rider == tram and player.aboard == tram, "she is not aboard")
+		while tram.state != Tram.State.ROLL and ticks < 120 * 40:
+			await physics_frames(1)
+			ticks += 1
+		await physics_frames(60)
+		check(world.game.profile.money == money - TramService.FARE, "the fare was %d" % (money - world.game.profile.money))
+		var place := tram.global_transform.affine_inverse() * player.global_position
+		var slid := 0.0
+		var from := player.global_position
+		var target := tram.stop_at
+		ticks = 0
+		while tram.state == Tram.State.ROLL and ticks < 120 * 120:
+			await physics_frames(1)
+			ticks += 1
+			slid = maxf(slid, (tram.global_transform.affine_inverse() * player.global_position).distance_to(place))
+		check(slid < 0.12, "she slid %.2f m" % slid)
+		check(tram.stop_at == target and player.global_position.distance_to(from) > 120.0, "it did not reach the next stop")
+		while tram.state != Tram.State.OPEN and ticks < 120 * 130:
+			await physics_frames(1)
+			ticks += 1
+		Input.action_press("move_forward")
+		ticks = 0
+		while player.aboard and ticks < 120 * 10:
+			goal.call(4.0)
+			await physics_frames(1)
+			ticks += 1
+		await physics_frames(30)
+		Input.action_release("move_forward")
+		await physics_frames(60)
+		var stop: TramLines.Stop = tram.line.stops[target]
+		check(player.aboard == null and (stop.at.affine_inverse() * player.global_position).x > TramLines.EDGE, "she did not get off")
+		check(player.health.current == player.health.maximum and player.is_on_floor(), "the ride did her no good")
+	await _end()
+
+
+func test_the_depot_can_be_walked_into() -> void:
+	var world := await _start(5, 23.0)
+	var home: WorldMap.Site = world.trams.lines._home
+	var player := world.game.player
+	for gate: float in [20.3, 0.5 * (TramDepot.TRACKS[1] + 1.1)]:  # the workshop's, and the hall's second
+		var from := home.front * Vector3(gate, 0.3, 19.0)
+		world.load_around(from)
+		player.place(Transform3D(Basis.IDENTITY, from))
+		await physics_frames(60)
+		var way := home.front.basis.z
+		player.rig.yaw = atan2(-way.x, -way.z)
+		Input.action_press("move_forward")
+		await physics_frames(120 * 5)
+		Input.action_release("move_forward")
+		var p := home.front.affine_inverse() * player.global_position
+		check(p.z > TramDepot.FRONT + 3.0 and absf(p.y) < 0.4, "she got as far as %s" % p)
+		check(world.atlas.interior_at(player.global_position) == TramDepot.HALL, "the hall does not know her")
+	await physics_frames(120 * 5)
+	check(world.trams._asleep.size() >= 2, "%d trams sleep in the depot at eleven" % world.trams._asleep.size())
+	await _end()
+
+
+## The body of a car or tram as seen from above.
+static func _outline(at: Transform3D, wide: float, long: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for corner: Vector2 in [Vector2(-wide, -long), Vector2(wide, -long), Vector2(wide, long), Vector2(-wide, long)]:
+		var p := at * Vector3(corner.x, 0, corner.y)
+		out.append(Vector2(p.x, p.z))
+	return out
+
+
+func test_trams_and_cars_never_share_a_place() -> void:
+	var world := await _start(6, 8.0)
+	var trams := world.trams
+	var touched := {}
+	var moved := {}
+	var met := 0
+	for i in 1000:  # a hundred seconds
+		await physics_frames(12)
+		for tram in trams.real:
+			moved[tram] = maxf(moved.get(tram, 0.0), tram.speed)
+			var body := _outline(tram.global_transform, 1.12, TramLines.NOSE - 0.15)
+			for car in world.game.population.cars:
+				if not is_instance_valid(car) or car.global_position.distance_to(tram.global_position) > 12.0 or absf(car.global_position.y - tram.global_position.y) > 3.0:
+					continue
+				met += 1
+				var shell := _outline(car.global_transform, 0.84, 2.0)
+				if not Geometry2D.intersect_polygons(body, shell).is_empty():
+					touched[[tram, car]] = "%s at %s, tram %.1f m/s, car %.1f m/s" % [tram.line.number, tram.global_position, tram.speed, car.linear_velocity.length()]
+			for other in trams.real:
+				if other != tram and other.global_position.distance_to(tram.global_position) < 15.0:
+					check(Geometry2D.intersect_polygons(body, _outline(other.global_transform, 1.12, TramLines.NOSE - 0.15)).is_empty(), "two trams in one place at %s" % tram.global_position)
+	check(touched.is_empty(), "tram and car together: %s" % [touched.values()])
+	check(moved.size() >= 3 and met > 100, "too little traffic to tell: %d trams, %d meetings" % [moved.size(), met])
+	for tram in moved:
+		check(moved[tram] > 0.5, "a tram never moved")
+	await _end()

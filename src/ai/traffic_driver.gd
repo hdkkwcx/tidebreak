@@ -137,13 +137,14 @@ func _wanted_speed(speed: float) -> float:
 			var corner := lerpf(CORNER_SPEED * 1.6, CORNER_SPEED, clampf((turn - 0.3) / 1.2, 0.0, 1.0))
 			wanted = minf(wanted, sqrt(corner * corner + 2.0 * COMFORT_BRAKING * maxf(to_exit, 0.0)))
 		var junction := road.b if from_a else road.a
+		var line := 2.5 + float(graph.setbacks.get(Vector3i(road_id, int(from_a), lane), 0.0))
 		if signals and to_exit > -1.0 and not signals.may_go(junction, out, road_id):
 			# Carry on if it is too late to stop comfortably.
-			if speed * speed / (2.0 * COMFORT_BRAKING * 1.5) < to_exit + 1.0:
-				wanted = minf(wanted, _speed_to_stop(to_exit - 2.5))
+			if speed * speed / (2.0 * COMFORT_BRAKING * 1.5) < to_exit + 3.5 - line:
+				wanted = minf(wanted, _speed_to_stop(to_exit - line))
 				_leave_junction()
-		elif to_exit > -1.0 and to_exit < 6.0 + speed * speed / (2.0 * COMFORT_BRAKING) and not _may_cross(junction, to_exit, speed):
-			wanted = minf(wanted, _speed_to_stop(to_exit - 2.5))
+		elif to_exit > -1.0 and to_exit < 3.5 + line + speed * speed / (2.0 * COMFORT_BRAKING) and not _may_cross(junction, to_exit, speed):
+			wanted = minf(wanted, _speed_to_stop(to_exit - line))
 	return minf(wanted, _speed_to_stop(_clear_ahead(speed) - 2.2))
 
 
@@ -200,7 +201,7 @@ func _room_beyond() -> bool:
 	var spot := graph.lane_transform(next_road, next_from_a, next_lane, INSET + _room.size.z * 0.5)
 	_room_query.transform = spot.translated(Vector3.UP * 0.8)
 	for hit in _car.get_world_3d().direct_space_state.intersect_shape(_room_query, 4):
-		if hit.collider is RigidBody3D and (hit.collider as RigidBody3D).linear_velocity.length() < 1.5:
+		if hit.collider is RigidBody3D and (hit.collider as RigidBody3D).linear_velocity.length() < 1.5 or hit.collider is Tram and (hit.collider as Tram).speed < 1.5:
 			return false
 	return true
 

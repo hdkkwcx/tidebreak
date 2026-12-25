@@ -29,6 +29,7 @@ var gardens: Dictionary[int, float] = {}  # number of a house -> depth of the ga
 var pylons: Array[Transform3D] = []
 var tunnels: Array[int] = []  # roads
 var trams: TramLines
+var masts: Array[MastSites.Mast] = []
 
 
 static func at(p: Vector2) -> Vector2:

@@ -21,6 +21,8 @@ const OUTFITS := {
 		"pieces": {"sweater": [Color("c9bfa8")], "worktrousers_tucked": [Color("3b4438")], "boots_tall": [Color("5a3b26")], "hat_beanie": [Color("3f8583")]}},
 	&"round": {"title": "The round", "detail": "Hesna Dray's walking coat. Twenty-four boxes, every day, whatever the tide.", "price": 0, "pattern": 0.0, "gift": true,
 		"pieces": {"ines_jacket": [Color("22344a"), Color("c2a05a"), Color("d9d2bd")], "worktrousers_tucked": [Color("3a3f45")], "boots_tall": [Color("3a271c")], "hat_cap": [Color("22344a")]}},
+	&"rigger": {"title": "The rigger's things", "detail": "Isa Moss climbed twelve masts in these. Red, so that they could see from below where she was.", "price": 0, "pattern": 0.0, "gift": true,
+		"pieces": {"ines_jacket": [Color("9c2f1e"), Color("d8cfb8"), Color("2a2c2e")], "worktrousers_tucked": [Color("34373a")], "boots_tall": [Color("2a1d14")], "hat_beanie": [Color("d8cfb8")]}},
 }
 
 

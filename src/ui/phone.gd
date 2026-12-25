@@ -113,6 +113,8 @@ func show_home() -> void:
 	_list_row("Races", "%d of %d won" % [game.races.wins(), Races.RACES.size()], "", show_races)
 	if game.letters.count() > 0:
 		_list_row("Old letters", "%d of %d found" % [game.letters.count(), LettersText.ALL.size()], "", show_letters)
+	if not game.masts.found().is_empty():
+		_list_row("Skelmar Long Wave", "%d of %d masts work" % [game.masts.count(), game.masts.all.size()], "", show_masts)
 	var stored := game.profile.garage.size()
 	_list_row("Your cars", "%d at %s" % [stored, CarDelivery.WORKS] if stored > 0 else "None at the garage", "", show_cars)
 	_list_row("Camera", "Stop the world and look at it", "", func() -> void: wants_camera.emit())
@@ -167,6 +169,47 @@ func show_letters() -> void:
 			row = _list_row("No. %d" % (i + 1), letter.hint, "", func() -> void: pass, false)
 		first = first if first else row
 	first.grab_focus()
+
+
+# ---- the radio masts -------------------------------------------------------------------------------------------------
+
+func show_masts() -> void:
+	page("Skelmar Long Wave", "%d of %d on the air" % [game.masts.count(), game.masts.all.size()], show_home)
+	var first: Button
+	var next := game.masts.next()
+	for i in AudioDirector.programmes(Masts.STATION).size():
+		var programme: Dictionary = AudioDirector.programmes(Masts.STATION)[i]
+		var row: Button
+		if AudioDirector.is_on_air(programme):
+			row = _list_row(programme.title, programme.by, "On air", show_programme.bind(i))
+		elif programme.has("mast"):
+			row = _list_row("Mast %d" % (i + 1), MastsText.HINTS[i].get_slice(".", 0), "Nearest" if i == next else "", show_silent.bind(i))
+		else:
+			row = _list_row("One more", "It needs all of them.", "", func() -> void: pass, false)
+		first = first if first else row
+	first.grab_focus()
+
+
+func show_programme(i: int) -> void:
+	var programme: Dictionary = AudioDirector.programmes(Masts.STATION)[i]
+	page(programme.title, programme.by, show_masts)
+	for line: String in programme.lines:
+		words(line, 24, UiStyle.INK)
+	words("%s. %d:%02d" % [Masts.title(i) if programme.has("mast") else "From all the masts at once", int(programme.seconds) / 60, int(programme.seconds) % 60], 23)
+	gap(12)
+	button("Back", go_back, 25).grab_focus()
+
+
+func show_silent(i: int) -> void:
+	page("Mast %d" % (i + 1), "Silent", show_masts)
+	words(MastsText.HINTS[i], 24, UiStyle.INK)
+	gap(12)
+	var known := game.masts.found().filter(func(row: Array) -> bool: return row[0] == i)
+	if not known.is_empty():
+		button("Set a course there", func() -> void:
+			game.interface.set_waypoint(known[0][1])
+			leave(), 28)
+	button("Back", go_back, 25).grab_focus()
 
 
 # ---- cars ------------------------------------------------------------------------------------------------------------

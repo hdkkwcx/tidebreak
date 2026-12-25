@@ -31,6 +31,10 @@ func _draw_all() -> void:
 	foam.mesh = PlaneMesh.new()
 	foam.material_override = BoatWake.look()
 	add_child(foam)
+	var lamp := MastLamp.new()  # twelve of these come with the second island
+	lamp.lit = true
+	add_child(lamp)
+	add_child(MastBox.new())
 	VehicleFx.explosion(self, global_position)
 	if shots:
 		shots.rehearse(global_position)

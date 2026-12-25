@@ -94,6 +94,7 @@ static func builder_of(kind: StringName) -> GDScript:
 		&"school": return SchoolSite
 		&"tram_depot": return TramDepot
 		&"meridian", &"plaza", &"bank", &"grand_hotel", &"car_park": return MercerySites
+		&"mast": return MastSites
 		&"airstrip", &"substation", &"water_tower", &"water_works", &"wind_pump", &"stilts": return CountrySites
 	return CourtSites
 

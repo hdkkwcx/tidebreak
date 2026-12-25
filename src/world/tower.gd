@@ -480,13 +480,14 @@ func _machines(mass: Building.Mass, y := -1.0) -> void:
 	_rod(Vector3(x1 - 1.0, at + 1.6, z0 + 1.0), Vector3(x1 + 2.0, at + 3.2, z0 - 3.6), 0.12, Color(0.72, 0.56, 0.20), 5)
 
 
-func _mast(at: Vector3, tall: float) -> void:
+func _mast(at: Vector3, tall: float, lamp := true) -> void:
 	var grey := Color(0.30, 0.32, 0.33)
 	_column(at, 0.42, 0.22, tall * 0.55, grey, 6)
 	_column(at + Vector3.UP * tall * 0.55, 0.16, 0.07, tall * 0.45, grey, 5)
 	for i in 3:
 		_box(at + Vector3(-0.9, tall * (0.3 + i * 0.1), -0.08), at + Vector3(0.9, tall * (0.3 + i * 0.1) + 0.12, 0.08), grey)
-	_beacon(at + Vector3.UP * tall, 0.26)
+	if lamp:
+		_beacon(at + Vector3.UP * tall, 0.26)
 
 
 ## Stone piers that run up past the roof of each stage, and a lantern in an open hall on top.
@@ -784,7 +785,7 @@ func _meridian_details() -> void:
 	_box(Vector3(-7.0, DECK, 24.0), Vector3(7.0, DECK + 4.4, 33.0), stone, 11, 63 - 8 if _parts == null else 1 + 2 + 4 + 16)
 	_box(Vector3(-7.4, DECK + 4.4, 23.6), Vector3(7.4, DECK + 4.8, 33.4), bronze)
 	_box(Vector3(-4.5, DECK + 4.8, 26.0), Vector3(4.5, DECK + 8.6, 32.0), Color(0.45, 0.42, 0.36), 8, 63 - 8)
-	_mast(Vector3(0, DECK + 8.6, 29.0), 18.0)
+	_mast(Vector3(0, DECK + 8.6, 29.0), 18.0, false)  # its lamp is one of those Ines switches on, see Masts
 
 
 ## A square bar between two points, thick enough to be stone.

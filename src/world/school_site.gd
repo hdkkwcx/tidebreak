@@ -47,6 +47,7 @@ const LANES := 6
 
 ## Before any house is placed: car parks, extra buildings, footpaths. The plot is level and reserved.
 static func plan(map: SkelmarMap, site: WorldMap.Site, _lots: SkelmarLots) -> void:
+	site.bare = true
 	for bay in BAYS.size():
 		if bay % 3 == 1:  # the rest stand empty
 			continue
@@ -880,6 +881,9 @@ static func _gardens(kit: SiteKit) -> void:
 			kit.parts.solid.box(kit.xf * turn, Vector3(-0.62 - i * 0.2, 0, -0.2), Vector3(0.62 + i * 0.2, 0.44, 0.2), SiteKit.paint(TIMBER), 63 - 8, 3.0)
 			kit.parts.boxes.append([kit.xf * turn * Transform3D(Basis.IDENTITY, Vector3(0, 0.22, 0)), Vector3(1.24 + i * 0.4, 0.44, 0.4), &"wood"])
 	kit.block(Vector3(-54, 0, 58), Vector3(-46, 0.6, 64), BRICK, 4)
+	kit.box(Vector3(-53.8, 0.6, 58.2), Vector3(-46.2, 0.63, 63.8), Color(0.24, 0.18, 0.13), 11, 4)
+	for i in 8:
+		kit.prop(&"shrub", Vector3(-53.0 + (i % 4) * 2.0, 0.6, 59.6 if i < 4 else 62.4), i * 77.0, 0.45)
 	for x: float in [-54.0, -52.0, -50.0, -48.0, -46.0]:
 		for z: float in [58.0, 64.0]:
 			kit.rod(Vector3(x, 0.6, z), Vector3(x, 2.1, z), 0.03, WHITE, 4)

@@ -4,41 +4,31 @@ Read this first when resuming. Tidebreak is an original open-world action game: 
 Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 25 Dec 2026
-- **Skelmar is built:** all seven stages are on `main`, and the app in `build/` was made from it. 299 tests passed on that game code, without script or engine errors.
+- **Skelmar is built:** all seven stages are on `main`. The app in `build/` was made from it, with the new driving. 309 tests passed on that game code, without script or engine errors.
 - Parts 2, 3 and 5 of the older work list are done. Part 4 (sound) has the user's choices and waits for more recordings.
 - The bridge to Skelmar opens when the first story is finished. Chapter two starts from there.
 - Fixed on 25 Dec 2026: opening the phone started a looping ring that nothing stopped. It opens with the usual interface sound now, and ringing somebody
-  rings once. `test_game_audio` fails if any interface sound loops. The Windows zip was made before this and still has the fault.
+  rings once. `test_game_audio` fails if any interface sound loops. The Windows zip was made before this and still has the fault, and the old slippery cars.
 
-### PLAN, waiting for the user's go: cars that hold the road
-The user finds the cars slippery (25 Dec 2026). Nothing in the game has been changed for this yet.
-
-**What was measured,** with nine cars on a flat plate, steered as the keyboard does it (full lock or nothing):
-- A quick right-left swerve at 100 km/h throws every car into a slide, dry: patrol 26 degrees, sports 30, taxi 52, saloon 62 and hatch 65 (both spin), coupe spins right round.
-- The coupe spins even in a plain turn at 60 km/h. In rain, with the throttle on, the sports car does nearly the same (44 degrees), and the tourer at 100 (31).
-- Plain turns in the other cars are fine in the dry: 3 to 13 degrees of slide, straight again in about a second. Lorry and farm truck were not measured.
-
-**Why:**
-- A key turns the wheels to full lock in about a tenth of a second, and straight across to the other side. No tyre can follow that.
-- The rear tyres hold hardly more than the front ones (0.94 to 1.07 times), and once they slide they lose up to a quarter of their grip.
-- Nothing helps her catch a slide.
-
-**What to change:**
-1. Steering, for the player only (`player.gd`): wind the wheel on over about a quarter of a second, turn it no further than the front tyres can use, and
-   steer gently into a slide. Keyboard and gamepad alike.
-2. Rear tyres (`rear_grip` in `assets/vehicles/*.tres`): about 12% more, and more than that for the coupe. Traffic, police and rivals drive the same cars, so they gain too.
-3. Keep the characters apart: the coupe and the sports car stay the liveliest, the van and the lorry the dullest.
-4. Leave alone: the handbrake slide, top speeds, braking, and longer braking and less grip in rain.
-Tried outside the game, 1 and 2 together bring the swerve at 100 km/h down to 6 to 13 degrees, 8 to 13 in rain, straight again in about a second. No car spins.
-Neither is enough alone: the coupe still spins in turns with only 1, and still slides 47 degrees in the swerve with only 2. The price: in the same time most cars turn a little less, 9 degrees at worst.
-
-**How to check it:**
-5. Turn the measurement into a test: no car but one on the handbrake may spin in a turn or a swerve, dry or wet, and the handbrake must still bring the tail round.
-6. Run the races, the chase in "High Line", the deliveries and the traffic tests: rivals and the fleeing car may become faster. Adjust them if prizes or chases shift.
-7. All tests, frame times, a new Mac app. The Windows zip stays as it is.
-8. The user drives the saloon, the coupe and the sports car, in the dry and in rain, and says whether it is right, still loose, or now too stiff.
-
-**For the user to say, if they like:** which car felt worst, and whether they play with keyboard or gamepad. Without an answer: all cars, both.
+### Cars that hold the road (done, 25 Dec 2026; the user has not driven them yet)
+The user found the cars slippery. Now no car spins in a turn or a swerve unless the handbrake is used, dry or wet.
+- **Found on the way:** a key gives full throttle, and at full throttle every rear-drive car but the lorry spun in an ordinary turn at 60 km/h. The first
+  measurements used 60% throttle and missed it.
+- **Hands** (`src/vehicles/steering_hand.gd`, the player only, keyboard and gamepad, not boats): the wheel is wound on over about a quarter of a second, turns no
+  further than the front tyres can use, and steers into a slide.
+- **Rear tyres** hold better sideways (`rear_hold` in `assets/vehicles/*.tres`, 1.07 to 1.18). It is apart from `rear_grip`, which also carries engine and brakes.
+- **Power gives way to the bend** (`Car._apply_tyre`): the engine gets the rear grip that cornering leaves over. Both of these hold for traffic, police and rivals too.
+- **Drifting:** the handbrake takes all this help away and gives more opposite lock. Let go of the wheel and the car comes back; keep steering with the throttle down
+  and the slide lasts, about 1 s in most rear-drive cars and up to 3 s in the coupe. Front-drive cars slide for about a second.
+- **Character:** in a swerve at 100 km/h, dry, the coupe slides 14 degrees, hatch, saloon and taxi 10, van 9, lorry 4. Before, the coupe spun and the saloon reached 62.
+  At 140 km/h the coupe reaches 31 and needs 3 s to settle. The swerve gets a car as far out of the way as before (3 to 5 m at 100 km/h).
+- **Unchanged:** 0 to 100, top speed and braking, dry and wet. `tests/test_handling.gd` holds them to within 2% and tries turns, long bends, swerves, braking in bends,
+  handbrake turns and drifts for all 11 cars. With any one of the three changes taken out, it fails.
+- **Others on the road:** rivals' times stay within a few seconds; a stand-in catches the photographer in "High Line" 18 times of 40, before 20 of 40. Nothing was adjusted.
+- Frame times beside the version before: no slower, 13.8 ms in both rides against 14.6 and 16.9 (each ride takes another way).
+- **To adjust by feel:** `rear_hold` per car (higher is calmer), `SteeringHand.WIND` (higher is quicker), `SteeringHand.CATCH` (more help), `Car.DRIFT_SECONDS`.
+- Weak points: "Low Water" failed once in a full run (the stand-in at Ines's wheel stood 46 s at (3953, 1009)), then passed 20 times of 20, and 20 of 20 on the version before.
+  The lift test of Meridian House also failed once ("she cannot leave the lift"), then passed 10 of 10 on both. Neither cause was found.
 
 ### Next work list
 1. Trams that wait for good behind a car at a junction: finish and test the changes in the worktree `agent-a9d8ae6937c5ed918`, or start again. See "Found on the way, in stage 7".
@@ -48,6 +38,7 @@ Neither is enough alone: the coupe still spins in turns with only 1, and still s
 5. Small: child figures at the playground, trams that drive to and from the depot, constables at the school gates in a test.
 
 ### Waiting for the user
+- **Drive the saloon, the coupe and the sports car, in the dry and in rain,** and say whether they are right, still loose, or now too stiff. Try a handbrake turn and a drift.
 - **Try the Windows game on one friend's PC before sending it to the others.** If it fails, ask for `%APPDATA%\Godot\app_userdata\Tidebreak\logs\godot.log`
   and the name of the graphics card. Try: walk, drive, shoot, enter a building, save, quit, load.
 - **More recordings, if you like the recorded guns.** BigSoundBank asks programs not to fetch its files, but gives people one zip: make a free account,

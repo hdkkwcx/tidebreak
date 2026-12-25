@@ -68,6 +68,9 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 
 ## Vehicles
 - `Car` (`src/vehicles/car.gd`) owns the simulation. Drivers write `throttle`, `brake`, `steer`, `handbrake`.
+- `SteeringHand.turn(car, wish, delta)` turns the player's key or stick (-1 to 1) into `car.steer`: winds the wheel on, keeps to what the front tyres can use
+  and steers into a slide. AI drivers write `steer` themselves. The handbrake sets `car.loose` to 1, which takes that help and `CarSpec.rear_hold` away until
+  it has faded; `car.drifting` makes it fade slowly. `car.slide` is the angle of a slide in radians, `car.lock()` the most the wheels turn at this speed.
 - `Car.create(type, colour)`; types hatch, saloon, coupe, sports, pickup, van, taxi, patrol, lorry, farm_truck, tourer. `CarSpec.named(id)`.
 - `CarSpec.random(rng, mix)` draws a type for a place: `town` (Port Maren, the default), `docks`, `farm` or `city`, listed in `CarSpec.MIXES`.
 - `TramModel.create(colour)` (`src/vehicles/tram_model.gd`) is the tram's looks only: `open_doors(0 to 1)`, `light(running, night, braking, indicator)`,

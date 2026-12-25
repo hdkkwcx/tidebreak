@@ -121,6 +121,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _planning.is_started():
 		_planning.wait_to_finish().free()
+	SchoolRule.close()
 	if Sea.map == atlas:
 		Sea.map = null
 		Sea.waters = []
@@ -160,6 +161,7 @@ func _welcome(island: SkelmarCity) -> void:
 	skelmar.focus = city.focus
 	add_child(skelmar)
 	atlas.add(skelmar.map, true)
+	SchoolRule.open(skelmar.map)
 	game.places.merge(skelmar.map.places)
 
 
@@ -209,6 +211,8 @@ func _process(delta: float) -> void:
 		skelmar.focus = city.focus
 	elif _planning.is_started() and not _planning.is_alive():
 		_welcome(_planning.wait_to_finish())
+	if SchoolRule.site and SchoolRule.rings(game.profile.hour, day.hour, game.profile.day) and SchoolRule.covers(game.player.global_position, 150.0):
+		AudioDirector.play_at(&"cable_car_bell", SchoolRule.site.front * Vector3(0, 9.0, 30.0), 3.0, 0.8)
 	if day.hour < game.profile.hour - 12.0:
 		game.profile.day += 1  # past midnight
 	game.profile.hour = day.hour
@@ -234,7 +238,7 @@ func _process(delta: float) -> void:
 func _surface(at: Vector3) -> StringName:
 	var room := atlas.interior_at(at)
 	if room != &"":
-		return &"wood" if room == KeeperRoom.PLACE or Interiors.has(room) and Interiors.spec_of(room).floor == &"boards" else &"stone"
+		return &"wood" if room == KeeperRoom.PLACE or atlas.interiors[room].get("boards", false) or Interiors.has(room) and Interiors.spec_of(room).floor == &"boards" else &"stone"
 	var below := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.5, 1))
 	if not below.is_empty() and below.collider.has_meta(&"underfoot"):
 		return below.collider.get_meta(&"underfoot")
@@ -247,13 +251,18 @@ func _surface(at: Vector3) -> StringName:
 	return &"stone" if above > 0.3 else city_at(at).ground_sound(at.x, at.z)  # steps, walls and roofs
 
 
+## Whether a place is in the school's car park, out of hours and out of sight.
+func _has_gone_home(at: Vector3) -> bool:
+	return SchoolRule.covers(at) and not SchoolRule.in_session(day.hour, game.profile.day) and not game.population._in_view(at)
+
+
 ## Keeps a few parked cars near the player, and clears those left far behind.
 func _park_near(here: Vector3) -> void:
 	for spot: int in _parked.keys():
 		var car := _parked[spot]
 		if not is_instance_valid(car):
 			_parked.erase(spot)
-		elif car.driver == null and car.global_position.distance_to(here) > PARKED_RANGE * 1.3:
+		elif car.driver == null and (car.global_position.distance_to(here) > PARKED_RANGE * 1.3 or _has_gone_home(car.global_position)):
 			_parked.erase(spot)
 			car.queue_free()
 	var kept: Array[Vector3] = []  # the cars of a job in hand come back where they stood
@@ -264,7 +273,7 @@ func _park_near(here: Vector3) -> void:
 		if _parked.size() >= MAX_PARKED:
 			return
 		var spot := atlas.parking[i]
-		if _parked.has(i) or spot.origin.distance_to(here) > PARKED_RANGE or not is_loaded(spot.origin):
+		if _parked.has(i) or spot.origin.distance_to(here) > PARKED_RANGE or not is_loaded(spot.origin) or _has_gone_home(spot.origin):
 			continue
 		if kept.any(func(at: Vector3) -> bool: return spot.origin.distance_to(at) < 6.0):
 			continue

@@ -346,7 +346,7 @@ func _block_road() -> bool:
 		if offset.length() < BLOCK_RANGE.x or offset.length() > BLOCK_RANGE.y or ahead.dot(offset.normalized()) < 0.8:
 			continue
 		var centre := spot.origin - spot.basis.x * road.lane_width * 0.5
-		if in_view.call(centre) or not is_ready.call(centre) or not _is_clear(centre, 12.0):
+		if in_view.call(centre) or not is_ready.call(centre) or not _is_clear(centre, 12.0) or SchoolRule.is_off_limits(centre):
 			continue
 		_bar(Transform3D(spot.basis, centre), spot.basis.z * signf(spot.basis.z.dot(offset)))
 		return true

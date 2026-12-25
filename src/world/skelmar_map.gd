@@ -19,6 +19,9 @@ const PEAKS: Array[Array] = [[Vector2(240, -1160), Vector2(230, 170), 205.0], [V
 	[Vector2(930, -960), Vector2(170, 160), 105.0], [Vector2(420, -980), Vector2(150, 90), 70.0]]
 const RESERVOIR := Vector2(690, -960)
 const RESERVOIR_LEVEL := 78.0
+## Hollin Road High School and its road lie on a shelf: a hill here would put the campus metres above or below its own gate.
+const SCHOOL := Rect2(755, -175, 245, 245)
+const SCHOOL_LEVEL := 10.6
 const DISTRICTS_HERE: Array[StringName] = [&"landfall", &"cut", &"mercery", &"court", &"southside", &"hollin", &"acre", &"saltmarsh", &"glassback"]
 
 
@@ -118,6 +121,9 @@ func natural_height(x: float, z: float) -> float:
 	land = lerpf(land, QUAY_HEIGHT, basin)
 	var flat := smoothstep(70.0, 0.0, _outside(p, Rect2(-560, -130, 590, 560)))
 	land = lerpf(land, 5.0, flat * (1.0 - basin))
+	var shelf := smoothstep(80.0, 0.0, _outside(p, SCHOOL))
+	land = lerpf(land, SCHOOL_LEVEL, shelf)
+	flat = maxf(flat, shelf)
 	land += detail * 0.4 * (1.0 - flat) * (1.0 - basin) * (1.0 - marsh)
 	return maxf(land, minf(inland * 0.05, 0.35))
 
@@ -150,6 +156,12 @@ static func district_of(p: Vector2) -> StringName:
 
 ## What the ground is covered with, as City._ground_cover() asks: paving, black sand, lushness, ash.
 func cover(x: float, z: float, h: float) -> Color:
+	if SCHOOL.grow(20.0).has_point(local(x, z)):
+		for site in sites:
+			if site.kind == &"school":
+				var campus := SchoolSite.cover(site, Vector3(x, 0.0, z))
+				if campus.a >= 0.0:
+					return campus
 	var clear := road_clearance(x, z)
 	var p := local(x, z)
 	var paved := 0.0

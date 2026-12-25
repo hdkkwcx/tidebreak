@@ -19,6 +19,10 @@ static func fire(weapon: Weapon, space: PhysicsDirectSpaceState3D, from: Vector3
 		var way := (forward + (across * cos(angle) + up * sin(angle)) * radius).normalized()
 		var query := PhysicsRayQueryParameters3D.create(from, from + way * weapon.reach, MASK, exclude)
 		var hit := space.intersect_ray(query)
+		while not hit.is_empty() and SchoolRule.spares(hit.collider):  # it passes them by, and they run
+			(hit.collider as Pedestrian).flee(from)
+			query.exclude = query.exclude + [hit.rid]
+			hit = space.intersect_ray(query)
 		var trace := {"from": from, "to": query.to, "hit": not hit.is_empty(), "normal": Vector3.UP, "collider": null, "shape": -1}
 		if trace.hit:
 			trace.to = hit.position

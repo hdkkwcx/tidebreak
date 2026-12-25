@@ -70,6 +70,9 @@ class Spot:
 	var days := 0  # 0 every day, 1 working days, 2 weekends, 3 market days
 	var dry := true  # out in the open, so nobody is there in the rain
 	var ticket := 0  # tells spots apart
+	var way := PackedVector3Array()  # for those who walk instead of staying: their path, at this pace. goes: see Pedestrian
+	var pace := 1.4
+	var goes := &""
 
 	func open(hour_now: float, day_now: int, wet_now: bool) -> bool:
 		if dry and wet_now or not DailyLife.is_on(days, day_now):
@@ -138,6 +141,9 @@ func mix(at: Vector3) -> StringName:
 
 ## A role drawn for someone met in this district now, or an empty name where anybody may be met.
 func role(rng: RandomNumberGenerator, at: Vector3) -> StringName:
+	var school_run := SchoolRule.pupils_about(at, hour, day)
+	if school_run > 0.0 and rng.randf() < school_run:
+		return &"pupil"
 	var parts: Array = ROLES.get(district_at.call(at), [])
 	for part: Array in parts:
 		if hour <= part[0] and hour >= 4.0 or part == parts[-1]:

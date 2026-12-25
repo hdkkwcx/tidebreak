@@ -58,10 +58,14 @@ func _physics_process(delta: float) -> void:
 	life.district = life.district_at.call(focus.global_position)
 	var most_people := roundi(max_people * life.people())
 	var most_cars := roundi(max_cars * life.cars())
+	# A school is full whatever its district is like: room for those with a place there, and as many in the streets as ever.
+	var gathered := maxi(most_people, roundi(max_people * SchoolRule.crowd(focus.global_position, life.hour, life.day)))
 	if DailyLife.PEOPLE.has(life.district):
-		_thin_out(most_people, most_cars)
-	if _take_spots(most_people):
+		_thin_out(gathered, most_cars)
+	if _take_spots(gathered):
 		return
+	if gathered > most_people:
+		most_people = mini(most_people + _spots.size(), max_people)
 	for attempt in ATTEMPTS:
 		if cars.size() < most_cars and not _near_roads.is_empty() and _spawn_car():
 			break
@@ -117,7 +121,7 @@ func _thin_out(most_people: int, most_cars: int) -> void:
 ## Fills the benches, stalls and stops near by whose hour it is, and empties those whose hour has passed. True if someone was placed.
 func _take_spots(most: int) -> bool:
 	for ticket: int in _spots.keys():
-		if not is_instance_valid(_spots[ticket]) or _spots[ticket].is_queued_for_deletion() or _spots[ticket].pose == &"":
+		if not is_instance_valid(_spots[ticket]) or _spots[ticket].is_queued_for_deletion() or _spots[ticket].pose == &"" and _spots[ticket].goes == &"":
 			_spots.erase(ticket)
 	for at: DailyLife.Spot in life.spots_near.call(focus.global_position, SPOT_REACH):
 		var open := at.open(life.hour, life.day, life.wet)
@@ -135,7 +139,15 @@ func _take_spots(most: int) -> bool:
 		person.pose = at.clip
 		person.model = make_look_of.call(at.role)
 		person.transform = at.at
+		if at.goes != &"":
+			person.path = at.way
+			person.goes = at.goes
+			person.gone.connect(func(who: Pedestrian) -> void:
+				people.erase(who)
+				who.queue_free())
 		add_child(person)
+		if at.goes != &"":
+			person.stroll_pace = at.pace * person.rng.randf_range(0.92, 1.08)
 		people.append(person)
 		_spots[at.ticket] = person
 		return true
@@ -188,10 +200,18 @@ func _run_over() -> void:
 	var walkers := get_tree().get_nodes_in_group("pedestrians")
 	for group: StringName in [&"police", &"guards", &"player"]:
 		walkers.append_array(get_tree().get_nodes_in_group(group))
+	# Nobody the school's rule protects is ever struck. They get out of the way.
+	var wards := walkers.filter(SchoolRule.spares)
+	if not wards.is_empty():
+		walkers = walkers.filter(func(person: Node) -> bool: return not SchoolRule.spares(person))
 	for node in get_tree().get_nodes_in_group("cars"):
 		var car := node as Car
 		if car.linear_velocity.length() < 3.0:
 			continue
+		for person in wards:
+			var way := SchoolRule.way_out(person.global_position, car)
+			if way != Vector3.ZERO:
+				person.jump_aside(way)
 		var inverse := car.global_transform.affine_inverse()
 		for person: Node3D in walkers:
 			if person.global_position.distance_squared_to(car.global_position) > 20.0 or person.get("car") != null:

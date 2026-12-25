@@ -38,6 +38,11 @@ func take_damage(info: DamageInfo) -> void:
 
 
 func _chase(delta: float) -> void:
+	if SchoolRule.holds_back(self, suspect):  # nobody follows her through the school gates to fight
+		_swing = -1.0
+		_reset_aim()
+		_move(Vector3.INF, 0.0, delta)
+		return
 	if not weapon.is_melee():
 		super(delta)
 		return

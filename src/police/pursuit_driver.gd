@@ -59,7 +59,7 @@ func _physics_process(delta: float) -> void:
 	var at := _car.global_position
 	var goal := _goal()
 	var apart := at.distance_to(goal)
-	var fleeing := _suspect_car()
+	var fleeing: Car = _suspect_car() if not SchoolRule.covers(goal) else null  # nobody is rammed at the school
 	if arrived and (fleeing == null or not sees) and apart < 70.0:
 		_hold()
 		return

@@ -119,7 +119,7 @@ func _physics_process(delta: float) -> void:
 func _chase(delta: float) -> void:
 	var offset := _flat(suspect.global_position - global_position)
 	var distance := offset.length()
-	if heat.level >= 3:
+	if heat.level >= 3 and not SchoolRule.holds_back(self, suspect):  # at the school they arrest, whatever she has done
 		hold = 0.0
 		var in_range := distance < FIRE_RANGE
 		_move(suspect.global_position if not in_range else Vector3.INF, RUN, delta)

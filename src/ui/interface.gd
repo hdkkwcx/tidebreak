@@ -328,7 +328,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		map_screen.open()
 	elif event.is_action_pressed("phone") and game.director._failed_for < 0.0:  # after a failure this button gives up the job
 		get_viewport().set_input_as_handled()
-		AudioDirector.play_ui(&"ui_phone")
+		AudioDirector.play_ui(&"ui_open")
 		phone.open()
 	elif event.is_action_pressed("interact"):
 		var place := shop_here()

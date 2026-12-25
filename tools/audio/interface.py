@@ -78,7 +78,7 @@ def _(r, i):
     return phrase(r, [(0, "B4", .7, 0), (.07, "G4", .8, 0), (.14, "D4", .8, 0)], 0.6)
 
 
-@sound("ui_phone", "interface", ogg=True, loop=True, level=-21)
+@sound("ui_phone", "interface", ogg=True, level=-21)
 def _(r, i):
     """Ringing phone: one bar of five against a held note, then a rest."""
     out = np.zeros((count(2.8), 2))

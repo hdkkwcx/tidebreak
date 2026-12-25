@@ -7,6 +7,8 @@ Skelmar), lead (Ines Varga), story, look and music.
 - **Skelmar is built:** all seven stages are on `main`, and the app in `build/` was made from it. 299 tests passed on that game code, without script or engine errors.
 - Parts 2, 3 and 5 of the older work list are done. Part 4 (sound) has the user's choices and waits for more recordings.
 - The bridge to Skelmar opens when the first story is finished. Chapter two starts from there.
+- Fixed on 25 Dec 2026: opening the phone started a looping ring that nothing stopped. It opens with the usual interface sound now, and ringing somebody
+  rings once. `test_game_audio` fails if any interface sound loops. The Windows zip was made before this and still has the fault.
 
 ### Next work list
 1. Trams that wait for good behind a car at a junction: finish and test the changes in the worktree `agent-a9d8ae6937c5ed918`, or start again. See "Found on the way, in stage 7".

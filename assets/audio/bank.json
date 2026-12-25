@@ -2787,7 +2787,7 @@
 			"pitch": 0.0,
 			"priority": 5,
 			"category": "interface",
-			"loop": true,
+			"loop": false,
 			"files": [
 				"interface/ui_phone.ogg"
 			]

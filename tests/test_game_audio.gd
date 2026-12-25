@@ -26,6 +26,16 @@ func test_play_makes_the_right_sounds() -> void:
 	check(AudioDirector.now_playing().is_empty(), "the radio plays on foot")
 
 
+## Nothing stops an interface sound, so one that loops would go on for ever, as the phone's ring once did.
+func test_interface_sounds_end_by_themselves() -> void:
+	var tried := 0
+	for id: StringName in AudioDirector.sound_ids():
+		if AudioDirector.sound_info(id).category == "interface":
+			tried += 1
+			check(not AudioDirector.sound_info(id).loop and not AudioDirector.stream(id).get(&"loop"), "%s never ends" % id)
+	check(tried > 10, "only %d interface sounds" % tried)
+
+
 func test_steps_sound_when_feet_land() -> void:
 	var sandbox: Node = load("res://scenes/sandbox.tscn").instantiate()
 	sandbox.game.director.save_path = "user://test_audio.save"

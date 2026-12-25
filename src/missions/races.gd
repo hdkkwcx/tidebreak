@@ -1,15 +1,20 @@
 class_name Races
 extends Node
 ## Five street races and one on the water. Quill waits at each start line; she takes the fee, and the best three are paid.
+## Skelmar has six of its own (see SkelmarRaces), which open once that island is there.
 ##
 ## A race runs as a mission with one step, so the phone, the retry and the notes work as for any other job.
 
+signal roads_taken  ## a race on Skelmar has taken its roads, or given them back; see `holds`
+
 const REACH := 13.0  # from the start line, for her car
+const QUAY := 17.0  # the same for someone on the quay, above a line on the water
 const SEEN := 130.0  # Quill stands there while she is this near
 const SLOWEST := 60.0  # seconds after the winner before the marks are taken in
 const AWAY := 14.0  # seconds she may be out of her car
 const HALVED := 0.5  # share of the prize once she has won
 const COUNT := 3.6  # seconds from the grid to the start
+const NARROW := 60.0  # metres of a narrow start before anyone can overtake
 const PLACES := ["1st", "2nd", "3rd", "4th", "5th", "6th"]
 const NAMES: Array[String] = ["Dorn", "Silke", "Yannick", "Pelle", "Roza"]
 
@@ -53,10 +58,13 @@ var _ride := {}  # her car as it came to the line, to race again in
 var _on_foot := 0.0
 var _starter: CharacterModel
 var _starter_at := &""
+var _greeted := false
 var _busy := false  # behind the curtain
 var _bell := 4
 var _wait := 0.0
 var _max_cars := -1
+var _to_plan: Array[StringName] = []  # courses still to be laid, one a tick
+var _closed: Array[int] = []  # roads that traffic keeps out of while the race is on
 var _curtain: ColorRect
 
 
@@ -72,6 +80,8 @@ func _ready() -> void:
 	if _has_courses():
 		for id in RACES:
 			game.places[place_of(id)] = line_of(id).start
+	if game.map is Atlas:
+		(game.map as Atlas).grown.connect(func() -> void: _to_plan.assign(SkelmarRaces.RACES.keys()))
 
 
 func _exit_tree() -> void:
@@ -88,19 +98,50 @@ func _has_courses() -> bool:
 	return game.map != null and game.map.names.has("K1")
 
 
+## What is written down about a race of either island.
+static func course(id: StringName) -> Dictionary:
+	return RACES[id] if RACES.has(id) else SkelmarRaces.RACES[id]
+
+
+static func lay(map: WorldMap, race: Dictionary) -> RaceLine:
+	if race.get("boat", false):
+		return RaceLine.by_sea(race.buoys, race.laps, race.get("half", 11.0), race.get("open", false))
+	var laid := RaceLine.by_road(map, race.route, race.laps, race.get("half", 9.0))
+	return laid.eased() if race.has("starter") else laid  # Port Maren's lines stay as the times on them were driven
+
+
+## The races there are now: Skelmar's follow Port Maren's once their courses are laid.
+func known() -> Array[StringName]:
+	var out: Array[StringName] = RACES.keys()
+	for id in SkelmarRaces.RACES:
+		if _lines.has(id):
+			out.append(id)
+	return out
+
+
 func line_of(id: StringName) -> RaceLine:
 	if not _lines.has(id):
-		var race := RACES[id]
-		_lines[id] = RaceLine.by_sea(race.buoys, race.laps) if race.get("boat", false) else RaceLine.by_road(game.map, race.route, race.laps)
+		_lines[id] = lay(game.map, course(id))
 	return _lines[id]
 
 
-func wins() -> int:
-	return game.profile.races.values().filter(func(note: Dictionary) -> bool: return note.place == 1).size()
+## Races won on the island a race belongs to: each starter counts only their own.
+func wins(like: StringName = &"quay_dash") -> int:
+	var own: Array[StringName] = RACES.keys() if RACES.has(like) else SkelmarRaces.RACES.keys()
+	return own.filter(is_won).size()
+
+
+func is_won(id: StringName) -> bool:
+	return game.profile.races.get(id, {}).get("place", 9) == 1
+
+
+## Whether a road belongs to the race that is on now.
+func holds(road: int) -> bool:
+	return _closed.has(road)
 
 
 func prize(id: StringName, place: int) -> int:
-	var prizes: Array = RACES[id].prizes
+	var prizes: Array = course(id).prizes
 	if place > prizes.size():
 		return 0
 	return int(prizes[place - 1] * (HALVED if game.profile.races.get(id, {}).get("place", 9) == 1 else 1.0))
@@ -110,8 +151,8 @@ func prize(id: StringName, place: int) -> int:
 func offered() -> StringName:
 	if not _has_courses() or running != &"" or game.director.mission or game.player.health.dead:
 		return &""
-	for id in RACES:
-		if line_of(id).start.origin.distance_to(game.player.global_position) < REACH:
+	for id in known():
+		if line_of(id).start.origin.distance_to(game.player.global_position) < (QUAY if course(id).has("loan") else REACH):
 			return id
 	return &""
 
@@ -126,20 +167,39 @@ func way_ahead() -> PackedVector3Array:
 
 ## Why she cannot enter now, or an empty text.
 func refusal(id: StringName) -> String:
-	var race := RACES[id]
+	var race := course(id)
 	var car := game.player.car
-	if race.get("boat", false) and not car is Boat:
+	var lent: bool = race.has("loan") and not car is Boat
+	if race.get("boat", false) and not car is Boat and not lent:
 		return "Come back in a boat"
 	if not race.get("boat", false) and (car == null or car is Boat):
 		return "Come back in a car"
-	if car.wrecked or car.health < car.spec.health * 0.3:
+	if not lent and (car.wrecked or car.health < car.spec.health * 0.3):
 		return "Not in that. It is half a wreck"
 	if game.heat.level > 0:
 		return "Not with the constables on your tail"
-	if wins() < race.get("needs", 0):
+	if closed_now(id) != "":
+		return closed_now(id)
+	if wins(id) < race.get("needs", 0):
 		return "Win %d other races first" % race.needs
 	if game.profile.money < race.fee:
 		return "The fee is %d marks" % race.fee
+	return ""
+
+
+## Why nobody can race here at this hour, or an empty text: the bridge, the trams or the tide are against it.
+func closed_now(id: StringName) -> String:
+	var race := course(id)
+	var hour := game.profile.hour
+	if race.has("hours") and fposmod(hour - race.hours.x, 24.0) >= fposmod(race.hours.y - race.hours.x, 24.0):
+		return "The trams are running. Come back between %s and %s" % [UiStyle.clock(race.hours.x), UiStyle.clock(race.hours.y)]
+	if race.has("dry"):
+		var opens := Causeways.dry_from(hour, race.dry)
+		if opens != hour:
+			return "The tide is too high, or soon will be. Come back at %s" % UiStyle.clock(opens)
+	for road in line_of(id).roads:
+		if game.graph.shut.has(road) and not holds(road) and not race.has("dry"):
+			return "The road is closed"
 	return ""
 
 
@@ -150,14 +210,14 @@ func enter(id: StringName) -> void:
 	line = line_of(id)
 	_mission = Mission.new()
 	_mission.id = place_of(id)
-	_mission.title = RACES[id].title
+	_mission.title = course(id).title
 	_mission.steps.assign([{"goal": "Follow the marks", "kind": "flag", "flag": &"finished", "at": line.gates[0].at.origin}])
 	_mission.step_started.connect(func(_index: int, _step: Dictionary) -> void: _to_the_grid())
 	_mission.failed.connect(func(_reason: String) -> void: _clear())
 	_mission.tree_exiting.connect(func() -> void:
 		_clear()
 		running = &"")
-	_ride = _describe(game.player.car)
+	_ride = _describe(game.player.car) if game.player.car is Boat or not course(id).has("loan") else _loan(course(id).loan)
 	game.director.run(_mission)
 
 
@@ -170,13 +230,24 @@ func _describe(car: Car) -> Dictionary:
 	return note
 
 
+## A boat for someone who came without one, written down like one of hers. It is made on the grid.
+func _loan(kind: StringName) -> Dictionary:
+	var boat := Car.create(kind)
+	var note := _describe(boat)
+	boat.free()
+	note.node = null
+	return note
+
+
 # ---- the start -------------------------------------------------------------------------------------------------------
 
 ## Draws a curtain, clears the road and lines everyone up behind it.
 func _to_the_grid() -> void:
-	var race := RACES[running]
-	if not game.profile.spend(race.fee):
-		Events.message.emit("Quill: The fee is %d marks. Come back when you have it." % race.fee, 4.0)
+	var race := course(running)
+	var starter := String(race.get("starter", &"quill")).capitalize()
+	var late := closed_now(running)  # another go may come too late
+	if late != "" or not game.profile.spend(race.fee):
+		Events.message.emit("%s: %s." % [starter, late if late != "" else "The fee is %d marks. Come back when you have it" % race.fee], 4.0)
 		game.director.abandon.call_deferred()
 		return
 	_clear()
@@ -200,8 +271,10 @@ func curtain(shade: float) -> void:
 
 
 func _line_up() -> void:
-	var race := RACES[running]
+	var race := course(running)
 	game.prepare_ground.call(line.start.origin)
+	if not RACES.has(running):
+		_close_roads()
 	for node in get_tree().get_nodes_in_group("cars"):  # the road is swept first
 		if node != game.player.car and node != _ride.node and (node as Node3D).global_position.distance_to(line.start.origin) < 75.0 and not game.moorings.claim(node) and CarDelivery.bay_of(node).is_empty():
 			node.queue_free()
@@ -221,10 +294,14 @@ func _line_up() -> void:
 		var driver: Node = BoatRacer.new() if rival is Boat else RaceDriver.new()
 		driver.line = line
 		driver.skill = race.skill * (1.05 - 0.05 * i)
-		driver.lane = [0.5, -0.7, 0.0, 0.9, -0.3][i] * (5.0 if rival is Boat else 1.0)
+		driver.lane = [0.5, -0.7, 0.0, 0.9, -0.3][i] * (race.get("spread", 5.0) as float if rival is Boat else 1.0)
 		driver.her_progress = func() -> float: return _progress
 		if driver is RaceDriver:
 			driver.graph = game.graph
+			driver.tidy = not RACES.has(running)
+			if race.get("narrow", false):
+				driver.in_file = NARROW
+				driver.late = 0.35 * i
 			driver.in_view = game.population._in_view
 			driver.is_ready = game.dispatch.is_ready
 		driver.name = NAMES[i]
@@ -253,6 +330,7 @@ func _her_car() -> Car:
 	if car == null:
 		car = Car.create(_ride.type)
 		car.paint = _ride.paint
+		car.transform = line.start  # she is where it is, and must not be thought to have fallen out of the world
 		game.add_child(car)
 		if not car is Boat:
 			CarShop.fit(car, _ride.tyres)
@@ -272,12 +350,16 @@ func _her_car() -> Car:
 ## Two abreast behind the line, or in a row on the water.
 func _set_down(car: Car, slot: int) -> void:
 	var at := line.start
-	if car is Boat:
+	var race := course(running)
+	if car is Boat and race.has("spread"):
+		at = at * Transform3D(Basis.IDENTITY, Vector3(race.spread * (1.0 if slot % 2 == 0 else -1.0), -car.spec.draft, 7.0 + 11.0 * (slot / 2) + 4.0 * (slot % 2)))
+	elif car is Boat:
 		at = at * Transform3D(Basis.IDENTITY, Vector3((slot - 1.5) * 7.5, -car.spec.draft, 14.0 + 3.0 * (slot % 2)))
 	else:
-		var back := 7.0 + 7.0 * (slot / 2) + 3.0 * (slot % 2)
-		var side: float = game.graph.roads[_first_road()].lane_width * 0.5 * (1.0 if slot % 2 == 0 else -1.0)
-		at = _behind(back) * Transform3D(Basis.IDENTITY, Vector3(side, 0.35, 0))
+		var narrow: bool = race.get("narrow", false)
+		var back := 5.0 + 6.4 * slot if narrow else 7.0 + 7.0 * (slot / 2) + 3.0 * (slot % 2)
+		var side: float = (0.8 if narrow else game.graph.roads[_first_road()].lane_width * 0.5) * (1.0 if slot % 2 == 0 else -1.0)
+		at = (_behind(back) if line.run_up.is_empty() else line.behind(back)) * Transform3D(Basis.IDENTITY, Vector3(side, 0.35, 0))
 	car.linear_velocity = Vector3.ZERO
 	car.angular_velocity = Vector3.ZERO
 	car.global_transform = at
@@ -309,9 +391,39 @@ func _hold_all(on: bool) -> void:
 		driver.set("waiting", on)
 
 
+## On Skelmar nobody else drives along the course while the race is on: no new traffic is put there or turns into it, and what is
+## on it now goes, behind the curtain. BridgeGates, Causeways and TramService ask `holds` what to leave alone.
+func _close_roads() -> void:
+	for road in line.roads:
+		if not game.graph.shut.has(road):
+			game.graph.shut_road(road, true)
+		_closed.append(road)
+	roads_taken.emit()
+	game.population._surveyed_at = Vector3.INF
+	for car: Car in game.population.cars.duplicate():
+		if is_instance_valid(car) and car.driver == null and is_on(car.global_position, 9.0):
+			game.population.cars.erase(car)
+			car.queue_free()
+	for person: Pedestrian in game.population.people.duplicate():
+		if is_on(person.global_position, 3.2):
+			game.population.people.erase(person)
+			person.queue_free()
+
+
+## Whether a place lies within some metres of the course.
+func is_on(at: Vector3, reach: float) -> bool:
+	for i in range(1, line.points.size()):
+		if line.points[i].distance_squared_to(at) < 900.0 and Geometry3D.get_closest_point_to_segment(at, line.points[i - 1], line.points[i]).distance_to(at) < reach:
+			return true
+	return false
+
+
 # ---- the race --------------------------------------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	if not _to_plan.is_empty():
+		var next: StringName = _to_plan.pop_front()
+		game.places[place_of(next)] = line_of(next).start
 	_tend_starter(delta)
 	if running == &"" or _busy or _marks == null or not is_instance_valid(_mission) or not _mission.running:
 		game.hud.race = {}
@@ -389,7 +501,7 @@ func _lead(progress: float, who: Node3D) -> float:
 
 
 func _board(place: int, big: String) -> Dictionary:
-	return {"place": PLACES[place - 1], "of": _rivals.size() + 1, "time": maxf(clock, 0.0), "best": game.profile.races.get(running, {}).get("best", 0.0),
+	return {"place": PLACES[mini(place, PLACES.size()) - 1], "of": _rivals.size() + 1, "time": maxf(clock, 0.0), "best": game.profile.races.get(running, {}).get("best", 0.0),
 		"lap": mini(int(_progress / line.lap_length) + 1, line.laps), "laps": line.laps, "big": big}
 
 
@@ -417,6 +529,11 @@ func _clear() -> void:
 	if is_instance_valid(_marks):
 		_marks.queue_free()
 	_marks = null
+	for road in _closed:
+		game.graph.shut_road(road, false)
+	if not _closed.is_empty():
+		_closed.clear()
+		roads_taken.emit()
 	if _max_cars >= 0:
 		game.population.max_cars = _max_cars
 		_max_cars = -1
@@ -438,9 +555,9 @@ func _clear() -> void:
 	_drivers.clear()
 
 
-# ---- Quill -----------------------------------------------------------------------------------------------------------
+# ---- Quill and Brack -----------------------------------------------------------------------------------------------------------
 
-## She stands by the start line while Ines is near and no race is on.
+## The starter stands by the line while Ines is near.
 func _tend_starter(delta: float) -> void:
 	_wait -= delta
 	if _wait > 0.0 or not _has_courses():
@@ -452,24 +569,29 @@ func _tend_starter(delta: float) -> void:
 		if spot.distance_to(here) > SEEN * 1.2:
 			_starter.queue_free()
 			_starter = null
-		elif spot.distance_to(here) < 14.0:
+			_greeted = false
+		elif spot.distance_to(here) < 18.0:
 			_starter.look_toward(here + Vector3.UP * 1.4)
+			var race := course(_starter_at)
+			if race.has("hello") and not _greeted and game.director.mission == null:
+				_greeted = true
+				Events.message.emit("%s: %s" % [String(race.starter).capitalize(), race.hello], 5.0)
 		return
-	for id in RACES:
+	for id in known():
 		var start := line_of(id).start
-		if RACES[id].get("boat", false) or start.origin.distance_to(here) > SEEN or not game.dispatch.is_ready.call(start.origin):
+		var race := course(id)
+		if race.get("boat", false) and not race.has("aside") or start.origin.distance_to(here) > SEEN or not game.dispatch.is_ready.call(start.origin):
 			continue
-		var road := _first_road_of(id)
-		var side: float = game.map.info[road].half_width + 0.7
-		var at := start * Vector3(side, 1.5, 0)
+		var side: float = race.aside if race.has("aside") else game.map.info[_first_road_of(id)].half_width + 0.7
+		var at := start * Vector3(side, 1.5 if not race.get("boat", false) else 4.5, 0)  # the quay stands above the water
 		var ground := game.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 2.0, at + Vector3.DOWN * 5.0, 1))
 		if ground.is_empty():
 			continue
 		_starter_at = id
-		_starter = Cast.create(&"quill")
+		_starter = Cast.create(race.get("starter", &"quill"))
 		game.add_child(_starter)
 		_starter.global_position = ground.position
-		_starter.look_at(ground.position - start.basis.x, Vector3.UP)
+		_starter.look_at(ground.position - start.basis.x * signf(side), Vector3.UP)
 		_starter.move(0.0)
 		return
 

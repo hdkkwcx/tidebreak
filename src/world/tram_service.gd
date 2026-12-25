@@ -44,6 +44,7 @@ var first_junction := 0
 var runs: Array[Run] = []
 var real: Array[Tram] = []
 var rider: Tram  # the one Ines is in
+var held := false  # no tram runs while a race uses or crosses their streets
 
 var _spare: Array[Tram] = []
 var _asleep: Array[Tram] = []  # in the depot
@@ -74,6 +75,7 @@ func _ready() -> void:
 	_rng.randomize()
 	for at in lines.setbacks:
 		graph.setbacks[Vector3i(at.x + first_road, at.y, at.z)] = lines.setbacks[at]
+	game.races.roads_taken.connect(_make_way_for_race)
 
 
 func _exit_tree() -> void:
@@ -123,6 +125,8 @@ func _plan(delta: float) -> void:
 		for run in runs.duplicate():
 			if run.tram == null or run.tram != rider and not _seen(run.tram.global_position):
 				_drop(run)
+	if held:
+		return
 	for number: int in lines.lines:
 		_staff(number, slept)
 	for run in runs:
@@ -143,6 +147,19 @@ func _plan(delta: float) -> void:
 	_fill_depot(here)
 	if real.size() + _spare.size() < 3:  # one at a time, long before they are needed
 		_spare.append(_new_tram())
+
+
+## A race on their streets sends them all home: at its start, behind the curtain, where she cannot see them go.
+func _make_way_for_race() -> void:
+	var on := false
+	for number: int in lines.lines:
+		for leg in lines.lines[number].legs:
+			on = on or game.races.holds(first_road + leg.road) or Array(graph.links[first_junction + leg.junction]).any(game.races.holds)
+	if on and not held:
+		for i in range(real.size() - 1, -1, -1):
+			if real[i] != rider:
+				_retire(i)
+	held = on
 
 
 ## Puts as many trams on a line as the hour asks for, and takes them off where nobody is near.

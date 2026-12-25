@@ -65,6 +65,12 @@ const TITLES := {
 	&"airstrip": ["Old airstrip", &"dot", "Airstrip"],
 	&"acre_fuel": ["Osprey Fuels, Long Acre", &"dot", "Filling station"],
 	&"hollin_lorry_rest": ["South lorry rest", &"dot", "Lorry park"],
+	&"race_old_runway": ["The Old Runway", &"flag", "Race"],
+	&"race_seven_bridges": ["Seven Bridges", &"flag", "Race"],
+	&"race_low_water": ["Low Water", &"flag", "Race"],
+	&"race_night_timetable": ["The Night Timetable", &"flag", "Race"],
+	&"race_both_shores": ["Both Shores", &"flag", "Race"],
+	&"race_cold_side": ["The Cold Side", &"flag", "Race"],
 }
 
 

@@ -9,6 +9,7 @@ const PEOPLE := {
 	&"halina": {"role": &"shopkeeper", "seed": 33},  # keeps the harbour bar
 	&"imre": {"role": &"shopkeeper", "seed": 16},  # at the hospital's desk
 	&"quill": {"role": &"gang", "seed": 48},  # starts the races
+	&"brack": {"role": &"mourner", "seed": 5},  # and those on Skelmar
 }
 
 

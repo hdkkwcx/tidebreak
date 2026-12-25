@@ -79,6 +79,10 @@ func _physics_process(delta: float) -> void:
 		_bars[i].collision_layer = 1 if _swing < 0.35 and not broken.has(i) else 0
 	if closed and _swing < 0.35:
 		_break_through()
+	if game.races.holds(road):  # a race over the bridge has paid already, and finds the gates open
+		_side = 0.0
+		close(false)
+		return
 	_collect_toll()
 	_wait -= delta
 	if _wait > 0.0:

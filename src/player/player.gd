@@ -32,6 +32,7 @@ var weapons: Array[Weapon] = [Weapon.make(&"fists")]
 var held := 0
 
 var _model: CharacterModel
+var _hands := SteeringHand.new()  # how she turns the wheel of a car
 var _in_hand: WeaponModel
 var _collider := CollisionShape3D.new()
 var _capsule := CapsuleShape3D.new()
@@ -116,7 +117,7 @@ func _physics_process(delta: float) -> void:
 	_reminded -= delta
 	if car:
 		aiming = false
-		_drive()
+		_drive(delta)
 	else:
 		if held != 0 and SchoolRule.covers(global_position):
 			held = maxi(weapons.find_custom(func(owned: Weapon) -> bool: return owned.id == &"fists"), 0)
@@ -558,6 +559,7 @@ func enter_car(next: Car) -> void:
 	car = next
 	swimming = false
 	car.driver = self
+	_hands = SteeringHand.new()
 	rig.car = car
 	velocity = Vector3.ZERO
 	crouching = false
@@ -579,6 +581,7 @@ func leave_car() -> void:
 	old.brake = 0.0
 	old.steer = 0.0
 	old.handbrake = true
+	old.drifting = false
 	old.driver = null
 	car = null
 	rig.car = null
@@ -632,11 +635,12 @@ func _exit_spot(from: Car) -> Vector3:
 	return from.global_position + Vector3.UP * maxf(1.7, from.body_size.y + 0.05)
 
 
-func _drive() -> void:
+func _drive(delta: float) -> void:
 	car.throttle = Input.get_action_strength("accelerate")
 	car.brake = Input.get_action_strength("brake")
-	car.steer = Input.get_axis("move_left", "move_right")
 	car.handbrake = Input.is_action_pressed("handbrake")
+	var wish := Input.get_axis("move_left", "move_right")
+	car.steer = wish if car is Boat else _hands.turn(car, wish, delta)
 	_sit()
 
 

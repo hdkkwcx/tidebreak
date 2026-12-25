@@ -14,6 +14,10 @@ const FRONT_LEFT := 0
 const FRONT_RIGHT := 1
 const REAR_LEFT := 2
 const REAR_RIGHT := 3
+const LOOSE_SECONDS := 0.6  ## After the handbrake, until the rear tyres hold as usual again.
+const DRIFT_SECONDS := 3.5  ## The same for a driver who keeps a drift going.
+const DRIVE_LEAST := 0.35  ## Share of a rear tyre's grip the engine may always use, however hard the car corners.
+const ROLLING := 0.013  ## Rolling resistance, as a share of the load.
 const DEFAULT_SPEC := preload("res://assets/vehicles/saloon.tres")
 
 ## Hour of the day, kept from Events so cars spawned at night start with their lamps on.
@@ -43,6 +47,7 @@ static var _shapes: Dictionary[StringName, Array] = {}
 @export_group("Tyres")
 @export var grip := 1.12
 @export var rear_grip := 1.0
+@export var rear_hold := 1.0
 @export var brake_force := 15500.0
 @export var max_steer := 0.62
 
@@ -67,6 +72,9 @@ var rpm := 850.0
 var speed := 0.0
 var steer_angle := 0.0
 var skid := 0.0
+var slide := 0.0  ## Angle between where the car points and where it goes, in radians. Positive when it moves off to its right.
+var loose := 0.0  ## 1 on the handbrake, back to 0 afterwards. Drivers who want a slide get one with it.
+var drifting := false  ## Set by a driver who wants the slide to go on after the handbrake.
 var grounded_wheels := 0
 var health := 1000.0
 var wrecked := false
@@ -119,6 +127,7 @@ func _use_spec(next: CarSpec) -> void:
 	anti_roll = spec.anti_roll
 	grip = spec.grip
 	rear_grip = spec.rear_grip
+	rear_hold = spec.rear_hold
 	brake_force = spec.brake_force
 	max_steer = spec.max_steer
 	mass = spec.mass
@@ -199,10 +208,12 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var xf := state.transform
 	var forward := -xf.basis.z
 	speed = state.linear_velocity.dot(forward)
+	slide = atan2(state.linear_velocity.dot(xf.basis.x), speed) if speed > 4.0 else 0.0
 
 	# Less steering lock at speed, with a finite steering rate.
-	var lock := max_steer / (1.0 + absf(speed) * 0.055)
-	steer_angle = move_toward(steer_angle, clampf(steer, -1.0, 1.0) * lock, 2.6 * dt)
+	steer_angle = move_toward(steer_angle, clampf(steer, -1.0, 1.0) * lock(), 2.6 * dt)
+
+	loose = 1.0 if handbrake else move_toward(loose, 0.0, dt / (DRIFT_SECONDS if drifting else LOOSE_SECONDS))
 
 	var drive := _drive_force(dt)
 	var braking := clampf(brake, 0.0, 1.0) * brake_force
@@ -248,6 +259,16 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	_report_impacts(state)
 
 
+## How far the front wheels turn at this speed, in radians. A slide begun on the handbrake may be met with more.
+func lock() -> float:
+	var usual := max_steer / (1.0 + absf(speed) * 0.055)
+	return minf(usual + absf(slide) * loose, max_steer) if steer * slide > 0.0 else usual
+
+
+func wheelbase() -> float:
+	return spec.wheel_positions[REAR_LEFT].z - spec.wheel_positions[FRONT_LEFT].z
+
+
 ## Cars float for a moment, nose down, then fill and sink.
 func _float(state: PhysicsDirectBodyState3D, dt: float) -> void:
 	var sunk := 0.0
@@ -278,26 +299,33 @@ func _apply_tyre(state: PhysicsDirectBodyState3D, i: int, normal: Vector3, offse
 	var v_side := velocity.dot(side)
 	var corner_mass := mass * 0.25
 	var limit := load * grip * (1.0 if is_front else rear_grip) * Weather.grip()
+	var hold := 1.0 if is_front else lerpf(rear_hold, 1.0, loose)  # sideways only: engine and brakes keep the plain limit
 
 	# Lateral force peaks at a small slip angle, then falls off, which gives a catchable slide.
 	var slip := atan2(v_side, absf(v_long) + 0.6)
-	var side_force := -sin(1.45 * atan(9.5 * slip)) * limit
+	var side_force := -sin(1.45 * atan(9.5 * slip)) * limit * hold
 	var stopping := absf(v_side) * corner_mass / state.step * 0.35
 	side_force = clampf(side_force, -stopping, stopping)
 
 	var share := front_drive_share if is_front else 1.0 - front_drive_share
 	var long_force := drive * share * 0.5
 	var spinning := absf(long_force) > limit * 1.02 and absf(v_long) < 14.0
+	if not is_front:
+		# The engine gets what the bend leaves over. Otherwise a held key spins every strong car out of a corner.
+		var used := minf(absf(side_force) / maxf(limit * hold, 1.0), 1.0)
+		var room := limit * lerpf(maxf(sqrt(1.0 - used * used), DRIVE_LEAST), 1.5, loose) + load * ROLLING
+		long_force = clampf(long_force, -room, room)
 	var brake_here := braking * (0.31 if is_front else 0.19)
 	if handbrake and not is_front:
 		brake_here = limit * 0.8
 		side_force *= 0.48
-	brake_here += load * (0.6 if wrecked else 0.013)  # rolling resistance, or burst tyres dragging
+	brake_here += load * (0.6 if wrecked else ROLLING)  # rolling resistance, or burst tyres dragging
 	long_force -= signf(v_long) * minf(brake_here, absf(v_long) * corner_mass / state.step * 0.35)
 
-	var total := Vector2(long_force, side_force)
+	var total := Vector2(long_force, side_force / hold)
 	if total.length() > limit:
 		total = total.normalized() * limit
+	total.y *= hold
 	var locked := handbrake and not is_front
 	if absf(v_side) > 2.2 or (locked and absf(v_long) > 3.0):
 		_slide[i] = clampf(absf(v_side) / 7.0, 0.25, 1.0)

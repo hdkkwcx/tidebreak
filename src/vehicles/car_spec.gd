@@ -55,6 +55,7 @@ static var _kept: Dictionary[StringName, CarSpec] = {}  # held on to, or every d
 @export_group("Tyres")
 @export var grip := 1.05
 @export var rear_grip := 1.0  ## Rear grip relative to the front. Below 1 the tail steps out sooner.
+@export var rear_hold := 1.12  ## How much better the rear tyres hold sideways than `rear_grip` says. Not on the handbrake.
 @export var brake_force := 15500.0
 @export var max_steer := 0.62
 @export_group("Afloat")

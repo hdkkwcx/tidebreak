@@ -39,5 +39,6 @@ travel = 0.3
 anti_roll = 5500.0
 grip = 0.92
 rear_grip = 0.94
+rear_hold = 1.18
 brake_force = 11500.0
 max_steer = 0.62

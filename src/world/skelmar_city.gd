@@ -58,11 +58,13 @@ func _plant(chunk: Chunk) -> void:
 				if h < 1.6:
 					continue
 			&"glassback":
-				chance = 0.75
-				prop = &"parasol"
+				chance = 0.8
+				prop = &"fir" if h > 26.0 or kind < 0.5 else &"parasol"
+				if not is_nan(Glassback.water_at(x, z)) and h < Glassback.WATER + 1.5:
+					continue
 		if prop == &"fig" and kind > 0.85:
 			prop = &"parasol"
-		chance *= smoothstep(170.0, 110.0, h) * (0.4 + 1.1 * smoothstep(-0.2, 0.3, map._hill_noise.get_noise_2d(x * 2.0, z * 2.0)))
+		chance *= smoothstep(185.0, 130.0, h) * (0.4 + 1.1 * smoothstep(-0.2, 0.3, map._hill_noise.get_noise_2d(x * 2.0, z * 2.0)))
 		var at := Transform3D(Basis.from_euler(Vector3(random.randf_range(-0.06, 0.06), turn, 0)).scaled(Vector3.ONE * size), Vector3(x, h - 0.05, z))
 		if roll < chance:
 			chunk.trees.get_or_add(prop, []).append(at)
@@ -92,6 +94,8 @@ func _build_more(chunk: Chunk, parts: CityParts, _solid: MeshBatch) -> void:
 	CanalQuay.draw(parts, map, chunk)
 	Fields.draw(parts, map, chunk)
 	Saltmarsh.draw(parts, map as SkelmarMap, chunk)
+	Glassback.draw(parts, map as SkelmarMap, chunk)
+	Tunnel.fronts(parts, map, chunk)
 	PowerLine.obstacles(map as SkelmarMap, parts, chunk)
 
 
@@ -109,6 +113,13 @@ func _open_up() -> void:
 		var node := MeshInstance3D.new()
 		node.mesh = _pylons
 		add_child(node)
+		var lake := MeshInstance3D.new()
+		lake.mesh = Glassback.surface()
+		var look := materials.water.duplicate() as ShaderMaterial
+		look.set_shader_parameter("rest", Glassback.WATER)
+		lake.material_override = look
+		lake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(lake)
 		_pylons = null)
 
 

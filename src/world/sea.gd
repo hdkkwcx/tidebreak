@@ -41,6 +41,11 @@ static func depth(x: float, z: float) -> float:
 
 ## The surface without its waves.
 static func level(x: float, z: float) -> float:
+	if x < 2000.0:
+		return 0.0
+	var lake := Glassback.water_at(x, z)
+	if not is_nan(lake):
+		return lake
 	return tide * Saltmarsh.reach(x, z) if tide != 0.0 else 0.0
 
 

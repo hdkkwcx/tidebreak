@@ -71,6 +71,10 @@ void fragment() {
 	float dry = smoothstep(0.5, 0.72, texture(noise_map, world.xz * 0.017 + 0.61).r + (fine - 0.5) * 0.35);
 	colour = mix(colour, colour * vec3(1.35, 1.14, 0.78), dry * clamp(green, 0.0, 1.0) * 0.75);
 	colour *= mix(1.0, mix(0.7, 1.28, smoothstep(0.3, 0.7, fine)), clamp(green, 0.0, 1.0));
+	// Snow on the tops of The Glassback. Port Maren's ridge is lower and warmer.
+	float cold = smoothstep(2000.0, 2600.0, world.x) * smoothstep(146.0, 188.0, world.y + (mid - 0.5) * 60.0 + (broad - 0.5) * 40.0) * smoothstep(0.46, 0.74, n.y + (fine - 0.5) * 0.25);
+	colour = mix(colour, vec3(0.50, 0.54, 0.60) * mix(0.88, 1.06, fine), cold);
+	surface = mix(surface, vec3(0.5, 0.5, 0.85), cold);
 	// Tide lines and drifts on the sand: pale grit left behind by the last few waves, glassy grains in the sun.
 	float tide = texture(noise_map, vec2(world.x * 0.006, world.z * 0.006)).r;
 	float grit = smoothstep(0.46, 0.5, fract(world.y * 1.35 + tide * 2.2)) * smoothstep(0.56, 0.5, fract(world.y * 1.35 + tide * 2.2));

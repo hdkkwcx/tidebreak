@@ -1,7 +1,7 @@
 extends Node
 ## Takes pictures of the whole world from given places in one run, once both islands are there.
 ## godot --path . res://scenes/look.tscn -- --out=captures/look --hour=10 "--eyes=x,y,z,yaw,pitch;..."
-## y counts from the ground; yaw 0 looks north and grows to the left; frames between pictures with --wait=240.
+## y counts from the ground, or from the sea if a sixth value 1 follows; yaw 0 looks north and grows to the left; frames between pictures with --wait=240.
 
 func _ready() -> void:
 	var options := {"out": "captures/look", "eyes": "", "wait": "240"}
@@ -36,7 +36,7 @@ func _ready() -> void:
 	var sheet: Image  # all pictures, two to a row
 	for eye: String in options.eyes.split(";", false):
 		var n := eye.split_floats(",")
-		var at := Vector3(n[0], maxf(world.atlas.height(n[0], n[2]), 0.0) + n[1], n[2])
+		var at := Vector3(n[0], (maxf(world.atlas.height(n[0], n[2]), 0.0) if n.size() < 6 else 0.0) + n[1], n[2])
 		camera.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(n[4]), deg_to_rad(n[3]), 0)), at)
 		holder.global_position = at
 		world.game.player.global_position = at

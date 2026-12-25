@@ -638,6 +638,10 @@ func _base_data(chunk: Chunk) -> Dictionary:
 		var span := (room.bounds as Transform3D).origin - chunk.origin
 		if absf(span.x - CHUNK * 0.5) < CHUNK * 0.5 + 25.0 and absf(span.z - CHUNK * 0.5) < CHUNK * 0.5 + 25.0:
 			indices = _cut_floor(points, normals, colours, indices, room, chunk.origin)
+	for mouth in map.mouths:
+		var span := (mouth.bounds as Transform3D).origin - chunk.origin
+		if absf(span.x - CHUNK * 0.5) < CHUNK * 0.5 + 40.0 and absf(span.z - CHUNK * 0.5) < CHUNK * 0.5 + 40.0:
+			indices = _cut_floor(points, normals, colours, indices, mouth, chunk.origin)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
@@ -909,6 +913,9 @@ func _build_near(chunk: Chunk) -> void:
 	dressing.ground(CHUNK)
 	for piece: Array in _roads.by_chunk.get(chunk.key, []):
 		if map.graph.roads[(piece[0] as RoadBuilder.Strip).road].raised:
+			if map.info[(piece[0] as RoadBuilder.Strip).road].tunnel:
+				Tunnel.draw(parts, map, piece[0], piece[1], piece[2])
+				continue
 			Viaduct.draw(solid, parts.faces, parts.boxes, map, piece[0], piece[1], piece[2], chunk.origin)
 	_build_more(chunk, parts, solid)
 	chunk.boxes = parts.boxes
@@ -939,7 +946,7 @@ func _build_near(chunk: Chunk) -> void:
 	for prop: StringName in chunk.trees:
 		chunk.props.get_or_add(prop, []).append_array(chunk.trees[prop])
 	for prop: StringName in chunk.props:
-		chunk.placed[prop] = _buffer(chunk.props[prop], chunk.origin, 0.25 if prop in [&"fig", &"parasol", &"palm", &"shrub", &"tuft"] else 0.0, prop in StreetKit.PAINTED)
+		chunk.placed[prop] = _buffer(chunk.props[prop], chunk.origin, 0.25 if prop in [&"fig", &"parasol", &"palm", &"fir", &"shrub", &"tuft"] else 0.0, prop in StreetKit.PAINTED)
 		if props.solid_size.has(prop):
 			var size: Vector3 = props.solid_size[prop]
 			for at: Transform3D in chunk.props[prop]:
@@ -1219,7 +1226,7 @@ func _plan_steps(chunk: Chunk) -> void:
 	for sign: Array in chunk.words:
 		chunk.steps.append(_add_words.bind(chunk, sign))
 	for mover: Array in chunk.movers:
-		chunk.steps.append(func() -> void: chunk.near.add_child(WindRotor.create(materials.building, mover[1])))
+		chunk.steps.append(func() -> void: chunk.near.add_child(_mover(mover[0], mover[1])))
 	if not chunk.signals.is_empty():
 		chunk.steps.append(_add_lenses.bind(chunk))
 	chunk.steps.append(func() -> void:
@@ -1252,6 +1259,13 @@ func _plan_steps(chunk: Chunk) -> void:
 			node.visible = false
 		chunk.ready = true
 		chunk_ready.emit(chunk.key))
+
+
+func _mover(what: StringName, at: Transform3D) -> Node3D:
+	match what:
+		&"tunnel_lamp": return Tunnel.lamp(at)
+		&"tunnel_air": return Tunnel.air(at)
+	return WindRotor.create(materials.building, at)
 
 
 ## Lettering that is not on the painted sheet: names over gates, neon, notices.

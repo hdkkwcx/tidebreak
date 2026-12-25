@@ -223,7 +223,7 @@ func _process(delta: float) -> void:
 	_wait = 0.5
 	_open_waters()
 	var here := game.player.global_position
-	AudioDirector.sheltered = atlas.interior_at(here) != &""
+	AudioDirector.sheltered = atlas.interior_at(here) != &"" or Tunnel.holds(atlas, here)
 	var district := atlas.district_at(here)
 	if district != _district:
 		_district = district

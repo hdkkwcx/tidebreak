@@ -19,11 +19,12 @@ const AIRSTRIP := Rect2(1325, -325, 90, 320)
 const PEAKS: Array[Array] = [[Vector2(240, -1160), Vector2(230, 170), 205.0], [Vector2(-170, -1090), Vector2(170, 150), 120.0], [Vector2(640, -1190), Vector2(190, 150), 150.0],
 	[Vector2(930, -960), Vector2(170, 160), 105.0], [Vector2(420, -980), Vector2(150, 90), 70.0]]
 const RESERVOIR := Vector2(690, -960)
-const RESERVOIR_LEVEL := 78.0
+const RESERVOIR_LEVEL := 75.0
 const DISTRICTS_HERE: Array[StringName] = [&"landfall", &"cut", &"mercery", &"court", &"southside", &"hollin", &"acre", &"saltmarsh", &"glassback"]
 
 var gardens: Dictionary[int, float] = {}  # number of a house -> depth of the garden behind it
 var pylons: Array[Transform3D] = []
+var tunnels: Array[int] = []  # roads
 
 
 static func at(p: Vector2) -> Vector2:
@@ -115,7 +116,7 @@ func natural_height(x: float, z: float) -> float:
 	land += mountain * smoothstep(0.0, 170.0, inland) + high * (hills * 16.0 + detail * 3.0) * smoothstep(30.0, 200.0, inland)
 	# The valley behind the dam.
 	var lake := 1.0 - smoothstep(70.0, 210.0, ((p - RESERVOIR) * Vector2(0.75, 1.0)).length())
-	land = lerpf(land, RESERVOIR_LEVEL - 16.0, lake)
+	land = Glassback.gorge(p, lerpf(land, RESERVOIR_LEVEL - 16.0, lake))
 	var marsh := smoothstep(760.0, 900.0, p.y + hills * 60.0) * smoothstep(-520.0, -420.0, p.x) * smoothstep(1180.0, 980.0, p.x)
 	if marsh > 0.0:
 		land = lerpf(land, Saltmarsh.ground(hills, detail, _hill_noise.get_noise_2d(x * 1.5 + 700.0, z * 1.5), inland), marsh)
@@ -129,12 +130,16 @@ func natural_height(x: float, z: float) -> float:
 	land = lerpf(land, 5.0, flat * (1.0 - basin))
 	land = lerpf(land, 11.0, smoothstep(150.0, 0.0, _outside(p, AIRSTRIP)))
 	land += detail * 0.4 * (1.0 - flat) * (1.0 - basin) * (1.0 - marsh)
-	return maxf(land, lerpf(minf(inland * 0.05, 0.35), -3.0, marsh))
+	# High enough inland that no wave ever washes over a meadow.
+	return maxf(land, lerpf(minf(inland * 0.05, 0.35) + 2.0 * smoothstep(25.0, 110.0, inland), -3.0, marsh))
 
 
 func lowest_road(x: float, z: float) -> float:
 	var wet := Saltmarsh.road_level(local(x, z))
-	return wet if wet >= 0.0 else super(x, z)
+	if wet >= 0.0:
+		return wet
+	var high := Glassback.road_level(local(x, z))
+	return high if high >= 0.0 else super(x, z)
 
 
 static func _outside(p: Vector2, area: Rect2) -> float:

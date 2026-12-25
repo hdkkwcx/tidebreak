@@ -28,6 +28,9 @@ func build() -> void:
 		var b := SkelmarMap.at(SkelmarMap.CANAL[i])
 		if SkelmarMap.CANAL[i].y > CanalQuay.FROM and SkelmarMap.CANAL[i - 1].y < CanalQuay.UNTIL:
 			_reserve((a + b) * 0.5, (b - a).normalized(), Vector2(a.distance_to(b) * 0.5 + 4.0, 29.0))
+	for r: int in _map.tunnels:
+		Tunnel.plan(_map, r)
+	Glassback.reserve(_map)
 	SkelmarSites.plan(_map, self)
 	PowerLine.plan(_map, self)
 	for r in _map.graph.roads.size():
@@ -45,7 +48,7 @@ func build() -> void:
 func _reserve_decks() -> void:
 	for r in _map.graph.roads.size():
 		var road := _map.graph.roads[r]
-		if not road.raised:
+		if not road.raised or r in _map.tunnels:
 			continue
 		for i in range(1, road.points.size()):
 			var a := Vector2(road.points[i - 1].x, road.points[i - 1].z)

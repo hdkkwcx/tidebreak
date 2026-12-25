@@ -9,13 +9,13 @@ var meshes: Dictionary[StringName, ArrayMesh] = {}
 var solid_size: Dictionary[StringName, Vector3] = {
 	&"lamp": Vector3(0.22, 5.0, 0.22), &"bench": Vector3(1.8, 0.85, 0.6), &"bin": Vector3(0.5, 1.0, 0.5), &"bollard": Vector3(0.36, 0.7, 0.36),
 	&"planter": Vector3(1.6, 0.7, 0.9), &"signal": Vector3(0.25, 4.0, 0.25), &"crate": Vector3(1.2, 1.1, 1.2), &"container": Vector3(2.44, 2.6, 6.1),
-	&"kiosk": Vector3(2.6, 2.7, 1.3), &"barrels": Vector3(1.3, 0.95, 1.3), &"fig": Vector3(0.6, 4.0, 0.6), &"parasol": Vector3(0.5, 6.0, 0.5),
+	&"kiosk": Vector3(2.6, 2.7, 1.3), &"barrels": Vector3(1.3, 0.95, 1.3), &"fig": Vector3(0.6, 4.0, 0.6), &"parasol": Vector3(0.5, 6.0, 0.5), &"fir": Vector3(0.5, 7.0, 0.5),
 	&"palm": Vector3(0.45, 6.0, 0.45), &"barrier": Vector3(4.0, 0.9, 0.4), &"cabinet": Vector3(1.0, 1.35, 0.45),
 }
 
 ## What a bullet finds in each of them. Metal if it is not here.
 const MADE_OF := {
-	&"bench": &"wood", &"crate": &"wood", &"kiosk": &"wood", &"barrels": &"wood", &"fig": &"wood", &"parasol": &"wood", &"palm": &"wood", &"stall": &"wood",
+	&"bench": &"wood", &"crate": &"wood", &"kiosk": &"wood", &"barrels": &"wood", &"fig": &"wood", &"parasol": &"wood", &"fir": &"wood", &"palm": &"wood", &"stall": &"wood",
 	&"bistro": &"wood", &"board": &"wood", &"produce": &"wood", &"lobster": &"wood", &"surfboards": &"wood", &"pallets": &"wood", &"pallet_lean": &"wood",
 	&"rowboat": &"wood", &"pole": &"wood", &"nets": &"wood",
 	&"bollard": &"stone", &"planter": &"stone", &"barrier": &"stone", &"pots": &"stone", &"boulder": &"stone",
@@ -56,6 +56,7 @@ func _init(materials: CityMaterials) -> void:
 	_yacht()
 	_fig()
 	_parasol()
+	_fir()
 	_palm()
 	_shrub()
 	_wheat()
@@ -374,6 +375,28 @@ func _parasol() -> void:
 			var lie := Basis.from_euler(Vector3(-PI * 0.5 + _random.randfn(0, 0.5), _random.randf() * TAU, 0))
 			_card(at, middle, size, size, 2, Color(1.1, 1.15, 0.9) * _random.randf_range(0.8, 1.2), 0.6, lie)
 		_finish(&"parasol" if far == 0 else &"parasol_far")
+
+
+## A dark mountain fir, about 11 m tall.
+func _fir() -> void:
+	for far in 2:
+		_start()
+		var bark := MeshBatch.tint(Color(0.52, 0.44, 0.38), 16)
+		_solid.rod(Vector3(0, -0.6, 0), Vector3(0, 4.5, 0), 0.17, bark, 6)
+		_solid.rod(Vector3(0, 4.5, 0), Vector3(0, 9.7, 0), 0.07, bark, 4)
+		var rows := 11 if far == 0 else 5
+		for row in rows:
+			var up := float(row) / rows
+			var y := lerpf(1.5, 10.2, up)
+			var reach := lerpf(2.5, 0.35, up)
+			var arms := (8 if up < 0.6 else 6) if far == 0 else 4
+			for i in arms:
+				var angle := TAU * i / arms + row * 0.7
+				var out := Vector3(cos(angle), 0, sin(angle))
+				var size := reach * (1.25 if far == 0 else 1.9)
+				var lie := Basis(Vector3.UP, -angle + PI * 0.5) * Basis(Vector3.RIGHT, -PI * 0.5 + 0.55)
+				_card(Vector3(0, y - reach * 0.16, 0) + out * reach * 0.55, Vector3(0, y - 1.2, 0), size, size, 2, Color(0.50, 0.78, 0.62) * _random.randf_range(0.7, 1.05), 0.35, lie)
+		_finish(&"fir" if far == 0 else &"fir_far")
 
 
 func _palm() -> void:

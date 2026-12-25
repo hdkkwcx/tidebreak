@@ -14,6 +14,7 @@ class RoadInfo:
 	## For a raised road: metres above the sea it runs at, and over what distance from each end it gets there. NAN: straight from end to end.
 	var deck := NAN
 	var ramp := 60.0
+	var tunnel := false  # raised, but under the ground: see Tunnel
 	var apart := false  # drawn by something else than the city, as the great bridge is
 
 	## Centre line to the outer edge of the pavement or verge.
@@ -92,6 +93,7 @@ var parking: Array[Transform3D] = []
 var parking_mix: Dictionary[int, StringName] = {}  # a type or a mix of cars for some of them, else what is usual there
 var sites: Array[Site] = []
 var lots: Array[Lot] = []
+var mouths: Array[Dictionary] = []  # of tunnels, two each: see Tunnel.plan
 var interiors: Dictionary[StringName, Dictionary] = {}  # place -> marked spots of a room Ines can enter, see Interiors.plan
 
 var names: Dictionary[String, int] = {}  # plan name -> junction, such as "K1" or "2:40" (ring 2, bearing 40)
@@ -587,15 +589,18 @@ func _shape_ground() -> void:
 ## Grid index -> (metres outside the corridor, road height there) for the ground near a road.
 func _road_reach(r: int) -> Dictionary:
 	var out := {}
-	if graph.roads[r].raised:
-		return out
 	var points := graph.roads[r].points
+	if graph.roads[r].raised and not info[r].tunnel:
+		return out
 	var width := info[r].reach()
 	var reach := width + 40.0
 	var last := points.size() - 1
 	var i := 0
 	while i < last:
 		var j := mini(i + 2, last)
+		if info[r].tunnel and minf(points[i].distance_to(points[0]), points[j].distance_to(points[last])) > 8.0:  # only outside its mouths
+			i = j
+			continue
 		var ax := points[i].x
 		var az := points[i].z
 		var ah := points[i].y

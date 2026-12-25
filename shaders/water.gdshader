@@ -6,6 +6,7 @@ uniform sampler2D noise_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D depth_map : hint_depth_texture, filter_nearest, repeat_disable;
 uniform float night = 0.0;
+uniform float rest = 0.0;  // height at which this water lies: 0 for the sea, more for a lake
 
 varying vec3 world;
 varying float shallow;
@@ -13,8 +14,8 @@ varying float shallow;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float level = level_at(world.xz);
-	float depth = max(level - ground_at(world.xz), 0.0);
-	float strength = calm(world.xz, depth) * smoothstep(1500.0, 500.0, length(world.xz - CAMERA_POSITION_WORLD.xz));
+	float depth = max(rest + level - ground_at(world.xz), 0.0);
+	float strength = calm(world.xz, depth) * smoothstep(1500.0, 500.0, length(world.xz - CAMERA_POSITION_WORLD.xz)) * (rest > 0.0 ? 0.0 : 1.0);
 	vec3 move = swell(world.xz, strength) + vec3(0.0, level, 0.0);
 	VERTEX += move;
 	world += move;
@@ -64,8 +65,8 @@ void fragment() {
 	float foam = smoothstep(1.3, 0.1, depth) * smoothstep(0.52, 0.78, grain + swash * 0.26);
 	foam = max(foam, smoothstep(0.16, 0.02, depth) * smoothstep(0.3, 0.55, grain));
 	float level = level_at(world.xz);
-	foam = max(foam, smoothstep(0.3, 0.62, world.y - level) * smoothstep(0.5, 0.72, grain) * 0.6);
-	float still = tide_reach(world.xz);  // creeks and flooded meadows have no surf
+	foam = max(foam, smoothstep(0.3, 0.62, world.y - level - rest) * smoothstep(0.5, 0.72, grain) * 0.6);
+	float still = rest > 0.0 ? 1.0 : tide_reach(world.xz);  // creeks and flooded meadows have no surf
 	foam *= 1.0 - 0.93 * still;
 
 	ALBEDO = mix(deep * 0.6, vec3(0.40, 0.43, 0.43), foam);
@@ -89,5 +90,5 @@ void fragment() {
 	SPECULAR = 0.5;
 	METALLIC = 0.0;
 	// Light entering wave crests from behind.
-	BACKLIGHT = vec3(0.01, 0.06, 0.055) * clamp(world.y + 0.4, 0.0, 1.0);
+	BACKLIGHT = vec3(0.01, 0.06, 0.055) * clamp(world.y - rest + 0.4, 0.0, 1.0);
 }

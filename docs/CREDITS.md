@@ -90,7 +90,7 @@ Every external asset is listed here with its source and licence. Only CC0 source
   - BigSoundBank, https://bigsoundbank.com. The files themselves say "CC0 / WTFPL / Public domain". Damaged silencer, accelerations (`s0675.html`): the four-cylinder
     engine. Small petrol engine (`s0966.html`): the works on top of it, a start and a stop. Big diesel (`s0967.html`) and truck (`s1145.html`): the two diesels and their starts.
     Car doors (`s0971.html`, `s1276.html`): doors, and the blow in the crashes. Glass (`s0148.html`, `s0771.html`): windows, shots at glass, and glass in the crashes.
-  - Performance Cars, free sample pack by muted.io, https://muted.io/performance-cars, noted as CC0 when it was found; the pack holds no licence text. Numbers 010, 011, 018, 019
+  - Performance Cars, free sample pack by muted.io, https://muted.io/performance-cars, whose page states CC0 with a link to the CC0 1.0 deed (read on 25 Dec 2026); the pack itself holds no licence text. Numbers 010, 011, 018, 019
     and 031: the sports engine.
   - 100 CC0 metal and wood SFX by rubberduck, https://opengameart.org/content/100-cc0-metal-and-wood-sfx, CC0 by its title; the files name the artist
     and no licence. Sheets, hits and slams: the metal and wood in the crashes.

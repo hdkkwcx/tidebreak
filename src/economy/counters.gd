@@ -21,6 +21,9 @@ const RUMOURS: Array[String] = [
 var set_hour := func(_hour: float) -> void: pass
 var is_open := func(_place: StringName) -> bool: return true
 
+## What else can be used like a counter, by name: anything with is_near(at), prompt() and use(). The lift of Meridian House.
+var others: Dictionary[StringName, Node] = {}
+
 var game: Game
 
 var _next_rumour := 0
@@ -30,6 +33,10 @@ var _waiting := false
 ## The counter she stands at, or an empty name.
 func offered() -> StringName:
 	var player := game.player
+	if player.car == null and not player.health.dead:
+		for name in others:  # also with the constables behind her, or she might be stuck up there
+			if others[name].is_near(player.global_position):
+				return name
 	if game.map == null or _waiting or player.health.dead or player.car or game.heat.level > 0:
 		return &""
 	for place in PLACES:
@@ -42,6 +49,8 @@ func offered() -> StringName:
 
 ## What the button does there: [action or empty, words].
 func prompt(place: StringName) -> Array:
+	if others.has(place):
+		return others[place].prompt()
 	match Interiors.kind(place):
 		&"safehouse":
 			return [&"interact", "Sleep until %s" % ("evening" if _wakes() == EVENING else "morning")]
@@ -62,6 +71,9 @@ func _priced(can: String, cannot: String, price: int) -> Array:
 
 
 func use(place: StringName) -> void:
+	if others.has(place):
+		others[place].use()
+		return
 	if prompt(place)[0] == &"":
 		return
 	match place:

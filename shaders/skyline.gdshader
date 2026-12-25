@@ -1,6 +1,7 @@
 shader_type spatial;
 // Buildings beyond the detailed area. COLOR.rgb is the finished wall colour, UV counts bays and floors, UV2.x is the
 // share of each bay that is window (negative for roofs), UV2.y the use plus 2 where the ground floor is shops.
+// UV2.x of -2 is a lamp as bright as UV2.y by night, -3 one that blinks.
 
 uniform float night = 0.0;
 
@@ -18,6 +19,9 @@ void fragment() {
 	ALBEDO = COLOR.rgb;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.3;
+	if (UV2.x < -1.5) {
+		EMISSION = COLOR.rgb * UV2.y * mix(0.15, 1.0, night) * (UV2.x < -2.5 ? 0.12 + 0.88 * smoothstep(0.35, 0.5, abs(fract(TIME * 0.4) - 0.5)) : 1.0);
+	}
 	if (UV2.x > 0.0) {
 		vec2 cell = floor(UV);
 		vec2 p = fract(UV);
@@ -28,11 +32,13 @@ void fragment() {
 		// Sheer glass, stone fins or separate windows, told apart by how much of the bay is glazed.
 		bool sheer = !shop_floor && UV2.x > 0.9;
 		bool fins = !shop_floor && UV2.x > 0.83 && UV2.x < 0.9;
+		bool ribbon = !shop_floor && UV2.x > 0.79 && UV2.x < 0.81;
 		float share = shop_floor ? 0.88 : UV2.x;
 		vec2 low = vec2(0.5 - share * 0.5, shop_floor ? 0.12 : 0.26);
 		vec2 high = vec2(0.5 + share * 0.5, 0.8);
 		if (sheer) { low = vec2(-1.0, 0.18); high = vec2(2.0); }
 		if (fins) { low = vec2(-1.0, 0.22); high = vec2(2.0); }
+		if (ribbon) { low = vec2(-1.0, 0.31); high = vec2(2.0, 0.86); }
 		vec2 mask = smoothstep(low - blur, low + blur, p) * smoothstep(high + blur, high - blur, p);
 		float window = mask.x * mask.y;
 		float from_edge = min(p.x, 1.0 - p.x);
@@ -62,12 +68,17 @@ void fragment() {
 		float blind = step(0.62, other) * step(1.0 - (0.2 + 0.5 * later), p.y);
 		pane = mix(pane, vec3(0.34, 0.33, 0.3), mix(blind, 0.16, far) * (sheer ? 0.45 : 0.8));
 		if (!fins) { pane *= 1.0 - 0.75 * bar(abs(fract(p.x * (sheer ? 3.0 : 2.0) + (sheer ? 0.0 : 0.5)) - 0.5), sheer ? 0.06 : 0.04, blur.x * 3.0) * close; }
+		// Coated panes give the sky back in their own colour. See glass.gdshader.
+		float coat = step(0.2, use) * step(0.035, abs(use - 0.33)) * step(use, 0.5);
+		vec3 tint = use < 0.245 ? vec3(0.20, 0.42, 0.39) : (use < 0.3 ? vec3(0.22, 0.34, 0.48) : (use < 0.43 ? vec3(0.50, 0.34, 0.20) : vec3(0.52, 0.55, 0.56)));
+		pane = mix(pane, tint * mix(0.75, 1.1, other), coat * 0.9);
 		vec3 wall = COLOR.rgb * wall_tone * mix(1.0, 0.4, louvre * step(0.5, fract(p.y * 7.0)) * close + louvre * 0.5 * far);
 		ALBEDO = mix(wall, pane, window);
 		vec2 lean = (vec2(seed, later) - 0.5) * (sheer ? 0.1 : 0.05) * window * mix(1.0, 0.3, far);
 		NORMAL = normalize(NORMAL + vec3(lean, 0.0));
 		ROUGHNESS = mix(0.85, 0.14, window * (1.0 - far * 0.7));
 		SPECULAR = mix(0.3, sheer ? 0.85 : 0.6, window);
+		METALLIC = window * coat * 0.8;
 		EMISSION = mix(vec3(1.0, 0.45, 0.14), vec3(1.0, 0.76, 0.48), later) * window * lit * 0.7;
 	}
 }

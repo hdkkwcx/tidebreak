@@ -161,6 +161,12 @@ func _welcome(island: SkelmarCity) -> void:
 	add_child(skelmar)
 	atlas.add(skelmar.map, true)
 	game.places.merge(skelmar.map.places)
+	for site in skelmar.map.sites:
+		if site.id == MeridianHouse.PLACE:
+			var lift := Lift.at(site, game)
+			lift.prepare = load_around
+			add_child(lift)
+			game.counters.others[&"lift"] = lift
 
 
 ## Puts Ines where a saved game left her, or outside the boatyard for a new one, and hands the view back to her.

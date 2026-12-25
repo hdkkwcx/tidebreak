@@ -22,6 +22,8 @@ class Mass:
 	var band := 0.0  # string course at every floor
 	var parapet := 0.9
 	var room := false  # there is a real room behind the ground floor
+	var ring := PackedVector2Array()  # corners in x and z where the plan is no rectangle, anticlockwise from above; x0 to z1 still bound it
+	var far_only := false  # stands in, from afar, for what a site builds itself
 
 	func top() -> float:
 		return y + floors * rise
@@ -84,7 +86,7 @@ func _init(on: WorldMap.Lot, city_seed: int) -> void:
 		&"motel": _motel()
 		&"house": _house()
 		&"farmhouse": _farmhouse()
-		&"office": _office()
+		&"office", &"meridian", &"bank", &"grand_hotel": Tower.new(self).design()
 	if Interiors.has(lot.place):
 		_open_up()
 	fixed_signs = signs.size()
@@ -520,58 +522,6 @@ func _farmhouse() -> void:
 	extras.append("garden")
 
 
-## A tower of the Mercery. Four ways of standing up, so that the skyline is not one building many times.
-func _office() -> void:
-	var w := lot.width * 0.5
-	var form := lot.id % 4
-	var glassy := form != 1
-	_paint(_pick(STONE), 11, _pick([Color(0.20, 0.24, 0.26), Color(0.34, 0.30, 0.25), Color(0.52, 0.54, 0.54), Color(0.16, 0.22, 0.27)]) if glassy else Color(0.72, 0.70, 0.64), 11, Color(0.16, 0.17, 0.18), Color(0.4, 0.4, 0.42), 11)
-	use = 0.33
-	shops = true
-	plinth_height = 0.4
-	var hall := _mass(-w, w, 0.0, lot.depth, 0.0, 1, 6.4)
-	hall.ground = &"shop"
-	hall.sides = [&"shop", &"shop", &"blank"]
-	hall.back = [&"roller", &"blank"]
-	hall.bay = 4.8
-	hall.roof = &"terrace"
-	hall.band = 0.5
-	var skin: Array = [&"curtain"] if glassy else [&"fins"]
-	var left := lot.floors - 2
-	var shaft := func(x0: float, x1: float, z0: float, z1: float, y: float, floors: int, roof: StringName) -> Mass:
-		var mass := _mass(x0, x1, z0, z1, y, floors, 3.7)
-		mass.front = skin
-		mass.back = skin
-		mass.sides = skin
-		mass.bay = 4.6
-		mass.roof = roof
-		mass.parapet = 1.4
-		return mass
-	var y := 6.4
-	match form:
-		0:  # slender, with a lower wing in front
-			var wing: Mass = shaft.call(-w + 1.0, w - 1.0, 1.0, lot.depth * 0.42, y, maxi(left / 3, 2), &"terrace")
-			wing.front = [&"window_wide"]
-			shaft.call(-w + 3.0, w - 3.0, lot.depth * 0.42, lot.depth - 1.0, y, left, &"flat")
-		1:  # three steps back
-			for step in 3:
-				var floors := left / 2 if step == 0 else (left / 3 if step == 1 else left - left / 2 - left / 3)
-				var inset := 1.4 + step * 2.6
-				y = (shaft.call(-w + inset, w - inset, inset, lot.depth - inset, y, maxi(floors, 1), &"terrace" if step < 2 else &"flat") as Mass).top()
-		2:  # two shafts of unequal height side by side
-			shaft.call(-w + 1.2, 0.6, 1.4, lot.depth - 3.4, y, left, &"flat")
-			shaft.call(0.6, w - 1.2, 3.4, lot.depth - 1.4, y, maxi(left * 3 / 4, 2), &"terrace")
-		3:  # one clean shaft with a recessed top
-			var most: Mass = shaft.call(-w + 1.8, w - 1.8, 1.8, lot.depth - 1.8, y, maxi(left - 3, 2), &"terrace")
-			var crown: Mass = shaft.call(-w + 5.0, w - 5.0, 5.0, lot.depth - 5.0, most.top(), 3, &"flat")
-			crown.front = [&"window_wide"]
-			crown.sides = [&"window_wide"]
-			crown.back = [&"window_wide"]
-	extras.append("plant")
-	if form != 2 or lot.floors > 30:
-		extras.append("mast")
-
-
 func _sign_index() -> int:
 	match Interiors.kind(lot.place):
 		&"boatyard": return -3
@@ -587,6 +537,16 @@ func _sign_index() -> int:
 
 ## The four walls of a mass: [middle of the wall at its foot, basis (right, up, out), length, is front, is back].
 static func walls(mass: Mass) -> Array[Array]:
+	if not mass.ring.is_empty():
+		var out: Array[Array] = []
+		for i in mass.ring.size():
+			var from := mass.ring[i]
+			var to := mass.ring[(i + 1) % mass.ring.size()]
+			var along := Vector3(to.x - from.x, 0, to.y - from.y)
+			var face := along.normalized().cross(Vector3.UP)
+			out.append([Vector3((from.x + to.x) * 0.5, mass.y, (from.y + to.y) * 0.5), Basis(along.normalized(), Vector3.UP, face), along.length(),
+				0 if face.z < -0.95 else (1 if face.z > 0.95 else 2)])
+		return out
 	var cx := (mass.x0 + mass.x1) * 0.5
 	var cz := (mass.z0 + mass.z1) * 0.5
 	return [
@@ -605,9 +565,12 @@ func draw(parts: CityParts) -> void:
 	if masses[0].room:
 		parts.lining = MeshBatch.new()
 	for mass in masses:
+		if mass.far_only:
+			continue
 		for side in walls(mass):
 			_facade(parts, xf, mass, side)
 		_roof(solid, glass, xf, mass, true)
+	Tower.new(self).draw(parts, xf)
 	_ground_works(solid, glass, xf, parts.land)
 	_extras(solid, glass, xf)
 	for mark: Array in signs:
@@ -640,7 +603,7 @@ func _facade(parts: CityParts, xf: Transform3D, mass: Mass, side: Array) -> void
 	var turned := xf.basis * turn
 	var scaled := Basis(turned.x * (wide / 3.0), turned.y * (mass.rise / FacadeKit.H), turned.z)
 	var colours: Array[Color] = [wall, trim, accent, metal]
-	var entrance := _random.randi_range(0, count - 1) if count < 5 else count / 2
+	var entrance := _random.randi_range(0, count - 1) if count < 5 and mass.ground != &"lobby" else count / 2
 	for level in mass.floors:
 		var y := level * mass.rise
 		var ground := mass.y < 0.1 and level == 0
@@ -659,6 +622,12 @@ func _facade(parts: CityParts, xf: Transform3D, mass: Mass, side: Array) -> void
 						name = &"door_double" if count > 3 else &"door"
 				elif mass.ground == &"roller" and i % 3 == 2:
 					name = &"door" if i == 2 else &"clerestory"
+				elif mass.ground == &"lobby" and i == entrance:
+					name = &"lobby_door"
+			elif ground and mass.ground == &"lobby" and count == 1 and turn.z.z < -0.6 and turn.z.z > -0.8:
+				name = &"lobby_door"  # a cut corner is a second way in
+			if name in [&"lobby", &"lobby_door"]:
+				room = 0.6
 			var open := mass.room and ground and facing == 0 and absf((i + 0.5) * wide - length * 0.5) < _room_half()
 			if open:
 				name = _open_bay(i, count)
@@ -862,7 +831,14 @@ func _roof(solid: MeshBatch, glass: MeshBatch, xf: Transform3D, mass: Mass, deta
 		&"flat", &"terrace":
 			var p := mass.parapet
 			var deck := roof if mass.roof == &"flat" else MeshBatch.tint(Color(0.7, 0.68, 0.64), 13)
-			face.call(Vector3(mass.x0, y + 0.02, mass.z1), Vector3(mass.x1, y + 0.02, mass.z1), Vector3(mass.x1, y + 0.02, mass.z0), Vector3(mass.x0, y + 0.02, mass.z0), deck)
+			var ring := mass.ring
+			for i in range(1, ring.size() - 1, 2):
+				var spots: Array[Vector3] = []
+				for k: int in [0, i, i + 1, mini(i + 2, ring.size() - 1)]:
+					spots.append(Vector3(ring[k].x, y + 0.02, ring[k].y))
+				face.call(spots[0], spots[1], spots[2], spots[3], deck)
+			if ring.is_empty():
+				face.call(Vector3(mass.x0, y + 0.02, mass.z1), Vector3(mass.x1, y + 0.02, mass.z1), Vector3(mass.x1, y + 0.02, mass.z0), Vector3(mass.x0, y + 0.02, mass.z0), deck)
 			if not detail:
 				return
 			for side in walls(mass):
@@ -972,7 +948,7 @@ func _eaves(solid: MeshBatch, xf: Transform3D, x0: float, x1: float, z0: float, 
 func _ground_works(solid: MeshBatch, glass: MeshBatch, xf: Transform3D, land: WorldMap) -> void:
 	var one := lot.transform
 	for mass in masses:
-		if mass.y > 0.1:
+		if mass.y > 0.1 or mass.far_only:
 			continue
 		for side in walls(mass):
 			var wall_xf := xf * Transform3D(side[1], side[0])
@@ -1172,11 +1148,12 @@ func draw_far(batch: MeshBatch, origin: Vector3) -> void:
 			var share := _far_window(choices)
 			batch.quad(wall_xf * Vector3(-half, low, 0), wall_xf * Vector3(half, low, 0), wall_xf * Vector3(half, high, 0), wall_xf * Vector3(-half, high, 0), wall,
 					Vector2(0, low / mass.rise), Vector2(count, low / mass.rise), Vector2(count, high / mass.rise), Vector2(0, high / mass.rise))
-			var kind := Vector2(share, use + (2.0 if mass.y < 0.1 and mass.ground == &"shop" and facing == 0 else 0.0))
+			var kind := Vector2(share, use + (2.0 if mass.y < 0.1 and (mass.ground == &"shop" and facing == 0 or mass.ground == &"lobby") else 0.0))
 			batch.uv2s.append_array([kind, kind, kind, kind])
 		_roof(batch, null, xf, mass, false)
 		while batch.uv2s.size() < batch.points.size():
 			batch.uv2s.append(plain)
+	Tower.new(self).draw_far(batch, xf, wall.a)
 	wall = own_wall
 	roof = own_roof
 	trim = own_trim
@@ -1187,8 +1164,9 @@ func _far_window(choices: Array) -> float:
 	if choices.is_empty():
 		return -1.0
 	match choices[0]:
-		&"window_wide", &"loggia", &"shop": return 0.82
-		&"curtain": return 0.97
+		&"window_wide", &"loggia", &"shop", &"lobby", &"grid": return 0.82
+		&"ribbon": return 0.8
+		&"curtain", &"glazed": return 0.97
 		&"fins": return 0.84
 		&"clerestory", &"roller": return 0.3
 		&"blank": return 0.12
@@ -1199,10 +1177,17 @@ func _far_window(choices: Array) -> float:
 func _solids(parts: CityParts) -> void:
 	var xf := Transform3D(lot.transform.basis, lot.transform.origin - parts.origin)
 	for mass in masses:
+		if mass.far_only:
+			continue
 		var low := lot.footing - lot.transform.origin.y - 1.0 if mass.y < 0.1 else mass.y
 		var size := Vector3(mass.x1 - mass.x0, mass.top() - low, mass.z1 - mass.z0)
 		if mass.room:
 			_room_solids(parts, xf, mass, low)
+		elif not mass.ring.is_empty():
+			var hull := PackedVector3Array()
+			for corner in mass.ring:
+				hull.append_array([xf * Vector3(corner.x, low, corner.y), xf * Vector3(corner.x, mass.top(), corner.y)])
+			parts.hulls.append(hull)
 		else:
 			parts.boxes.append([xf * Transform3D(Basis.IDENTITY, Vector3((mass.x0 + mass.x1) * 0.5, low + size.y * 0.5, (mass.z0 + mass.z1) * 0.5)), size])
 		var y := mass.top()

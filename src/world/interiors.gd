@@ -837,7 +837,7 @@ func _boatyard() -> void:
 ## Colour of the lamps where it is not the usual warm one.
 const TINTS := {&"garage": Color(1.0, 0.92, 0.80), &"boatyard": Color(1.0, 0.92, 0.80), &"hospital": Color(0.96, 0.98, 1.0), &"bar": Color(1.0, 0.68, 0.38)}
 
-const DIM := {&"bar": 0.62, &"hospital": 0.36}  # rooms with many lamps, or that like the dark
+const DIM := {&"bar": 0.62, &"hospital": 0.36, &"meridian_house": 0.6, &"mercery_arcade": 0.5, &"mercery_garage": 0.8, &"mercery_passage": 0.7, &"bank": 0.55}  # rooms with many lamps, or that like the dark
 
 
 static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:

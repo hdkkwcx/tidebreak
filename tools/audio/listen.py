@@ -2,7 +2,9 @@
 """Builds a page to compare sounds by ear: captures/listen/index.html, old and new side by side.
 
     PLAYERS=recorded python listen.py music      renders the radio pieces with recorded instruments first (half a minute)
-    python listen.py
+    python listen.py                             renders the prepared car sounds too (a minute, three processes)
+
+Old sounds come from assets/audio. New ones that the game does not have yet are rendered to captures/listen/sounds.
 """
 import json
 import os
@@ -15,13 +17,42 @@ import numpy as np
 import soundfile as sf
 
 import build
+import effects_car  # noqa: F401  (registers sounds that build.py does not know)
+import engines
+import engines_recorded
 import music
-from dsp import SR
+from catalogue import SOUNDS
+from dsp import SR, db, limit, loudness
 
 AUDIO = Path(__file__).resolve().parents[2] / "assets" / "audio"
 OUT = Path(__file__).resolve().parents[2] / "captures" / "listen"
+SOUNDS_OUT = OUT / "sounds"
 # Shots as the game fires them: name, old sound, new sound, seconds between shots, shots.
 GUNS = []  # settled on 24 Dec 2026; add the next pairs here
+# Group, name, old sound, new sound, seconds from one to the next. Every variation is heard once.
+SINGLE = [
+    ("Car doors", "Opening, first car", "car_door_open", "car_door_open_real", 1.6),
+    ("Car doors", "Opening, second car", "car_door_open", "car_door_open_b_real", 1.6),
+    ("Car doors", "Closing, first car", "car_door_close", "car_door_close_real", 1.3),
+    ("Car doors", "Closing, second car", "car_door_close", "car_door_close_b_real", 1.3),
+    ("Glass", "A window breaks", "glass_break", "glass_break_real", 2.0),
+    ("Glass", "A shot hits glass", "glass_hit", "glass_hit_real", 0.9),
+    ("Crashes", "Light", "impact_light", "impact_light_real", 1.0),
+    ("Crashes", "Medium", "impact_medium", "impact_medium_real", 1.5),
+    ("Crashes", "Heavy", "impact_heavy", "impact_heavy_real", 2.3),
+    ("Crashes", "Into a wall", "impact_wall", "impact_wall_real", 1.4),
+    ("Crashes", "Into something small", "impact_prop", "impact_prop_real", 0.9),
+    ("Starting and stopping", "Start, small four with an open silencer", "engine_four_start", "engine_four_real_start", 2.0),
+    ("Starting and stopping", "Start, quiet small four", "engine_four_start", "engine_quiet_real_start", 2.0),
+    ("Starting and stopping", "Start, diesel", "engine_diesel_start", "engine_diesel_real_start", 2.0),
+    ("Starting and stopping", "Start, truck", "engine_diesel_start", "engine_truck_real_start", 2.0),
+    ("Starting and stopping", "Stop", "engine_stop", "engine_stop_real", 1.6),
+]
+# Name, old and new character.
+DRIVES = [
+    ("Small four (hatch, saloon)", "four", "four_real"), ("Diesel (van, pickup, taxi)", "diesel", "diesel_real"),
+    ("Diesel (lorry, farm truck), from a truck", "diesel", "truck_real"), ("Six (coupe, sports car, patrol car), from sports cars", "six", "sport_real"),
+]
 
 
 def salvo(files, gap, shots):
@@ -35,6 +66,75 @@ def salvo(files, gap, shots):
         at = int(i * gap * SR)
         out[at:at + len(x)] += x[:len(out) - at]
     return out * .7
+
+
+def in_turn(files, gap):
+    """Every variation once."""
+    out = np.zeros(int((gap * (len(files) - 1) + 2.4) * SR))
+    for i, file in enumerate(files):
+        x, _ = sf.read(file)
+        out[int(i * gap * SR):][:len(x)] += x
+    return out * .8
+
+
+def files_of(id):
+    """Where a sound lies: with the game, or among those rendered for this page."""
+    sound = SOUNDS[id]
+    return [(SOUNDS_OUT if "_real" in id else AUDIO) / file for file in build.files_of(sound)]
+
+
+def prepare(ids):
+    """Renders new sounds as build.py would, but beside the page instead of into the game."""
+    build.OUT = SOUNDS_OUT
+    return [build.render((id, i)) for id in ids for i in range(SOUNDS[id].variations)]
+
+
+def trip():
+    """A drive in steps of 1/120 s: how far up the rev range the car is, 0 to 1, and how far the pedal is down."""
+    step = 1 / 120
+    #         until, revs at the end, pedal. A jump in revs is a change of gear, as Car changes them.
+    legs = [(1.6, 0, 0), (3.6, .92, 1), (3.6, .50, 1), (6.0, .92, 1), (6.0, .58, 1), (8.8, .88, 1), (12.0, .22, 0), (12.6, 0, 0), (14.4, 0, 0)]
+    goal = np.interp(np.arange(0, legs[-1][0], step), [0] + [t + 1e-6 * i for i, (t, _, _) in enumerate(legs)], [0] + [r for _, r, _ in legs])
+    pedal = np.array([next(p for t, _, p in legs if now < t) for now in np.arange(len(goal)) * step])
+    part, now = np.zeros(len(goal)), 0.0
+    for i, aim in enumerate(goal):
+        now += (aim - now) * (1 - np.exp(-14 * step))  # as Car lets its revs follow the wheels
+        part[i] = now
+    return part, pedal, step
+
+
+def drive(id):
+    """The trip in one of our engines, mixed the way EngineSound does it: one pitch for all loops, neighbours sharing the sound."""
+    spec = {**engines.CHARACTERS, **engines_recorded.CHARACTERS}[id]
+    part, pedal, step = trip()
+    revs, effort, now_revs, now_effort = [], [], spec["idle"], 0.0
+    for p, asked in zip(part, pedal):
+        now_revs += (spec["idle"] + p * (spec["redline"] - spec["idle"]) - now_revs) * (1 - np.exp(-step / .03))
+        now_effort += (asked - now_effort) * (1 - np.exp(-step / (.05 if asked > now_effort else .09)))
+        revs.append(now_revs)
+        effort.append(now_effort)
+    revs, effort, rpms = np.array(revs), np.array(effort), np.array(spec["rpms"], float)
+    level = db(-9 * (1 - (revs / spec["redline"]) ** .7) - 7 * (1 - effort))
+    low = np.clip(np.searchsorted(rpms, revs, "right") - 1, 0, len(rpms) - 1)
+    high = np.minimum(low + 1, len(rpms) - 1)
+    blend = np.where(high > low, np.clip(np.log(revs / rpms[low]) / np.log(np.maximum(rpms[high] / rpms[low], 1.0001)), 0, 1), 0)
+    n = int(len(revs) * step * SR)
+    fine = lambda v: np.interp(np.arange(n) / SR, np.arange(len(v)) * step, v)
+    at = np.cumsum(fine(revs)) / spec["base"]
+    out = np.zeros(n)
+    for k, layer in enumerate(spec["layers"]):
+        share = (np.where(low == k, 1 - blend, 0) + np.where((high == k) & (high > low), blend, 0)) ** .7 * level
+        for kind, weight in (("load", effort), ("coast", 1 - effort)):
+            x, _ = sf.read(files_of(layer[kind])[0])
+            x = x[build.GUARD:-build.GUARD]
+            i, f = (at % len(x)).astype(int), at % 1
+            a, b, c, d = (x[(i + o) % len(x)] for o in (-1, 0, 1, 2))
+            out += (b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)))) * fine(share * weight ** .7)
+    out *= db(-19 - loudness(out))
+    fades = int(.15 * SR)
+    out[:fades] *= np.linspace(0, 1, fades)
+    out[-fades:] *= np.linspace(1, 0, fades)
+    return limit(out, -1.5)
 
 
 def write(name, x):
@@ -61,6 +161,16 @@ def main():
         return
     bank = json.loads((AUDIO / "bank.json").read_text())["sounds"]
     rows = []
+    # One process per character: its loops are made together.
+    jobs = [[id for id in SOUNDS if id.startswith(f"engine_{name}_")] for name in engines_recorded.SPECS]
+    jobs.append([id for _, _, _, id, _ in SINGLE if not any(id in job for job in jobs)])
+    with ProcessPoolExecutor(3) as pool:
+        for lines in pool.map(prepare, jobs):
+            print(*lines, sep="\n", flush=True)
+    for title, old, new in DRIVES:
+        rows.append(("Engines: idle, up through three gears, coast, idle", title, *(write(f"drive_{id}", drive(id)) for id in (old, new))))
+    for group, title, old, new, gap in SINGLE:
+        rows.append((group, title, *(write(f"{new}_{side}", in_turn(files_of(id), gap)) for side, id in (("old", old), ("new", new)))))
     for title, old, new, gap, shots in GUNS:
         for where, suffix in (("close by", ""), ("across the harbour", "_far")):
             pair = [write(f"{new}{suffix}_{side}", salvo(bank[id + suffix]["files"], gap, shots)) for side, id in (("old", old), ("new", new))]

@@ -123,6 +123,12 @@ func _open_up() -> void:
 		_pylons = null)
 
 
+func _far_more(chunk: Chunk, far: MeshBatch) -> void:
+	for site in map.sites:
+		if site.kind == &"school" and map.chunk_of(site.middle()) == chunk.key:
+			SchoolSite.draw_far(far, Transform3D(site.front.basis, site.front.origin - chunk.origin))
+
+
 ## Rooms on this island share the look of those in Port Maren, but not their names.
 static func _name_over_door(parts: CityParts, building: Building) -> void:
 	var lot := building.lot

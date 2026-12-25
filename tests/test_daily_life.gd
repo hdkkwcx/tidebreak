@@ -108,3 +108,56 @@ func test_the_second_garage_and_home() -> void:
 			break
 	check(absf(world.day.hour - Counters.MORNING) < 0.1 and game.profile.day == day + 1, "she woke at %.1f, day %d" % [world.day.hour, game.profile.day])
 	await _end()
+
+
+## At the foot of every canal bridge the quay and the pavement end close together, with water in the corner between them.
+func test_nobody_cuts_the_corner_over_the_canal() -> void:
+	var map := SkelmarMap.plan(7)
+	var town := Population.new()
+	town.footpaths = map.footpaths
+	town.is_wet = func(at: Vector3) -> bool: return map.height(at.x, at.z) < -0.3
+	var kept := 0
+	var refused := 0
+	for walk in CanalQuay.walks():
+		for here: Vector3 in [walk[0], walk[-1]]:
+			for path in map.footpaths:
+				for there: Vector3 in [path[0], path[-1]]:
+					if here == there or there.distance_to(here) > Population.CORNER:
+						continue
+					var wet := false
+					for i in 40:
+						var p := here.lerp(there, i / 39.0)
+						wet = wet or map.height(p.x, p.z) < -1.0
+					if town._is_dry_between(here, there):
+						kept += 1
+						check(not wet, "from %s to %s leads through the water" % [here, there])
+					else:
+						refused += 1
+	check(kept > 30, "only %d ways on from the quays" % kept)
+	check(refused == 0 or kept > refused, "%d ways on refused" % refused)
+	town.free()
+
+
+## Fear used to drive people straight off the quay.
+func test_nobody_flees_into_the_canal() -> void:
+	var edge := CanalQuay.edge(150.0, 1.0, 3.4)
+	var world := await _start(edge.origin, 11.0)
+	world.day.weather.set_now(&"clear", false)
+	var town := world.game.population
+	var runners: Array[Pedestrian] = []
+	for i in 6:
+		var person := Pedestrian.new()
+		person.town = town
+		person.transform = CanalQuay.edge(130.0 + i * 5.0, 1.0, 2.0 + i * 0.4).translated(Vector3.UP * 0.1)
+		town.add_child(person)
+		runners.append(person)
+	await physics_frames(20)
+	for person in runners:
+		person.flee(person.global_position + edge.basis.z * 6.0 + edge.basis.x)
+	for i in 6:
+		await physics_frames(60)
+		for person in runners:
+			check(person.global_position.y > -0.5, "runner %d fled into the canal at %s, ground %.2f" % [runners.find(person), SkelmarMap.local(person.global_position.x, person.global_position.z), world.atlas.height(person.global_position.x, person.global_position.z)])
+	for person in runners:
+		person.queue_free()
+	await _end()

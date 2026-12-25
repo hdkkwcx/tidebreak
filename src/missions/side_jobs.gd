@@ -303,6 +303,8 @@ func _kerb(from: Vector3, near: float, far: float) -> Transform3D:
 		if road.length < 30.0 or road.raised:
 			continue
 		var spot := graph.lane_transform(id, rng.randf() < 0.5, road.lanes - 1, rng.randf_range(12.0, road.length - 12.0))
+		if SchoolRule.is_off_limits(spot.origin):
+			continue
 		var distance := spot.origin.distance_to(from)
 		var miss := maxf(near - distance, 0.0) + maxf(distance - far, 0.0)
 		if miss < best_miss:

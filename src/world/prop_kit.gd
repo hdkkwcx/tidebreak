@@ -493,21 +493,22 @@ func _reed() -> void:
 ## A handful of ripe corn: thin straws that bend under their ears.
 func _wheat() -> void:
 	_start()
-	var spot := Vector2(164.0, 100.0) / 1024.0
 	for i in 16:
 		var out := Vector3(cos(i * 2.399), 0, sin(i * 2.399))
 		var across := Vector3(-out.z, 0, out.x) * 0.012
-		var root := Vector3(out.x * 0.62, 0.35, out.z * 0.62) * Vector3(sqrt((i + 1.0) / 16.0), 1, sqrt((i + 1.0) / 16.0))
+		var far := sqrt((i + 1.0) / 16.0) * 0.74
+		var root := Vector3(out.x * far, 0.35, out.z * far)
 		var high := _random.randf_range(0.42, 0.66)
 		var bend := root + out * high * 0.08 + Vector3.UP * high * 0.7
 		var tip := root + out * high * 0.32 + Vector3.UP * high
-		var tint := Color(2.6, 1.45, 0.75).lerp(Color(3.2, 1.75, 1.0), _random.randf())
-		var from := _leaves.points.size()
-		_leaves.quad(root - across, root + across, bend + across, bend - across, tint, spot, spot, spot, spot)
-		_leaves.quad(bend - across * 2.4, bend + across * 2.4, tip + across * 0.9, tip - across * 0.9, tint, spot, spot, spot, spot)
-		for k in range(from, _leaves.points.size()):
-			_leaves.normals[k] = (Vector3.UP + out * 0.25).normalized()
-			_leaves.uv2s.append(Vector2(_leaves.points[k].y * 0.5, clampf(0.35 + _leaves.points[k].y * 0.65, 0.0, 1.0)))
+		var tint := MeshBatch.tint(Color(0.80, 0.62, 0.28).lerp(Color(0.95, 0.76, 0.38), _random.randf()), 0)
+		var from := _solid.points.size()
+		for side: float in [1.0, -1.0]:  # seen from both sides
+			var lit := Vector2(3, 1)
+			_solid.quad(root - across * side, root + across * side, bend + across * side, bend - across * side, tint, Vector2(2, 0.6), Vector2(2, 0.6), lit, lit)
+			_solid.quad(bend - across * side * 2.4, bend + across * side * 2.4, tip + across * side * 0.9, tip - across * side * 0.9, tint, lit, lit, lit, lit)
+		for k in range(from, _solid.points.size()):
+			_solid.normals[k] = (Vector3.UP + out * 0.3).normalized()
 	_finish(&"wheat")
 
 

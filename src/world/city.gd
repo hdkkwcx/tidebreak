@@ -498,6 +498,11 @@ func _attach_base(chunk: Chunk, data: Dictionary) -> void:
 			chunk.trees_far.append(trees)
 
 
+## For an island that has more to show from afar than its houses.
+func _far_more(_chunk: Chunk, _far: MeshBatch) -> void:
+	pass
+
+
 func _attach_far(chunk: Chunk, mesh: ArrayMesh) -> void:
 	if mesh.get_surface_count() == 0:
 		return
@@ -515,6 +520,7 @@ func _far_data(chunk: Chunk) -> ArrayMesh:
 	var far := MeshBatch.new()
 	for building in chunk.buildings:
 		building.draw_far(far, chunk.origin)
+	_far_more(chunk, far)
 	var mesh := ArrayMesh.new()
 	far.add_to(mesh, materials.skyline)
 	return mesh

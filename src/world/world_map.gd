@@ -38,6 +38,7 @@ class Site:
 	var width: float
 	var depth: float
 	var road := -1
+	var bare := false  # no wild grass grows on it
 
 	func middle() -> Vector3:
 		return front * Vector3(0, 0, depth * 0.5)

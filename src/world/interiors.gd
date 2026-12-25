@@ -853,8 +853,8 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 		var lamps: Array[Vector3] = room.lamps
 		for i in lamps.size():
 			var light := SpotLight3D.new()
-			light.light_color = TINTS.get(room.place, Color(1.0, 0.80, 0.58))
-			light.light_energy = DIM.get(room.place, 1.15) * pow(lamps[i].y, 1.2)
+			light.light_color = room.get("tint", TINTS.get(room.place, Color(1.0, 0.80, 0.58)))
+			light.light_energy = room.get("dim", DIM.get(room.place, 1.15)) * pow(lamps[i].y, 1.2)
 			light.spot_range = lamps[i].y + 5.0
 			light.spot_angle = 72.0
 			light.spot_attenuation = 0.8
@@ -868,10 +868,10 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 			near.add_child(light)
 		# What the walls and ceiling would throw back.
 		var fill := OmniLight3D.new()
-		fill.light_color = Color(1.0, 0.88, 0.74) if room.place != &"hospital" else Color(0.95, 0.98, 1.0)
-		fill.light_energy = {&"bar": 0.5, &"hospital": 0.45}.get(room.place, 1.1)
+		fill.light_color = room.get("tint", Color(1.0, 0.88, 0.74) if room.place != &"hospital" else Color(0.95, 0.98, 1.0))
+		fill.light_energy = {&"bar": 0.5, &"hospital": 0.45}.get(room.place, room.get("fill", 1.1))
 		fill.light_specular = 0.0
-		fill.omni_range = (room.size as Vector3).x * 0.75
+		fill.omni_range = room.get("reach", (room.size as Vector3).x * 0.75)
 		fill.omni_attenuation = 0.5
 		fill.distance_fade_enabled = true
 		fill.distance_fade_begin = 45.0

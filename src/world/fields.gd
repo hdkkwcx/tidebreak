@@ -83,7 +83,7 @@ static func draw(parts: CityParts, map: WorldMap, chunk: City.Chunk) -> void:
 
 ## Ridges of crops, eight metres at a time.
 static func _rows(parts: CityParts, map: WorldMap, corner: Vector2) -> void:
-	var gold := SiteKit.paint(Color(0.90, 0.71, 0.33), 0)
+	var gold := SiteKit.paint(Color(0.78, 0.60, 0.26), 0)
 	var straw := SiteKit.paint(Color(0.68, 0.52, 0.24), 0)
 	var earth := SiteKit.paint(Color(0.30, 0.22, 0.16), 0)
 	var leaf := SiteKit.paint(Color(0.26, 0.42, 0.16), 0)
@@ -113,7 +113,9 @@ static func _rows(parts: CityParts, map: WorldMap, corner: Vector2) -> void:
 					match kind:
 						WHEAT:
 							var tall := 0.60 + 0.05 * sin(line * 2.1)
-							_ridge(parts.solid, p, q, 0.79, tall, straw, gold, 0.8)
+							# Closed from row to row, a little lower between them, so that it reads as one field.
+							_ridge(parts.solid, p, q, 0.84, tall, straw, gold, 0.55)
+							_ridge(parts.solid, p + Vector3.UP * 0.02, q + Vector3.UP * 0.02, 1.5, tall * 0.72, straw, straw, 0.95)
 							for k in 7:
 								var t := (k + absf(sin(line * 12.9 + step * 7.7 + k))) / 7.0
 								var on := p.lerp(q, t) + parts.origin
@@ -134,7 +136,7 @@ static func _ridge(into: MeshBatch, p: Vector3, q: Vector3, half: float, tall: f
 	var inner := side * flat
 	into.quad(q + side, q + inner + up, p + inner + up, p + side, low, Vector2(0.2, 1), Vector2(1.8, 1), Vector2(1.8, 1), Vector2(0.2, 1))
 	into.quad(p - side, p - inner + up, q - inner + up, q - side, low, Vector2(0.2, 1), Vector2(1.8, 1), Vector2(1.8, 1), Vector2(0.2, 1))
-	into.quad(p + inner + up, p - inner + up, q - inner + up, q + inner + up, high, Vector2(2, 1), Vector2(2, 1), Vector2(2, 1), Vector2(2, 1))
+	into.quad(p - inner + up, p + inner + up, q + inner + up, q - inner + up, high, Vector2(2, 1), Vector2(2, 1), Vector2(2, 1), Vector2(2, 1))
 
 
 static func _hedge(into: MeshBatch, p: Vector3, q: Vector3, half: float, low: float, high: float, colour: Color) -> void:

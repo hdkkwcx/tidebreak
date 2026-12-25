@@ -20,6 +20,7 @@ Agreed with the user on 24 Dec 2026. Status: parts 2, 3 and 5 done; part 4 has t
 - **Say whether the letters may stand as they are.** They give Ines a mother, Judit, and a father, Tomas Reil, whose end is left open. `docs/STORY.md` has the outline.
 - **Listen to Skelmar's new sounds,** all synthesised: the trams (motor, rails, squeal in bends, bell, door chime, doors), the lorry, farm truck and tourer engines.
   The school bell is the cable car's bell, pitched down; the lift of Meridian House hums with the cable car's motor.
+- Play chapter two on Skelmar, above all "The Missing Page" (following a car), "Closed Session" (hiding) and "Under Way" (the barge), and say how hard they feel.
 - Listen to the two new boat sounds, `boat_wash` and `boat_slap`. They are synthesised, like the rest.
 
 ### Now: Skelmar, the second island
@@ -38,6 +39,10 @@ file still holds the details of the districts, the bridge, the story and the lim
    two tram lines to ride (33 stops, depot), Long Acre (fields that grow, airstrip, power line) and the suburb with its gardens.
 6. [x] Saltmarsh (causeways that the tide covers, reeds, mud) and The Glassback (dam, lake, road tunnel, firs, snow). 2,835 buildings, 50.4 km of road, 8 km2.
 7. [ ] Chapter two, races, masts, rooms, balance, full play-through.
+   - [x] Chapter two: eight jobs about Tomas Reil (`src/missions/story_two.gd`, outline in `docs/STORY.md`). New kinds of step: follow a car unnoticed, take a
+     lorry, ride with a passenger, wait for an hour or a tide, follow a barge. All eight play through in the tests, and a job survives quitting on either island.
+   - [x] Long Haul, a side job that takes a loaded lorry over the bridge, either way. Rooms: 19 on Skelmar, ten were asked for.
+   - [ ] The 12 radio masts, the six races, balance, one play-through of both chapters, frame times.
 
 Found on the way, in stages 5 and 6:
 - **Every new car stalled the game for about 13 ms, a traffic light for 10,** in Port Maren too: each read its shape back from the graphics card. Both are now
@@ -48,6 +53,15 @@ Found on the way, in stages 5 and 6:
   put down within 220 m of her. A tram and a standing car overlapped once in 45 minutes of rush hour, at the turn onto the ring of Court Hill; the lines there were
   moved back since, and the long run not repeated. The key of the full map is taller than the screen. No test puts real constables at the school gates.
 - The name: a quick web search on 24 Dec 2026 found no game, film, brand or company called Skelmar, Dunmarrow, Velmora Solan or Holdfast Carriers. Not a trademark search.
+
+Found on the way, in stage 7:
+- **Closed Session could not be done unseen at first.** A stand-in with the controls (`tests/test_closed_session.gd`) was seen 4 times of 4: pews, rail and counter were
+  too low to kneel behind, and the second guard walked through the only door. Rounds and furniture were changed; now 4 of 4 unseen, in 47 to 71 s, and walking
+  straight up is still seen at once. The other new jobs were only played by putting her at each goal, so nobody has yet judged how hard they are.
+- Shots at glass raised script errors since The Mercery was built. Glass is now a surface of its own, with its own sound and mark.
+- The quays of The Cut have rungs, and a boat below them can be boarded and left there.
+- Weak point: `test_delivery_in_streets` failed once ("road 87: never came") in a full run, then passed 11 times of 11. Its traffic is random and the car has 150 s;
+  a jam is the likely cause, but it was not seen happening.
 
 ### How each part is finished
 - Each part gets its own branch and joins `main` only when every test passes, frame times hold (about 7 to 8 ms now) and I have looked at pictures of it.

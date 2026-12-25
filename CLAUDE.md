@@ -14,6 +14,7 @@ Read `progress.md` first: state of play, next work list, weak points, capture op
 - Several pictures of either island in one run: `godot --path . res://scenes/look.tscn -- --out=captures/x --hour=10 "--eyes=x,y,z,yaw,pitch;..."`
 - Skelmar's plan as a chart with figures: `godot --headless --path . res://scenes/plan_print.tscn -- --skelmar`
 - Frame times: `godot --path . res://scenes/bench.tscn -- --seconds=60 --hour=11` (add `--on=bridge` or `--on=G11:G21` for a road of Skelmar)
+- Compare two versions from fixed viewpoints: `godot --path . res://scenes/still.tscn` (add `-- --crowd=1` for people and traffic)
 - Build the app: `godot --headless --path . --export-release macOS build/Tidebreak.app`
 - Restore the downloaded textures and models, which Git ignores: `python3 tools/fetch_polyhaven.py`, then import
 

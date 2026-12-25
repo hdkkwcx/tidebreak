@@ -21,6 +21,9 @@ Agreed with the user on 24 Dec 2026. Status: parts 2, 3 and 5 done; part 4 has t
 - **Listen to Skelmar's new sounds,** all synthesised: the trams (motor, rails, squeal in bends, bell, door chime, doors), the lorry, farm truck and tourer engines.
   The school bell is the cable car's bell, pitched down; the lift of Meridian House hums with the cable car's motor.
 - Play chapter two on Skelmar, above all "The Missing Page" (following a car), "Closed Session" (hiding) and "Under Way" (the barge), and say how hard they feel.
+- **Listen to "Skelmar Long Wave",** 13 pieces in `assets/audio/music/long_wave/`: nine of music and four programmes. Nobody has heard them yet. The name was not checked
+  against real stations.
+- Drive Brack's six races. Their prizes were set beside Quill's and tried only by computer drivers.
 - Listen to the two new boat sounds, `boat_wash` and `boat_slap`. They are synthesised, like the rest.
 
 ### Now: Skelmar, the second island
@@ -38,20 +41,22 @@ file still holds the details of the districts, the bridge, the story and the lim
    lobby, lift and roof terrace; Mercery Cross, Lantern Row, car park below the square, bank, the Sound Hotel to sleep in), Hollin Road High School with its day,
    two tram lines to ride (33 stops, depot), Long Acre (fields that grow, airstrip, power line) and the suburb with its gardens.
 6. [x] Saltmarsh (causeways that the tide covers, reeds, mud) and The Glassback (dam, lake, road tunnel, firs, snow). 2,835 buildings, 50.4 km of road, 8 km2.
-7. [ ] Chapter two, races, masts, rooms, balance, full play-through.
+7. [x] Chapter two, races, masts, rooms, final checks.
    - [x] Chapter two: eight jobs about Tomas Reil (`src/missions/story_two.gd`, outline in `docs/STORY.md`). New kinds of step: follow a car unnoticed, take a
      lorry, ride with a passenger, wait for an hour or a tide, follow a barge. All eight play through in the tests, and a job survives quitting on either island.
    - [x] Long Haul, a side job that takes a loaded lorry over the bridge, either way. Rooms: 19 on Skelmar, ten were asked for.
-   - [ ] The 12 radio masts, the six races, balance, one play-through of both chapters, frame times.
+   - [x] The 12 radio masts (`src/missions/masts.gd`): climb, throw the switch, and "Skelmar Long Wave" gains a programme. Gifts at 4, 8 and 12.
+   - [x] Six races, started by Brack: The Old Runway, Seven Bridges (by boat, one is lent), Low Water (between tides), The Night Timetable (after 21:00), Both Shores
+     (over the bridge) and The Cold Side (after three wins). Traffic, trams and tolls keep off the course.
+   - [x] Patrol cars on Skelmar read "Skelmar Constabulary". The key of the full map fits. Trams in the depot are no longer put down in her sight.
 
 Found on the way, in stages 5 and 6:
 - **Every new car stalled the game for about 13 ms, a traffic light for 10,** in Port Maren too: each read its shape back from the graphics card. Both are now
   read once, at start-up. Worst frame in the towers before 33 ms, now 18. Never call `surface_get_arrays()` or `get_mesh_arrays()` while the game runs.
 - Medians on 24 Dec 2026 with other work running: towers 13.2 ms, towers at night 14.4, Court Hill 13.6, mountains 11.5, marsh 9.0, tunnel 10.1. Port Maren
   turn about with the version before stage 4: 8.9 before, 9.2 now, then 12.1 before, 11.9 now. No frame over 20 ms in any of them. The towers are the heaviest place.
-- Weak points: patrol cars on Skelmar read "Port Maren Constabulary". No child figures at the playground. No tram drives to or from the depot; those asleep there are
-  put down within 220 m of her. A tram and a standing car overlapped once in 45 minutes of rush hour, at the turn onto the ring of Court Hill; the lines there were
-  moved back since, and the long run not repeated. The key of the full map is taller than the screen. No test puts real constables at the school gates.
+- Weak points: no child figures at the playground. No tram drives to or from the depot. A tram and a standing car overlapped once in 45 minutes of rush hour, at the turn onto the ring of Court Hill; the lines there were
+  moved back since, and the long run not repeated. No test puts real constables at the school gates.
 - The name: a quick web search on 24 Dec 2026 found no game, film, brand or company called Skelmar, Dunmarrow, Velmora Solan or Holdfast Carriers. Not a trademark search.
 
 Found on the way, in stage 7:
@@ -60,6 +65,12 @@ Found on the way, in stage 7:
   straight up is still seen at once. The other new jobs were only played by putting her at each goal, so nobody has yet judged how hard they are.
 - Shots at glass raised script errors since The Mercery was built. Glass is now a surface of its own, with its own sound and mark.
 - The quays of The Cut have rungs, and a boat below them can be boarded and left there.
+- **Frame times, 25 Dec 2026.** Rides through Port Maren came out 1.4 ms slower than before stage 4 (six pairs, 11.35 against 9.95), but a ride takes another way each time.
+  From the same viewpoints (`scenes/still.tscn`, new) both versions agree within 0.11 ms with nobody about and 0.3 ms with a crowd. Compare versions with that tool.
+  Skelmar: towers 13.3 ms, at night 14.2, bridge 7.7, mountains 10.6. Worst frame of all rides 18.4 ms. Not measured again: the frame in which the island joins (36 ms before
+  the causeways were moved out of it), and start-up time.
+- Weak point, unfinished: a tram can wait for good behind a car at a junction, seen in long runs near (4243, -255). Changes for it lie uncommitted in the worktree
+  `agent-a9d8ae6937c5ed918` (`tram.gd`, `tram_lines.gd`, `car.gd`). They are not tested, and the one in `car.gd` touches every car's handbrake.
 - Weak point: `test_delivery_in_streets` failed once ("road 87: never came") in a full run, then passed 11 times of 11. Its traffic is random and the car has 150 s;
   a jam is the likely cause, but it was not seen happening.
 

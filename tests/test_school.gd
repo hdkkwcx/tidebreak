@@ -298,3 +298,18 @@ func test_pupils_look_right() -> void:
 		check(CharacterModel.look_error(look) == "", CharacterModel.look_error(look))
 		check(look.scale < 1.02 and look.beard == 0.0 and look.hair != "" and look.pupil, "pupil %d: %s" % [i, look])
 		check(look.outfit.has("trousers"), "pupil %d wears %s" % [i, look.outfit.keys()])
+
+
+func test_pupils_are_about_in_the_streets_at_school_run_times() -> void:
+	await _at(Vector3(0, 0, -1.5))
+	var life := _world.game.population.life
+	var near := _site.front * Vector3(60, 0, -40)
+	var count := func(hour: float, day: int, at: Vector3) -> int:
+		var rng := RandomNumberGenerator.new()
+		life.hour = hour
+		life.day = day
+		return range(200).filter(func(_i: int) -> bool: return life.role(rng, at) == &"pupil").size()
+	var met: int = count.call(8.0, 1, near)
+	check(met > 40, "%d of 200 are pupils at eight" % met)
+	check(count.call(11.0, 1, near) == 0 and count.call(8.0, 5, near) == 0, "pupils in the streets during lessons or on Saturday")
+	check(count.call(8.0, 1, _site.front * Vector3(0, 0, -900)) == 0, "pupils half a mile away")

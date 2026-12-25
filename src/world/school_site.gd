@@ -106,6 +106,33 @@ static func draw(kit: SiteKit) -> void:
 	SchoolDay.fill(kit)
 
 
+## The outline of the buildings, for whoever is too far away for the rest.
+static func draw_far(far: MeshBatch, xf: Transform3D) -> void:
+	var brick := Color(0.36, 0.22, 0.17)
+	var plaster := Color(0.72, 0.70, 0.64)
+	# low, high, wall, share of the wall that is window, storeys
+	for mass: Array in [[Vector3(-40, 0, 36), Vector3(40, 12, 50), brick, 0.82, 3], [Vector3(-14.6, 0, 33.6), Vector3(-8.6, 18, 39.6), brick, -1.0, 1],
+			[Vector3(-40, 0, 50), Vector3(-26, 8.2, 96), plaster, 0.82, 2], [Vector3(26, 0, 50), Vector3(40, 6.7, 78), plaster, 0.82, 2],
+			[Vector3(-18, 0, 82), Vector3(22, 4.5, 97), plaster, 0.82, 1], [Vector3(45.6, 0, 65.6), Vector3(78.4, 8.5, 86), Color(0.42, 0.50, 0.50), -1.0, 1],
+			[Vector3(45.6, 0, 60), Vector3(78.4, 3.8, 65.6), brick, -1.0, 1]]:
+		var low: Vector3 = mass[0]
+		var high: Vector3 = mass[1]
+		var wall := (mass[2] as Color).srgb_to_linear()
+		wall.a = 0.1  # which windows are lit
+		var up := Vector3.UP * (high.y - low.y)
+		var corners: Array[Vector3] = [Vector3(high.x, low.y, low.z), low, Vector3(low.x, low.y, high.z), Vector3(high.x, low.y, high.z)]
+		for i in 4:
+			var a := corners[i]
+			var b := corners[(i + 1) % 4]
+			var bays := maxf(roundf(a.distance_to(b) / 4.0), 1.0)
+			far.quad(xf * a, xf * b, xf * (b + up), xf * (a + up), wall, Vector2(0, 0), Vector2(bays, 0), Vector2(bays, mass[4]), Vector2(0, mass[4]))
+			var kind := Vector2(mass[3], 0.33)
+			far.uv2s.append_array([kind, kind, kind, kind])
+		far.quad(xf * (corners[2] + up), xf * (corners[3] + up), xf * (corners[0] + up), xf * (corners[1] + up), ROOF.srgb_to_linear())
+		var plain := Vector2(-1, 0)
+		far.uv2s.append_array([plain, plain, plain, plain])
+
+
 # --- Building with openings --------------------------------------------------------------------------------------
 
 ## Cuts a wall `long` and `high` into rectangles that leave holes free. Holes run from left to right: [from, to, sill, head].

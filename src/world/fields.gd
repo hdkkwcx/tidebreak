@@ -112,10 +112,10 @@ static func _rows(parts: CityParts, map: WorldMap, corner: Vector2) -> void:
 					var q := Vector3(wb.x, map.height(wb.x, wb.y) - 0.06, wb.y) - parts.origin
 					match kind:
 						WHEAT:
-							var tall := 0.78 + 0.05 * sin(line * 2.1)
+							var tall := 0.60 + 0.05 * sin(line * 2.1)
 							_ridge(parts.solid, p, q, 0.79, tall, straw, gold, 0.8)
-							for k in 3:
-								var t := (k + absf(sin(line * 12.9 + step * 7.7 + k))) / 3.0
+							for k in 7:
+								var t := (k + absf(sin(line * 12.9 + step * 7.7 + k))) / 7.0
 								var on := p.lerp(q, t) + parts.origin
 								parts.place(&"wheat", Transform3D(Basis(Vector3.UP, line * 1.7 + step + k), on + Vector3.UP * 0.1))
 						PLOUGHED: _ridge(parts.solid, p, q, 0.7, 0.24, earth, earth)

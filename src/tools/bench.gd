@@ -70,6 +70,7 @@ func _ready() -> void:
 	print("BENCH %.0f m, %d frames: median %.1f p95 %.1f p99 %.1f worst %.1f ms; gpu median %.1f p95 %.1f; over 16.7 ms %.1f%%; spikes %s" % [travelled, times.size(),
 		at.call(times, 0.5), at.call(times, 0.95), at.call(times, 0.99), times[-1], at.call(gpu, 0.5), at.call(gpu, 0.95),
 		100.0 * times.filter(func(t: float) -> bool: return t > 16.7).size() / times.size(), spikes.slice(0, 14)])
+	print("BENCH ended at %s" % last)
 	print("BENCH video memory %.0f MB, static memory %.0f MB, nodes %d, draw calls %d" % [Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	get_tree().quit()

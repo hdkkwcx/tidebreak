@@ -490,13 +490,24 @@ func _reed() -> void:
 
 
 ## A few ears that stand up out of a row of ripe corn.
+## A handful of ripe corn: thin straws that bend under their ears.
 func _wheat() -> void:
 	_start()
-	for i in 7:
+	var spot := Vector2(164.0, 100.0) / 1024.0
+	for i in 16:
 		var out := Vector3(cos(i * 2.399), 0, sin(i * 2.399))
-		var root := out * 0.62 * sqrt((i + 1.0) / 7.0) + Vector3.UP * 0.4
-		var lean := Basis(Vector3(out.z, 0, -out.x), 0.22)
-		_solid.column(Transform3D(lean, root), 0.02, 0.045, 0.0, _random.randf_range(0.38, 0.6), 3, MeshBatch.tint(Color(0.86, 0.62, 0.26) * _random.randf_range(0.8, 1.1), 11), true)
+		var across := Vector3(-out.z, 0, out.x) * 0.012
+		var root := Vector3(out.x * 0.62, 0.35, out.z * 0.62) * Vector3(sqrt((i + 1.0) / 16.0), 1, sqrt((i + 1.0) / 16.0))
+		var high := _random.randf_range(0.42, 0.66)
+		var bend := root + out * high * 0.08 + Vector3.UP * high * 0.7
+		var tip := root + out * high * 0.32 + Vector3.UP * high
+		var tint := Color(2.6, 1.45, 0.75).lerp(Color(3.2, 1.75, 1.0), _random.randf())
+		var from := _leaves.points.size()
+		_leaves.quad(root - across, root + across, bend + across, bend - across, tint, spot, spot, spot, spot)
+		_leaves.quad(bend - across * 2.4, bend + across * 2.4, tip + across * 0.9, tip - across * 0.9, tint, spot, spot, spot, spot)
+		for k in range(from, _leaves.points.size()):
+			_leaves.normals[k] = (Vector3.UP + out * 0.25).normalized()
+			_leaves.uv2s.append(Vector2(_leaves.points[k].y * 0.5, clampf(0.35 + _leaves.points[k].y * 0.65, 0.0, 1.0)))
 	_finish(&"wheat")
 
 

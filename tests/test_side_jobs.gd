@@ -17,7 +17,7 @@ func test_every_kind_of_job_can_be_done_and_pays() -> void:
 	add_child(mine)
 	game.jobs.rng.seed = 4
 	game.jobs.refresh()
-	check(game.jobs.offers.size() == SideJobs.KINDS.size(), "%d offers" % game.jobs.offers.size())
+	check(game.jobs.offers.size() == SideJobs.KINDS.size() - 1, "%d offers" % game.jobs.offers.size())
 	for offer in game.jobs.offers.duplicate():
 		check(offer.pay >= 60 and offer.pay <= 900, "%s pays %d" % [offer.id, offer.pay])
 		var before := game.profile.money

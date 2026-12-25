@@ -174,7 +174,7 @@ func test_phone_starts_a_side_job() -> void:
 	game.population.max_people = 0
 	await physics_frames(20)
 	var phone := game.interface.phone
-	check(game.jobs.offers.size() == SideJobs.KINDS.size(), "%d offers" % game.jobs.offers.size())
+	check(game.jobs.offers.size() == SideJobs.KINDS.size() - 1, "%d offers" % game.jobs.offers.size())
 	phone.open()
 	phone.show_jobs()
 	await get_tree().process_frame
@@ -186,7 +186,7 @@ func test_phone_starts_a_side_job() -> void:
 	await _press(&"ui_accept")
 	await physics_frames(8)
 	check(game.director.mission != null and game.director.mission.id == &"job_recovery", "the job did not start")
-	check(game.jobs.offers.size() == SideJobs.KINDS.size() - 1, "it is still on offer")
+	check(game.jobs.offers.size() == SideJobs.KINDS.size() - 2, "it is still on offer")
 	check(game.interface.course.is_set(), "no course to the job")
 	var car: Car = game.jobs._target
 	game.player.enter_car(car)

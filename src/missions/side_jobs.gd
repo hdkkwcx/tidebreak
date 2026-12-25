@@ -1,18 +1,32 @@
 class_name SideJobs
 extends Node
-## Paid work between story missions: fares, parcels, car recovery, timed runs and clearing out squatters.
+## Paid work between story missions: fares, parcels, car recovery, timed runs, clearing out squatters and, once the bridge is open, loads for the other island.
 ## Every job is made fresh from the city's roads, so none has to be written by hand. The phone lists them.
 
-const KINDS: Array[StringName] = [&"fare", &"parcels", &"recovery", &"run", &"clearance"]
+const KINDS: Array[StringName] = [&"fare", &"parcels", &"recovery", &"run", &"clearance", &"haul"]
 const REFRESH := 240.0
 const TIME_TO_LOOK := 15.0  # a loaded game leaves at least this much of a time limit
 
-const RIDERS: Array[String] = ["Odile", "Bastien", "Marta", "Yusuf", "Pell", "Ingrid", "Tomas", "Wren"]
+const RIDERS: Array[String] = ["Odile", "Bastien", "Marta", "Yusuf", "Pell", "Ingrid", "Anders", "Rosa"]
 const RIDER_LINES: Array[String] = [
 	"The ferry does not wait, and neither does my sister.",
 	"Take the hill road if you like. My stomach has already forgiven you.",
 	"I would walk, but these are my good shoes.",
 	"Quietly, please. I have been listening to turbines all night.",
+]
+
+## What goes over the bridge: [summary, what is said about it, by the island it comes from].
+const LOADS: Array[Array] = [
+	["Forty crates of marsh eels for the harbour.", "They are awake. Do not let them hear the sea."],
+	["Printed paper for Port Maren's newspaper.", "Blank, all of it. The bad news goes on over there."],
+	["Tram brakes, going to a museum.", "They still work, which is more than one can say for the lorry's."],
+	["Roof slates from under the Glassback.", "Each one is numbered. We shall count."],
+]
+const LOADS_BACK: Array[Array] = [
+	["Ship's lamps for the houses on stilts.", "Glass. All of it is glass. Even the crates sound like glass."],
+	["Engine parts for Dray & Daughter.", "Marine parts, honestly this time."],
+	["Salted fish for the market on Court Hill.", "With the windows open it is almost pleasant."],
+	["Four hundred umbrellas for The Mercery.", "They have a wind over there that eats them."],
 ]
 
 var game: Game
@@ -212,6 +226,21 @@ func build(kind: StringName) -> Mission:
 			steps.append({"goal": "Clear out the toughs", "kind": "flag", "flag": &"guard_down", "count": 4, "guards": 4, "checkpoint": true})
 			mission.reward = 420
 			mission.set_meta(&"summary", "Four toughs are shaking down shopkeepers. Go armed.")
+		&"haul":
+			var there := &"container_depot" if skelmar else &"ferry_terminal"
+			var goal := &"ferry_terminal" if skelmar else &"container_depot"
+			if not (game.places.has(there) and game.places.has(goal) and game.profile.finished.has(Story.ORDER[-1])):
+				mission.free()
+				return null
+			var load: Array = (LOADS if skelmar else LOADS_BACK)[rng.randi() % LOADS.size()]
+			mission.title = "Long Haul"
+			var from := _kerb_at(there)
+			var to := _kerb_at(goal)
+			steps.append({"goal": "Take the loaded lorry at %s" % Places.title(there), "kind": "flag", "flag": &"in_target", "at": from.origin, "radius": 6.0, "target": from, "vehicle": &"lorry"})
+			steps.append({"goal": "Bring the load to %s in one piece" % Places.title(goal), "kind": "reach", "at": to.origin, "radius": 13.0, "by_car": true, "slow": true, "needs_target": true,
+				"lines": [["Freight desk", load[1]]]})
+			mission.reward = _round(450 + _drive_length(from.origin, to.origin) * 0.4)
+			mission.set_meta(&"summary", "%s A lorry is loaded and waiting. Whatever breaks comes off your pay." % load[0])
 		_:
 			mission.free()
 			return null
@@ -228,7 +257,7 @@ func _on_step(_index: int, step: Dictionary) -> void:
 		if not _rider.get_parent() is Car:
 			_seat_rider(game.player.car)
 	elif step.has("target") and (not is_instance_valid(_target) or _target.wrecked):
-		_target = Car.create([&"coupe", &"saloon", &"pickup", &"sports"][rng.randi() % 4])
+		_target = Car.create(step.get("vehicle", [&"coupe", &"saloon", &"pickup", &"sports"][rng.randi() % 4]))
 		_target.handbrake = true
 		game.prepare_ground.call(step.target.origin)
 		game.add_child(_target)

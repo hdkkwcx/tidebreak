@@ -642,7 +642,7 @@ func _add_gate(line: Line, a: Leg, b: Leg) -> void:
 
 ## Finds the stop lines at which a waiting car would be brushed by a tram that turns, and how much further back it is safe.
 func _hold_back(line: Line) -> void:
-	const CAR := Vector2(1.0, 5.2)
+	const CAR := Vector2(1.0, 5.2)  # and they roll up to 0.8 m over their line
 	for gate in line.gates:
 		var waiting: Array[Array] = []
 		for road in _map.graph.links[gate.junction]:
@@ -660,7 +660,7 @@ func _hold_back(line: Line) -> void:
 			var body := _outline(line.track.pose(gate.enter + at), HALF_WIDE + 0.25, -NOSE, NOSE)
 			for one in waiting:
 				var back: float = setbacks.get(one[0], 0.0)
-				while back < 14.0 and not Geometry2D.intersect_polygons(body, _outline((one[1] as Transform3D).translated_local(Vector3(0, 0, back)), CAR.x, 0.0, CAR.y)).is_empty():
+				while back < 14.0 and not Geometry2D.intersect_polygons(body, _outline((one[1] as Transform3D).translated_local(Vector3(0, 0, back)), CAR.x, -0.8, CAR.y)).is_empty():
 					back += 0.5
 					setbacks[one[0]] = back
 			at += 1.0

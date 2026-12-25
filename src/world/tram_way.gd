@@ -204,10 +204,10 @@ static func _shelter(parts: CityParts, trams: TramLines, stop: TramLines.Stop) -
 	# The roof falls towards the back, where a gutter runs. Its edge carries the name.
 	_box(parts, xf, Vector3(-0.35, TALL, -L - 0.25), Vector3(deep + 0.05, TALL + 0.07, L + 0.25), TEAL.darkened(0.2))
 	_box(parts, xf, Vector3(-0.30, TALL - 0.035, -L - 0.2), Vector3(deep, TALL, L + 0.2), Color(0.62, 0.47, 0.31))
-	_box(parts, xf, Vector3(-0.42, TALL - 0.06, -L - 0.3), Vector3(-0.35, TALL + 0.32, L + 0.3), CREAM)
+	_box(parts, xf, Vector3(-0.42, TALL - 0.06, -L - 0.3), Vector3(-0.35, TALL + 0.32, L + 0.3), TEAL)
 	_box(parts, xf, Vector3(-0.43, TALL - 0.10, -L - 0.3), Vector3(-0.34, TALL - 0.06, L + 0.3), TramLines.COLOURS[stop.lines[0]])
 	_wall(parts, xf, Vector3(-0.42, TALL - 0.05, -L - 0.3), Vector3(deep + 0.05, TALL + 0.3, L + 0.3))
-	_words(parts, xf, stop.name, Vector3(-0.43, TALL + 0.13, 0), 0.24, INK)
+	_words(parts, xf, stop.name, Vector3(-0.43, TALL + 0.13, 0), 0.24, CREAM, 0.7)
 	parts.light(xf, Vector3(deep * 0.4, TALL - 0.07, -L + 0.4), Vector3(deep * 0.4 + 0.1, TALL - 0.035, L - 0.4), Color(1.0, 0.93, 0.80), 0.5, 3.4)
 	# Glass behind and at the windward end; the other end holds the line map.
 	for z: float in [-L * 0.5, L * 0.5]:
@@ -297,7 +297,7 @@ static func _interchange(parts: CityParts, trams: TramLines, stop: TramLines.Sto
 		_box(parts, xf, Vector3(EDGE_AT - 0.03, 3.86, -h), Vector3(pillar - 0.7, 3.98, h), TEAL)
 		_box(parts, xf, Vector3(pillar - 0.7, 3.86, -h), Vector3(pillar + 0.4, 3.93, h), Color(0.42, 0.55, 0.55))
 		_box(parts, xf, Vector3(pillar + 0.4, 3.86, -h), Vector3(back + 0.03, 3.98, h), TEAL)
-		_box(parts, xf, Vector3(EDGE_AT - 0.08, 3.68, -h), Vector3(EDGE_AT - 0.03, 4.12, h), CREAM)
+		_box(parts, xf, Vector3(EDGE_AT - 0.08, 3.68, -h), Vector3(EDGE_AT - 0.03, 4.12, h), TEAL)
 		_wall(parts, xf, Vector3(EDGE_AT - 0.05, 3.7, -h), Vector3(back, 4.0, h))
 		parts.light(xf, Vector3(EDGE_AT + 0.9, 3.77, -h + 0.5), Vector3(EDGE_AT + 1.05, 3.82, h - 0.5), Color(1.0, 0.93, 0.80), 0.5, 3.4)
 		if i % 2 == 1:
@@ -309,7 +309,7 @@ static func _interchange(parts: CityParts, trams: TramLines, stop: TramLines.Sto
 				_box(parts, xf, Vector3(pillar - 0.32, 0, leg - 0.04), Vector3(pillar + 0.32, 0.43, leg + 0.04), TEAL)
 			_wall(parts, xf, Vector3(pillar - 0.42, 0, -1.1), Vector3(pillar + 0.42, 0.85, 1.1), &"wood")
 		if i in [1, 5]:
-			_words(parts, xf, stop.name, Vector3(EDGE_AT - 0.09, 3.90, 0), 0.32, INK)
+			_words(parts, xf, stop.name, Vector3(EDGE_AT - 0.09, 3.90, 0), 0.32, CREAM, 0.7)
 	# A board over each berth says what stops there.
 	for k in stop.lines.size():
 		var number: int = stop.lines[k]
@@ -330,7 +330,7 @@ static func _interchange(parts: CityParts, trams: TramLines, stop: TramLines.Sto
 		_box(parts, middle, Vector3(-0.02, -0.1, z - 0.03), Vector3(0.02, 0.75, z + 0.03), TEAL)
 	for ahead: float in [-7.4, -8.3]:
 		var machine := _frame(parts, stop, ahead, pillar)
-		_box(parts, machine, Vector3(-0.27, 0, -0.34), Vector3(0.27, 1.72, 0.34), TramLines.COLOURS[1])
+		_box(parts, machine, Vector3(-0.27, 0, -0.34), Vector3(0.27, 1.72, 0.34), Color(0.52, 0.28, 0.08))
 		_box(parts, machine, Vector3(-0.285, 0.95, -0.26), Vector3(-0.27, 1.55, 0.26), INK)
 		parts.light(machine, Vector3(-0.292, 1.16, -0.19), Vector3(-0.284, 1.50, 0.19), Color(0.55, 0.85, 0.80), 0.8, 1.6)
 		_box(parts, machine, Vector3(-0.30, 0.55, -0.14), Vector3(-0.265, 0.72, 0.14), Color(0.3, 0.32, 0.33))

@@ -5,7 +5,7 @@ Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 25 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The app in `build/` was made from it, with the new driving. 309 tests passed on that game code, without script or engine errors.
-- Parts 2, 3 and 5 of the older work list are done. Part 4 (sound) has the user's choices and waits for more recordings.
+- Parts 2, 3 and 5 of the older work list are done. Part 4 (sound) has new car sounds ready, which wait for the user's choice.
 - The bridge to Skelmar opens when the first story is finished. Chapter two starts from there.
 - Fixed on 25 Dec 2026: opening the phone started a looping ring that nothing stopped. It opens with the usual interface sound now, and ringing somebody
   rings once. `test_game_audio` fails if any interface sound loops. The Windows zip was made before this and still has the fault, and the old slippery cars.
@@ -27,8 +27,7 @@ The user found the cars slippery. Now no car spins in a turn or a swerve unless 
 - **Others on the road:** rivals' times stay within a few seconds; a stand-in catches the photographer in "High Line" 18 times of 40, before 20 of 40. Nothing was adjusted.
 - Frame times beside the version before: no slower, 13.8 ms in both rides against 14.6 and 16.9 (each ride takes another way).
 - **To adjust by feel:** `rear_hold` per car (higher is calmer), `SteeringHand.WIND` (higher is quicker), `SteeringHand.CATCH` (more help), `Car.DRIFT_SECONDS`.
-- Weak points: "Low Water" failed once in a full run (the stand-in at Ines's wheel stood 46 s at (3953, 1009)), then passed 20 times of 20, and 20 of 20 on the version before.
-  The lift test of Meridian House also failed once ("she cannot leave the lift"), then passed 10 of 10 on both. Neither cause was found.
+- "Low Water" failed once in a full run at that time, and so did "The Cold Side" later. Cause found, see "Rare failures".
 
 ### Trams that no longer wait for good (done, 25 Dec 2026)
 - **Seen on the version before:** a tram stood for over 3 minutes at (4256, -255) because of somebody on foot at its side. `captures/tram_stalls.sh` (not in Git) counts such waits.
@@ -39,22 +38,24 @@ The user found the cars slippery. Now no car spins in a turn or a swerve unless 
 - Five new tests, all of which fail on the version before or on the unfinished changes. Cars in traffic are no slower (5.6 against 5.5 m/s at the busiest corner, three runs each).
 - Weak point: once in about 50 minutes of rush hour, before the stop lines were moved, a tram's side brushed a standing car at (4219, -259).
 
+### Rare failures (25 Dec 2026)
+- **"Low Water" and "The Cold Side"** stood still for 40 to 49 s: the stand-in at Ines's wheel had passed outside the last marks, driven past the finish and waited there. No fault of
+  the game. Thrown past the marks on purpose it failed the same way; now it goes back for them, as a player would.
+- **A delivered car that never came:** not seen again in 18 deliveries. By the code, a driver in a jam waited a minute before each new try, up to three times, and the test ends after 150 s.
+  Now one who has stood for 35 s looks for another way. Behind a wall the car comes after 56 s, before 77.
+- **The lift of Meridian House:** 36 rides of 36 went well, also with constables about. No cause found. The test now says where she stands, whether the doors are open and who is near.
+
 ### Next work list
 1. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
 2. Measure start-up time and the frame in which Skelmar joins. A save that starts her on Skelmar loads the island during start-up, with one frame of 370 to 530 ms.
-3. Find out why a delivered car once never came (`test_delivery_in_streets`).
-4. Small: child figures at the playground, trams that drive to and from the depot, constables at the school gates in a test.
+3. Small: child figures at the playground, trams that drive to and from the depot, constables at the school gates in a test.
 
 ### Waiting for the user
 - **Drive the saloon, the coupe and the sports car, in the dry and in rain,** and say whether they are right, still loose, or now too stiff. Try a handbrake turn and a drift.
 - **Try the Windows game on one friend's PC before sending it to the others.** If it fails, ask for `%APPDATA%\Godot\app_userdata\Tidebreak\logs\godot.log`
   and the name of the graphics card. Try: walk, drive, shoot, enter a building, save, quit, load.
-- **More recordings, if you like the recorded guns.** BigSoundBank asks programs not to fetch its files, but gives people one zip: make a free account,
-  add these to the favourites, then "Download favorites" as WAV into Downloads. Check that each page says "Free and Royalty Free".
-  - Car doors: https://bigsoundbank.com/s0971.html, https://bigsoundbank.com/s1276.html. Glass: https://bigsoundbank.com/s0148.html, https://bigsoundbank.com/s0771.html
-  - Engines: https://bigsoundbank.com/s0966.html, https://bigsoundbank.com/s0967.html, https://bigsoundbank.com/s1145.html, https://bigsoundbank.com/s0675.html
-  - Sports cars, CC0: the free sample pack is in Downloads since 24 Dec 2026, `performance-cars-free-sample-pack-mutedio.zip`. Not used yet.
-  - Knocks and crunches for crashes, CC0: in Downloads since 24 Dec 2026, `100-CC0-wood-metal-SFX.zip`. Not used yet.
+- **Choose between old and new car sounds by ear:** open `captures/listen_cars/index.html`, press Old and New, pick one of each pair and paste the choices into the chat. 20 pairs: four
+  engines, doors, glass, crashes, starts and a stop. The game keeps its present sounds until then. Nobody has listened to the new ones yet.
 - Play the three changed jobs (phone, Work, Finished jobs) and say how they feel: "High Line", "Shift Change", "Lee Shore".
 - Try the guns and the wrench: how the reloads, the camera kick and the hit reactions feel.
 - Try what part 5 added: buy a boat at the boatyard, race for Quill (flags on the map), look for the old letter boxes, and walk into St. Elmo Hospital, the
@@ -111,8 +112,6 @@ Found on the way, in stage 7:
   From the same viewpoints (`scenes/still.tscn`, new) both versions agree within 0.11 ms with nobody about and 0.3 ms with a crowd. Compare versions with that tool.
   Skelmar: towers 13.3 ms, at night 14.2, bridge 7.7, mountains 10.6. Worst frame of all rides 18.4 ms. Not measured again: the frame in which the island joins (36 ms before
   the causeways were moved out of it), and start-up time.
-- Weak point: `test_delivery_in_streets` failed once ("road 87: never came") in a full run, then passed 11 times of 11. Its traffic is random and the car has 150 s;
-  a jam is the likely cause, but it was not seen happening.
 
 ### How each part is finished
 - Each part gets its own branch and joins `main` only when every test passes, frame times hold (compare with `scenes/still.tscn`) and I have looked at pictures of it.
@@ -178,7 +177,11 @@ Done on 24 Dec 2026, as far as it goes without the user:
 - **Chosen by the user by ear, do not change without asking:** the pistol stays synthesised, near and far. The submachine gun and the rifle are recorded, near
   and far. The shotgun is synthesised close by and recorded across the harbour. Radio Capstan's three tunes and "Half Past Two" are played by the recorded
   orchestra; "Last Cable Car" and "Rain on Slate" stay synthesised. The "Gunshots" setting is gone. `music.RECORDED` lists the recorded tunes.
-- **Engines, doors, glass, crashes:** wait for the recordings listed at the top. No CC0 source that programs may use had them.
+- **Engines, doors, glass, crashes (25 Dec 2026):** recorded versions are ready and wait for the user's choice by ear. Nothing in the game has changed.
+  - `cut_cars.py` cuts the takes, `effects_car.py` and `engines_recorded.py` make the sounds, `listen.py` the page. `build.py` does not know them yet; their docstrings say how to adopt one.
+  - Only the sports cars and the open four were recorded over a range of speeds. The diesel and the truck were recorded idling, and the rest is built from single firings.
+  - By measurement the doors, the diesels and the sports engine look best and the small four weakest. The crashes are layered from pans, tools, doors and glass.
+  - The user's eight recordings now lie in `tools/audio/sources/`, which Git ignores.
 
 ### Part 5: More to discover
 - **Boats:** three kinds, moored around the harbour, to take, buy and keep at the boatyard. Police launches come at higher heat.

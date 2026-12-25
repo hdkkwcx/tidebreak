@@ -22,3 +22,5 @@ __pycache__/
 /assets/characters/textures/eye_*
 /assets/characters/textures/lash.*
 tools/audio/orchestra/
+/*.7z
+tools/audio/sources/

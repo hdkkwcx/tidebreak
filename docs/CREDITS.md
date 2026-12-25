@@ -85,6 +85,15 @@ Every external asset is listed here with its source and licence. Only CC0 source
     Kevin Heras and Matthew Nanney, https://opengameart.org/content/the-free-firearm-sound-library, CC0. The cut takes are in `tools/audio/recordings/`.
   - Four radio pieces (`twelve_crates`, `rope_and_salt`, `ferry_at_noon`, `half_past_two`) are played on VSCO 2 Community Edition by Versilian Studios,
     https://github.com/sgossner/VSCO-2-CE, CC0 1.0 (its `LICENSE` file).
+- **Prepared and not yet used in the game** (nothing of it is in `assets/audio`): car engines, doors, glass and crashes made from the recordings below by
+  `engines_recorded.py` and `effects_car.py`. `listen.py` renders them beside the present ones for a choice by ear. `cut_cars.py` cut the takes in `tools/audio/recordings/`.
+  - BigSoundBank, https://bigsoundbank.com. The files themselves say "CC0 / WTFPL / Public domain". Damaged silencer, accelerations (`s0675.html`): the four-cylinder
+    engine. Small petrol engine (`s0966.html`): the works on top of it, a start and a stop. Big diesel (`s0967.html`) and truck (`s1145.html`): the two diesels and their starts.
+    Car doors (`s0971.html`, `s1276.html`): doors, and the blow in the crashes. Glass (`s0148.html`, `s0771.html`): windows, shots at glass, and glass in the crashes.
+  - Performance Cars, free sample pack by muted.io, https://muted.io/performance-cars, noted as CC0 when it was found; the pack holds no licence text. Numbers 010, 011, 018, 019
+    and 031: the sports engine.
+  - 100 CC0 metal and wood SFX by rubberduck, https://opengameart.org/content/100-cc0-metal-and-wood-sfx, CC0 by its title; the files name the artist
+    and no licence. Sheets, hits and slams: the metal and wood in the crashes.
 
 ## Derived from the above
 - `assets/city/colour.jpg` and `surface.jpg` are resized copies of the Poly Haven textures, made by `tools/pack_city_textures.gd`.

@@ -476,7 +476,8 @@ static func _playground(kit: CivicKit) -> void:
 		kit.block(Vector3(run[0], g, run[1]), Vector3(run[2], 0.3, run[3]), SiteKit.WOOD, 11, &"wood")
 	kit.column(Vector3(-29.4, 0.05, 27.8), 0.24, 0.12, 0.26, Color(1.0, 0.86, 0.62), 10, 19, false)
 	kit.column(Vector3(-30.4, 0.05, 28.4), 0.1, 0.13, 0.2, red, 10, 11, false)
-	# Nobody in the game is a child, so these are the grown-ups who stand about and call "not so high".
+	_children(kit, g)
+	# The grown-ups, who stand about and call "not so high".
 	for at: Array in [[-49.0, 21.0, 270.0], [-49.0, 28.0, 270.0], [-30.0, 13.8, 180.0]]:
 		kit.bench(Vector3(at[0], g, at[1]), at[2], PLAY, 0.6)
 	kit.spot(Vector3(-44.6, g + 0.02, 14.6), 180.0, &"Idle_FoldArms", &"civilian", PLAY, 0.7)
@@ -485,6 +486,33 @@ static func _playground(kit: CivicKit) -> void:
 	kit.spot(Vector3(-32.8, g + 0.02, 22.0), 250.0, &"Stand", &"civilian", PLAY, 0.7)
 	kit.spot(Vector3(-29.0, g + 0.02, 25.0), 180.0, &"Fixing_Kneeling", &"civilian", PLAY, 0.6)
 	kit.prop(&"bin", Vector3(-38.6, -0.1, 32.2))
+
+
+## Children at play: after school on working days, longer at the weekend. SchoolRule protects them as it does pupils.
+static func _children(kit: CivicKit, g: float) -> void:
+	for days in [1, 2]:
+		var hours := Vector2(15.6, 18.5) if days == 1 else Vector2(9.5, 18.5)
+		var first := kit.parts.spots.size()
+		kit.spot(Vector3(-46.6, 0.20, 17.0), 0.0, &"Sitting_Idle", CharacterLooks.CHILD, hours, 0.9, days)  # on the swings
+		kit.spot(Vector3(-42.7, 0.20, 16.9), 0.0, &"Sitting_Talking", CharacterLooks.CHILD, hours, 0.8, days)
+		kit.spot(Vector3(-46.65, 0.10, 26.0), 270.0, &"Sitting_Idle", CharacterLooks.CHILD, hours, 0.85, days)  # on the seesaw
+		kit.spot(Vector3(-43.35, 0.58, 26.0), 90.0, &"Sitting_Talking", CharacterLooks.CHILD, hours, 0.85, days)
+		kit.spot(Vector3(-34.5, g + 1.2, 19.3), 0.0, &"Idle_Talking", CharacterLooks.CHILD, hours, 0.9, days)  # aboard the ship
+		kit.spot(Vector3(-30.6, 0.05, 27.6), 300.0, &"Fixing_Kneeling", CharacterLooks.CHILD, hours, 0.9, days)  # in the sand
+		kit.spot(Vector3(-28.6, 0.05, 28.7), 60.0, &"Fixing_Kneeling", CharacterLooks.CHILD, hours, 0.8, days)
+		for i in 3:  # catch, round the roundabout
+			var way: Array[Vector3] = [Vector3(-46.8, 0, 20.2), Vector3(-40.0, 0, 20.0), Vector3(-37.4, 0, 22.4), Vector3(-37.3, 0, 28.6), Vector3(-41.8, 0, 28.9),
+				Vector3(-46.4, 0, 28.7), Vector3(-47.9, 0, 26.0), Vector3(-47.8, 0, 22.0)]
+			for k in i * 2:
+				way.append(way.pop_front())
+			kit.spot(way[0] + Vector3.UP * g, 0.0, &"", CharacterLooks.CHILD, hours, 0.9, days)
+			var spot := kit.parts.spots[-1]
+			spot.pace = 2.5 + 0.12 * i
+			spot.goes = &"lap"
+			for p in way:
+				spot.way.append(kit.site.front * (p + Vector3.UP * g))
+		for spot: DailyLife.Spot in kit.parts.spots.slice(first):
+			spot.ticket += days  # the same places on other days are other tickets
 
 
 # --- The sports ground -----------------------------------------------------------------------------------------------

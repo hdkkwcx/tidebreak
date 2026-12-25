@@ -50,6 +50,7 @@ class Vehicle:
         self.b.liner = Look(spec.get("liner", "8d8a84"), 0, 0.9)
         self.half = {}   # mirrored
         self.whole = {}  # as drawn
+        self.signs = {}  # lettering by panel; "DoorL_Skelmar" is a second DoorL with other words, to choose from in the game
         self.shell_belt = self._edge(self.b.belt)
         self.shell_cant = self._edge(self.b.belt + 1)
 
@@ -585,6 +586,9 @@ class Vehicle:
                 out.setdefault(name, Part()).both(part)
         for name, part in self.whole.items():
             out.setdefault(name, Part()).merge(part)
+        plain = {name: Part().merge(out[name.split("_")[0]]) for name in self.signs}
+        for name, words in self.signs.items():
+            out[name] = plain[name].merge(words)
         return out
 
 
@@ -643,10 +647,10 @@ def build(spec):
     for name, part in parts.items():
         if part.count() == 0:
             continue
-        part.to_object(name, origins.get(name, (0, 0, 0)))
+        part.to_object(name, origins.get(name.split("_")[0], (0, 0, 0)))
         n = part.count()
         report.append("%s %d" % (name, n))
-        total += n * (4 if name == "Wheel" else 0 if name == "Far" else 1)
+        total += n * (4 if name == "Wheel" else 0 if name == "Far" or "_" in name else 1)
     for name, points in hulls(spec, parts).items():
         mesh = bpy.data.meshes.new(name)
         pts = [(p[0], -p[2], p[1]) for p in points]

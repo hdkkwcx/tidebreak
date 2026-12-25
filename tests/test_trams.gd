@@ -288,6 +288,34 @@ static func _outline(at: Transform3D, wide: float, long: float) -> PackedVector2
 	return out
 
 
+func test_no_tram_turns_up_in_the_depot_before_her_eyes() -> void:
+	var home := _plan().trams._home
+	await _start(0, 3.0)
+	var world := _world
+	var service := world.trams
+	var street := home.front * Vector3(0, 0.3, -9.0)
+	world.load_around(street)
+	world.game.player.place(Transform3D(home.front.basis.rotated(Vector3.UP, PI), street))
+	await physics_frames(70)
+	check(service._asleep.size() == 8, "%d trams are there when she has been set down" % service._asleep.size())
+	var camera := Camera3D.new()
+	world.add_child(camera)
+	camera.global_position = street + Vector3.UP * 1.5
+	camera.look_at(home.front * Vector3(0, 1.5, 40.0))
+	camera.make_current()
+	while service._asleep.size() > 3:
+		service._spare.append(service._asleep.pop_back())
+		service._spare[-1].put_away()
+	var next := TramDepot.berths(service.lines._home)[3]
+	check(service._in_sight(next), "the camera does not look into the hall")
+	await physics_frames(300)
+	check(service._asleep.size() == 3, "a tram appeared in plain view, %d now" % service._asleep.size())
+	camera.rotate_y(PI)
+	await physics_frames(400)
+	check(service._asleep.size() == 8, "%d trams when she looks away" % service._asleep.size())
+	await _end()
+
+
 func test_trams_and_cars_never_share_a_place() -> void:
 	var world := await _start(6, 8.0)
 	var trams := world.trams

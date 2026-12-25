@@ -717,12 +717,12 @@ def draw_bulwark(v):
         if not v.far:
             box(bar, (s * 0.52, roof[1] + 0.022, 0.0), (0.05, 0.07, 0.10), TRIM, 0.01)
     if not v.far:
-        for reverse, door in ((True, "DoorR"), (False, "DoorL")):
-            word = Part()
-            b.text(word, "CONSTABULARY", (0.60, 0.795), 0.0, "side", navy, reverse=reverse) if False else None
-            b.text(word, "PORT MAREN", (-0.24, 0.625), 0.070, "side", Look("f2f4f6", 0, 0.4), reverse=reverse, stretch=1.05)
-            b.text(word, "CONSTABULARY", (-0.24, 0.505), 0.052, "side", Look("f2f4f6", 0, 0.4), reverse=reverse, stretch=1.05)
-            v.w(door).merge(word, mirror=not reverse)
+        for town in ("Port Maren", "Skelmar"):  # each island has its own force; see VehicleModel.build
+            for reverse, door in ((True, "DoorR"), (False, "DoorL")):
+                word = Part()
+                b.text(word, town.upper(), (-0.24, 0.625), 0.070, "side", Look("f2f4f6", 0, 0.4), reverse=reverse, stretch=1.05)
+                b.text(word, "CONSTABULARY", (-0.24, 0.505), 0.052, "side", Look("f2f4f6", 0, 0.4), reverse=reverse, stretch=1.05)
+                v.signs[door if town == "Port Maren" else door + "_" + town] = Part().merge(word, mirror=not reverse)
         b.text(v.w("Trunk"), "CONSTABULARY", (0.0, 0.945), 0.055, "rear", navy, stretch=1.05)
         tube(v.w("Body"), [(0.0, roof[1] - 0.02, 1.15), (0.0, roof[1] + 0.34, 1.30)], [0.007, 0.003], TRIM, 5)
         exhaust(v, 0.60, 0.29)

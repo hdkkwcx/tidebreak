@@ -457,9 +457,9 @@ func _prompt(hud: Hud) -> void:
 	var race := game.races.offered() if shop == &"" else &""
 	if race != &"":
 		var why := game.races.refusal(race)
-		var title: String = Races.RACES[race].title
+		var title: String = Races.course(race).title
 		if why == "":
-			hud.prompts.append([&"interact", "Race the %s for %s marks" % [title.trim_prefix("The "), UiStyle.grouped(Races.RACES[race].fee)]])
+			hud.prompts.append([&"interact", "Race the %s for %s marks" % [title.trim_prefix("The "), UiStyle.grouped(Races.course(race).fee)]])
 		else:
 			hud.prompts.append([&"", "%s: %s" % [title, why.left(1).to_lower() + why.substr(1)]])
 	var counter := game.counters.offered()

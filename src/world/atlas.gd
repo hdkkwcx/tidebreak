@@ -3,6 +3,7 @@ extends WorldMap
 ## The whole world as one map: Port Maren, and from the moment they are ready the bridge and the second island. Whoever
 ## asks for the height of the ground, a road or a place asks here, and the region it lies in answers. Roads and junctions of
 ## Port Maren keep their numbers; those of the regions after it are moved up by what `first_road` and `first_junction` say.
+## `names` holds the junctions of Port Maren as they are, and those of Skelmar with "S." before the name.
 ## Both islands hold the great bridge (see Crossing); here it is one road, and its far end is the second island's first junction.
 
 class Region:
@@ -46,6 +47,9 @@ func add(map: WorldMap, over_bridge := false) -> Region:
 		arms[id] = list
 	for r in map.graph.roads.size() - shared:
 		graph.add_road(map.graph.roads[r] if region.first_road == 0 else _moved_road(map.graph.roads[r], region.first_junction))
+	if region.first_road > 0:
+		for name: String in map.names:
+			names["S." + name] = region.first_junction + int(map.names[name])
 	info.append_array(map.info.slice(0, map.info.size() - shared))
 	footpaths.append_array(map.footpaths)
 	stairs.append_array(map.stairs)

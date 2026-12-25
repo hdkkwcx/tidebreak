@@ -22,7 +22,7 @@ var camera := Camera3D.new()
 var current := 0
 var car: Car
 var tram: TramModel  ## Shown instead of a car.
-var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40", "player": "0", "boom": "0", "slide": "0", "doors": "0"}
+var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40", "player": "0", "boom": "0", "slide": "0", "doors": "0", "town": ""}
 var _sun := DirectionalLight3D.new()
 
 
@@ -64,6 +64,7 @@ func show_car(id: String) -> void:
 		add_child(tram)
 		return
 	car = Car.create(id)
+	car.town = StringName(options.town)
 	if options.paint:
 		car.paint = Color(options.paint, 0.5)
 	car.position = Vector3(0, 0.02, 0)

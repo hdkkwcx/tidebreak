@@ -44,6 +44,7 @@ var first_junction := 0
 var runs: Array[Run] = []
 var real: Array[Tram] = []
 var rider: Tram  # the one Ines is in
+var held := false  # no tram runs while a race uses or crosses their streets
 
 var _spare: Array[Tram] = []
 var _asleep: Array[Tram] = []  # in the depot
@@ -74,6 +75,7 @@ func _ready() -> void:
 	_rng.randomize()
 	for at in lines.setbacks:
 		graph.setbacks[Vector3i(at.x + first_road, at.y, at.z)] = lines.setbacks[at]
+	game.races.roads_taken.connect(_make_way_for_race)
 
 
 func _exit_tree() -> void:
@@ -113,7 +115,8 @@ func _physics_process(delta: float) -> void:
 
 func _plan(delta: float) -> void:
 	var here := game.player.global_position
-	if not _was_at.is_finite() or _was_at.distance_to(here) > 60.0:
+	var arrived := not _was_at.is_finite() or _was_at.distance_to(here) > 60.0  # by a jump, not on the road
+	if arrived:
 		_fresh = 3
 	_was_at = here
 	_fresh -= 1
@@ -123,6 +126,8 @@ func _plan(delta: float) -> void:
 		for run in runs.duplicate():
 			if run.tram == null or run.tram != rider and not _seen(run.tram.global_position):
 				_drop(run)
+	if held:
+		return
 	for number: int in lines.lines:
 		_staff(number, slept)
 	for run in runs:
@@ -140,9 +145,22 @@ func _plan(delta: float) -> void:
 	for i in range(real.size() - 1, -1, -1):
 		if real[i] != rider and real[i].global_position.distance_to(here) > FADES_AT:
 			_retire(i)
-	_fill_depot(here)
+	_fill_depot(here, arrived)
 	if real.size() + _spare.size() < 3:  # one at a time, long before they are needed
 		_spare.append(_new_tram())
+
+
+## A race on their streets sends them all home: at its start, behind the curtain, where she cannot see them go.
+func _make_way_for_race() -> void:
+	var on := false
+	for number: int in lines.lines:
+		for leg in lines.lines[number].legs:
+			on = on or game.races.holds(first_road + leg.road) or Array(graph.links[first_junction + leg.junction]).any(game.races.holds)
+	if on and not held:
+		for i in range(real.size() - 1, -1, -1):
+			if real[i] != rider:
+				_retire(i)
+	held = on
 
 
 ## Puts as many trams on a line as the hour asks for, and takes them off where nobody is near.
@@ -209,8 +227,9 @@ func _haste(run: Run) -> float:
 	return clampf(remap(_gap(run) / mean, 0.4, 1.6, 0.75, 1.25), 0.75, 1.25)
 
 
-## The trams that have no work stand in the hall of the depot, while she is near enough to see them.
-func _fill_depot(here: Vector3) -> void:
+## The trams that have no work stand in the hall of the depot, while she is near enough to see them. They come one at a time and only
+## where she cannot see it happen; if she has just been set down here, they are all there at once.
+func _fill_depot(here: Vector3, at_once: bool) -> void:
 	if lines._home == null:
 		return
 	var away := lines._home.middle().distance_to(here)
@@ -221,10 +240,26 @@ func _fill_depot(here: Vector3) -> void:
 		if _asleep.is_empty():
 			var out := TramLines.service(1, day.hour) + TramLines.service(2, day.hour)
 			_sleeping = clampi(roundi(8.0 - out * 0.32), 2, 8)
-		if _asleep.size() < _sleeping:
+		var berths := TramDepot.berths(lines._home)
+		while _asleep.size() < _sleeping and (at_once or not _in_sight(berths[_asleep.size()])):
 			var tram: Tram = _spare.pop_back() if not _spare.is_empty() else _new_tram()
-			tram.park(TramDepot.berths(lines._home)[_asleep.size()])
+			tram.park(berths[_asleep.size()])
 			_asleep.append(tram)
+			if not at_once:
+				break
+
+
+## Whether she could see any part of a tram standing there: in the picture, with no wall in between.
+func _in_sight(at: Transform3D) -> bool:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return false
+	for along: float in [-6.5, 0.0, 6.5]:
+		for high: float in [0.8, 2.8]:
+			var point := at * Vector3(0, high, along)
+			if camera.is_position_in_frustum(point) and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(camera.global_position, point, 1)).is_empty():
+				return true
+	return false
 
 
 # --- Real ones ----------------------------------------------------------------------------------------------------

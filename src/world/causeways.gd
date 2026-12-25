@@ -105,6 +105,14 @@ static func passes(height: float, up: bool, hour: float) -> float:
 	return fposmod(at + ceilf((hour - at) / Tide.PERIOD) * Tide.PERIOD, 24.0)
 
 
+## The next hour from which the roads stay dry for so many hours: this very one if they do now.
+static func dry_from(hour: float, long: float) -> float:
+	var dry := Saltmarsh.LOW_ROAD - SHUT_AT
+	if level(hour) < dry and fposmod(passes(dry, true, hour) - hour, 24.0) >= long:
+		return hour
+	return passes(dry, false, hour)
+
+
 func _physics_process(delta: float) -> void:
 	var hour := game.profile.hour
 	Sea.tide = level(hour)
@@ -122,7 +130,7 @@ func _physics_process(delta: float) -> void:
 		board.text = line
 	closed = now
 	for road in _roads:
-		game.graph.shut_road(road, closed)
+		game.graph.shut_road(road, closed or game.races.holds(road))
 
 
 func _exit_tree() -> void:

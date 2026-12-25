@@ -355,7 +355,7 @@ func _address(from: Vector3, near: float, far: float, but: Array[StringName] = [
 	for id: StringName in game.places:
 		var at: Vector3 = (game.places[id] as Transform3D).origin
 		var distance := at.distance_to(from)
-		if at.x > PortMaren.FAR_SIDE and Places.TITLES.has(id) and distance > near and distance < far and not but.has(id) and id != &"landfall_home" and not SchoolRule.is_off_limits(at):
+		if at.x > PortMaren.FAR_SIDE and Places.TITLES.has(id) and Places.mark(id) != &"flag" and distance > near and distance < far and not but.has(id) and id != &"landfall_home" and not SchoolRule.is_off_limits(at):
 			found.append(id)
 	return found[rng.randi() % found.size()] if not found.is_empty() else &""
 

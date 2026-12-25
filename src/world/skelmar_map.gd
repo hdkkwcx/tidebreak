@@ -92,11 +92,13 @@ func coast_distance(p: Vector2) -> Vector2:
 func natural_height(x: float, z: float) -> float:
 	var p := local(x, z)
 	var inland := _outer(p)
-	if inland < 0.0:
-		return maxf(-34.0, inland * 0.12 + minf(inland + 30.0, 0.0) * 0.1) - 0.15
 	var canal := canal_distance(p) - CANAL_HALF
+	var bed := maxf(CANAL_BED, canal * 1.7)
+	if inland < 0.0:
+		var sea := maxf(-34.0, inland * 0.12 + minf(inland + 30.0, 0.0) * 0.1) - 0.15
+		return minf(sea, bed) if canal < 0.0 else sea  # dredged, or a bar of sand would close both mouths to boats
 	if canal < 0.0:
-		return maxf(CANAL_BED, canal * 1.7)
+		return bed
 	var hills := _hill_noise.get_noise_2d(x, z)
 	var detail := _detail_noise.get_noise_2d(x, z)
 	var cliff := smoothstep(-0.2, 0.3, _coast_noise.get_noise_2d(x * 0.6 + 900.0, z * 0.6)) * smoothstep(900.0, 600.0, p.y)

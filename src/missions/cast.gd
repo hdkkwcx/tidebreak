@@ -15,6 +15,7 @@ const PEOPLE := {
 	&"mette": {"role": &"shopkeeper", "seed": 14},  # of the stilt houses
 	&"tomas": {"role": &"civilian", "seed": 21},
 	&"vail": {"role": &"lawyer", "seed": 11},  # keeps the register
+	&"brack": {"role": &"mourner", "seed": 5},  # starts the races there
 }
 
 

@@ -99,6 +99,7 @@ var _fars: Array[ArrayMesh] = []
 var _levels: ImageTexture
 var _meadow: Meadow
 var _opening: Array[Callable] = []  # what is still to be put into the scene, a little each frame
+var _lens_mesh: ArrayMesh
 var _growth: Image  # r how much grass grows, g (metres to the kerb + 8) / 16, b lushness; one pixel per ground sample
 
 
@@ -119,6 +120,7 @@ func _ready() -> void:
 		if Building.kit == null:
 			Building.kit = FacadeKit.new()
 		props = StreetKit.new(materials)
+	_lens()  # before anyone moves
 	materials.add_rooms(map.interiors)
 	if not map.mouths.is_empty():
 		for material: ShaderMaterial in [materials.building, materials.road]:
@@ -1347,24 +1349,30 @@ func signal_state(junction: int, road: int) -> int:
 	return 2 if time < 11.0 else (1 if time < 13.5 else 0)
 
 
+## The lens of a traffic light. Made once: reading the ball back from the graphics card holds up the frame.
+func _lens() -> ArrayMesh:
+	if _lens_mesh == null:
+		var ball := SphereMesh.new()
+		ball.radius = 0.1
+		ball.height = 0.1
+		ball.radial_segments = 10
+		ball.rings = 4
+		var arrays := ball.get_mesh_arrays()
+		var uvs := PackedVector2Array()
+		uvs.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		uvs.fill(Vector2(1.6, 3.0))
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		_lens_mesh = ArrayMesh.new()
+		_lens_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		_lens_mesh.surface_set_material(0, materials.glow)
+	return _lens_mesh
+
+
 func _add_lenses(chunk: Chunk) -> void:
-	var ball := SphereMesh.new()
-	ball.radius = 0.1
-	ball.height = 0.1
-	ball.radial_segments = 10
-	ball.rings = 4
-	var arrays := ball.get_mesh_arrays()
-	var uvs := PackedVector2Array()
-	uvs.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-	uvs.fill(Vector2(1.6, 3.0))
-	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, materials.glow)
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_colors = true
-	many.mesh = mesh
+	many.mesh = _lens()
 	many.instance_count = chunk.signals.size() * 3
 	for i in chunk.signals.size():
 		var place: Transform3D = chunk.signals[i][2]

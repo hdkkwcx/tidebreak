@@ -48,6 +48,7 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	CharacterModel.warm_up()
+	VehicleModel.warm_up()
 	add_child(player)
 	add_child(heat)
 	population.graph = graph

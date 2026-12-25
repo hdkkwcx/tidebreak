@@ -389,7 +389,7 @@ func _draw_heading() -> void:
 	_over.draw_rect(box, Color(UiStyle.SHEET, 0.9))
 	_over.draw_rect(box, UiStyle.RULE, false, 1.0)
 	var x := box.position.x + 24.0
-	UiStyle.write(_over, UiStyle.title(), Vector2(x, box.position.y + 52), "Port Maren", 42, UiStyle.INK)
+	UiStyle.write(_over, UiStyle.title(), Vector2(x, box.position.y + 52), "Port Maren & Skelmar" if game.map and game.map.regions.size() > 1 else "Port Maren", 42, UiStyle.INK)
 	UiStyle.write(_over, UiStyle.name_face(), Vector2(x, box.position.y + 82), "and its approaches; depths in metres", 21, UiStyle.DIM)
 	_over.draw_line(Vector2(x, box.position.y + 100), Vector2(box.end.x - 24, box.position.y + 100), UiStyle.RULE, 1.0)
 	var under := _chart.to_world(_reticle())

@@ -145,6 +145,9 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   `director.places()` is both together.
 - `Stage` (`director.stage`) does what chapter two needs besides guards: waiting for an hour or a tide (`until`, see `Stage.HOURS`), a passenger (`with`, `leaves`), a lorry
   to take (`wheels`, `needs_wheels`), a boat in the canal (`lies`) and the court's barge (`barge`, `keeps_barge`). `Shadow` is a `Quarry` to be followed unnoticed.
+- `game.masts` (`src/missions/masts.gd`): the twelve radio masts. `MastSites.TABLE` holds them and `map.masts` the planned `Mast`s, planned last so that no house moves.
+  `count()`, `is_lit(i)`, `switch_on(i)`, `found()`, `next()`, and `refresh()` after a profile changes. In the audio bank a piece with `mast: n` or `needs: n` is on the air only
+  then (`AudioDirector.set_masts`, `programmes(id)`).
 - `scenes/scenes_two.tscn` takes pictures of single steps: `-- --out=captures/x "--shots=job:step:x,y,z,yaw,pitch:hour;..."`, with x, y, z from the goal.
 
 ## Events

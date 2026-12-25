@@ -32,6 +32,7 @@ func build() -> void:
 	_yards()
 	_paths_and_parking()
 	_map.footpaths.append_array(CanalQuay.walks())
+	MastSites.plan(_map, self)  # last, so that no house stands elsewhere because of them
 	_map = null
 
 

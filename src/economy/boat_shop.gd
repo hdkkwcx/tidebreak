@@ -60,7 +60,7 @@ func items() -> Array[Dictionary]:
 	if not kept.is_empty():
 		var hurt := damage_share()
 		out.append(_row(&"repair", "Repair", "Planks, glass and engine, back to new." if hurt > 0.0 else "Nothing to put right.", repair_price(), &"buy" if hurt > 0.0 else &"none", "Sound"))
-		for id: StringName in CarShop.PAINTS:
+		for id in CarShop.paints(profile):
 			var same: bool = kept.paint.is_equal_approx(CarShop.PAINTS[id][1])
 			out.append(_row(id, CarShop.PAINTS[id][0], "", RESPRAY_PRICE, &"using" if same else &"buy", "Now" if same else ""))
 		out.append(_row(&"sell", "Yes, sell it", "It is gone for good.", 0, &"owned", "+%s" % UiStyle.grouped(worth())))

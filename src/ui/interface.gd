@@ -253,6 +253,9 @@ func show_screen(what: String) -> void:
 			game.menu.open()
 			game.menu.call("show_" + parts[0])
 		"letters": game.profile.letters.assign(range(int(parts[1])))
+		"masts":  # masts:5 lets the first five work
+			game.profile.masts.assign(range(int(parts[1])))
+			game.masts.refresh()
 		"wear": game.player.dress(Wardrobe.look(StringName(parts[1])))
 		"phone":
 			phone.open()
@@ -349,6 +352,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			game.letters.open(box)
 			return
+		var mast := game.masts.offered()
+		if mast >= 0:
+			get_viewport().set_input_as_handled()
+			game.masts.switch_on(mast)
+			return
 		if _ladder:
 			get_viewport().set_input_as_handled()
 			game.player.take_ladder(_ladder)
@@ -419,6 +427,8 @@ func _process(delta: float) -> void:
 	if _scan <= 0.0:
 		_scan = 0.15
 		hud.finds = game.letters.near()
+		hud.masts = game.masts.near(false)
+		hud.masts_lit = game.masts.near(true)
 		_ladder = Ladder.near(game.player.global_position) if game.player.car == null and game.player.ladder == null and not game.player.health.dead else null
 		_car_near = game.player.nearest_car() if game.player.car == null and not game.player.health.dead else null
 	hud.prompts.clear()
@@ -457,7 +467,9 @@ func _prompt(hud: Hud) -> void:
 		hud.prompts.append(game.counters.prompt(counter))
 	if game.letters.offered() >= 0:
 		hud.prompts.append([&"interact", "Open the old letter box"])
-	if _ladder:
+	if game.masts.offered() >= 0:
+		hud.prompts.append([&"interact", "Throw the switch"])
+	elif _ladder:
 		hud.prompts.append([&"interact", "Climb down" if _ladder.from_top(game.player.global_position) else "Climb the ladder"])
 	if game.player.cover and not game.player.aiming:
 		hud.prompts.append([&"cover", "Leave cover"])

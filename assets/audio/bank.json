@@ -3054,6 +3054,157 @@
 					"seconds": 165.036
 				}
 			]
+		},
+		{
+			"id": "long_wave",
+			"name": "Skelmar Long Wave",
+			"about": "Twelve masts, twelve programmes, and a good deal of weather.",
+			"offset": 0.0,
+			"pieces": [
+				{
+					"title": "First Tram Out",
+					"file": "music/long_wave/first_tram_out.ogg",
+					"seconds": 81.716,
+					"by": "Perrin Holt, line 1, retired",
+					"lines": [
+						"For the crew that sweeps the rails before anyone wants them.",
+						"Three beats to a bar, and a bell where the stop would be."
+					],
+					"mast": 1
+				},
+				{
+					"title": "Shipping and Tides",
+					"file": "music/long_wave/shipping_and_tides.ogg",
+					"seconds": 65.49,
+					"by": "The watch at Storm Point",
+					"lines": [
+						"Six pips, one horn, then the report. It is in Morse code.",
+						"The same report as on the day the mast fell silent. Take a pencil."
+					],
+					"mast": 2
+				},
+				{
+					"title": "Back Door Open",
+					"file": "music/long_wave/back_door_open.ogg",
+					"seconds": 85.3,
+					"by": "Oda Brisk, from the Tallow Yard",
+					"lines": [
+						"Recorded in a canal bar after closing time, with whoever was left.",
+						"The glasses are not part of the arrangement."
+					],
+					"mast": 3
+				},
+				{
+					"title": "View from the Roof",
+					"file": "music/long_wave/view_from_the_roof.ogg",
+					"seconds": 92.072,
+					"by": "Engineer on duty, Meridian House",
+					"lines": [
+						"The city from where nobody can telephone.",
+						"Best heard on the High Line, with the windows down."
+					],
+					"mast": 4
+				},
+				{
+					"title": "Rain and Bells",
+					"file": "music/long_wave/rain_and_bells.ogg",
+					"seconds": 73.8,
+					"by": "Sent live from Beacon Field",
+					"lines": [
+						"Five bells, a plain hunt, and an umbrella that belongs to the station.",
+						"Nobody speaks. That was the only rule."
+					],
+					"mast": 5
+				},
+				{
+					"title": "Washing Day",
+					"file": "music/long_wave/washing_day.ogg",
+					"seconds": 85.1,
+					"by": "Wenna Sorrel, Laundry Court",
+					"lines": [
+						"Two guitars on two balconies, who have never agreed on who began.",
+						"The brass is from the third floor."
+					],
+					"mast": 6
+				},
+				{
+					"title": "For the Under-Tens",
+					"file": "music/long_wave/for_the_under_tens.ogg",
+					"seconds": 74.393,
+					"by": "Uncle Corm, Hollin Green",
+					"lines": [
+						"A quarter of an hour that lasts a minute, as all of them do.",
+						"Marimba, musical box, and a cup."
+					],
+					"mast": 7
+				},
+				{
+					"title": "Farm Hour",
+					"file": "music/long_wave/farm_hour.ogg",
+					"seconds": 75.976,
+					"by": "Hal Sedge, Long Acre",
+					"lines": [
+						"Milk prices were read here once. The jig was only meant to fill the gap.",
+						"The boot is his own."
+					],
+					"mast": 8
+				},
+				{
+					"title": "The Reading of the Table",
+					"file": "music/long_wave/the_reading_of_the_table.ogg",
+					"seconds": 55.48,
+					"by": "No name was ever given",
+					"lines": [
+						"Four chords that climb mean high water, four that fall mean low.",
+						"Then count: one note for each hour. It is still correct."
+					],
+					"mast": 9
+				},
+				{
+					"title": "Slack Water at Eel Stage",
+					"file": "music/long_wave/slack_water.ogg",
+					"seconds": 103.0,
+					"by": "Tove Lark, Saltmarsh",
+					"lines": [
+						"The top of the tide, when nothing moves for as long as this lasts.",
+						"The bells are the channel posts. They play when they like."
+					],
+					"mast": 10
+				},
+				{
+					"title": "Turbine Hall",
+					"file": "music/long_wave/turbine_hall.ogg",
+					"seconds": 84.0,
+					"by": "Night shift, the Glassback dam",
+					"lines": [
+						"Two machines that hum almost the same note.",
+						"At half time somebody opens the sluice."
+					],
+					"mast": 11
+				},
+				{
+					"title": "Nobody on the Pass",
+					"file": "music/long_wave/nobody_on_the_pass.ogg",
+					"seconds": 95.0,
+					"by": "Isa Moss, mountain road",
+					"lines": [
+						"Felt piano, a horn with its hat on, and the wind at the door.",
+						"For whoever is driving at this hour, and why."
+					],
+					"mast": 12
+				},
+				{
+					"title": "All Twelve",
+					"file": "music/long_wave/all_twelve.ogg",
+					"seconds": 148.215,
+					"by": "Everybody",
+					"lines": [
+						"It starts with the call sign alone. Every four bars another mast joins in.",
+						"Written for the day the last one came back."
+					],
+					"needs": 12
+				}
+			]
 		}
 	],
 	"score": {

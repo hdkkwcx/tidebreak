@@ -10,7 +10,9 @@ const PAINTS := {
 	&"mustard": ["Mustard", Color(0.78, 0.5, 0.07, 0.2)], &"gull": ["Gull white", Color(0.84, 0.85, 0.82, 0.15)],
 	&"pitch": ["Pitch black", Color(0.02, 0.02, 0.024, 0.45)], &"slate": ["Slate", Color(0.24, 0.28, 0.31, 0.7)],
 	&"deep": ["Deep water", Color(0.03, 0.1, 0.3, 0.8)], &"kelp": ["Kelp", Color(0.2, 0.24, 0.07, 0.55)],
+	MAST_RED: ["Mast red", Color(0.72, 0.13, 0.05, 0.1)],
 }
+const MAST_RED := &"mast_red"  # for whoever has brought back four of the radio masts, see Masts
 ## Tyre sets: grip compared with the car's own.
 const TYRES := {
 	&"harbour": ["Harbour tread", "What it left the works with.", 120, 1.0],
@@ -36,7 +38,7 @@ func items() -> Array[Dictionary]:
 		for id: StringName in TYRES:
 			var fitted := tyres_of(car) == id
 			out.append(_row(id, TYRES[id][0], TYRES[id][1], TYRES[id][2], &"using" if fitted else &"buy", "Fitted" if fitted else ""))
-		for id: StringName in PAINTS:
+		for id in paints(profile):
 			var same: bool = car.paint.is_equal_approx(PAINTS[id][1])
 			out.append(_row(id, PAINTS[id][0], "", RESPRAY_PRICE, &"using" if same else &"buy", "Now" if same else ""))
 		var full := profile.garage.size() >= ROOM and CarDelivery.bay_of(car).is_empty()  # a car that was brought to her still has its bay
@@ -59,6 +61,15 @@ func damage_share() -> float:
 func repair_price() -> int:
 	var worth := car.spec.price if car.spec.price > 0 else SCRAP_VALUE
 	return maxi(int(snappedf(damage_share() * worth * 0.12, 10.0)), 40) if damage_share() > 0.0 else 0
+
+
+## The paints on offer to her.
+static func paints(for_whom: Profile) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in PAINTS:
+		if id != MAST_RED or for_whom.mast_gifts > 0:
+			out.append(id)
+	return out
 
 
 ## What the garage writes down about a car.

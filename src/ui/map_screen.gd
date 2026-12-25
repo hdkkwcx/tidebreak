@@ -146,6 +146,8 @@ func targets() -> Array[Array]:
 		out.append([&"", game.hud.goal_at, _goal_title()])
 	for id in game.places:
 		out.append([id, game.places[id].origin, Places.title(id)])
+	for mast in game.masts.found():
+		out.append([StringName("mast_%d" % mast[0]), mast[1], Masts.title(mast[0])])
 	return out
 
 
@@ -215,6 +217,14 @@ func _draw_marks() -> void:
 		if Rect2(Vector2.ZERO, on.size).grow(40).has_point(at):
 			var on_it: bool = not held.is_empty() and held[0] == id
 			ChartMarks.draw(on, Places.mark(id), at, size * (1.2 if on_it else 1.0), UiStyle.TEAL if on_it else UiStyle.INK)
+	for mast in game.masts.found():
+		var at := _chart.to_view(mast[1])
+		if Rect2(Vector2.ZERO, on.size).grow(40).has_point(at):
+			var on_it: bool = not held.is_empty() and held[0] == StringName("mast_%d" % mast[0])
+			var works := game.masts.is_lit(mast[0])
+			ChartMarks.draw(on, &"mast_lit" if works else &"mast", at, size * (1.2 if on_it else 1.0), UiStyle.TEAL if on_it else (UiStyle.INK if works else UiStyle.BUFF))
+			if on_it:
+				_lettered(on, UiStyle.body(), at + Vector2(size * 1.55 + 30.0, 8), Masts.title(mast[0]), 22, UiStyle.TEAL)
 	_draw_titles(on, size, held)
 	if game.interface.waypoint.is_finite():
 		var at := _chart.to_view(game.interface.waypoint)
@@ -403,15 +413,36 @@ func _draw_heading() -> void:
 		UiStyle.write(_over, UiStyle.body(), Vector2(x, box.position.y + 194), road, 22, course.tint if course.is_set() else UiStyle.DIM)
 
 
-func _draw_legend() -> void:
+## The kinds of marks in view: [mark, words, tint].
+func _kinds() -> Array[Array]:
 	var kinds: Array[Array] = []
+	var view := Rect2(Vector2.ZERO, _over.size).grow_individual(-FRAME, -FRAME, -FRAME, -64.0)
 	for id in game.places:
-		var row := [Places.mark(id), Places.TITLES[id][2] if Places.TITLES.has(id) else Places.title(id)]
-		if not kinds.has(row):
+		# One row for all that are marked with a plain dot: their names stand beside them.
+		var row := [Places.mark(id), "Other place" if Places.mark(id) == &"dot" else Places.TITLES[id][2], UiStyle.INK]
+		if not kinds.has(row) and view.has_point(_chart.to_view(game.places[id].origin)):
 			kinds.append(row)
+	for mast in game.masts.found():
+		var row := [&"mast_lit", "Radio mast", UiStyle.INK] if game.masts.is_lit(mast[0]) else [&"mast", "Silent mast", UiStyle.BUFF]
+		if not kinds.has(row) and view.has_point(_chart.to_view(mast[1])):
+			kinds.append(row)
+	return kinds
+
+
+## Only what is in view, in as many columns as it takes to stay on the screen.
+func _draw_legend() -> void:
+	const ROW := 34.0
+	const WIDE := 246.0
+	var kinds := _kinds()
 	var trams := _tram_lines()
-	var tall := kinds.size() * 34.0 + 232.0 + (34.0 if trams else 0.0)
-	var box := Rect2(_over.size.x - FRAME - 22 - 268, FRAME + 22, 268, tall)
+	var above := 176.0 + (ROW if trams else 0.0)  # what comes before the marks
+	var room := _over.size.y - FRAME - 64.0 - 44.0 - above - 46.0
+	var columns := maxi(ceili(kinds.size() * ROW / room), 1)
+	if kinds.size() > 12:
+		columns = maxi(columns, 2)
+	var rows := ceili(kinds.size() / float(columns))
+	var box := Rect2(0, FRAME + 22, columns * WIDE + 22.0, above + rows * ROW + 46.0)
+	box.position.x = _over.size.x - FRAME - 22 - box.size.x
 	_over.draw_rect(box, Color(UiStyle.SHEET, 0.9))
 	_over.draw_rect(box, UiStyle.RULE, false, 1.0)
 	var x := box.position.x + 38.0
@@ -420,10 +451,10 @@ func _draw_legend() -> void:
 	y += 36.0
 	Hud.draw_boat(_over, Vector2(x, y), 0.0, 11.0)
 	UiStyle.write(_over, UiStyle.body(), Vector2(x + 28, y + 8), "Ines", 22, UiStyle.INK)
-	y += 34.0
+	y += ROW
 	UiStyle.diamond(_over, Vector2(x, y), 9.0, UiStyle.TEAL)
 	UiStyle.write(_over, UiStyle.body(), Vector2(x + 28, y + 8), "Job or objective", 22, UiStyle.INK)
-	y += 34.0
+	y += ROW
 	UiStyle.diamond(_over, Vector2(x, y), 9.0, UiStyle.BUFF)
 	UiStyle.write(_over, UiStyle.body(), Vector2(x + 28, y + 8), "Waypoint", 22, UiStyle.INK)
 	y += 38.0
@@ -433,11 +464,12 @@ func _draw_legend() -> void:
 			_over.draw_line(Vector2(x - 12, y - 4 + part * 8), Vector2(x + 12, y - 4 + part * 8), TramLines.COLOURS[number], 3.0)
 			part += 1
 		UiStyle.write(_over, UiStyle.body(), Vector2(x + 28, y + 8), "Trams 1 and 2", 22, UiStyle.INK)
-		y += 34.0
-	for row in kinds:
-		ChartMarks.draw(_over, row[0], Vector2(x, y), 8.5)
-		UiStyle.write(_over, UiStyle.body(), Vector2(x + 28, y + 8), row[1], 22, UiStyle.INK)
-		y += 34.0
+		y += ROW
+	for i in kinds.size():
+		var at := Vector2(x + i / rows * WIDE, y + i % rows * ROW)
+		ChartMarks.draw(_over, kinds[i][0], at, 8.5, kinds[i][2])
+		UiStyle.write(_over, UiStyle.body(), at + Vector2(28, 8), kinds[i][1], 22, UiStyle.INK)
+	y += rows * ROW
 	y += 12.0
 	# Scale bar: whichever round length fits.
 	var metres := 1000.0

@@ -51,7 +51,10 @@ var dropped := 0
 
 var _sounds := {}
 var _streams := {}
-var _stations: Array = []
+var _stations: Array = []  # on offer now
+var _all_stations: Array = []
+var _masts: Array[int] = []
+var _monitor: AudioStreamPlayer3D  # the little horn at the top of a mast
 var _random := RandomNumberGenerator.new()
 var _world := Node3D.new()
 var _pool: Array[AudioStreamPlayer3D] = []
@@ -88,7 +91,8 @@ func _ready() -> void:
 	var bank: Dictionary = (load(FOLDER + "bank.json") as JSON).data
 	for id: String in bank.sounds:
 		_sounds[StringName(id)] = bank.sounds[id]
-	_stations = bank.get("stations", [])
+	_all_stations = bank.get("stations", [])
+	_tune_masts()
 	for id: StringName in _sounds:  # short sounds stay in memory, so nothing hitches the first time it is heard
 		if _sounds[id].category != "ambience":
 			_bank(id)
@@ -445,9 +449,88 @@ func _scatter(delta: float) -> void:
 
 # ---- radio ------------------------------------------------------------------------------------------------
 
-## Stations as dictionaries with id, name, about and pieces (title, file, seconds).
+## Stations on offer as dictionaries with id, name, about and pieces (title, file, seconds). Pieces of a station that hangs on
+## the radio masts of Skelmar also have by, lines, and mast (counted from 1) or needs, how many masts must work.
 func stations() -> Array:
 	return _stations
+
+
+## Which radio masts work, counted from 0. A station without a single piece on the air is not on offer.
+func set_masts(working: Array) -> void:
+	_masts.assign(working)
+	_tune_masts()
+	if last_station != &"" and _find_station(last_station).is_empty():  # another game was loaded
+		last_station = &""
+	if station != &"" and _find_station(station).is_empty():
+		set_radio(&"")
+
+
+func _tune_masts() -> void:
+	_stations = []
+	for one: Dictionary in _all_stations:
+		var on_air: Array = one.pieces.filter(is_on_air)
+		if on_air.size() == one.pieces.size():
+			_stations.append(one)
+		elif not on_air.is_empty():
+			var some := one.duplicate()
+			some.pieces = on_air
+			_stations.append(some)
+
+
+func is_on_air(piece: Dictionary) -> bool:
+	return int(piece.get("needs", 0)) <= _masts.size() and (not piece.has("mast") or int(piece.mast) - 1 in _masts)
+
+
+## Every piece of a station, on the air or not.
+func programmes(id: StringName) -> Array:
+	for one: Dictionary in _all_stations:
+		if StringName(one.id) == id:
+			return one.pieces
+	return []
+
+
+## The piece that hangs on a mast.
+func programme_of(mast: int) -> Dictionary:
+	for one: Dictionary in _all_stations:
+		for piece: Dictionary in one.pieces:
+			if int(piece.get("mast", 0)) == mast + 1:
+				return piece
+	return {}
+
+
+## Has the station begin the programme of a mast at this moment, and the next car tune in to it.
+func cue_programme(mast: int) -> void:
+	for on_air: Dictionary in _stations:
+		var before := 0.0
+		for piece: Dictionary in on_air.pieces:
+			if int(piece.get("mast", 0)) == mast + 1:
+				on_air.offset = before - _radio_clock
+				for one: Dictionary in _all_stations:
+					if one.id == on_air.id:
+						one.offset = on_air.offset
+				last_station = StringName(on_air.id)
+				return
+			before += piece.seconds
+
+
+## Lets a small loudspeaker at the box of a mast play that mast's programme once through.
+func play_programme(mast: int, parent: Node3D, reach := 34.0) -> AudioStreamPlayer3D:
+	var piece := programme_of(mast)
+	if piece.is_empty():
+		return null
+	if is_instance_valid(_monitor):
+		_monitor.queue_free()
+	_monitor = AudioStreamPlayer3D.new()
+	_monitor.stream = load(FOLDER + piece.file)
+	_monitor.bus = &"Music"
+	_monitor.unit_size = 4.0
+	_monitor.max_distance = reach
+	_monitor.volume_db = -3.0
+	_monitor.attenuation_filter_cutoff_hz = 7000.0
+	_monitor.finished.connect(_monitor.queue_free)
+	parent.add_child(_monitor)
+	_monitor.play()
+	return _monitor
 
 
 ## Tunes to a station, or switches the radio off with &"". Stations keep broadcasting while nobody listens.
@@ -558,7 +641,8 @@ func set_score(enabled: bool) -> void:
 
 ## Target level of each layer now: calm, tension, chase.
 func score_levels() -> Array:
-	if not _score_enabled or station != &"":
+	var horn := is_instance_valid(_monitor) and _monitor.playing and _distance(_monitor.global_position) < 40.0
+	if not _score_enabled or station != &"" or horn:
 		return [SILENT, SILENT, SILENT]
 	if heat == 0 and fposmod(_calm_clock, CALM_SECONDS + REST_SECONDS) > CALM_SECONDS:
 		return [SILENT, SILENT, SILENT]

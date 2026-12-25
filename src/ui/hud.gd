@@ -30,6 +30,8 @@ var waypoint := Vector3.INF
 var delivery: Car  # her own car, on its way or waiting for her
 var launches: Array[Car] = []  # the same on the water
 var finds: Array[Vector3] = []  # letter boxes close by
+var masts: Array[Vector3] = []  # radio masts close by that are silent
+var masts_lit: Array[Vector3] = []  # and those that work
 var rivals: Array[Car] = []  # in a race
 var patrols: Array[Car] = []  # patrol cars out now, shown on the minimap while she is wanted
 ## Buttons worth pressing now: [action, what it does]. The interface refills this every frame.
@@ -254,6 +256,11 @@ func _draw_chart() -> void:
 		var spot := _chart.to_view(at) - centre
 		if spot.length() < radius - 12.0:
 			ChartMarks.draw(on, &"letter", centre + spot, 7.5, UiStyle.BUFF)
+	for at in masts + masts_lit:
+		var spot := _chart.to_view(at) - centre
+		if spot.length() < radius - 12.0:
+			var works := at in masts_lit
+			ChartMarks.draw(on, &"mast_lit" if works else &"mast", centre + spot, 7.5, UiStyle.INK if works else UiStyle.BUFF)
 	if heat and heat.level > 0:
 		_dots(on, centre, &"police", UiStyle.RUST)
 		for car: Car in patrols + launches:

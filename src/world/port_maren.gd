@@ -166,6 +166,7 @@ func _welcome(island: SkelmarCity) -> void:
 	SchoolRule.open(skelmar.map)
 	game.places.merge(skelmar.map.places)
 	add_child(Causeways.create(skelmar, game))
+	game.masts.open_up((skelmar.map as SkelmarMap).masts)
 	for site in skelmar.map.sites:
 		if site.id == MeridianHouse.PLACE:
 			var lift := Lift.at(site, game)
@@ -188,6 +189,7 @@ func enter(profile: Profile) -> void:
 	game.player.rig.yaw = game.player.rotation.y
 	game.player.rig.camera.make_current()
 	game.interface.restore()
+	game.masts.refresh()
 	city.focus = game.player
 	if skelmar:
 		skelmar.focus = game.player
@@ -219,6 +221,7 @@ func _process(delta: float) -> void:
 	city.night = day.night
 	if skelmar:
 		skelmar.night = day.night
+		MastLamp.night = day.night
 		skelmar.focus = city.focus
 	elif _planning.is_started() and not _planning.is_alive():
 		_welcome(_planning.wait_to_finish())

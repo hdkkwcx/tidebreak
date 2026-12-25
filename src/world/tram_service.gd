@@ -97,8 +97,8 @@ func _physics_process(delta: float) -> void:
 		_let_go()
 	for tram in real:
 		var away := tram.global_position.distance_to(here)
-		if away < 12.0 and tram.state != Tram.State.ROLL:
-			tram.held_open = _in_door(tram, here)
+		if away < 12.0 and tram.state != Tram.State.ROLL and _in_door(tram, here):
+			tram.held_open = true
 		var before := tram.global_transform
 		if tram.tick(delta, away):
 			var after := tram.pose()
@@ -271,7 +271,7 @@ func _retire(i: int) -> void:
 static func _in_door(tram: Tram, at: Vector3) -> bool:
 	var p := tram.global_transform.affine_inverse() * at
 	var patience := 1.3 if tram.state == Tram.State.OPEN and tram._clock > TramLines.DWELL + 8.0 else 1.6
-	return p.x > 0.76 and p.x < patience and p.y > -0.4 and p.y < 1.5 and absf(absf(p.z) - TramLines.DOOR) < 0.85
+	return p.x > 0.6 and p.x < patience and p.y > -0.4 and p.y < 1.5 and absf(absf(p.z) - TramLines.DOOR) < 0.85
 
 
 func _take_aboard(tram: Tram) -> void:
@@ -325,8 +325,17 @@ func reached_stop(tram: Tram) -> void:
 			_boarding.append([person, tram])
 
 
+## Someone who is inside becomes one of the passengers, who are only there to be seen.
+func _swallow(person: Pedestrian) -> void:
+	game.population.people.erase(person)
+	person.queue_free()
+
+
 ## The doors have shut and it sets off.
 func left_stop(tram: Tram) -> void:
+	for person: Pedestrian in game.population.people.duplicate():
+		if tram.holds(person.global_position):
+			_swallow(person)
 	for pair in _boarding:
 		if pair[1] == tram and is_instance_valid(pair[0]) and (pair[0] as Pedestrian)._door.is_finite():
 			(pair[0] as Pedestrian)._door = Vector3.INF  # missed it
@@ -358,8 +367,19 @@ func _board() -> void:
 			if tram._clock > 1.0:
 				var p := tram.global_transform.affine_inverse() * who.global_position
 				game.population.send_in(who, tram.by_door(0 if p.z < 0.0 else 1, 0.35))
-		elif tram.holds(who.global_position):
-			tram.held_open = true
+	for tram in real:
+		if tram.state != Tram.State.OPEN and tram.state != Tram.State.CLOSING:
+			continue
+		tram.held_open = false
+		if tram.global_position.distance_to(game.player.global_position) > 100.0:
+			continue
+		for person: Pedestrian in game.population.people.duplicate():
+			if person.global_position.distance_squared_to(tram.global_position) > 80.0:
+				continue
+			if person._door.is_finite() and tram.holds(person.global_position) and (tram.global_transform.affine_inverse() * person.global_position).x < 0.85:
+				_swallow(person)
+			elif _in_door(tram, person.global_position):
+				tram.held_open = true
 	for tram in real:
 		if tram.state == Tram.State.OPEN and tram._clock > 0.4 and not tram.has_meta(&"let_out") and tram.global_position.distance_to(game.player.global_position) < 80.0:
 			tram.set_meta(&"let_out", true)

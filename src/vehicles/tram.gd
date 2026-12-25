@@ -284,7 +284,7 @@ func _drive(delta: float) -> void:
 		_clock = 0.0
 		_say(&"tram_doors")
 		service.reached_stop(self)
-	elif speed < 0.012:
+	elif speed < 0.012 and minf(wanted, stopping) < 0.03:
 		speed = 0.0
 
 

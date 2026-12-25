@@ -93,7 +93,7 @@ func _ground() -> void:
 		var to := MIDDLE + out * (MIDDLE.z if i == 4 else 16.0) + Vector3.UP * 0.052
 		_parts.solid.quad(_xf * (from - side), _xf * (from + side), _xf * (to + side), _xf * (to - side), paint(brass), u, u, u, u)
 		var flat := Basis(Vector3(-side.x, 0, -side.z).normalized(), -out, Vector3.UP)
-		_parts.words.append([["VIII", "IX", "X", "XI", "XII", "I", "II", "III", "IV"][i], _xf * Transform3D(flat, MIDDLE + out * 13.5 + Vector3.UP * 0.07 + side.normalized() * 1.0), 0.95, Color(0.70, 0.48, 0.18), 0.0, &"title"])
+		_parts.words.append([["VIII", "IX", "X", "XI", "XII", "I", "II", "III", "IV"][i], _xf * Transform3D(flat, MIDDLE + out * 13.5 + Vector3.UP * 0.07 + side.normalized() * (1.5 if i == 4 else 1.0)), 0.95, Color(0.70, 0.48, 0.18), 0.0, &"title"])
 	kit.stripe(-0.14, MIDDLE.z + 8.4, 0.14, DEEP + 0.4, brass, 0.052)
 
 

@@ -434,8 +434,8 @@ func _people() -> void:
 	y = DECK + FLOOR
 	kit.spot(Vector3(8.9, y, 26.6), -90.0, &"Stand", &"shopkeeper", Vector2(8, 22), 1.0)
 	kit.spot(Vector3(10.9, y, 27.2), 90.0, &"Idle", &"office", Vector2(10, 18), 0.5)
-	kit.spot(Vector3(-4.0, y, 6.95), 0.0, &"Idle", &"civilian", Vector2(9, 20), 0.5)
-	kit.spot(Vector3(17.0, y, 15.6), -90.0, &"Idle", &"civilian", Vector2(9, 21), 0.5)
+	kit.spot(Vector3(-4.0, y, 7.2), 0.0, &"Idle", &"civilian", Vector2(9, 20), 0.5)
+	kit.spot(Vector3(16.7, y, 15.6), -90.0, &"Idle", &"civilian", Vector2(9, 21), 0.5)
 	kit.spot(Vector3(2.0, y, 6.05), 0.0, &"Idle_Rail", &"civilian", Vector2(8, 23), 0.6)
 	kit.spot(Vector3(7.2, y, 6.05), 0.0, &"Idle_Rail_Call", &"office", Vector2(11, 20), 0.5)
 	kit.spot(Vector3(-17.85, y, 21.6), 90.0, &"Idle_Rail", &"civilian", Vector2(8, 23), 0.5)

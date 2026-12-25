@@ -18,10 +18,17 @@ const GREETINGS := {
 ## Those on Skelmar.
 const OVER_THERE := {
 	&"landfall_garage": ["Dray", "Salt from the sound, grit from the hills. Your car has had both. Bring it in."],
+	&"skelmar_hospital": ["Sister Lunt", "Southside Infirmary. If you can stand, you can wait. If you can't, you go first."],
+	&"law_courts": ["Clerk of the court", "Hats off, voices down. What is your business with the court?"],
+	&"library": ["Osmund", "Whisper, please. The books are used to it."],
+	&"market_hall": ["Bettine", "Coffee, or advice? The coffee is better."],
+	&"fire_station": ["Watch officer", "Mind the yellow lines. When that bell goes, nobody brakes for visitors."],
 }
+## How those behind a counter dress, unless they are shopkeepers.
+const DRESS := {&"garage": &"dockworker", &"landfall_garage": &"dockworker", &"skelmar_hospital": &"nurse", &"law_courts": &"lawyer", &"library": &"office", &"fire_station": &"firefighter"}
 
 ## Hours a place is served, from and to. The others never close.
-const HOURS := {&"bar": Vector2(17.0, 5.0)}
+const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &"library": Vector2(9.0, 20.0), &"market_hall": Vector2(6.0, 14.5)}
 const FACES := {&"boatyard": &"teodor", &"hospital": &"imre", &"lighthouse": &"agda", &"bar": &"halina"}
 ## People who are only there, in room space: [x, height, z, turn in degrees (0 looks out at the street), clip, role, seed].
 const COMPANY := {
@@ -93,7 +100,7 @@ func _open(place: StringName, spot: Transform3D) -> void:
 	var keeper := Pedestrian.new()
 	_rng.seed = hash(place)  # the same face every day
 	keeper.rng.seed = _rng.randi()
-	keeper.model = Cast.create(FACES[place]) if FACES.has(place) else CharacterModel.create(CharacterModel.random_look(_rng, &"dockworker" if Interiors.kind(place) == &"garage" else &"shopkeeper"))
+	keeper.model = Cast.create(FACES[place]) if FACES.has(place) else CharacterModel.create(CharacterModel.random_look(_rng, DRESS.get(place, &"shopkeeper")))
 	keeper.transform = spot.translated(Vector3.UP * 0.05)
 	game.add_child(keeper)
 	keepers[place] = keeper
@@ -129,4 +136,6 @@ func _is_shut(place: StringName) -> bool:
 	if game.director.mission and game.director.mission.id in NOT_IN.get(place, []):
 		return true
 	var hours: Vector2 = HOURS.get(place, Vector2.ZERO)
+	if hours.x < hours.y:
+		return game.profile.hour < hours.x or game.profile.hour > hours.y
 	return HOURS.has(place) and game.profile.hour > hours.y and game.profile.hour < hours.x

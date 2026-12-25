@@ -280,7 +280,7 @@ static func _court_rooms(kit: CivicKit) -> void:
 	for i in 8:
 		kit.box(Vector3(-3.85 + i, f + 0.75, 32.96), Vector3(-3.15 + i, f + 1.6, 33.0), OAK.darkened(0.16))
 	for x: float in [-2.4, 0.0, 2.4]:
-		var back := 2.3 if x == 0.0 else 1.95
+		var back := 2.05 if x == 0.0 else 1.95
 		kit.box(Vector3(x - 0.36, f + 0.6, 34.0), Vector3(x + 0.36, f + 1.42, 34.6), Color(0.40, 0.12, 0.10))
 		kit.box(Vector3(x - 0.38, f + 0.6, 34.6), Vector3(x + 0.38, f + 0.9 + back - 0.3, 34.72), DARK_OAK)
 		kit.box(Vector3(x - 0.3, f + 1.42, 34.56), Vector3(x + 0.3, f + 0.9 + back - 0.45, 34.6), Color(0.40, 0.12, 0.10))
@@ -418,6 +418,8 @@ static func town_hall(kit: CivicKit) -> void:
 	kit.spot(Vector3(-9.4, 0.04, 8.9), 262.0, &"Idle_FoldArms", &"office", week, 0.6, 1)
 	kit.spot(Vector3(11.6, 0.04, 7.0 + 2.2), 10.0, &"Idle_TalkingPhone", &"office", week, 0.5, 1)
 	kit.spot(Vector3(4.9, 0.04, 4.9), 180.0, &"Stand", &"civilian", Vector2(8.0, 20.0), 0.45)
+	for at: Array in [[-15.6, 9.0, 120.0, &"Stand"], [-16.6, 9.5, 300.0, &"Idle_Talking"], [7.4, 8.6, 95.0, &"Idle_Talking"], [8.6, 8.5, 275.0, &"Stand"], [16.0, 9.0, 180.0, &"Idle_FoldArms"], [2.4, 5.0, 320.0, &"Idle_TalkingPhone"]]:
+		kit.spot(Vector3(at[0], 0.04 if at[1] > 7.0 else kit.ground(at[0], at[1]) + 0.18, at[1]), at[2], at[3], &"office" if at[0] > 0.0 else &"civilian", Vector2(8.5, 17.0), 0.75)
 	CourtSites.beat(kit, [Vector2(-17, 8.6), Vector2(-5, 8.7), Vector2(-5, 9.6), Vector2(-17, 9.5)], 1.3, 0.4, &"office", week, 0.7, 1)
 	# On Saturdays people marry here, and the guests stand about.
 	for i in 9:
@@ -494,8 +496,9 @@ static func library(kit: CivicKit) -> void:
 			kit.rod(Vector3(x + cos(a) * 1.42, f + 5.45 + sin(a) * 1.42, 9.96), Vector3(x + cos(b) * 1.42, f + 5.45 + sin(b) * 1.42, 9.96), 0.11, TRIM, 5)
 			if k % 2 == 0:
 				var c := PI * (k + 2) / 10.0
-				kit.parts.glass.quad(kit.xf * Vector3(x, f + 5.45, 9.97), kit.xf * Vector3(x + cos(c) * 1.36, f + 5.45 + sin(c) * 1.36, 9.97),
-					kit.xf * Vector3(x + cos(b) * 1.36, f + 5.45 + sin(b) * 1.36, 9.97), kit.xf * Vector3(x + cos(a) * 1.36, f + 5.45 + sin(a) * 1.36, 9.97), Color(0.3, 0.4, 0.2, 0.6), Vector2(1.5, 0.2), Vector2(0.4, 1.0), Vector2(1.5, 1.5), Vector2(2.6, 1.0))
+				var lit := Vector2(0.05, 1.3)  # by day dark glass, at night the light of the room
+				kit.parts.glow.quad(kit.xf * Vector3(x, f + 5.45, 9.97), kit.xf * Vector3(x + cos(c) * 1.36, f + 5.45 + sin(c) * 1.36, 9.97),
+					kit.xf * Vector3(x + cos(b) * 1.36, f + 5.45 + sin(b) * 1.36, 9.97), kit.xf * Vector3(x + cos(a) * 1.36, f + 5.45 + sin(a) * 1.36, 9.97), Color(1.0, 0.80, 0.52), lit, lit, lit, lit)
 		if i == 4:
 			kit.glazing(Vector3(x + 1.35, f + 2.9, 10.2), Vector3(x - 1.35, f + 2.9, 10.2), 2.5, 3, 2)
 		else:
@@ -810,7 +813,7 @@ static func _stalls(kit: CivicKit) -> void:
 	kit.indoors()
 	var day := Vector2(6.5, 14.0)
 	var n := 0
-	for x: float in [-15.6, -5.4, 5.4, 15.6]:
+	for x: float in [-16.9, -10.4, 10.4, 16.9]:  # the iron columns stand at 7.4, so the nave stays free
 		for row in 3:
 			var z := 9.2 + row * 7.8
 			_stall(kit, Vector3(x, 0.05, z), n)
@@ -820,6 +823,9 @@ static func _stalls(kit: CivicKit) -> void:
 			kit.spot(Vector3(x + side * 0.8, y, z - 2.6), 180.0, &"Stand" if n % 2 else &"Idle_Talking", &"civilian", Vector2(7.5, 14.0), 0.4, 0, false)
 			kit.spot(Vector3(x - side * 0.6, y, z + 2.6), 0.0, &"Idle_Talking" if n % 2 else &"Stand", [&"civilian", &"office"][n % 2], Vector2(7.0, 14.0), 0.35, 0, false)
 			n += 1
+	for x: float in [-4.4, 4.4]:
+		for z: float in [10.2, 14.4, 22.0, 26.0]:
+			kit.table(Vector3(x, 0.045, z), z * 23.0 + x * 9.0, Vector2(7.0, 14.5), 0.5)
 	# In the middle a round bar where they pour coffee.
 	kit.column(Vector3(0, 0.05, 17.4), 1.95, 1.95, 1.05, IRON, 16, 11, false)
 	kit.column(Vector3(0, 1.1, 17.4), 2.15, 2.15, 0.07, OAK, 16, 11, false)
@@ -830,11 +836,16 @@ static func _stalls(kit: CivicKit) -> void:
 		var a := TAU * (i + 0.5) / 4.0
 		kit.rod(Vector3(cos(a) * 1.8, 1.1, 17.4 + sin(a) * 1.8), Vector3(cos(a) * 1.8, 2.9, 17.4 + sin(a) * 1.8), 0.04, IRON)
 	kit.column(Vector3(0, 2.9, 17.4), 2.4, 1.9, 0.35, Color(0.46, 0.14, 0.10), 16, 11, false)
+	for i in 8:  # its lining, seen from below
+		var p := Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0)) * 2.4 + Vector3(0, 2.9, 17.4)
+		var m := Vector3(cos(TAU * (i + 0.5) / 8.0), 0, sin(TAU * (i + 0.5) / 8.0)) * 2.4 + Vector3(0, 2.9, 17.4)
+		var q := Vector3(cos(TAU * (i + 1) / 8.0), 0, sin(TAU * (i + 1) / 8.0)) * 2.4 + Vector3(0, 2.9, 17.4)
+		kit.face(p, m, q, Vector3(0, 2.9, 17.4), PLASTER)
 	kit.box(Vector3(-0.5, 1.17, 18.6), Vector3(0.5, 1.7, 19.1), SiteKit.STEEL)
 	for i in 6:
 		kit.column(Vector3(-1.0 + i * 0.17, 1.17, 15.9 + 0.03 * i), 0.04, 0.05, 0.1, Color(0.85, 0.82, 0.74), 8, 11, false)
-	kit.box(Vector3(-1.5, 2.86, 14.84), Vector3(1.5, 3.3, 14.92), IRON)
-	kit.words("THE ROUND CUP", Vector3(0, 3.08, 14.83), 0.26, Color(0.95, 0.88, 0.70), 0.3, 0.0, &"title")
+	kit.box(Vector3(-1.75, 2.86, 14.84), Vector3(1.75, 3.3, 14.92), IRON)
+	kit.words("THE ROUND CUP", Vector3(0, 3.08, 14.83), 0.24, Color(0.95, 0.88, 0.70), 0.3, 0.0, &"title")
 	for i in 5:
 		var a := TAU * (0.09 + i * 0.205)
 		var seat := Vector3(cos(a) * 2.75, 0.05, 17.4 + sin(a) * 2.75)

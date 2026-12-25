@@ -20,17 +20,16 @@ static func plan(map: WorldMap, site: WorldMap.Site) -> void:
 		for row: Array in rows:
 			CourtSites.tree(map, site, row[0], row[1], row[2], row[3])
 	if site.id == &"court_gardens":
-		CourtSites.clear(site, -8.6, 13.4, 8.6, 30.6)
+		CourtSites.clear(site, -39.5, 0.5, 39.5, 45.5)  # lawns like carpets
 		for x: float in [-1.0, 1.0]:
 			for i in 5:
 				plant.call([[&"fig", x * 37.0, 6.0 + i * 8.6, 0.62]])
 			plant.call([[&"yew", x * 4.2, 9.0, 0.75], [&"yew", x * 4.2, 36.0, 0.75], [&"yew", x * 27.5, 9.6, 0.9], [&"yew", x * 27.5, 36.4, 0.9]])
-			CourtSites.clear(site, minf(x * 10.6, x * 27.4), 11.4, maxf(x * 10.6, x * 27.4), 20.6)
-			CourtSites.clear(site, minf(x * 10.6, x * 27.4), 25.4, maxf(x * 10.6, x * 27.4), 34.6)
 	elif site.id == &"ferrymans_green":
 		CourtSites.clear(site, 10.0, 38.0, 54.0, 68.0)
 		CourtSites.clear(site, -51.0, 12.0, -25.0, 32.0)
-		CourtSites.clear(site, -31.5, 48.5, -18.5, 61.5)
+		CourtSites.clear(site, -36.5, 43.0, -13.5, 66.5)
+		CourtSites.clear(site, -17.0, 3.0, 13.0, 34.0)  # mown by the entrance, long grass further in
 		plant.call([[&"fig", 8.0, 14.0, 1.15], [&"fig", 24.0, 12.0, 1.0], [&"fig", 44.0, 15.0, 1.2], [&"fig", 54.0, 28.0, 0.95], [&"parasol", 6.0, 33.0, 0.9], [&"parasol", 52.0, 76.0, 1.0],
 			[&"parasol", 45.0, 82.0, 0.85], [&"fig", 24.0, 82.0, 1.2], [&"fig", 5.0, 80.0, 1.05], [&"fig", -14.0, 82.0, 1.1], [&"parasol", -36.0, 81.0, 0.95], [&"fig", -52.0, 78.0, 1.2],
 			[&"fig", -54.0, 58.0, 1.0], [&"fig", -40.0, 63.0, 0.9], [&"parasol", -55.0, 40.0, 0.9], [&"fig", -20.0, 38.0, 1.1], [&"fig", -10.0, 16.0, 0.9], [&"fig", -18.0, 24.0, 0.95],
@@ -45,10 +44,9 @@ static func plan(map: WorldMap, site: WorldMap.Site) -> void:
 			plant.call([[&"fig", -52.0 + i * 5.6, 11.0 + (i % 2) * 3.0, 0.8 + 0.07 * (i % 3)]])
 		plant.call([[&"fig", 16.0, 8.0, 0.8], [&"shrub", -20.0, 17.0, 1.2], [&"shrub", 13.0, 16.0, 1.2], [&"shrub", -30.0, 8.0, 1.1]])
 	elif site.kind == &"cemetery":
-		CourtSites.clear(site, -8.0, 50.0, 8.0, 72.0)
-		CourtSites.clear(site, -4.0, 3.0, 4.0, 9.0)
+		CourtSites.clear(site, -30.0, 2.0, 30.0, 76.0)  # mown where people come, long towards the walls
 		for i in 5:
-			for x: float in [-3.6, 3.6]:
+			for x: float in [-4.6, 4.6]:
 				plant.call([[&"yew", x, 13.0 + i * 7.4, 0.95 + 0.08 * ((i * 3) % 4)]])
 		plant.call([[&"parasol", -49.0, 70.0, 1.0], [&"parasol", 48.0, 73.0, 1.1], [&"fig", 50.0, 12.0, 0.9], [&"fig", -50.0, 14.0, 0.8], [&"yew", -12.0, 73.0, 1.2], [&"yew", 12.5, 73.0, 1.1],
 			[&"yew", 28.0, 45.0, 1.1], [&"yew", -29.0, 45.0, 1.2], [&"yew", 50.0, 44.0, 1.0], [&"yew", -50.0, 43.0, 1.0], [&"shrub", 20.0, 74.0, 1.2], [&"shrub", -24.0, 73.0, 1.2]])
@@ -65,7 +63,7 @@ static func rooms(_site: WorldMap.Site) -> Dictionary[StringName, Dictionary]:
 
 ## Paths of a park: [points, width, whether passers-by stroll there, texture layer, colour]
 static func paths_of(site: WorldMap.Site) -> Array[Array]:
-	var flat := func(points: Array[Vector2]) -> PackedVector2Array: return PackedVector2Array(points)
+	var flat := func(points: Array) -> PackedVector2Array: return PackedVector2Array(points)
 	if site.id == &"court_gardens":
 		var ring := PackedVector2Array()
 		for i in 25:
@@ -81,8 +79,8 @@ static func paths_of(site: WorldMap.Site) -> Array[Array]:
 			[CivicKit.curve(flat.call([Vector2(5, 40), Vector2(-6, 47), Vector2(-18, 53)])), 2.2, false, 12, CivicKit.GRAVEL], [CivicKit.curve(flat.call([Vector2(-47, 50), Vector2(-40, 54), Vector2(-32, 55)])), 2.0, false, 12, CivicKit.GRAVEL],
 			[flat.call([Vector2(-36, 35), Vector2(-37, 31)]), 2.6, false, 12, CivicKit.GRAVEL]]
 	if site.kind == &"sports_ground":
-		return [[flat.call([Vector2(-2, -0.2), Vector2(-2, 8.6)]), 4.0, true, 12, PublicServiceSites.TARMAC], [flat.call([Vector2(10, 11), Vector2(24, 12), Vector2(31.2, 14), Vector2(31.2, 81)]), 2.4, true, 12, PublicServiceSites.TARMAC],
-			[flat.call([Vector2(23.5, -0.2), Vector2(23.5, 12)]), 5.0, false, 12, PublicServiceSites.TARMAC]]
+		return [[flat.call([Vector2(-2, -0.2), Vector2(-2, 8.6)]), 4.0, true, PublicServiceSites.ASPHALT, PublicServiceSites.TARMAC], [flat.call([Vector2(10, 11), Vector2(24, 12), Vector2(31.2, 14), Vector2(31.2, 81)]), 2.4, true, PublicServiceSites.ASPHALT, PublicServiceSites.TARMAC],
+			[flat.call([Vector2(23.5, -0.2), Vector2(23.5, 12)]), 5.0, false, PublicServiceSites.ASPHALT, PublicServiceSites.TARMAC]]
 	if site.kind == &"cemetery":
 		return [[flat.call([Vector2(0, -0.2), Vector2(0, 52.0)]), 3.4, true, 12, CivicKit.GRAVEL], [flat.call([Vector2(-50, 28), Vector2(50, 28)]), 2.0, true, 12, CivicKit.GRAVEL],
 			[flat.call([Vector2(-52, 48), Vector2(52, 48)]), 2.0, true, 12, CivicKit.GRAVEL], [flat.call([Vector2(-40, 12), Vector2(-40, 66)]), 1.6, false, 12, CivicKit.GRAVEL], [flat.call([Vector2(40, 12), Vector2(40, 66)]), 1.6, false, 12, CivicKit.GRAVEL]]
@@ -124,7 +122,9 @@ static func court_gardens(kit: CivicKit) -> void:
 		# The leaves of the gate stand open.
 		kit.railing(foot + Vector3(-side * 0.4, 0.1, 0.5), foot + Vector3(-side * 0.75, 0.1, 2.0), 2.2, SiteKit.DARK)
 		kit.hedge(Vector3(side * 38.9, -0.14, 10.0), Vector3(side * 38.9, -0.14, 45.0), 2.0, 1.0)
-	kit.words("COURT GARDENS", _on(kit, 3.0, 0.6) + Vector3(0, 2.3, -0.52), 0.13, Color(0.22, 0.24, 0.22), 0.0, 0.0, &"title")
+	for i in 2:
+		kit.words(["COURT", "GARDENS"][i], _on(kit, 3.0, 0.6) + Vector3(0, 2.35 - i * 0.24, -0.52), 0.17, Color(0.22, 0.24, 0.22), 0.0, 0.0, &"title")
+	kit.drape(-39.2, 0.9, 39.2, 6.8, CivicKit.GRAVEL, 12, 0.05)
 	kit.hedge(Vector3(-38.4, -0.14, 45.2), Vector3(38.4, -0.14, 45.2), 2.0, 1.0)
 	_fountain(kit, Vector3(0, -0.06, 22.0))
 	# Four parterres: hedge round beds, with a clipped ball at each corner.
@@ -260,9 +260,9 @@ static func ferrymans_green(kit: CivicKit) -> void:
 	kit.column(bell + Vector3(0, 1.75, 0), 0.38, 0.2, 0.55, CivicKit.GOLD, 14, 11, false)
 	kit.dome(bell + Vector3(0, 2.3, 0), 0.2, 0.14, 12, 3, CivicKit.GOLD)
 	kit.rod(bell + Vector3(0, 2.4, 0), bell + Vector3(0, 2.6, 0), 0.03, SiteKit.DARK)
-	kit.block(bell + Vector3(-0.5, -0.2, -0.9), bell + Vector3(0.5, 0.55, -0.6), STONE, 11, &"stone")
-	kit.words("RING ONCE FOR THE FERRY", bell + Vector3(0, 0.36, -0.91), 0.06, Color(0.2, 0.2, 0.19))
-	kit.words("TWICE IF YOU MEAN IT", bell + Vector3(0, 0.22, -0.91), 0.06, Color(0.2, 0.2, 0.19))
+	kit.block(bell + Vector3(-0.7, -0.2, -0.9), bell + Vector3(0.7, 0.55, -0.6), STONE, 11, &"stone")
+	kit.words("RING ONCE FOR THE FERRY", bell + Vector3(0, 0.38, -0.91), 0.05, Color(0.2, 0.2, 0.19))
+	kit.words("TWICE IF YOU MEAN IT", bell + Vector3(0, 0.24, -0.91), 0.05, Color(0.2, 0.2, 0.19))
 	# A kiosk with tables by the entrance.
 	kit.box(Vector3(-15.0, -0.4, 4.6), Vector3(-6.0, -0.03, 8.8), CivicKit.FLAGS, 13)
 	kit.prop(&"kiosk", _on(kit, -12.6, 7.4, 0.1))
@@ -316,7 +316,7 @@ static func _pond(kit: CivicKit, middle: Vector3) -> void:
 		var p := at + Vector3(cos(a) * rx, 0, sin(a) * rz)
 		var turn := CivicKit.turned(p, r.randf_range(0.0, 360.0))
 		var s := r.randf_range(0.45, 0.8)
-		kit.tilted(turn, Vector3(-s, -0.3, -s * 0.7), Vector3(s, r.randf_range(0.1, 0.24), s * 0.7), Color(0.72, 0.70, 0.64) * r.randf_range(0.8, 1.1), 15 if i % 5 == 0 else 11, 63 - 8)
+		kit.tilted(turn, Vector3(-s, -0.3, -s * 0.7), Vector3(s, r.randf_range(0.1, 0.24), s * 0.7), Color(0.95, 0.92, 0.86) * r.randf_range(0.75, 1.15), 13 if i % 3 else 15, 63 - 8)
 		if i % 3 == 0 and (cos(a) < -0.1 or i % 6 == 0) and absf(i - 56) > 6:
 			kit.prop(&"reeds", at + Vector3(cos(a) * (rx - 1.0), 0.0, sin(a) * (rz - 1.0)), r.randf_range(0.0, 360.0), r.randf_range(0.8, 1.2))
 	for i in 16:  # a wall nobody sees, so that nobody walks on the water
@@ -598,7 +598,11 @@ static func _pavilion(kit: CivicKit) -> void:
 			var x := -12.6 + k * 0.65 + (0.8 if k >= 15 else 0.0)
 			if x > 6.7:
 				continue
-			kit.box(Vector3(x - 0.21, 0.45 + i * 0.45, z - 0.6), Vector3(x + 0.21, 0.86 + i * 0.45, z - 0.2), Color(0.16, 0.38, 0.38) if (k + i) % 7 else Color(0.82, 0.62, 0.20), 11, 63 - 8)
+			var y := 0.45 + i * 0.45
+			var tone := Color(0.16, 0.38, 0.38) if (k + i) % 7 else Color(0.82, 0.62, 0.20)
+			kit.box(Vector3(x - 0.21, y + 0.38, z - 0.6), Vector3(x + 0.21, y + 0.44, z - 0.2), tone)
+			kit.box(Vector3(x - 0.21, y + 0.44, z - 0.66), Vector3(x + 0.21, y + 0.8, z - 0.6), tone)
+			kit.box(Vector3(x - 0.04, y, z - 0.5), Vector3(x + 0.04, y + 0.38, z - 0.42), SiteKit.DARK, 11, 63 - 12)
 			if (k * 5 + i * 3) % 11 == 0:
 				kit.spot(Vector3(x, 0.45 + i * 0.45, z - 0.42), 180.0, &"Sitting_Idle" if k % 2 else &"Sitting_Talking", &"civilian", Vector2(12.0, 19.0), 0.75, 2)
 				if k % 3 == 0:

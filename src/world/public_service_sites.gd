@@ -7,7 +7,8 @@ const RENDER := Color(0.94, 0.93, 0.89)
 const TEAL := Color(0.10, 0.34, 0.36)
 const RED := Color(0.56, 0.09, 0.07)
 const BRICK := Color(0.95, 0.86, 0.80)  # on layer 4
-const TARMAC := Color(0.52, 0.53, 0.54)  # on layer 12
+const ASPHALT := 18
+const TARMAC := Color(0.76, 0.86, 0.98)  # on that layer
 const FLOOR := Color(0.78, 0.80, 0.76)
 const CREAM := Color(0.88, 0.87, 0.80)
 const WARD := Vector2(8.0, 20.0)
@@ -75,7 +76,7 @@ static func draw(kit: CivicKit) -> void:
 
 ## Flat roof with a parapet and what stands on it.
 static func _flat_roof(kit: CivicKit, x0: float, x1: float, z0: float, z1: float, y: float, colour: Color) -> void:
-	kit.box(Vector3(x0, y, z0), Vector3(x1, y + 0.05, z1), Color(0.44, 0.45, 0.45), 12, 4)
+	kit.box(Vector3(x0, y, z0), Vector3(x1, y + 0.13, z1), Color(0.44, 0.45, 0.45), 12, 4)
 	for run: Array in [[x0, x1, z0, z0 + 0.25], [x0, x1, z1 - 0.25, z1], [x0, x0 + 0.25, z0 + 0.25, z1 - 0.25], [x1 - 0.25, x1, z0 + 0.25, z1 - 0.25]]:
 		kit.block(Vector3(run[0], y, run[2]), Vector3(run[1], y + 0.7, run[3]), colour)
 		kit.box(Vector3(run[0] - 0.05, y + 0.7, run[2] - 0.05), Vector3(run[1] + 0.05, y + 0.78, run[3] + 0.05), SiteKit.DARK)
@@ -97,8 +98,8 @@ static func _bays(kit: CivicKit, x0: float, count: int, wide: float, z0: float, 
 # --- Southside Infirmary -------------------------------------------------------------------------------------------
 
 static func hospital(kit: CivicKit) -> void:
-	kit.drape(-33.0, 0.0, 33.0, 8.0, TARMAC, 12)
-	kit.paving(-34.0, 8.0, 32.0, 20.0, TARMAC, 12)
+	kit.drape(-33.0, 0.0, 33.0, 8.0, TARMAC, ASPHALT)
+	kit.paving(-34.0, 8.0, 32.0, 20.0, TARMAC, ASPHALT)
 	kit.paving(-34.0, 20.0, 34.0, 36.0, CivicKit.FLAGS, 13)
 	kit.dropped_kerb(-29.0, -22.0)
 	kit.dropped_kerb(21.0, 28.0)
@@ -317,8 +318,8 @@ static func _lobby(kit: CivicKit) -> void:
 # --- The fire station ------------------------------------------------------------------------------------------------
 
 static func fire_station(kit: CivicKit) -> void:
-	kit.drape(-19.0, 0.0, 19.0, 9.0, TARMAC, 12)
-	kit.paving(-19.0, 9.0, 19.0, 30.0, TARMAC, 12)
+	kit.drape(-19.0, 0.0, 19.0, 9.0, TARMAC, ASPHALT)
+	kit.paving(-19.0, 9.0, 19.0, 30.0, TARMAC, ASPHALT)
 	kit.dropped_kerb(-3.5, 14.5)
 	var f := 0.05
 	var z0 := 11.0
@@ -386,7 +387,11 @@ static func fire_station(kit: CivicKit) -> void:
 	kit.spot(g.call(3.8, 7.6), 270.0, &"Fixing_Kneeling", &"firefighter", Vector2(8.0, 18.0), 0.7)
 	kit.spot(g.call(1.4, 8.4), 110.0, &"Idle_FoldArms", &"firefighter", watch, 0.7)
 	kit.spot(g.call(0.3, 8.1), 280.0, &"Idle_Talking", &"firefighter", watch, 0.7)
-	kit.spot(Vector3(9.4, 0.06, 18.0), 270.0, &"Fixing_Kneeling", &"firefighter", watch, 0.6, 0, false)
+	kit.spot(Vector3(3.2, 0.06, 21.8), 110.0, &"Idle_Talking", &"firefighter", watch, 0.8, 0, false)
+	kit.spot(Vector3(2.0, 0.06, 21.5), 285.0, &"Idle_FoldArms", &"firefighter", watch, 0.8, 0, false)
+	kit.spot(Vector3(-2.1, 0.06, 15.4), 90.0, &"Stand", &"firefighter", watch, 0.7, 0, false)
+	CourtSites.beat(kit, [Vector2(-5.4, 9.4), Vector2(6.0, 13.0), Vector2(6.0, 23.6), Vector2(8.6, 14.0)], 1.5, 0.6, &"firefighter", watch, 0.9)
+	kit.spot(Vector3(10.7, 0.06, 18.0), 270.0, &"Fixing_Kneeling", &"firefighter", watch, 0.6, 0, false)
 
 
 static func _hall(kit: CivicKit, f: float) -> void:
@@ -428,7 +433,7 @@ static func _hall(kit: CivicKit, f: float) -> void:
 	kit.column(Vector3(2.6, f + 6.5, 23.6), 0.75, 0.75, 0.1, SiteKit.DARK, 14, 11, false)
 	for i in 5:  # rolled hoses on a rack
 		for k in 2:
-			var at := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(9.2 + i * 0.7, f + 0.55 + k * 0.75, 25.1))
+			var at := Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(9.2 + i * 0.7, f + 0.55 + k * 0.75, 25.3))
 			kit.lining.column(at, 0.29, 0.29, 0.0, 0.14, 12, SiteKit.paint(Color(0.80, 0.74, 0.62)), true, 3.0)
 	for y: float in [0.22, 0.97, 1.72]:
 		kit.box(Vector3(8.8, f + y, 24.9), Vector3(12.4, f + y + 0.04, 25.5), SiteKit.STEEL)
@@ -462,8 +467,8 @@ static func _engine(kit: CivicKit, at: Transform3D) -> void:
 		for i in 4:  # lockers with shutters
 			piece.call(Vector3(x * 1.21 - 0.02, 1.36, -1.0 + i * 1.18), Vector3(x * 1.21 + 0.02, 2.3, 0.06 + i * 1.18), SiteKit.STEEL)
 		for z: float in [-2.5, 2.2]:
-			kit.parts.solid.column(kit.xf * at * Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(x * 1.02 + 0.15, 0.5, z)), 0.5, 0.5, 0.0, 0.3, 16, SiteKit.paint(Color(0.07, 0.07, 0.07)), true, 3.0)
-			kit.parts.solid.column(kit.xf * at * Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(x * 1.02 + 0.17, 0.5, z)), 0.27, 0.27, 0.0, 0.34, 12, SiteKit.paint(pale), true, 3.0)
+			kit.parts.solid.column(kit.xf * at * Transform3D(Basis(Vector3.BACK, -PI * 0.5 * x), Vector3(x * 0.87, 0.5, z)), 0.5, 0.5, 0.0, 0.3, 16, SiteKit.paint(Color(0.07, 0.07, 0.07)), true, 3.0)
+			kit.parts.solid.column(kit.xf * at * Transform3D(Basis(Vector3.BACK, -PI * 0.5 * x), Vector3(x * 0.87, 0.5, z)), 0.27, 0.27, 0.0, 0.32, 12, SiteKit.paint(pale), true, 3.0)
 	piece.call(Vector3(-1.2, 0.6, -1.15), Vector3(1.2, 2.5, 3.7), paint)
 	piece.call(Vector3(-0.7, 0.8, 3.68), Vector3(0.7, 1.9, 3.74), SiteKit.STEEL)
 	for x: float in [-0.42, 0.42]:
@@ -483,7 +488,7 @@ static func _engine(kit: CivicKit, at: Transform3D) -> void:
 static func constabulary(kit: CivicKit) -> void:
 	kit.drape(-20.0, 0.0, 20.0, 8.0, CivicKit.FLAGS, 13)
 	kit.paving(-20.0, 8.0, 8.6, 30.0, CivicKit.FLAGS, 13)
-	kit.paving(8.6, 8.0, 20.0, 30.0, TARMAC, 12)
+	kit.paving(8.6, 8.0, 20.0, 30.0, TARMAC, ASPHALT)
 	kit.dropped_kerb(9.5, 17.5)
 	var stone := Color(0.86, 0.80, 0.68)
 	var base := Color(0.40, 0.42, 0.42)
@@ -560,6 +565,9 @@ static func constabulary(kit: CivicKit) -> void:
 	kit.spot(Vector3(10.2, 0.05, 13.4), 270.0, &"Idle_FoldArms", &"constable", Vector2(6, 23), 0.7)
 	kit.spot(Vector3(12.6, 0.05, 20.8), 270.0, &"Fixing_Kneeling", &"constable", Vector2(9, 17), 0.5, 1)
 	kit.spot(Vector3(-11.6, 0.05, 7.4), 180.0, &"Stand", &"civilian", Vector2(9, 19), 0.5)
+	kit.spot(Vector3(-0.6, 0.05, 5.6), 70.0, &"Idle_Talking", &"civilian", Vector2(9, 19), 0.7)
+	kit.spot(Vector3(-1.8, 0.05, 5.8), 255.0, &"Idle_FoldArms", &"office", Vector2(9, 19), 0.7)
+	kit.spot(Vector3(12.4, 0.05, 24.6), 200.0, &"Idle_TalkingPhone", &"constable", Vector2(7, 20), 0.7)
 	CourtSites.beat(kit, [Vector2(-17, 4), Vector2(-9, 4.6), Vector2(3, 4.6), Vector2(-9, 3.6)], 1.2, 0.5, &"constable", any, 0.7)
 
 

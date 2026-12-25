@@ -571,9 +571,9 @@ func notice(at: Vector3, degrees: float, title: String, lines: Array) -> void:
 	tilted(turn, Vector3(-0.85, 0.85, -0.05), Vector3(0.85, 2.1, 0.05), Color(0.13, 0.21, 0.23))
 	tilted(turn, Vector3(-0.78, 0.92, -0.06), Vector3(0.78, 1.76, -0.05), Color(0.80, 0.78, 0.70), 11, 32)
 	barrier(turn * Vector3(-0.85, 0, 0), turn * Vector3(0.85, 0, 0), 2.1, 0.1)
-	words(title, turn * Vector3(0, 1.92, -0.07), 0.13, Color(0.95, 0.90, 0.76), 0.0, degrees)
+	words(title, turn * Vector3(0, 1.92, -0.07), minf(0.13, 2.2 / title.length()), Color(0.95, 0.90, 0.76), 0.0, degrees)
 	for i in lines.size():
-		words(lines[i], turn * Vector3(0, 1.62 - i * 0.17, -0.07), 0.085, Color(0.12, 0.14, 0.15), 0.0, degrees)
+		words(lines[i], turn * Vector3(0, 1.62 - i * 0.17, -0.07), minf(0.085, 2.25 / (lines[i] as String).length()), Color(0.12, 0.14, 0.15), 0.0, degrees)
 
 
 ## A round clock on a wall. The hands stand at the given hour.

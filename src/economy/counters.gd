@@ -3,7 +3,7 @@ extends Node
 ## What is to be had at the counters that are not shops: a dressing at the hospital, a drink and a rumour at the Pilot's
 ## Rest, a bed in either of her homes, and at the lighthouse a chair to wait in until the tide turns.
 
-const PLACES: Array[StringName] = [&"hospital", &"bar", &"lighthouse", &"safehouse", &"landfall_home"]
+const PLACES: Array[StringName] = [&"hospital", &"bar", &"lighthouse", &"safehouse", &"landfall_home", &"skelmar_hospital"]
 const REACH := 2.4
 const DRESSING := 90
 const DRINK := 14
@@ -47,7 +47,7 @@ func prompt(place: StringName) -> Array:
 			return [&"interact", "Sleep until %s" % ("evening" if _wakes() == EVENING else "morning")]
 		&"hospital":
 			if game.player.health.current >= game.player.health.maximum - 0.5:
-				return [&"", "Imre has no work for you today"]
+				return [&"", "Imre has no work for you today" if place == &"hospital" else "Nothing to dress today"]
 			return _priced("Have it seen to for %d marks", "A dressing is %d marks", DRESSING)
 		&"bar": return _priced("A drink for %d marks", "A drink is %d marks", DRINK)
 		&"lighthouse":
@@ -65,11 +65,11 @@ func use(place: StringName) -> void:
 	if prompt(place)[0] == &"":
 		return
 	match place:
-		&"hospital":
+		&"hospital", &"skelmar_hospital":
 			game.profile.spend(DRESSING)
 			game.player.health.heal(game.player.health.maximum)
 			AudioDirector.play_ui(&"cloth")
-			Events.message.emit("Imre: Keep it dry. I know who I am saying that to. Try.", 4.5)
+			Events.message.emit("Imre: Keep it dry. I know who I am saying that to. Try." if place == &"hospital" else "Sister Lunt: Two days without water on it. Yes, that includes the harbour.", 4.5)
 		&"bar":
 			game.profile.spend(DRINK)
 			game.player.health.heal(15.0)

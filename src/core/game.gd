@@ -4,6 +4,16 @@ extends Node3D
 
 signal defeated
 
+## Where she comes round or is let go, and what she hears there. The nearest one counts, so each island has its own.
+const HOSPITALS: Dictionary[StringName, String] = {
+	&"hospital": "Patched up at St. Elmo Hospital. The bill came out of your pocket.",
+	&"skelmar_hospital": "Patched up at Southside Infirmary. The bill came out of your pocket.",
+}
+const STATIONS: Dictionary[StringName, String] = {
+	&"police_station": "Booked, fined and back on the street.",
+	&"skelmar_police": "Booked and fined by Skelmar's constables, and back on the street.",
+}
+
 var map: WorldMap  # none on the test block
 var graph: RoadGraph
 var footpaths: Array[PackedVector3Array] = []

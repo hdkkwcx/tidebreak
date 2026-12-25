@@ -208,10 +208,12 @@ var setbacks: Dictionary[Vector3i, float] = {}  # where cars have to wait furthe
 var by_chunk: Dictionary[Vector2i, Array] = {}  # chunk -> [[track, first point, last], ...]
 
 var _map: WorldMap
+var _home: WorldMap.Site  # the depot
 
 
 func _init(map: WorldMap) -> void:
 	_map = map
+	_home = _depot()
 	for number: int in WAYS:
 		_lay(number)
 	for i in YARD.size():
@@ -416,7 +418,7 @@ func _yard(way: Array, out: bool) -> Track:
 	for i in way.size() - 1:
 		legs.append(_leg(way[i], way[i + 1]))
 	var track := _run(legs, false)
-	var site := _depot()
+	var site := _home
 	if site == null:
 		return track
 	# The gate lies along the front: 8 m either side of its middle.
@@ -449,7 +451,8 @@ func _yard(way: Array, out: bool) -> Track:
 	for i in turn.size():
 		var here := turn[i]
 		var road := _map.graph.nearest_road(here)
-		here.y = lerpf(_map.graph.lane_transform(road.road, true, 0, road.along).origin.y, gate.y + 0.04, clampf((float(road.distance) - 5.4) / 2.6, 0.0, 1.0)) if float(road.distance) > 5.4 else _map.graph.lane_transform(road.road, true, 0, road.along).origin.y
+		var street := _map.graph.lane_transform(road.road, true, 0, road.along).origin.y
+		here.y = site.front.origin.y + TramDepot.crossing_height((site.front.affine_inverse() * here).z, street - site.front.origin.y)
 		turn[i] = here
 	var lay := func(p: Vector3) -> void: _append(cut, p)
 	if out:
@@ -474,6 +477,14 @@ func _yard(way: Array, out: bool) -> Track:
 	trimmed.length = trimmed.marks[-1]
 	trimmed.hidden.resize(trimmed.points.size())
 	return trimmed
+
+
+## Whether a place is in the yard of the depot, where no grass grows.
+func paves(x: float, z: float) -> bool:
+	if _home == null or absf(x - _home.front.origin.x) > 110.0 or absf(z - _home.front.origin.z) > 110.0:
+		return false
+	var p := _home.front.affine_inverse() * Vector3(x, _home.front.origin.y, z)
+	return absf(p.x) < _home.width * 0.5 + 1.0 and p.z > -1.0 and p.z < _home.depth + 1.0
 
 
 func _depot() -> WorldMap.Site:
@@ -719,8 +730,10 @@ func _bend_paths() -> void:
 			_map.footpaths[n] = path
 
 
-## Whether a place lies on a stop: on the platform or the pavement behind it.
+## Whether a place lies on a stop, on the platform or the pavement behind it, or where the trams turn into their depot.
 func near_stop(at: Vector3, beside := 0.6, before := 2.4) -> bool:
+	if _home and TramDepot.in_mouth(_home, at):
+		return true
 	for stop in stops:
 		if stop.at.origin.distance_squared_to(at) > 1600.0:
 			continue

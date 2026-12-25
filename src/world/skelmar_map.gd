@@ -184,6 +184,8 @@ func cover(x: float, z: float, h: float) -> Color:
 		&"glassback":
 			lush = 0.5
 			ash = 0.25
+	if trams and trams.paves(x, z):
+		paved = 1.0
 	if h > 55.0:
 		ash = maxf(ash, smoothstep(60.0, 120.0, h) * 0.8)
 	var sand := smoothstep(4.0, 2.4, h) if district_of(p) not in [&"cut", &"saltmarsh"] else 0.0

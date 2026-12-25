@@ -46,6 +46,8 @@ var real: Array[Tram] = []
 var rider: Tram  # the one Ines is in
 
 var _spare: Array[Tram] = []
+var _asleep: Array[Tram] = []  # in the depot
+var _sleeping := 0
 var _wait := 0.0
 var _hour := -1.0
 var _was_at := Vector3.INF
@@ -138,6 +140,7 @@ func _plan(delta: float) -> void:
 	for i in range(real.size() - 1, -1, -1):
 		if real[i] != rider and real[i].global_position.distance_to(here) > FADES_AT:
 			_retire(i)
+	_fill_depot(here)
 	if real.size() + _spare.size() < 3:  # one at a time, long before they are needed
 		_spare.append(_new_tram())
 
@@ -204,6 +207,24 @@ func _gap(run: Run) -> float:
 func _haste(run: Run) -> float:
 	var mean := run.line.track.length / maxf(TramLines.service(run.line.number, day.hour), 1.0)
 	return clampf(remap(_gap(run) / mean, 0.4, 1.6, 0.75, 1.25), 0.75, 1.25)
+
+
+## The trams that have no work stand in the hall of the depot, while she is near enough to see them.
+func _fill_depot(here: Vector3) -> void:
+	if lines._home == null:
+		return
+	var away := lines._home.middle().distance_to(here)
+	if away > 260.0 and not _asleep.is_empty():
+		_spare.append(_asleep.pop_back())
+		_spare[-1].put_away()
+	elif away < 220.0:
+		if _asleep.is_empty():
+			var out := TramLines.service(1, day.hour) + TramLines.service(2, day.hour)
+			_sleeping = clampi(roundi(8.0 - out * 0.32), 2, 8)
+		if _asleep.size() < _sleeping:
+			var tram: Tram = _spare.pop_back() if not _spare.is_empty() else _new_tram()
+			tram.park(TramDepot.berths(lines._home)[_asleep.size()])
+			_asleep.append(tram)
 
 
 # --- Real ones ----------------------------------------------------------------------------------------------------

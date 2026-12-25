@@ -169,6 +169,20 @@ func start(on: TramLines.Line, at: float) -> void:
 	_board = ""
 
 
+## Stands in the depot with its lamps off.
+func park(at: Transform3D) -> void:
+	global_transform = at
+	reset_physics_interpolation()
+	_show_doors(0.0)
+	for door in _doors:
+		door.disabled = false
+	collision_layer = 0b101
+	visible = true
+	_lamps = Vector3i(-1, -1, -1)
+	model.light(false, false)
+	model.show_destination("DEPOT")
+
+
 ## Out of the way until the service needs another one.
 func put_away() -> void:
 	_pass.leave()

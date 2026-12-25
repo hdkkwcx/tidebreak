@@ -90,7 +90,7 @@ static func paths_of(site: WorldMap.Site) -> Array[Array]:
 static func draw(kit: CivicKit) -> void:
 	for line in paths_of(kit.site):
 		# Where paths cross, the next one lies a hair higher, so that the two never flicker.
-		kit.path(line[0], line[1], line[4], line[3], 0.08 + 0.006 * paths_of(kit.site).find(line))
+		kit.path(line[0], line[1], line[4], line[3], 0.08 + 0.004 * paths_of(kit.site).find(line))
 	if kit.site.id == &"court_gardens":
 		court_gardens(kit)
 	elif kit.site.id == &"ferrymans_green":
@@ -124,7 +124,8 @@ static func court_gardens(kit: CivicKit) -> void:
 		kit.hedge(Vector3(side * 38.9, -0.14, 10.0), Vector3(side * 38.9, -0.14, 45.0), 2.0, 1.0)
 	for i in 2:
 		kit.words(["COURT", "GARDENS"][i], _on(kit, 3.0, 0.6) + Vector3(0, 2.35 - i * 0.24, -0.52), 0.17, Color(0.22, 0.24, 0.22), 0.0, 0.0, &"title")
-	kit.drape(-39.2, 0.9, 39.2, 6.8, CivicKit.GRAVEL, 12, 0.05)
+	for x: float in [-39.2, 1.95]:  # gravel to both sides of the way in, level with the paths
+		kit.drape(x, 0.9, x + 37.25, 6.75, CivicKit.GRAVEL, 12, 0.095)
 	kit.hedge(Vector3(-38.4, -0.14, 45.2), Vector3(38.4, -0.14, 45.2), 2.0, 1.0)
 	_fountain(kit, Vector3(0, -0.06, 22.0))
 	# Four parterres: hedge round beds, with a clipped ball at each corner.

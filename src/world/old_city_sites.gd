@@ -133,7 +133,7 @@ static func law_courts(kit: CivicKit) -> void:
 	kit.box(Vector3(-1.7, f + 3.5, 17.2), Vector3(1.7, f + 3.9, 17.5), TRIM)
 	kit.words("JUSTICE KEEPS NO CURTAIN", Vector3(0, f + 4.35, 17.46), 0.2, Color(0.25, 0.24, 0.22), 0.0, 0.0, &"title")
 	for x: float in [-6.4, -3.6, 3.6, 6.4]:
-		kit.facade(Vector3(x + 1.2, f, 17.44), Vector3(x - 1.2, f, 17.44), 1, 5.2, 2.4, [&"window_tall"])
+		kit.window_on(Vector3(x, f + 0.9, 17.5), Vector3.FORWARD, 1.5, 3.4)
 	for x: float in [-2.1, 2.1]:
 		kit.wall_lantern(Vector3(x, f + 2.6, 17.44), Vector3.FORWARD)
 	# The attic, the drum with its windows, the dome and the lantern over it.
@@ -395,7 +395,7 @@ static func town_hall(kit: CivicKit) -> void:
 	kit.words("TOWN HALL", Vector3(0, 11.9, 5.52), 0.72, Color(0.18, 0.22, 0.22), 0.0, 0.0, &"title")
 	# Flags over the balcony, and what stands on the square.
 	kit.flag(Vector3(-9.4, 0.04, 5.8), 8.6)
-	kit.flag(Vector3(9.4, 0.04, 5.8), 8.6, [Color(0.46, 0.14, 0.12), Color(0.90, 0.88, 0.80), Color(0.16, 0.28, 0.38)])
+	kit.flag(Vector3(9.4, 0.04, 5.8), 8.6, [Color(0.14, 0.32, 0.28), Color(0.80, 0.62, 0.26), Color(0.30, 0.14, 0.26)])
 	kit.lamp(Vector3(-15.0, kit.ground(-15.0, 2.4) + 0.18, 2.4))
 	kit.lamp(Vector3(15.0, kit.ground(15.0, 2.4) + 0.18, 2.4))
 	for x: float in [-13.0, -6.6, 6.6, 13.0]:
@@ -458,7 +458,7 @@ static func _clock_tower(kit: CivicKit) -> void:
 		var foot: Vector3 = side[0]
 		kit.clock(foot + Vector3.UP * 22.4 + out * 0.04, out, 1.55)
 		for y: float in ([8.6, 16.4] if out == Vector3.FORWARD else [16.4]):
-			kit.facade(foot + Vector3.UP * (y - 1.6) + out * 0.03 - Vector3.UP.cross(out) * 1.4, foot + Vector3.UP * (y - 1.6) + out * 0.03 + Vector3.UP.cross(out) * 1.4, 1, 3.4, 2.8, [&"window_tall"])
+			kit.window_on(foot + Vector3.UP * (y - 1.4), out, 1.4, 2.8)
 		var hole := CivicKit.on_wall(foot + Vector3.UP * 25.6, out)  # louvres of the bell room
 		for x: float in [-1.2, 1.2]:
 			kit.tilted(hole, Vector3(x - 0.75, -1.1, 0.0), Vector3(x + 0.75, 1.4, 0.05), SiteKit.DARK)
@@ -512,9 +512,11 @@ static func library(kit: CivicKit) -> void:
 	kit.wall_run(Vector3(-17.0, f, 10.4), Vector3(-17.0, f, 26.5), 0.4, 8.4, [], STONE)
 	kit.wall_run(Vector3(16.6, f, 10.4), Vector3(16.6, f, 26.5), 0.4, 8.4, [], STONE)
 	kit.wall_run(Vector3(-16.6, f, 26.1), Vector3(16.6, f, 26.1), 0.4, 8.4, [], STONE)
-	kit.facade(Vector3(17.03, f + 3.6, 26.4), Vector3(17.03, f + 3.6, 10.1), 1, 4.6, 3.6, [&"window_tall"])
-	kit.facade(Vector3(-17.03, f + 3.6, 10.1), Vector3(-17.03, f + 3.6, 26.4), 1, 4.6, 3.6, [&"window_tall"])
-	kit.facade(Vector3(-17.0, f + 3.6, 26.53), Vector3(17.0, f + 3.6, 26.53), 1, 4.6, 3.7, [&"window_tall"])
+	for i in 9:  # above the shelves on the other three sides
+		kit.window_on(Vector3(-14.8 + i * 3.7, f + 3.9, 26.5), Vector3.BACK, 1.7, 3.2, 0.6)
+		if i < 4:
+			for side: float in [-1.0, 1.0]:
+				kit.window_on(Vector3(side * 17.0, f + 3.9, 12.4 + i * 3.9), Vector3(side, 0, 0), 1.7, 3.2, 0.6)
 	kit.slab(-17.0, 17.0, 10.0, 26.5, f + 8.4, 0.5, 0.4)
 	kit.wall(Vector3(-17.0, f + 7.4, 10.0), Vector3(17.0, f + 8.9, 26.5))
 	kit.hip(-17.0, 17.0, 10.0, 26.5, f + 8.9, 0.48, 0.6)

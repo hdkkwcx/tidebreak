@@ -206,7 +206,7 @@ static func _sign_post(kit: CivicKit, at: Vector3, lines: Array, colour: Color) 
 	kit.block(at + Vector3(-1.3, 1.0, -0.07), at + Vector3(1.3, 1.0 + high, 0.07), colour, 11, &"metal")
 	for i in lines.size():
 		var y := 1.0 + high - 0.35 - i * 0.5
-		kit.words(lines[i], at + Vector3(0.0, y, -0.085), 0.25, Color(0.95, 0.96, 0.94), 0.9)
+		kit.words(lines[i], at + Vector3(0.0, y, -0.085), minf(0.25, 3.3 / (lines[i] as String).length()), Color(0.95, 0.96, 0.94), 0.9)
 
 
 static func _helipad(kit: CivicKit, at: Vector3) -> void:
@@ -345,14 +345,18 @@ static func fire_station(kit: CivicKit) -> void:
 		kit.wall_run(Vector3(x, f, z0 + 0.5), Vector3(x, f, 26.0), 0.4, 7.0, [], BRICK, 4)
 	kit.wall_run(Vector3(-3.4, f, 25.6), Vector3(15.4, f, 25.6), 0.4, 7.0, [[8.6, 10.2, 0.0, 2.4]], BRICK, 4)
 	kit.wall_paint(BRICK, 4, RENDER, RED)
-	kit.facade(Vector3(15.43, f + 3.0, 26), Vector3(15.43, f + 3.0, 11), 1, 3.2, 3.0, [&"clerestory"])
+	for i in 4:
+		kit.window_on(Vector3(15.4, f + 3.8, 13.4 + i * 3.4), Vector3.RIGHT, 2.2, 1.4, 1.0)
 	kit.box(Vector3(-3.4, f + 6.6, z0), Vector3(15.4, f + 7.0, 26.0), Color(0.40, 0.41, 0.42))
 	kit.wall(Vector3(-3.4, f + 6.6, z0), Vector3(15.4, f + 7.0, 26.0))
 	_flat_roof(kit, -3.4, 15.4, z0, 26.0, f + 7.0, BRICK)
 	_roof_plant(kit, Vector3(4, f + 7.05, 20))
 	_hall(kit, f)
 	# Two floors of rooms beside it, and the tower where the hoses hang to dry.
-	kit.mass(Vector3(-17.0, f, 12.0), Vector3(-3.4, f + 7.6, 25.0), 2, 3.4, [&"window", &"window", &"window", &"door"], [&"window"], [&"window"])
+	kit.mass(Vector3(-17.0, f, 12.0), Vector3(-3.4, f + 7.6, 25.0), 2, 3.4, [&"window"], [&"window"], [&"window"])
+	kit.box(Vector3(-16.3, f, 11.84), Vector3(-14.3, f + 2.6, 12.0), RENDER)  # the way in, over one of the windows
+	kit.box(Vector3(-15.85, f, 11.78), Vector3(-14.75, f + 2.3, 11.84), RED)
+	kit.box(Vector3(-15.55, f + 1.3, 11.76), Vector3(-15.05, f + 1.95, 11.78), Color(0.10, 0.14, 0.15))
 	kit.slab(-17.0, -3.41, 12.0, 25.0, f + 3.7, 0.22, 0.07, RENDER)
 	_flat_roof(kit, -17.0, -3.4, 12.0, 25.0, f + 7.6, BRICK)
 	kit.box(Vector3(-16.8, f + 2.6, 10.8), Vector3(-13.4, f + 2.78, 12.0), RED)

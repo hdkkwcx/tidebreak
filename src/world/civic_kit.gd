@@ -3,8 +3,8 @@ extends SiteKit
 ## What the public buildings are made of besides boxes: walls of window bays, arcades, columns, domes, slate roofs, stairs,
 ## paths that follow the ground, hedges, statues. Same space as SiteKit.
 
-const PALE_STONE := Color(1.02, 0.92, 0.75)
-const TRIM_STONE := Color(1.10, 1.03, 0.90)
+const PALE_STONE := Color(0.93, 0.84, 0.69)
+const TRIM_STONE := Color(0.94, 0.88, 0.77)
 const SLATE := Color(0.62, 0.70, 0.78)  # on layer 7
 const LEAD := Color(0.42, 0.50, 0.50)
 const BRONZE := Color(0.25, 0.30, 0.24)
@@ -102,6 +102,24 @@ func facade(from: Vector3, to: Vector3, floors: int, rise: float, bay: float, ch
 				parts.solid.stamp(slots[slot], at, turn, paints[slot], Vector2(3.0 if from.y > 1.0 else 0.0, 0))
 			if not (slots[FacadeKit.Slot.GLASS] as MeshBatch).is_empty():
 				parts.glass.stamp(slots[FacadeKit.Slot.GLASS], at, turn, Color(random.randf(), random.randf(), random.randf(), use), Vector2.ZERO)
+
+
+## A window set on a wall that is already there: facade() would sink its glass behind such a wall. at is the middle of the sill.
+func window_on(at: Vector3, out: Vector3, wide: float, high: float, use := 0.33) -> void:
+	pane(at + Vector3.UP * high * 0.5 + out * 0.025, wide, high, out, use)
+	var here := on_wall(at, out)
+	for x: float in [-wide * 0.5 - 0.16, wide * 0.5]:
+		tilted(here, Vector3(x, 0, 0), Vector3(x + 0.16, high, 0.12), TRIM_STONE)
+	tilted(here, Vector3(-wide * 0.5 - 0.2, high, 0), Vector3(wide * 0.5 + 0.2, high + 0.2, 0.16), TRIM_STONE)
+	tilted(here, Vector3(-wide * 0.5 - 0.24, -0.14, 0), Vector3(wide * 0.5 + 0.24, 0, 0.2), TRIM_STONE)
+	var bars := maxi(roundi(wide / 0.7), 2)
+	for i in bars + 1:
+		var x := -wide * 0.5 + wide * i / bars
+		tilted(here, Vector3(x - 0.03, 0, 0.02), Vector3(x + 0.03, high, 0.07), DARK)
+	var rows := maxi(roundi(high / 0.9), 2)
+	for i in rows + 1:
+		var y := high * i / rows
+		tilted(here, Vector3(-wide * 0.5, y - 0.03, 0.02), Vector3(wide * 0.5, y + 0.03, 0.065), DARK)
 
 
 ## A block with windows on all four sides, solid right through. Sides that are left empty stay blank.

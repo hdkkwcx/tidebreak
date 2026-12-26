@@ -18,6 +18,8 @@ Skelmar), lead (Ines Varga), story, look and music.
 - **A friend of the user joins,** a beginner with Codex on Windows, as a collaborator. Rules for both in `AGENTS.md`, their first steps in `docs/FIRST_STEPS.md`. `main` changes only by pull request, and the user merges.
 - **GitHub runs all tests on every pull request** (`.github/workflows/tests.yml`): six parts, about 7 minutes, 5 more when assets change. A file that fails runs once more; the report names it. Look at those names.
 - **Weak points:** nobody has followed the first steps on Windows yet. "Low Water" failed once more on the Mac on 26 Dec 2026 ("she never finishes"), with other work running; not looked into.
+- **A fire crew that gave up at once:** beside a parked car a firefighter could step into a gap wide enough to stand in (28 cm to each side) but not to walk out of (34), and the engine left the wreck
+  burning. Seen in 11 of 112 runs of `test_fire_engine` under load. `CallOut._has_room` now asks for 42 cm: none in 48. It holds for the ambulance too. Once in about 50 runs the engine still gets stuck in a jam as it leaves.
 - `test_city_streams_and_frees` counted frames while threads loaded the city, so it failed on slow machines. It waits by the clock now.
 
 ### Cars that hold the road (done, 25 Dec 2026; the user has not driven them yet)

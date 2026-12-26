@@ -20,6 +20,7 @@ const EXPECT := {
 	&"ambulance": [140.0, 165.0, 17.0],
 	&"fire_engine": [110.0, 140.0, 32.0],
 	&"school_bus": [100.0, 135.0, 45.0],
+	&"estate": [175.0, 215.0, 12.5],
 }
 
 var _world: Node3D

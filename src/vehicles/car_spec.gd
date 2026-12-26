@@ -4,12 +4,12 @@ extends Resource
 
 const FOLDER := "res://assets/vehicles/"
 const IDS: Array[StringName] = [&"hatch", &"saloon", &"coupe", &"sports", &"pickup", &"van", &"taxi", &"patrol",
-	&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine", &"school_bus"]
+	&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine", &"school_bus", &"estate"]
 ## Traffic by the kind of place, as relative chances. "town" is Port Maren's and uses each type's own traffic_weight.
 const MIXES := {
-	&"docks": {&"lorry": 3.0, &"van": 1.8, &"pickup": 1.2, &"saloon": 0.7, &"hatch": 0.6, &"taxi": 0.3, &"farm_truck": 0.15},
-	&"farm": {&"farm_truck": 2.6, &"pickup": 1.7, &"hatch": 0.9, &"saloon": 0.7, &"lorry": 0.6, &"van": 0.6, &"coupe": 0.2},
-	&"city": {&"saloon": 1.8, &"hatch": 1.5, &"taxi": 1.2, &"van": 0.9, &"pickup": 0.45, &"coupe": 0.4, &"lorry": 0.35, &"tourer": 0.35, &"sports": 0.15},
+	&"docks": {&"lorry": 3.0, &"van": 1.8, &"pickup": 1.2, &"saloon": 0.7, &"hatch": 0.6, &"estate": 0.5, &"taxi": 0.3, &"farm_truck": 0.15},
+	&"farm": {&"farm_truck": 2.6, &"pickup": 1.7, &"hatch": 0.9, &"estate": 0.7, &"saloon": 0.7, &"lorry": 0.6, &"van": 0.6, &"coupe": 0.2},
+	&"city": {&"saloon": 1.8, &"hatch": 1.5, &"estate": 1.2, &"taxi": 1.2, &"van": 0.9, &"pickup": 0.45, &"coupe": 0.4, &"lorry": 0.35, &"tourer": 0.35, &"sports": 0.15},
 }
 ## Taking one of these is a crime even when nobody sits in it.
 const SERVICES: Array[StringName] = [&"patrol", &"ambulance", &"fire_engine"]

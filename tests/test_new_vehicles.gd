@@ -1,15 +1,15 @@
 extends RoadCase
 ## The lorry, the farm truck, the grand tourer, the vehicles in service and the tram, and which streets they turn up in.
 
-const ADDED: Array[StringName] = [&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine", &"school_bus"]
+const ADDED: Array[StringName] = [&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine", &"school_bus", &"estate"]
 ## These come when they are called or stand where they belong, and are in nobody's ordinary traffic.
 const IN_SERVICE: Array[StringName] = [&"ambulance", &"fire_engine", &"school_bus"]
-## Forty draws made before there was more than one mix. Port Maren's traffic must stay as it was.
-const TOWN_DRAWS := "hatch,taxi,hatch,saloon,hatch,taxi,pickup,saloon,taxi,van,van,saloon,taxi,taxi,saloon,saloon,taxi,coupe,pickup,taxi,van,pickup,van,hatch,taxi,coupe,saloon,taxi,hatch,van,taxi,coupe,saloon,hatch,van,hatch,taxi,saloon,van,pickup"
+## Forty draws, so that nobody changes Port Maren's traffic without meaning to. Drawn anew on 26 Dec 2026, when the estate car joined it on purpose.
+const TOWN_DRAWS := "hatch,estate,hatch,coupe,hatch,estate,van,sports,estate,estate,taxi,coupe,estate,estate,saloon,saloon,estate,pickup,pickup,estate,taxi,van,taxi,hatch,estate,pickup,sports,estate,hatch,taxi,estate,pickup,saloon,hatch,taxi,hatch,estate,saloon,taxi,pickup"
 const TOWN_STATE := 4712234840564507626
 
 
-func test_port_maren_draws_the_same_cars_as_before() -> void:
+func test_port_maren_draws_the_cars_it_should() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261224
 	var drawn := PackedStringArray()
@@ -18,7 +18,9 @@ func test_port_maren_draws_the_same_cars_as_before() -> void:
 	check(",".join(drawn) == TOWN_DRAWS, "drew %s" % ",".join(drawn))
 	check(rng.state == TOWN_STATE, "used the dice differently")
 	for id in ADDED:
-		check(CarSpec.weight(id) == 0.0, "%s is in Port Maren's traffic" % id)
+		check(CarSpec.weight(id) == 0.0 or id == &"estate", "%s is in Port Maren's traffic" % id)
+	for mix: StringName in [&"town", &"city", &"docks", &"farm"]:
+		check(CarSpec.weight(&"estate", mix) > 0.0, "no family car in the %s" % mix)
 
 
 func test_each_mix_has_its_own_cars() -> void:

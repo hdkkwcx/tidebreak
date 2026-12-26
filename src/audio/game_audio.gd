@@ -7,12 +7,12 @@ const ENGINES := {
 	&"hatch": &"four_real", &"saloon": &"four_real", &"coupe": &"six", &"sports": &"six",
 	&"pickup": &"diesel", &"van": &"diesel", &"taxi": &"diesel", &"patrol": &"six",
 	&"lorry": &"truck_real", &"farm_truck": &"truck_real", &"tourer": &"six",
-	&"ambulance": &"diesel", &"fire_engine": &"truck_real", &"school_bus": &"truck_real",
+	&"ambulance": &"diesel", &"fire_engine": &"truck_real", &"school_bus": &"truck_real", &"estate": &"four_real",
 	&"tern": &"four", &"warden": &"six",
 }
 ## Starts that differ from the one named after the engine.
 const STARTS := {&"saloon": &"engine_quiet_real_start", &"pickup": &"engine_diesel_real_start", &"van": &"engine_diesel_real_start", &"taxi": &"engine_diesel_real_start",
-	&"ambulance": &"engine_diesel_real_start"}
+	&"ambulance": &"engine_diesel_real_start", &"estate": &"engine_quiet_real_start"}
 ## Cars that see hard work: their catches rattle more and their doors fall shut more softly.
 const WORN: Array[StringName] = [&"hatch", &"pickup", &"van", &"lorry", &"farm_truck"]
 ## Chosen by the user by ear: "real" ones are recordings.

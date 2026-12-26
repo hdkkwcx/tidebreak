@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/estate.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"estate"
+display_name = "Brannoch Linden"
+model = ExtResource("2")
+price = 21500
+traffic_weight = 1.2
+health = 1050.0
+paints = Array[Color]([Color(0.16, 0.24, 0.17, 0.6), Color(0.44, 0.45, 0.45, 0.75), Color(0.74, 0.73, 0.69, 0.4), Color(0.12, 0.18, 0.3, 0.7), Color(0.36, 0.11, 0.07, 0.5), Color(0.33, 0.27, 0.2, 0.6), Color(0.1, 0.1, 0.11, 0.6)])
+body_size = Vector3(1.86, 1.47, 4.72)
+wheel_positions = Array[Vector3]([Vector3(-0.795, 0.325, -1.42), Vector3(0.795, 0.325, -1.42), Vector3(-0.795, 0.325, 1.42), Vector3(0.795, 0.325, 1.42)])
+wheel_radius = 0.325
+wheel_width = 0.215
+seat = Vector3(-0.38, 0.530, 0.130)
+recline = 18.0
+steering = Vector3(-0.38, 0.935, -0.117)
+column = -24.0
+pedals = Vector2(0.38, -0.55)
+headlamp = Vector3(0.72, 0.67, -2.25)
+beacons = false
+mass = 1560.0
+centre_of_mass = Vector3(0, 0.37, 0.08)
+drag_area = 0.74
+engine_power = 92000.0
+max_drive_force = 6100.0
+gear_ratios = Array[float]([3.6, 2.2, 1.5, 1.12, 0.86])
+final_drive = 3.6
+idle_rpm = 800.0
+redline_rpm = 6600.0
+front_drive_share = 1.0
+ride_frequency = 1.55
+damping = 0.42
+travel = 0.3
+anti_roll = 11000.0
+grip = 1.02
+rear_grip = 1.02
+rear_hold = 1.13
+brake_force = 16000.0
+max_steer = 0.62

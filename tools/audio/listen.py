@@ -2,8 +2,9 @@
 """Builds a page to compare sounds by ear: captures/listen/index.html, old and new side by side.
 
     PLAYERS=recorded python listen.py music      renders the radio pieces with recorded instruments first (half a minute)
-    python listen.py                             renders the prepared car sounds too (a minute, three processes)
+    python listen.py                             renders the pairs listed below
 
+To compare new sounds, register them in a module that only this file imports, and list the pairs.
 Old sounds come from assets/audio. New ones that the game does not have yet are rendered to captures/listen/sounds.
 """
 import json
@@ -17,7 +18,6 @@ import numpy as np
 import soundfile as sf
 
 import build
-import effects_car  # noqa: F401  (registers sounds that build.py does not know)
 import engines
 import engines_recorded
 import music
@@ -30,29 +30,9 @@ SOUNDS_OUT = OUT / "sounds"
 # Shots as the game fires them: name, old sound, new sound, seconds between shots, shots.
 GUNS = []  # settled on 24 Dec 2026; add the next pairs here
 # Group, name, old sound, new sound, seconds from one to the next. Every variation is heard once.
-SINGLE = [
-    ("Car doors", "Opening, first car", "car_door_open", "car_door_open_real", 1.6),
-    ("Car doors", "Opening, second car", "car_door_open", "car_door_open_b_real", 1.6),
-    ("Car doors", "Closing, first car", "car_door_close", "car_door_close_real", 1.3),
-    ("Car doors", "Closing, second car", "car_door_close", "car_door_close_b_real", 1.3),
-    ("Glass", "A window breaks", "glass_break", "glass_break_real", 2.0),
-    ("Glass", "A shot hits glass", "glass_hit", "glass_hit_real", 0.9),
-    ("Crashes", "Light", "impact_light", "impact_light_real", 1.0),
-    ("Crashes", "Medium", "impact_medium", "impact_medium_real", 1.5),
-    ("Crashes", "Heavy", "impact_heavy", "impact_heavy_real", 2.3),
-    ("Crashes", "Into a wall", "impact_wall", "impact_wall_real", 1.4),
-    ("Crashes", "Into something small", "impact_prop", "impact_prop_real", 0.9),
-    ("Starting and stopping", "Start, small four with an open silencer", "engine_four_start", "engine_four_real_start", 2.0),
-    ("Starting and stopping", "Start, quiet small four", "engine_four_start", "engine_quiet_real_start", 2.0),
-    ("Starting and stopping", "Start, diesel", "engine_diesel_start", "engine_diesel_real_start", 2.0),
-    ("Starting and stopping", "Start, truck", "engine_diesel_start", "engine_truck_real_start", 2.0),
-    ("Starting and stopping", "Stop", "engine_stop", "engine_stop_real", 1.6),
-]
+SINGLE = []  # settled on 25 Dec 2026, like the engines below
 # Name, old and new character.
-DRIVES = [
-    ("Small four (hatch, saloon)", "four", "four_real"), ("Diesel (van, pickup, taxi)", "diesel", "diesel_real"),
-    ("Diesel (lorry, farm truck), from a truck", "diesel", "truck_real"), ("Six (coupe, sports car, patrol car), from sports cars", "six", "sport_real"),
-]
+DRIVES = []
 
 
 def salvo(files, gap, shots):
@@ -80,7 +60,7 @@ def in_turn(files, gap):
 def files_of(id):
     """Where a sound lies: with the game, or among those rendered for this page."""
     sound = SOUNDS[id]
-    return [(SOUNDS_OUT if "_real" in id else AUDIO) / file for file in build.files_of(sound)]
+    return [(AUDIO if (AUDIO / file).exists() else SOUNDS_OUT) / file for file in build.files_of(sound)]
 
 
 def prepare(ids):
@@ -162,7 +142,7 @@ def main():
     bank = json.loads((AUDIO / "bank.json").read_text())["sounds"]
     rows = []
     # One process per character: its loops are made together.
-    jobs = [[id for id in SOUNDS if id.startswith(f"engine_{name}_")] for name in engines_recorded.SPECS]
+    jobs = [[id for id in SOUNDS if id.startswith(f"engine_{name}_")] for _, _, name in DRIVES]
     jobs.append([id for _, _, _, id, _ in SINGLE if not any(id in job for job in jobs)])
     with ProcessPoolExecutor(3) as pool:
         for lines in pool.map(prepare, jobs):

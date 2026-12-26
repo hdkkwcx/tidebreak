@@ -154,7 +154,7 @@ func _seat(car: Car) -> void:
 	seat.origin.x = -seat.origin.x
 	companion.transform = seat
 	companion.play(&"Sitting_Idle", 0.0)
-	AudioDirector.play_at(&"car_door_close", car.global_position)
+	GameAudio.door(car, false)
 
 
 func _dismiss() -> void:

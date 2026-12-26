@@ -283,7 +283,7 @@ func _seat_rider(car: Car) -> void:
 	seat.origin.x = -seat.origin.x
 	_rider.transform = seat
 	_rider.play(&"Sitting_Idle" if _rider.has_clip(&"Sitting_Idle") else &"Driving", 0.0)
-	AudioDirector.play_at(&"car_door_close", car.global_position)
+	GameAudio.door(car, false)
 
 
 func _physics_process(_delta: float) -> void:

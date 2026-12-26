@@ -9,9 +9,11 @@ const REACH := 130.0
 const FULL_DETAIL := 40.0
 const MAX_ACTIVE := 14
 const OFF := -80.0
+const TURBO: Array[StringName] = [&"diesel", &"truck_real"]
 
-## four, six, diesel or electric.
+## One of bank.json's engines: four, six, diesel, electric, four_real or truck_real.
 @export var character := &"four"
+@export var start_id := &""  ## Left empty, the start named after the engine.
 @export var volume_db := 0.0
 ## Set by whoever knows the ground: tarmac or gravel.
 var surface := &"tarmac"
@@ -193,10 +195,10 @@ func _mix(delta: float, heard: bool) -> void:
 	var mine := _mine()
 	running = _has_driver()
 	if mine and not _was_mine:
-		AudioDirector.play_at(StringName("engine_%s_start" % character), global_position)
+		AudioDirector.play_at(start_id if start_id != &"" else StringName("engine_%s_start" % character), global_position)
 		_hush = 0.0 if character == &"electric" else 0.75
 	elif _was_mine and not mine and car.driver == null and character != &"electric":
-		AudioDirector.play_at(&"engine_stop", global_position)
+		AudioDirector.play_at(&"engine_stop_real", global_position)
 	_was_mine = mine
 	_hush = maxf(_hush - delta, 0.0)
 
@@ -282,13 +284,13 @@ func _shift_sounds(spec: Dictionary, close: bool) -> void:
 	if close and running and character != &"electric":
 		if car.gear != _gear and absf(car.speed) > 2.0:
 			AudioDirector.play_at(&"gear_shift", global_position)
-			if car.gear > _gear and character == &"diesel":
+			if car.gear > _gear and TURBO.has(character):
 				AudioDirector.play_at(&"turbo_release", global_position)
 		if lifted:
 			var part := revs / float(spec.redline)
 			if character == &"six" and part > 0.6:
 				AudioDirector.play_at(&"exhaust_pop", car.global_transform * Vector3(0, 0.3, car.body_size.z * 0.5))
-			elif character == &"diesel" and part > 0.4:
+			elif TURBO.has(character) and part > 0.4:
 				AudioDirector.play_at(&"turbo_release", global_position)
 	_gear = car.gear
 	_throttle = car.throttle if lifted or car.throttle > _throttle else lerpf(_throttle, car.throttle, 0.15)
@@ -303,9 +305,9 @@ func _on_impact(strength: float, at: Vector3) -> void:
 		return
 	_crash_wait = 0.14
 	if strength > 8.0:
-		AudioDirector.play_at(&"impact_heavy", at, clampf((strength - 8.0) * 0.4, 0.0, 4.0))
-		AudioDirector.play_at(&"glass_break", at, -4.0)
+		AudioDirector.play_at(&"impact_heavy_real", at, clampf((strength - 8.0) * 0.4, 0.0, 4.0))
+		AudioDirector.play_at(&"glass_break_real", at, -4.0)
 	elif strength > 3.5:
-		AudioDirector.play_at(&"impact_medium", at, remap(strength, 3.5, 8.0, -4.0, 2.0))
+		AudioDirector.play_at(&"impact_wall_real" if car.struck_wall and not car is Boat else &"impact_medium_real", at, remap(strength, 3.5, 8.0, -4.0, 2.0))
 	else:
-		AudioDirector.play_at(&"impact_light", at, remap(strength, 1.2, 3.5, -8.0, 1.0))
+		AudioDirector.play_at(&"impact_light_real", at, remap(strength, 1.2, 3.5, -8.0, 1.0))

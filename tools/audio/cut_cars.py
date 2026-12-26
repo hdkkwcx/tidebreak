@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cuts the passages used for cars, doors, glass and crashes out of the downloaded recordings into tools/audio/recordings/.
 
-    python -I cut_cars.py sources "<unpacked performance-cars pack>" "<unpacked 100-CC0-wood-metal-SFX>"
+    python -I cut_cars.py sources "<unpacked 100-CC0-wood-metal-SFX>"
 
 Needed only to choose other takes: the cut files are kept in the repository, because the sources have to be downloaded by hand.
 """
@@ -19,7 +19,7 @@ OUT = Path(__file__).resolve().parent / "recordings"
 BIG_SOUND_BANK = {
     "engine_four_revs": ("0675", 4.6, 45.8), "engine_four_start": ("0675", 0.05, 2.4), "engine_four_stop": ("0675", 45.9, 47.2),
     "engine_quiet_idle": ("0966", 14.0, 24.0), "engine_quiet_start": ("0966", 2.5, 6.0), "engine_quiet_stop": ("0966", 47.5, 49.3),
-    "engine_diesel_idle": ("0967", 10.0, 22.0), "engine_diesel_start": ("0967", 0.12, 3.2),
+    "engine_diesel_start": ("0967", 0.12, 3.2),
     "engine_truck_idle": ("1145", 14.0, 26.0), "engine_truck_start": ("1145", 0.05, 3.2),
     "car_open_1": ("0971", 1.93, 3.1), "car_open_2": ("0971", 5.99, 7.1), "car_open_3": ("0971", 10.25, 11.35),
     "car_close_1": ("0971", 0.22, 1.1), "car_close_2": ("0971", 4.35, 5.2), "car_close_3": ("0971", 8.38, 9.25), "car_close_4": ("0971", 12.62, 13.5),
@@ -27,10 +27,6 @@ BIG_SOUND_BANK = {
     "car_b_close_1": ("1276", 2.9, 3.85), "car_b_close_2": ("1276", 6.8, 7.75), "car_b_close_3": ("1276", 10.5, 11.5), "car_b_close_4": ("1276", 14.2, 14.92),
     "pane_1": ("0148", 0.0, 1.81),
     "glass_1": ("0771", 0.15, 0.75), "glass_2": ("0771", 1.93, 2.6), "glass_3": ("0771", 3.84, 4.45), "glass_4": ("0771", 6.2, 6.75),
-}
-SPORTS = {
-    "engine_sport_idle": ("019", 11.2, 14.6), "engine_sport_fall": ("018", 1.0, 6.6), "engine_sport_pull": ("011", 0.0, 4.9),
-    "engine_sport_climb": ("010", 0.3, 4.35), "engine_sport_high": ("031", 1.12, 2.56),
 }
 KNOCKS = ["metal_close_01", "metal_falling_01", "metal_hit_01", "metal_hit_03", "metal_hit_05", "metal_sheet_01", "metal_sheet_02",
           "metal_sheet_03", "metal_sheet_05", "metal_sheet_06", "metal_slam_01", "misc_03", "misc_05", "misc_06", "misc_07", "misc_08",
@@ -56,12 +52,10 @@ def find(folder, pattern):
 
 
 def main():
-    bank, sports, knocks = sys.argv[1:4]
+    bank, knocks = sys.argv[1:3]
     OUT.mkdir(exist_ok=True)
     for name, (id, start, end) in BIG_SOUND_BANK.items():
         save(name, find(bank, f"*(ID {id})*.wav"), start, end)
-    for name, (id, start, end) in SPORTS.items():
-        save(name, find(sports, f"{id}-performance-cars-mutedio.wav"), start, end)
     for name in KNOCKS:
         save("knock_" + name, find(knocks, name + ".ogg"))
     made = [p for p in OUT.glob("*.flac") if p.stem.startswith(("engine_", "car_", "pane_", "glass_", "knock_"))]

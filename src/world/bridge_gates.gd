@@ -126,7 +126,7 @@ func _break_through() -> void:
 			_bars[i].collision_layer = 0
 			_arms[i].visible = false
 			_fly_off(i, car)
-			AudioDirector.play_at(&"impact_prop", _arms[i].global_position, 3.0)
+			AudioDirector.play_at(&"impact_prop_real", _arms[i].global_position, 3.0)
 			if car.driver == game.player:
 				Events.crime_committed.emit(&"vandalism", car.global_position, 1.0)
 

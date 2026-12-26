@@ -17,7 +17,7 @@ import soundfile as sf
 import dsp
 from catalogue import CATEGORIES, SOUNDS
 
-import ambience, effects_foot, effects_gun, effects_object, effects_recorded, effects_tram, engines, interface  # noqa: F401,E401  (register sounds)
+import ambience, effects_car, effects_foot, effects_gun, effects_object, effects_recorded, effects_tram, engines, engines_recorded, interface  # noqa: F401,E401  (register sounds)
 import music
 
 OUT = Path(__file__).resolve().parents[2] / "assets" / "audio"
@@ -97,7 +97,7 @@ def write_bank():
         entry = {**CATEGORIES[sound.category], **sound.options}
         entry.update(category=sound.category, loop=sound.loop, files=files_of(sound))
         bank[id] = entry
-    document = {"sounds": bank, "engines": engines.CHARACTERS, **music.describe()}
+    document = {"sounds": bank, "engines": {**engines.CHARACTERS, **engines_recorded.CHARACTERS}, **music.describe()}
     for entry in bank.values():
         entry.pop("stretch", None)
         entry.pop("ceiling", None)

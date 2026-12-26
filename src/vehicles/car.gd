@@ -4,7 +4,7 @@ extends RigidBody3D
 ## A driver (player or AI) writes throttle, brake, steer and handbrake; everything else is simulated.
 ## Set `spec` before adding it to the tree: `var car := Car.create(&"pickup")`.
 
-signal impact(strength: float, position: Vector3)
+signal impact(strength: float, position: Vector3)  ## `struck_wall` says what it was against.
 signal damaged(health: float)
 signal caught_fire
 signal exploded
@@ -56,6 +56,7 @@ var brake := 0.0
 var steer := 0.0
 var handbrake := false
 var indicator := 0  ## -1 left, 1 right, 2 hazards.
+var struck_wall := false  ## Whether the last impact was against something upright that does not move.
 var engine_on := false  ## Set by traffic drivers, who are not in the driver slot.
 var beacons := false  ## Roof lights, on vehicles that have them.
 
@@ -371,6 +372,7 @@ func _report_impacts(state: PhysicsDirectBodyState3D) -> void:
 		var other := state.get_contact_collider_object(i)
 		if strength > 1.2:
 			var at := state.get_contact_collider_position(i)
+			struck_wall = other is StaticBody3D and absf(state.get_contact_local_normal(i).y) < 0.5  # not a kerb or a landing
 			impact.emit(strength, at)
 			damage.hit.call_deferred(strength, at, state.get_contact_local_normal(i), other)
 

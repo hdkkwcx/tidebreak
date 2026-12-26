@@ -325,7 +325,7 @@ func _on_unload(car: Car) -> void:
 		if on_duty() >= MOST_OFFICERS:
 			return
 		_place_constable(car.global_transform * Vector3(side * (car.body_size.x * 0.5 + 0.6), 0.2, 0.0))
-	AudioDirector.play_at(&"car_door_open", car.global_position)
+	GameAudio.door(car, true)
 
 
 ## Two cars across the road ahead of a fleeing car, with officers behind them.

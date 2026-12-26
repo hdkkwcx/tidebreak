@@ -2,12 +2,17 @@ class_name GameAudio
 extends Node
 ## Connects what happens in the game to the sounds it makes.
 
+## Chosen by the user by ear, like the starts, the doors, the crashes and the glass: "real" ones are recordings. The boats were not asked about.
 const ENGINES := {
-	&"hatch": &"four", &"saloon": &"four", &"coupe": &"six", &"sports": &"six",
+	&"hatch": &"four_real", &"saloon": &"four_real", &"coupe": &"six", &"sports": &"six",
 	&"pickup": &"diesel", &"van": &"diesel", &"taxi": &"diesel", &"patrol": &"six",
-	&"lorry": &"diesel", &"farm_truck": &"diesel", &"tourer": &"six",
+	&"lorry": &"truck_real", &"farm_truck": &"truck_real", &"tourer": &"six",
 	&"tern": &"four", &"warden": &"six",
 }
+## Starts that differ from the one named after the engine.
+const STARTS := {&"saloon": &"engine_quiet_real_start", &"pickup": &"engine_diesel_real_start", &"van": &"engine_diesel_real_start", &"taxi": &"engine_diesel_real_start"}
+## Cars that see hard work: their catches rattle more and their doors fall shut more softly.
+const WORN: Array[StringName] = [&"hatch", &"pickup", &"van", &"lorry", &"farm_truck"]
 ## Chosen by the user by ear: "real" ones are recordings.
 const SHOTS := {&"pistol": &"pistol_shot", &"smg": &"smg_real", &"shotgun": &"shotgun_shot", &"rifle": &"rifle_real"}
 
@@ -63,8 +68,15 @@ static func equip(car: Car) -> void:
 		return
 	car.set_meta(&"has_engine_sound", true)
 	var engine := EngineSound.new()
-	engine.character = ENGINES.get(car.spec.id if car.spec else &"saloon", &"four")
+	var kind := car.spec.id if car.spec else &"saloon"
+	engine.character = ENGINES.get(kind, &"four")
+	engine.start_id = STARTS.get(kind, &"")
 	car.add_child(engine)
+
+
+static func door(car: Car, opens: bool) -> void:
+	var worn := car.spec != null and WORN.has(car.spec.id)
+	AudioDirector.play_at(StringName("car_door_%s_%s" % ["open" if opens else "close", "b_real" if worn else "real"]), car.global_position)
 
 
 func _steps(delta: float) -> void:
@@ -94,7 +106,7 @@ func _on_shot(traces: Array[Dictionary]) -> void:
 	AudioDirector.play_at(&"swing", game.player.global_position + Vector3.UP * 1.4)
 	for trace in traces:
 		if trace.hit:
-			AudioDirector.play_at(&"punch_light" if trace.collider is CharacterBody3D else &"impact_light", trace.to)
+			AudioDirector.play_at(&"punch_light" if trace.collider is CharacterBody3D else &"impact_light_real", trace.to)
 
 
 func _on_gun(muzzle: Vector3, _traces: Array[Dictionary], weapon: StringName) -> void:
@@ -103,7 +115,7 @@ func _on_gun(muzzle: Vector3, _traces: Array[Dictionary], weapon: StringName) ->
 
 func _on_entered(car: Car) -> void:
 	equip(car)
-	AudioDirector.play_at(&"car_door_close", car.global_position)
+	door(car, false)
 	if AudioDirector.last_station == &"":
 		AudioDirector.next_station()
 	else:
@@ -111,7 +123,7 @@ func _on_entered(car: Car) -> void:
 
 
 func _on_exited(car: Car) -> void:
-	AudioDirector.play_at(&"car_door_open", car.global_position)
+	door(car, true)
 	AudioDirector.set_radio(&"")
 
 

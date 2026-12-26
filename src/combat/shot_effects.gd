@@ -12,7 +12,7 @@ const BURSTS := 9  # of each kind at once
 
 ## Flash size and light, by weapon.
 const FLASH := {&"pistol": 0.30, &"smg": 0.27, &"rifle": 0.44, &"shotgun": 0.62}
-const HITS := {&"stone": &"bullet_stone", &"metal": &"bullet_metal", &"wood": &"bullet_wood", &"dirt": &"bullet_dirt", &"water": &"bullet_water", &"body": &"bullet_body", &"glass": &"glass_hit"}
+const HITS := {&"stone": &"bullet_stone", &"metal": &"bullet_metal", &"wood": &"bullet_wood", &"dirt": &"bullet_dirt", &"water": &"bullet_water", &"body": &"bullet_body", &"glass": &"glass_hit_real"}
 ## How a surface breaks. dust: colour. bits: colour, how many, size, speed. mark: size, 0 for none.
 const BREAKS := {
 	&"stone": {"dust": Color(0.62, 0.59, 0.54, 0.55), "bits": Color(0.34, 0.32, 0.30), "count": 9, "size": 0.022, "speed": 3.4, "mark": 0.105},
@@ -348,7 +348,7 @@ func _move_cases(delta: float) -> void:
 		node.global_position.y = case.floor + 0.012
 		if not case.down:
 			case.down = true
-			AudioDirector.play_at(&"shell_drop" if not case.heavy else &"impact_prop", node.global_position, 0.0 if not case.heavy else -14.0)
+			AudioDirector.play_at(&"shell_drop" if not case.heavy else &"impact_prop_real", node.global_position, 0.0 if not case.heavy else -14.0)
 		if absf(case.velocity.y) < 0.5:  # lies down flat
 			case.spin = Vector3.ZERO
 			node.global_basis = Basis(Vector3.UP, randf() * TAU) * (Basis(Vector3.BACK, PI * 0.5) if case.heavy else Basis.IDENTITY)

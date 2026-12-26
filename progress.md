@@ -4,10 +4,10 @@ Read this first when resuming. Tidebreak is an original open-world action game: 
 Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 25 Dec 2026
-- **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 326 tests passed on that game code, without script or engine errors.
+- **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
 - **The first start of a new Mac build is slow:** Metal prepares the shaders, and the window stands still meanwhile. Two tries were cut off at 60 and 25 s before one got through; later starts are quick.
   To check a build, let the first start run to its end. A cure would be to show the cover first and prepare the shaders behind it; not looked into.
-- Parts 2, 3 and 5 of the older work list are done. Part 4 (sound) has new car sounds ready, which wait for the user's choice.
+- Parts 2, 3 and 5 of the older work list are done. So is part 4 (sound): the user chose the car sounds by ear on 25 Dec 2026.
 - The bridge to Skelmar opens when the first story is finished. Chapter two starts from there.
 - Fixed on 25 Dec 2026: opening the phone started a looping ring that nothing stopped. It opens with the usual interface sound now, and ringing somebody
   rings once. `test_game_audio` fails if any interface sound loops. The Windows zip was made before this and still has the fault, and the old slippery cars.
@@ -104,8 +104,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 - **Drive the saloon, the coupe and the sports car, in the dry and in rain,** and say whether they are right, still loose, or now too stiff. Try a handbrake turn and a drift.
 - **Try the Windows game on one friend's PC before sending it to the others.** If it fails, ask for `%APPDATA%\Godot\app_userdata\Tidebreak\logs\godot.log`
   and the name of the graphics card. Try: walk, drive, shoot, enter a building, save, quit, load.
-- **Choose between old and new car sounds by ear:** open `captures/listen_cars/index.html`, press Old and New, pick one of each pair and paste the choices into the chat. 20 pairs: four
-  engines, doors, glass, crashes, starts and a stop. The game keeps its present sounds until then. Nobody has listened to the new ones yet.
+- **Listen to the chosen car sounds in play:** hatch, saloon, lorry and farm truck, doors, crashes, a crash into a wall. The boats keep their old engines, as the page did not ask about them.
 - Play the three changed jobs (phone, Work, Finished jobs) and say how they feel: "High Line", "Shift Change", "Lee Shore".
 - Try the guns and the wrench: how the reloads, the camera kick and the hit reactions feel.
 - Try what part 5 added: buy a boat at the boatyard, race for Quill (flags on the map), look for the old letter boxes, and walk into St. Elmo Hospital, the
@@ -226,11 +225,14 @@ Done on 24 Dec 2026, as far as it goes without the user:
 - **Chosen by the user by ear, do not change without asking:** the pistol stays synthesised, near and far. The submachine gun and the rifle are recorded, near
   and far. The shotgun is synthesised close by and recorded across the harbour. Radio Capstan's three tunes and "Half Past Two" are played by the recorded
   orchestra; "Last Cable Car" and "Rain on Slate" stay synthesised. The "Gunshots" setting is gone. `music.RECORDED` lists the recorded tunes.
-- **Engines, doors, glass, crashes (25 Dec 2026):** recorded versions are ready and wait for the user's choice by ear. Nothing in the game has changed.
-  - `cut_cars.py` cuts the takes, `effects_car.py` and `engines_recorded.py` make the sounds, `listen.py` the page. `build.py` does not know them yet; their docstrings say how to adopt one.
-  - Only the sports cars and the open four were recorded over a range of speeds. The diesel and the truck were recorded idling, and the rest is built from single firings.
-  - By measurement the doors, the diesels and the sports engine look best and the small four weakest. The crashes are layered from pans, tools, doors and glass.
-  - The user's eight recordings now lie in `tools/audio/sources/`, which Git ignores.
+- **Car sounds, chosen by the user by ear on 25 Dec 2026, do not change without asking:** recorded are the small four (hatch, saloon), the truck engine (lorry, farm truck), all doors, glass
+  and crashes, the starts of the fours, the diesels and the truck, and the stop. The diesel of van, pickup and taxi and the six (coupe, sports car, patrol car, tourer) stay synthesised.
+  - **Who gets which:** `GameAudio.ENGINES`, `STARTS` and `WORN`. The saloon has the quiet start, the hatch the one with the open silencer. The second car's doors are those of hatch, pickup, van,
+    lorry and farm truck. `test_cars_sound_as_chosen` holds all of it.
+  - **Into a wall** was a sound the game never played. A knock of medium strength against something upright that does not move plays it now (`Car.struck_wall`); light and heavy ones sound as chosen for them.
+  - **Into something small** is heard at the bridge's gates and, very softly, from a shotgun's cartridge. No loose things stand about that a car could hit.
+  - `cut_cars.py` cuts the takes, `effects_car.py` and `engines_recorded.py` make the sounds, `listen.py` makes a page for the next pairs. What was not chosen is gone, old and new.
+  - The user's eight recordings lie in `tools/audio/sources/`, which Git ignores.
 
 ### Part 5: More to discover
 - **Boats:** three kinds, moored around the harbour, to take, buy and keep at the boatyard. Police launches come at higher heat.

@@ -1,14 +1,11 @@
-"""Engines made from recordings (CC0, see docs/CREDITS.md): the same banks of loops as engines.py, prepared but not used by the game.
+"""Engines made from recordings (CC0, see docs/CREDITS.md): the same banks of loops as engines.py.
 
 Where a recording turned at the wanted speed, whole cycles of it are spliced into a loop. Above that its single firings are fired
 again, faster: their tone is that of the recording, the time between them is ours, and the synthesised engine says how the tone
 changes with speed and load. Cars recorded at the exhaust get the works of another recording, taken under the bonnet, on top.
 
-build.py does not import this module, so nothing here reaches assets/audio or bank.json; listen.py renders it to captures/listen.
-To adopt a character chosen by ear: drop the others from SPECS, import this module in build.py, and let it take over an entry
-there before write_bank: engines.CHARACTERS["four"] = engines_recorded.CHARACTERS["four_real"]. Every car with that engine then plays
-it, without a change to the game's code. The start keeps its old id: change the one id in EngineSound._mix to the recorded start.
-"truck_real" would be a second diesel: give it an entry of its own, name it in GameAudio.ENGINES, and let EngineSound._shift_sounds know it.
+Chosen by the user by ear on 25 Dec 2026: the small four of the hatch and the saloon, and the truck. The diesel of van, pickup and taxi and
+the six stayed synthesised, because the user liked those better than what the recordings gave. Do not change any of it without asking.
 """
 from functools import lru_cache
 
@@ -25,13 +22,7 @@ COASTING, PULLING = 0.12, 1.0  # as in engines.py
 # take: file, firings per cycle, lowest and highest firing note and, where other cars are in it, a rough curve of that note.
 FOUR = ("engine_four_revs", 4, 33, 100)
 WORKS = ("engine_quiet_idle", 4, 26, 33)
-DIESEL = ("engine_diesel_idle", 4, 30, 36)
 TRUCK = ("engine_truck_idle", 4, 26, 31)
-IDLE = ("engine_sport_idle", 6, 45, 95)
-FALL = ("engine_sport_fall", 6, 50, 115)
-PULL = ("engine_sport_pull", 6, 55, 160, ((0, 70), (.5, 87), (1, 108), (1.55, 137), (1.65, 137), (2.1, 128), (2.75, 112), (3.3, 95), (4, 82), (4.9, 62)))
-CLIMB = ("engine_sport_climb", 6, 52, 200, ((0, 62), (.5, 78), (1, 98), (1.5, 112), (2, 130), (2.4, 152), (2.8, 178), (3.1, 180), (4, 157)))
-HIGH = ("engine_sport_high", 6, 170, 330)
 
 
 def recorded(*use, **more):
@@ -58,22 +49,10 @@ SPECS = {
         like="four", toward=.35, lowest=.2, works=(WORKS, 880, -13.0),
         load=[recorded((FOUR, "level", 1.12)), recorded((FOUR, "up", 1.2)), recorded((FOUR, "any", 1.12)), *[fired(FOUR, 2150, .8, steady=.6, under=-2)] * 3],
         coast=[recorded((FOUR, "level", 1.12)), recorded((FOUR, "down", 1.14)), recorded((FOUR, "down", 1.2)), *[fired(FOUR, 1900, .12, 1.25, "down", .75, -4)] * 3]),
-    "diesel_real": dict(
-        name="Diesel", rpms=[950, 1300, 1800, 2450, 3200, 4100], base=1600, idle=850, redline=4400, cylinders=4,
-        like="diesel", toward=.25, lowest=.2, works=None,
-        load=[fired(DIESEL, 992, .4, steady=.35)] * 6, coast=[recorded((DIESEL, "any", 1.1)), *[fired(DIESEL, 992, .4, steady=.35)] * 5]),
     "truck_real": dict(
         name="Truck", rpms=[800, 1100, 1550, 2150, 2900, 3800], base=1600, idle=720, redline=4200, cylinders=4,
         like="diesel", toward=.25, lowest=.2, works=None,
         load=[fired(TRUCK, 852, .4, steady=.35)] * 6, coast=[recorded((TRUCK, "any", 1.1)), *[fired(TRUCK, 852, .4, steady=.35)] * 5]),
-    # These recordings show every third multiple of half a turn, as a six with two banks does, so they are counted as sixes.
-    "sport_real": dict(
-        name="Sports", rpms=[1180, 1750, 2600, 3900, 5600, 7600], base=3000, idle=1100, redline=8000, cylinders=6,
-        like="six", toward=.25, lowest=.42, works=None,
-        load=[recorded((IDLE, "any", 1.1)), recorded((PULL, "up", 1.3), (CLIMB, "up", 1.3)), recorded((PULL, "up", 1.22), (CLIMB, "up", 1.22)),
-              recorded((HIGH, "any", 1.15), (CLIMB, "any", 1.12)), recorded((HIGH, "any", 1.13)), fired(HIGH, 6000, .9, 1.06, steady=.5)],
-        coast=[recorded((IDLE, "any", 1.1)), recorded((FALL, "any", 1.12), (PULL, "down", 1.12)), recorded((PULL, "down", 1.22)),
-               recorded((CLIMB, "down", 1.25)), recorded((HIGH, "any", 1.13), throttle=.9), fired(HIGH, 6000, .9, 1.06, steady=.5)]),
 }
 CHARACTERS = {id: dict(name=s["name"], idle=s["idle"], redline=s["redline"], base=s["base"], rpms=s["rpms"],
                        layers=[dict(load=f"engine_{id}_load_{k}", coast=f"engine_{id}_coast_{k}") for k in range(len(s["rpms"]))])
@@ -196,7 +175,7 @@ def _moment(name, seconds, release, low=35):
     return fade(x[max(first - count(0.01), 0):][:count(seconds)], 0.005, release)
 
 
-# The game lets the loops in 0.75 s after the start begins; by then these engines run or are about to. The sports recordings have no start.
+# The game lets the loops in 0.75 s after the start begins; by then these engines run or are about to.
 for _id, _take in (("four_real", "engine_four_start"), ("quiet_real", "engine_quiet_start"), ("diesel_real", "engine_diesel_start"), ("truck_real", "engine_truck_start")):
     sound(f"engine_{_id}_start", "foley", level=-18, unit=6.0, reach=70, pitch=0.01)(lambda r, i, take=_take: _moment(take, 1.9, 0.7))
 

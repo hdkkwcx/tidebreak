@@ -1,9 +1,6 @@
 """Car doors, glass and crashes made from recordings (CC0, see docs/CREDITS.md). cut_cars.py cut the takes in recordings/.
 
-Prepared but not used by the game: build.py does not import this module, only listen.py does. Each id is the present one with `_real`
-behind it, with the same level, variations and options. To adopt sounds chosen by ear, import this module in build.py, delete the
-recipes that were not chosen, and play the new ids where the game plays the old ones (game_audio.gd, engine_sound.gd, dispatch.gd,
-side_jobs.gd, stage.gd, shot_effects.gd, bridge_gates.gd).
+Chosen by the user by ear over the synthesised ones on 25 Dec 2026, which are gone: do not change them without asking.
 """
 from functools import lru_cache
 from pathlib import Path

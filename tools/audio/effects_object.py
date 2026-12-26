@@ -62,30 +62,6 @@ def _(r, i):
     return fade(out, 0.001, 0.1)
 
 
-@sound("car_door_open", "foley", 3, unit=5.0, reach=60)
-def _(r, i):
-    out = silence(0.6)
-    add(out, clack(r, 1250, 0.07, 0.03, 0.8), 0.003, 0.9)
-    add(out, clack(r, 760, 0.09, 0.05, 0.9), 0.042, 0.8)
-    air = bp(noise(r, 0.4), 220, 1300, 1) * np.hanning(count(0.4))
-    add(out, air, 0.05, 0.09)
-    add(out, creak(r, 0.3, 300, 900), 0.09, 0.05)
-    return fade(out, 0.001, 0.12)
-
-
-@sound("car_door_close", "foley", 4, level=-17, unit=6.0, reach=80)
-def _(r, i):
-    out = silence(0.65)
-    f = r.uniform(66, 76)
-    add(out, modes(0.5, [f, f * 1.72, f * 2.9, f * 4.4, f * 6.3], [0.17, 0.13, 0.09, 0.06, 0.05], [.75, .7, .6, .5, .35], r, 0.0012), 0.03, 1)
-    add(out, bp(noise(r, 0.08), 250, 2600, 1) * decay(0.08, 0.05, 0.0006), 0.03, 1.2)
-    add(out, clack(r, 980, 0.08, 0.03, 0.4), 0.036, 0.45)
-    add(out, clack(r, 1700, 0.05, 0.02), 0.052, 0.25)
-    add(out, plate(r, 0.3, 190, 14, 0.12, 0.8, 0.9), 0.034, 0.16)  # window and trim
-    add(out, lp(noise(r, 0.03), 700, 1) * np.linspace(0, 1, count(0.03)) ** 2, 0.0, 0.3)  # air squeezed out
-    return fade(out, 0.003, 0.15)
-
-
 @sound("car_enter", "foley", 2, volume=-9)
 def _(r, i):
     out = silence(0.7)
@@ -98,30 +74,6 @@ def _(r, i):
 
 # ---- bodywork ---------------------------------------------------------------------------------------------
 
-def crash(r, seconds, base, heft, crumple, glass, rattle):
-    out = silence(seconds)
-    drop = smooth_curve(0.35, [(0, 150), (0.04, 74), (0.35, 40)])
-    add(out, np.sin(TAU * phase(drop)) * decay(0.35, 0.24, 0.001), 0.002, heft * 0.7)
-    add(out, lp(noise(r, 0.3), 700, 1) * decay(0.3, 0.2, 0.001), 0.002, heft * 0.9)
-    add(out, bp(noise(r, 0.09), 700, 7000, 1) * decay(0.09, 0.055, 0.0003), 0.001, 1.3)
-    for _ in range(3):  # separate panels, each with its own set of modes
-        add(out, plate(r, seconds, base * r.uniform(0.75, 1.5), 44, 0.7, 1.0, 0.3), r.uniform(0, 0.02), 0.3)
-    if crumple:
-        buckles = np.sort(r.exponential(crumple * 0.35, int(26 * crumple / 0.3)))
-        for at in buckles:
-            level = math.exp(-at / crumple * 1.4)
-            hit = plate(r, 0.14, r.uniform(170, 900), 9, 0.1, 1.0, 0.3) + clack(r, r.uniform(600, 2400), 0.14, 0.03) * 0.6
-            add(out, hit, at, 0.55 * level * r.uniform(0.3, 1))
-        tear = bp(noise(r, crumple), 500, 4200, 1) * np.abs(lp(noise(r, crumple), 70)) * 14 * np.linspace(1, 0, count(crumple))
-        add(out, tear, 0.01, 0.5)
-    if glass:
-        add(out, shards(r, seconds - 0.05, 170, 0.35), 0.03, glass)
-    if rattle:
-        for at in np.cumsum(r.uniform(0.05, 0.13, 7)):
-            add(out, clack(r, r.uniform(900, 3000), 0.1, 0.05), 0.12 + at, rattle * math.exp(-at * 3))
-    return drive(out * 0.8, 1.7)
-
-
 def shards(r, seconds, amount, settle):
     """Falling glass: high, sparse, lightly damped pings that thin out."""
     out = silence(seconds)
@@ -132,59 +84,6 @@ def shards(r, seconds, amount, settle):
         add(out, modes(0.2, [f, f * r.uniform(1.3, 1.7), f * r.uniform(2.1, 2.6)], [t60, t60 * .7, t60 * .5],
                        [1, .5, .3], r, 0.0001), at, r.random() ** 2.2 * 0.5 * math.exp(-at / settle * 0.5))
     return out
-
-
-@sound("impact_light", "impact", 5, volume=-9, level=-18, reach=80)
-def _(r, i):
-    return fade(crash(r, 0.6, 210, 0.45, 0, 0, 0.1), 0.0004, 0.2)
-
-
-@sound("impact_medium", "impact", 5, volume=-4)
-def _(r, i):
-    return fade(crash(r, 1.1, 150, 0.9, 0.2, 0.12, 0.2), 0.0004, 0.35)
-
-
-@sound("impact_heavy", "impact", 4, level=-11, reach=220, unit=11.0)
-def _(r, i):
-    return fade(crash(r, 2.0, 105, 1.4, 0.55, 0.5, 0.3), 0.0004, 0.6)
-
-
-@sound("impact_wall", "impact", 4)
-def _(r, i):
-    out = crash(r, 0.8, 120, 1.2, 0.1, 0, 0)
-    env = decay(0.6, 0.45, 0.01)
-    add(out, grains(r, 0.6, 700, 900, 6000, (0.0003, 0.002), env), 0.02, 0.4)
-    return fade(out, 0.0004, 0.25)
-
-
-@sound("impact_prop", "impact", 5, volume=-7, level=-18, reach=70)
-def _(r, i):
-    out = silence(0.5)
-    f = r.uniform(150, 240)
-    add(out, modes(0.3, [f, f * 1.51, f * 2.38, f * 3.6], [0.11, 0.08, 0.05, 0.03], [1, .7, .5, .3], r, 0.0008), 0, 1)
-    add(out, bp(noise(r, 0.05), 400, 4000, 1) * decay(0.05, 0.03), 0, 0.6)
-    add(out, clack(r, 700, 0.1, 0.05), r.uniform(0.05, 0.12), 0.3)
-    return fade(out, 0.0005, 0.12)
-
-
-@sound("glass_break", "impact", 4, volume=-3)
-def _(r, i):
-    out = silence(1.5)
-    add(out, hp(noise(r, 0.07), 1800, 1) * decay(0.07, 0.05, 0.0002), 0, 0.8)
-    add(out, modes(0.2, [r.uniform(500, 900), 1430, 2380], [0.05, 0.06, 0.05], [.7, .6, .5], r), 0, 0.6)
-    add(out, shards(r, 1.4, 260, 0.3), 0.004, 1.0)
-    for _ in range(9):  # larger pieces landing
-        add(out, shards(r, 0.25, 14, 0.04), r.uniform(0.28, 0.75), 0.55)
-    return fade(out, 0.0002, 0.4)
-
-
-@sound("glass_hit", "impact", 3, volume=-6, level=-18)
-def _(r, i):
-    out = silence(0.5)
-    add(out, modes(0.4, [820, 1390, 2260, 3480, 5120], [0.09, 0.08, 0.07, 0.05, 0.04], [1, .8, .7, .5, .4], r, 0.0002), 0, 0.7)
-    add(out, hp(noise(r, 0.03), 2500, 1) * decay(0.03, 0.015, 0.0001), 0, 0.5)
-    add(out, shards(r, 0.4, 28, 0.08), 0.004, 0.5)
-    return fade(out, 0.0002, 0.15)
 
 
 @sound("scrape_metal", "machine", loop=True, volume=-3)

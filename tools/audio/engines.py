@@ -194,16 +194,6 @@ def _(r, i):
     return fade(add(x * .5, clack(r, 1200, .08, .03, .6), .01, .4), .005, .2)
 
 
-@sound("engine_stop", "foley", 2, level=-22, reach=50)
-def _(r, i):
-    s = .9
-    rpm = smooth_curve(s, [(0, 850), (s, 190)])
-    x = combustion(r, SPECS["four"], np.cumsum(rpm) / 120 / SR, .15, False)
-    x *= curve(s, [(0, 1), (.35, .5), (s, 0)])[:len(x)]
-    add(x, clack(r, 420, .1, .05, 1.0), .62, .3)
-    return fade(x, .005, .15)
-
-
 @sound("gear_shift", "foley", 4, level=-24, volume=-7, reach=25)
 def _(r, i):
     out = silence(.2)

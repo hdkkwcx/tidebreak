@@ -15,6 +15,7 @@ from scipy import signal
 import catalogue
 import dsp
 import engines  # noqa: F401
+import engines_recorded  # noqa: F401
 
 GUARD = 8  # as in build.py
 AUDIO = Path(__file__).resolve().parents[2] / "assets" / "audio"

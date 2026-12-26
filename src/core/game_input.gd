@@ -4,7 +4,7 @@ extends Node
 const KEYS := {
 	"move_forward": [KEY_W], "move_back": [KEY_S], "move_left": [KEY_A], "move_right": [KEY_D],
 	"sprint": [KEY_SHIFT], "jump": [KEY_SPACE], "crouch": [KEY_C], "interact": [KEY_E],
-	"enter_vehicle": [KEY_F], "handbrake": [KEY_SPACE], "reload": [KEY_R], "cover": [KEY_Q],
+	"enter_vehicle": [KEY_F], "handbrake": [KEY_SPACE], "rocket": [KEY_SHIFT], "reload": [KEY_R], "cover": [KEY_Q],
 	"phone": [KEY_T], "map": [KEY_M], "pause": [KEY_ESCAPE], "radio_next": [KEY_X],
 	"map_next": [KEY_TAB], "map_closer": [KEY_EQUAL, KEY_KP_ADD], "map_wider": [KEY_MINUS, KEY_KP_SUBTRACT],
 	"photo_left": [KEY_Q], "photo_right": [KEY_E], "photo_rise": [KEY_SPACE], "photo_sink": [KEY_C], "photo_take": [KEY_ENTER, KEY_KP_ENTER],
@@ -15,7 +15,7 @@ const MOUSE := {
 }
 const PAD_BUTTONS := {
 	"sprint": JOY_BUTTON_LEFT_STICK, "jump": JOY_BUTTON_A, "crouch": JOY_BUTTON_B,
-	"interact": JOY_BUTTON_X, "enter_vehicle": JOY_BUTTON_Y, "handbrake": JOY_BUTTON_RIGHT_SHOULDER,
+	"interact": JOY_BUTTON_X, "enter_vehicle": JOY_BUTTON_Y, "handbrake": JOY_BUTTON_RIGHT_SHOULDER, "rocket": JOY_BUTTON_A,
 	"reload": JOY_BUTTON_X, "cover": JOY_BUTTON_RIGHT_SHOULDER, "phone": JOY_BUTTON_DPAD_UP,
 	"map": JOY_BUTTON_BACK, "pause": JOY_BUTTON_START, "radio_next": JOY_BUTTON_DPAD_RIGHT,
 	"weapon_next": JOY_BUTTON_DPAD_DOWN, "weapon_previous": JOY_BUTTON_DPAD_LEFT,

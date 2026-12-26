@@ -117,6 +117,7 @@ func show_home() -> void:
 		_list_row("Skelmar Long Wave", "%d of %d masts work" % [game.masts.count(), game.masts.all.size()], "", show_masts)
 	var stored := game.profile.garage.size()
 	_list_row("Your cars", "%d at %s" % [stored, CarDelivery.WORKS] if stored > 0 else "None at the garage", "", show_cars)
+	_list_row("Special cars", "%s, %d marks a call" % [CarDelivery.HIRE, CarDelivery.CALL_PRICE], "", show_specials)
 	_list_row("Camera", "Stop the world and look at it", "", func() -> void: wants_camera.emit())
 	gap(2)
 	var tide := TidePlot.new()
@@ -245,6 +246,46 @@ func _order(kept: Dictionary, row: ShopRow) -> void:
 	var why := game.delivery.order(kept)
 	AudioDirector.play_ui(&"ui_spend" if why == "" else &"ui_error")
 	game.hud.note(CarDelivery.WORKS, why if why != "" else "Your %s is on its way" % CarSpec.named(kept.type).display_name)
+
+
+# ---- the hire firm ---------------------------------------------------------------------------------------------------
+
+const SPECIALS := {
+	&"supercar": "Nothing on wheels is quicker.",
+	&"rocket_truck": "Thirty tonnes and a rocket.",
+}
+
+
+## The two that nobody can buy, keep or meet in the street.
+func show_specials() -> void:
+	page("Special cars", CarDelivery.HIRE, show_home)
+	var why := game.delivery.refusal(CarDelivery.CALL_PRICE)
+	words(why if why != "" else "They bring it to the road nearest you. Every call costs %d marks. Leave it anywhere when you are done." % CarDelivery.CALL_PRICE, 23, UiStyle.BUFF if why != "" else UiStyle.DIM)
+	gap(4)
+	var first: Button
+	for type in CarSpec.ON_CALL:
+		var away := game.delivery.hired(type) != null
+		var row := ShopRow.new()
+		row.entry = {"id": type, "title": CarSpec.named(type).display_name, "detail": SPECIALS[type], "price": CarDelivery.CALL_PRICE,
+			"state": &"buy" if why == "" and not away else &"none", "why": "Out" if away else ""}
+		row.pressed.connect(_call_out.bind(type, row))
+		column.add_child(row)
+		first = first if first else row
+	gap(4)
+	words("On the truck, hold %s for the rocket." % UiStyle.cap_text(&"rocket"), 23)
+	gap(8)
+	button("Back", go_back, 25)
+	first.grab_focus()
+
+
+func _call_out(type: StringName, row: ShopRow) -> void:
+	if row.entry.state == &"none":
+		AudioDirector.play_ui(&"ui_error")
+		return
+	await leave()
+	var why := game.delivery.call_out(type)
+	AudioDirector.play_ui(&"ui_spend" if why == "" else &"ui_error")
+	game.hud.note(CarDelivery.HIRE, why if why != "" else "Your %s is on its way" % CarSpec.named(type).display_name)
 
 
 # ---- messages --------------------------------------------------------------------------------------------------------

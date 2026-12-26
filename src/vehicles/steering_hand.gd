@@ -33,4 +33,5 @@ func turn(car: Car, wish: float, delta: float) -> float:
 
 ## The angle of the front wheels that follows the tightest bend the tyres hold at a speed.
 func _bend(car: Car, pace: float) -> float:
-	return atan(car.wheelbase() * car.grip * Weather.grip() * 9.8 / maxf(pace * pace, 1.0))
+	var pressed := 9.8 + car.spec.downforce * pace * pace / car.mass
+	return atan(car.wheelbase() * car.grip * Weather.grip() * pressed / maxf(pace * pace, 1.0))

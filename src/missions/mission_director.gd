@@ -147,7 +147,9 @@ func _note_car() -> Dictionary:
 	note.at = Transform3D(Basis(Vector3.UP, _ride.global_rotation.y), _ride.global_position)
 	note.driven = game.player.car == _ride
 	var bay := CarDelivery.bay_of(_ride)
-	if not bay.is_empty():
+	if bay.get("hired", false):
+		note.hired = true
+	elif not bay.is_empty():
 		note.bay = bay.id
 	var slip := Moorings.slip_of(_ride)
 	for i in game.profile.boats.size():
@@ -162,6 +164,8 @@ func _make_car(kept: Dictionary) -> Car:
 	var car := CarShop.bring_out(kept if bay.is_empty() else bay, (kept.at as Transform3D).translated(Vector3.UP * 0.2), game)
 	if not bay.is_empty():
 		CarDelivery.link(car, bay)
+	elif kept.get("hired", false):
+		CarDelivery.link(car, CarDelivery.hire_note(kept.type).merged(CarShop.describe(car), true))
 	elif int(kept.get("slip", -1)) in range(game.profile.boats.size()):  # it is out with her, not at the yard
 		var berthed := game.moorings.boat_of(game.profile.boats[kept.slip])
 		if berthed:

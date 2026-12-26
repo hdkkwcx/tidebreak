@@ -5,7 +5,7 @@ Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 26 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
-- **Newer than the Mac app in `build/`:** ambulance, fire engine, school bus, estate car, two repairs to the traffic, and trams that no longer brush waiting cars. On `main` since 26 Dec 2026, checked on the Mac: 348 tests, frame times, pictures. Not yet heard or played by the user.
+- **In the Mac app in `build/` since 26 Dec 2026:** ambulance, fire engine, school bus, estate car, two repairs to the traffic, and trams that no longer brush waiting cars. On `main` since 26 Dec 2026, checked on the Mac: 348 tests, frame times, pictures. Not yet heard or played by the user.
 - **The first start of a new Mac build is slow:** Metal prepares the shaders, and the window stands still meanwhile. Two tries were cut off at 60 and 25 s before one got through; later starts are quick.
   To check a build, let the first start run to its end. A cure would be to show the cover first and prepare the shaders behind it; not looked into.
 - Parts 2, 3 and 5 of the older work list are done. So is part 4 (sound): the user chose the car sounds by ear on 25 Dec 2026.

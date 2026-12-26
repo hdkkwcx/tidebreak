@@ -10,6 +10,8 @@ const HELD_AT := 330.0  # one that may not appear yet waits here for its chance
 const MOST_REAL := 12
 const PLAN_EVERY := 0.5
 const FARE := 2
+const MOST_WRECKS := 3
+const WRECK_STAYS := 20.0  # seconds
 const CLOSE := 45.0  # metres a tram keeps from the next while both are only numbers
 const SEATED := 70.0  # metres up to which one sees who sits inside
 const MOST_SEATED := 13
@@ -47,6 +49,7 @@ var first_junction := 0
 var runs: Array[Run] = []
 var real: Array[Tram] = []
 var rider: Tram  # the one Ines is in
+var wrecks: Array[TramWreck] = []
 var held := false  # no tram runs while a race uses or crosses their streets
 
 var _spare: Array[Tram] = []
@@ -95,6 +98,7 @@ func _physics_process(delta: float) -> void:
 	if _wait <= 0.0:
 		_wait = PLAN_EVERY
 		_plan(PLAN_EVERY)
+		_tend_wrecks()
 	var player := game.player
 	var here := player.global_position
 	if rider == null and player.car == null and not player.health.dead:
@@ -433,6 +437,9 @@ func _may_appear(run: Run, place: Vector3, away: float) -> bool:
 	for tram in real:
 		if tram.global_position.distance_to(place) < 20.0:
 			return false
+	for wreck in wrecks:
+		if wreck.global_position.distance_to(place) < 40.0:
+			return false
 	for gate in run.line.gates:  # not in the middle of a junction
 		if fposmod(run.along + Tram.NOSE - gate.halt + 1.0, run.line.track.length) < fposmod(gate.leave - gate.halt, run.line.track.length) + 18.0:
 			return false
@@ -471,6 +478,54 @@ func _retire(i: int) -> void:
 	real.remove_at(i)
 	tram.put_away()
 	_spare.append(tram)
+
+
+## Knocks a tram off its rails. It leaves the timetable, and a loose shell takes its place. Returns null if Ines is inside.
+func derail(tram: Tram) -> TramWreck:
+	if tram == rider or not tram.visible:
+		return null
+	var at := tram.global_transform
+	var going := -at.basis.z * tram.speed
+	var inside := roundi(tram.full * 3.0) if tram in real else 0
+	var wreck := TramWreck.new(tram.shell(), at.translated(Vector3.UP * 0.2))  # or it would start inside the road
+	if tram in real:
+		for run: Run in runs.duplicate():
+			if run.tram == tram:
+				_drop(run)
+	elif tram in _asleep:
+		_asleep.erase(tram)
+		_sleeping -= 1
+		tram.put_away()
+		_spare.append(tram)
+	while wrecks.size() >= MOST_WRECKS:
+		_clear_away(wrecks[0])
+	add_child(wreck)
+	wreck.linear_velocity = going
+	wreck.reset_physics_interpolation()
+	wrecks.append(wreck)
+	wreck.set_meta(&"inside", inside)
+	return wreck
+
+
+## Those who were inside climb out once it lies still. The shell goes when nobody sees it, or when she is far away.
+func _tend_wrecks() -> void:
+	for wreck: TramWreck in wrecks.duplicate():
+		var inside: int = wreck.get_meta(&"inside")
+		if inside > 0 and wreck.age > 1.5 and wreck.linear_velocity.length() < 1.0:
+			wreck.set_meta(&"inside", inside - 1)
+			var side := 2.6 if inside % 2 == 0 else -2.6
+			var out := wreck.global_position + wreck.global_basis.z.slide(Vector3.UP).normalized() * (inside - 2) * 2.5 + wreck.global_basis.z.cross(Vector3.UP).normalized() * side
+			var before := game.population.people.size()
+			if game.population.step_off(Vector3(out.x, wreck.global_position.y + 0.1, out.z)) and game.population.people.size() > before:
+				(game.population.people[-1] as Pedestrian).flee(wreck.global_position)
+		var away := wreck.global_position.distance_to(game.player.global_position)
+		if away > UNSEEN or wreck.age > WRECK_STAYS and away > 60.0 and not _seen(wreck.global_position) or wreck.global_position.y < -20.0:
+			_clear_away(wreck)
+
+
+func _clear_away(wreck: TramWreck) -> void:
+	wrecks.erase(wreck)
+	wreck.queue_free()
 
 
 # --- Ines aboard --------------------------------------------------------------------------------------------------

@@ -121,6 +121,16 @@ func _box(low: Vector3, high: Vector3) -> CollisionShape3D:
 	return _add(shape, Transform3D(Basis.IDENTITY, (low + high) * 0.5))
 
 
+## The outside of its body, for the loose one that takes its place when it is knocked off the rails.
+func shell() -> Array[Shape3D]:
+	var out: Array[Shape3D] = []
+	for hull in model.hulls:
+		var shape := ConvexPolygonShape3D.new()
+		shape.points = hull
+		out.append(shape)
+	return out
+
+
 func _add(shape: Shape3D, at: Transform3D) -> CollisionShape3D:
 	var node := CollisionShape3D.new()
 	node.shape = shape

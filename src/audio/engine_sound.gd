@@ -11,7 +11,7 @@ const MAX_ACTIVE := 14
 const OFF := -80.0
 const TURBO: Array[StringName] = [&"diesel", &"truck_real"]
 
-## One of bank.json's engines: four, six, diesel, electric, four_real or truck_real.
+## One of bank.json's engines: four, six, ten, diesel, electric, four_real or truck_real.
 @export var character := &"four"
 @export var start_id := &""  ## Left empty, the start named after the engine.
 @export var volume_db := 0.0
@@ -288,7 +288,7 @@ func _shift_sounds(spec: Dictionary, close: bool) -> void:
 				AudioDirector.play_at(&"turbo_release", global_position)
 		if lifted:
 			var part := revs / float(spec.redline)
-			if character == &"six" and part > 0.6:
+			if character in [&"six", &"ten"] and part > 0.6:
 				AudioDirector.play_at(&"exhaust_pop", car.global_transform * Vector3(0, 0.3, car.body_size.z * 0.5))
 			elif TURBO.has(character) and part > 0.4:
 				AudioDirector.play_at(&"turbo_release", global_position)

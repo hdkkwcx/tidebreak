@@ -22,7 +22,7 @@ var camera := Camera3D.new()
 var current := 0
 var car: Car
 var tram: TramModel  ## Shown instead of a car.
-var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40", "player": "0", "boom": "0", "slide": "0", "doors": "0", "gates": "0", "town": ""}
+var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40", "player": "0", "boom": "0", "slide": "0", "doors": "0", "gates": "0", "town": "", "burn": "0"}
 var _sun := DirectionalLight3D.new()
 
 
@@ -91,6 +91,9 @@ func show_car(id: String) -> void:
 		car.angular_velocity.y = 1.2
 		car.steer = -0.8
 		car.handbrake = true
+	if options.burn == "1":  # held still, or it would be out of the picture
+		car.freeze = true
+		car.burn = 1.0
 	if options.boom == "1":
 		car.damage.explode.call_deferred()
 	if float(options.damage) > 0.0:

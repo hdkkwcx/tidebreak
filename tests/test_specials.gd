@@ -120,6 +120,47 @@ func test_it_goes_through_anything_on_wheels() -> void:
 		print("     at %.0f km/h, worst of %d: tilts %.0f degrees, rises %.1f m, slows to %.0f km/h, turns %.0f degrees, %.1f m aside" % [kmh, runs.size(), worst.tilt, worst.high, worst.slow, worst.turned, worst.aside])
 
 
+## A loose tram weighs two thirds of the truck. Hit across or end on, in the middle or near one end, it has to go.
+func test_it_goes_through_a_tram() -> void:
+	for kmh: float in [60.0, 220.0]:
+		await _truck()
+		var runs: Array[Dictionary] = []
+		for yaw: float in [0.0, PI * 0.5, 0.8]:
+			for off: float in [0.3, 1.2, 4.5]:
+				if yaw == 0.0 and off > 2.0:
+					continue
+				var lane := runs.size() * 200.0 - 1000.0
+				var truck := Car.create(&"rocket_truck")
+				truck.position = Vector3(lane, 0.05, 100.0)
+				_world.add_child(truck)
+				var tram := Tram.new()
+				var wreck := TramWreck.new(tram.shell(), Transform3D(Basis(Vector3.UP, yaw), Vector3(lane + off, 0.2, 60.0)))
+				tram.free()
+				_world.add_child(wreck)
+				runs.append({"what": "%.0f degrees, %.1f m off, at %.0f km/h" % [rad_to_deg(yaw), off, kmh], "truck": truck, "wreck": wreck, "level": 1.0, "slow": INF, "deep": 0.0})
+		await physics_frames(TICKS)
+		for run in runs:
+			run.truck.linear_velocity = Vector3(0, 0, -kmh / 3.6)
+			run.truck.throttle = 1.0
+			run.truck.boost = kmh > 100.0
+		for tick in TICKS * 4:
+			await physics_frames(1)
+			for run in runs:
+				run.level = minf(run.level, run.truck.global_basis.y.y)
+				run.slow = minf(run.slow, -run.truck.linear_velocity.z * 3.6)
+				var nose: Vector3 = run.wreck.to_local(run.truck.to_global(Vector3(0, 1.0, -2.5)))
+				if absf(nose.x) < 1.1 and absf(nose.z) < 6.5 and nose.y > 0.0 and nose.y < 2.5:
+					run.deep += 1.0
+		for run in runs:
+			var truck: Car = run.truck
+			var tilt := rad_to_deg(acos(run.level))
+			print("     tram at %s: never under %.0f km/h, %.0f degrees off level, %.0f%% sound, %.0f ticks inside it, ends %.0f m on at %.0f km/h, tram %.0f m from its place and %.1f m up" % [run.what, run.slow, tilt, truck.health / truck.spec.health * 100.0, run.deep, 100.0 - truck.global_position.z, -truck.linear_velocity.z * 3.6, run.wreck.global_position.distance_to(Vector3(truck.position.x, 0, 60)), run.wreck.global_position.y])
+			check(run.slow > kmh * 0.3, "%s: slows it to %.0f km/h" % [run.what, run.slow])
+			check(tilt < 25.0, "%s: tips it by %.0f degrees" % [run.what, tilt])
+			check(run.deep < 12, "%s: drives through it for %d ticks" % [run.what, run.deep])
+			check(truck.health > truck.spec.health * 0.8, "%s: leaves it %.0f%% sound" % [run.what, truck.health / truck.spec.health * 100.0])
+
+
 ## At a crawl it is a lorry like any other.
 func test_a_gentle_touch_throws_nobody() -> void:
 	var truck := await _truck()

@@ -100,7 +100,8 @@ var _pose: DriverPose
 var _reversing := false
 var _shift := 0.0
 var _ray := PhysicsRayQueryParameters3D.new()
-var _thrown: Dictionary[Car, float] = {}  # seconds until they can touch again
+var _thrown: Dictionary[RigidBody3D, float] = {}  # seconds until they can touch again
+var _tram_hit: Node3D  # until the end of this tick
 var _plough: PhysicsShapeQueryParameters3D
 
 
@@ -183,6 +184,11 @@ func _ready() -> void:
 	add_child(damage)
 	tyres.car = self
 	add_child(tyres)
+	if spec.thrust > 0.0:
+		var rocket := RocketMotor.new()
+		rocket.name = "RocketMotor"
+		rocket.car = self
+		add_child(rocket)
 
 
 ## Springs match the weight on each axle, and mounts sit so that a parked car rests at its drawn height.
@@ -399,13 +405,14 @@ func _report_impacts(state: PhysicsDirectBodyState3D) -> void:
 ## Feels just ahead of its nose and throws lighter vehicles aside before they touch. Left to the collision alone they
 ## roll under it, and it comes to rest on top of them.
 func _ram(state: PhysicsDirectBodyState3D) -> void:
-	for other: Car in _thrown.keys():
+	for other: Variant in _thrown.keys():
 		if not is_instance_valid(other):
 			_thrown.erase(other)
 			continue
 		_thrown[other] -= state.step
 		if _thrown[other] <= 0.0:
-			if other.global_position.distance_to(state.transform.origin) > (body_size.z + other.body_size.z) * 0.5 + 0.5:
+			var long: float = other.body_size.z if other is Car else 0.0  # a tram may be touched again at once: it is pushed along
+			if long == 0.0 or other.global_position.distance_to(state.transform.origin) > (body_size.z + long) * 0.5 + 0.5:
 				_thrown.erase(other)
 				remove_collision_exception_with.call_deferred(other)
 			else:
@@ -421,6 +428,9 @@ func _ram(state: PhysicsDirectBodyState3D) -> void:
 	(_plough.shape as BoxShape3D).size = Vector3(body_size.x + 0.1, body_size.y * 0.8, ahead)
 	_plough.transform = state.transform * Transform3D(Basis.IDENTITY, Vector3(0, body_size.y * 0.5 + 0.1, -(body_size.z + ahead) * 0.5))
 	for found in state.get_space_state().intersect_shape(_plough, 8):
+		if found.collider is Tram or found.collider is TramWreck:
+			_ram_tram(state, found.collider)
+			continue
 		var other := found.collider as Car
 		if other == null or other.mass > mass * 0.6 or _thrown.has(other):
 			continue
@@ -432,6 +442,44 @@ func _ram(state: PhysicsDirectBodyState3D) -> void:
 		var share := other.mass / (mass + other.mass)
 		state.linear_velocity -= forward * closing * share * 0.6
 		_throw.call_deferred(other, forward, closing, share)
+
+
+## Two thirds of its own weight, so this costs a good part of the speed.
+func _ram_tram(state: PhysicsDirectBodyState3D, what: Node3D) -> void:
+	var loose := what as TramWreck
+	if loose and _thrown.has(loose):
+		return
+	var forward := -state.transform.basis.z
+	var theirs := loose.linear_velocity if loose else -what.global_basis.z * (what as Tram).speed
+	var closing := (state.linear_velocity - theirs).dot(forward)
+	if closing < RAM_LEAST or what == _tram_hit:
+		return
+	if loose:
+		_thrown[loose] = 0.35
+	else:
+		_tram_hit = what
+	state.linear_velocity -= forward * closing * 0.36
+	_shove_tram.call_deferred(what, forward, closing)
+
+
+func _shove_tram(what: Node3D, forward: Vector3, closing: float) -> void:
+	_tram_hit = null
+	if not is_instance_valid(what):
+		return
+	var wreck := what as TramWreck
+	if wreck == null:
+		wreck = (what as Tram).service.derail(what)
+		if wreck == null:
+			return
+		_thrown[wreck] = 0.35
+		if driver:
+			Events.crime_committed.emit(&"vandalism", global_position, 4.0)
+	var at := to_global(Vector3(0, 0.8, -body_size.z * 0.5))
+	var local := to_local(wreck.global_position)
+	wreck.shove(forward, global_basis.x * (1.0 if local.x >= 0.0 else -1.0), closing, at)
+	struck_wall = false
+	impact.emit(closing * 0.6, at)
+	damage.hit(closing * 0.3, at, -forward, wreck)
 
 
 func _throw(other: Car, forward: Vector3, closing: float, share: float) -> void:

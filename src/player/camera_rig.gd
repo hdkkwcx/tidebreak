@@ -117,7 +117,7 @@ func _process(delta: float) -> void:
 			_swell = lerpf(_swell, xf.origin.y, 1.0 - exp(-2.5 * delta)) if absf(_swell - xf.origin.y) < 3.0 else xf.origin.y
 			focus.y = _swell + 2.1
 			wanted_distance += (car.body_size.z - 4.4) * 0.8
-		wanted_fov = 64.0 + clampf(absf(car.speed) * 0.32, 0.0, 16.0)
+		wanted_fov = 64.0 + clampf(absf(car.speed) * 0.32, 0.0, 16.0) + car.burn * 7.0
 		shoulder = 0.0
 		if _since_look > 1.4 and car.linear_velocity.length() > 3.0:
 			# Settle behind the direction of travel, so slides stay readable.

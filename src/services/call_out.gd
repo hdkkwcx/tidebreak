@@ -92,7 +92,8 @@ func set_out(way: Dictionary) -> void:
 
 
 func _exit_tree() -> void:
-	TrafficDriver.kept_clear.erase(car)
+	if stage != Stage.OVER:  # it may still be on its way round something
+		TrafficDriver.kept_clear.erase(car)
 
 
 func _room_at_kerb(way: Dictionary) -> float:

@@ -115,3 +115,51 @@ func test_shots_send_the_crew_down_and_theft_sends_them_off() -> void:
 	check(_call(game) == null, "the call goes on without its engine")
 	game.player.leave_car()
 	await _end()
+
+
+## Waiting cars must not close up behind it, or it has no room to back away from the wreck.
+func test_it_gets_round_the_wreck_with_a_queue_behind_it() -> void:
+	var game := await _start()
+	var graph := game.graph
+	var here := graph.nearest_road(game.player.global_position)
+	game.player.place(Transform3D(Basis.IDENTITY, game.player.global_position + Vector3(14, 0, 0)))
+	var road := graph.roads[here.road]
+	var along := clampf(here.along, 60.0, road.length - 60.0)
+	var place := func(kind: StringName, on: float) -> Car:
+		var car := Car.create(kind)
+		car.transform = graph.lane_transform(here.road, true, road.lanes - 1, along + on).translated(Vector3.UP * 0.25)
+		game.population.add_child(car)
+		return car
+	var wreck: Car = place.call(&"hatch", 13.0)
+	wreck.rotate_y(0.5)
+	wreck.handbrake = true
+	var engine: Car = place.call(&"fire_engine", 0.0)
+	Occupant.seat(engine, CharacterModel.create(CharacterModel.random_look(game.population.rng, &"firefighter")))
+	for on: float in [-16.0, -23.0]:
+		var car: Car = place.call(&"saloon", on)
+		var driver := TrafficDriver.new()
+		driver.graph = graph
+		driver.signals = game.population.signals
+		car.add_child(driver)
+		driver.start(here.road, true, road.lanes - 1, along + on)
+	var knocks: Array[float] = []
+	engine.impact.connect(func(strength: float, _at: Vector3) -> void: knocks.append(strength))
+	TrafficDriver.kept_clear.append(engine)
+	engine.handbrake = true
+	await physics_frames(TICKS * 2)
+	knocks.clear()
+	TrafficDriver.kept_clear.erase(engine)  # as a call does when it is over
+	game.rescue.send_off(engine)
+	var from := engine.global_position
+	var on_way: Array[float] = [0.0]
+	var ahead := -engine.global_basis.z
+	var past := await _until(func() -> bool:
+		on_way[0] = minf(on_way[0], -engine.global_basis.z.dot(ahead) - 1.0)
+		return (engine.global_position - from).dot(ahead) > 26.0, 60.0)
+	print("     past the wreck after %.0f s, turned %.0f degrees at most, %d knocks" % [past, rad_to_deg(acos(on_way[0] + 1.0)), knocks.size()])
+	check(past < 35.0, "it does not get round the wreck")
+	check(on_way[0] > -0.35, "it turned about in the road")
+	check(knocks.is_empty(), "it hit something: %s" % [knocks])
+	await _until(func() -> bool: return not engine.find_children("*", "TrafficDriver", false, false).is_empty(), 20.0)
+	check(engine.find_children("*", "TrafficDriver", false, false).size() == 1 and not TrafficDriver.kept_clear.has(engine), "it did not join the traffic")
+	await _end()

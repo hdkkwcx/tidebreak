@@ -14,7 +14,7 @@ const PAUSE := 20.0  # seconds between two calls of a kind
 const HOT := Vector2(70.0, 9.0)  # metres round a shot, and seconds after it, in which the crew stays back
 const ACROSS := 2.4  # someone lying closer to the middle of a lane than this blocks it
 const CLEARED := 45.0
-const PASSING := 32.0  # metres in which a vehicle that leaves gets round what stands before it
+const PASSING := 40.0  # metres in which a vehicle that leaves gets round what stands before it
 
 var game: Game
 var calls: Dictionary[StringName, CallOut] = {}
@@ -24,7 +24,7 @@ var _pause: Dictionary[StringName, float] = {}
 var _shots: Array[Vector4] = []  # place and seconds left
 var _left: Array[Node3D] = []
 var _going: Array[Car] = []
-var _passing: Dictionary[Car, float] = {}  # on the way round something, and for how long
+var _passing := {}  # cars on the way round something, and for how long; untyped, as one may be freed meanwhile
 var _wait := 0.0
 
 
@@ -91,7 +91,7 @@ func _send_for(kind: StringName) -> void:
 			best = entry
 	if best.is_empty():
 		return
-	var way := find_way(best[0], 5.75 if kind == &"ambulance" else -11.0)
+	var way := find_way(best[0], 5.75 if kind == &"ambulance" else -13.5)
 	if way.is_empty():
 		best[1] += 5.0  # asked again a few times, but not for ever
 		return
@@ -151,28 +151,34 @@ func send_off(car: Car) -> void:
 	car.reparent(game.population)
 	game.population.cars.append(car)
 	_going.append(car)
-	var here := _where(car)
-	if _is_blocked(car, here):
-		var legs: Array[Dictionary] = []
-		var road := game.graph.roads[here.road]
-		var stop_at: float = here.along + PASSING
-		var last := here
-		if stop_at > road.length - TrafficDriver.INSET - 2.0:
-			last = _next_road(here)
-			if last.is_empty():
-				_join(car)
-				return
-			legs.append({"road": last.road, "from_a": last.from_a})
-			stop_at = TrafficDriver.INSET + 10.0
-		var driver := ServiceDriver.new()
-		driver.loud = false
-		driver.pace = 7.0
-		driver.lay(game.graph, {"first": {"road": here.road, "from_a": here.from_a}, "along": here.along, "lane": road.lanes - 1, "legs": legs, "road": last.road, "stop_at": stop_at}, 0.0)
-		car.handbrake = false
-		car.add_child(driver)
-		_passing[car] = 0.0
-	else:
+	if in_the_way(car).is_empty() and not _is_askew(car) or way_past(car).is_empty():
 		_join(car)
+		return
+	var driver := PassingDriver.new()
+	driver.graph = game.graph
+	driver.rescue = self
+	car.add_child(driver)
+	_passing[car] = 0.0
+	# Those behind would close up, and leave it no room to back away from what it has to go round.
+	if not TrafficDriver.kept_clear.has(car):
+		TrafficDriver.kept_clear.append(car)
+	car.tree_exiting.connect(func() -> void: TrafficDriver.kept_clear.erase(car), CONNECT_ONE_SHOT)
+
+
+## The lane from a car on, for `ServiceDriver.lay`: far enough to get past something. Empty where the road ends and none leads on.
+func way_past(car: Car) -> Dictionary:
+	var here := _where(car)
+	var road := game.graph.roads[here.road]
+	var legs: Array[Dictionary] = []
+	var last := here
+	var stop_at: float = here.along + PASSING
+	if stop_at > road.length - TrafficDriver.INSET - 2.0:
+		last = _next_road(here)
+		if last.is_empty():
+			return {}
+		legs.append({"road": last.road, "from_a": last.from_a})
+		stop_at = minf(TrafficDriver.INSET + PASSING * 0.6, game.graph.roads[last.road].length - TrafficDriver.INSET)
+	return {"first": {"road": here.road, "from_a": here.from_a}, "along": here.along, "lane": road.lanes - 1, "legs": legs, "road": last.road, "stop_at": stop_at}
 
 
 ## The lane a car is in: {road, from_a, along}, with the way along counted as it drives.
@@ -202,17 +208,34 @@ func _next_road(here: Dictionary) -> Dictionary:
 	return best
 
 
-## Whether something that will not move by itself stands in the lane ahead.
-func _is_blocked(car: Car, here: Dictionary) -> bool:
+## Whether it stands across the road, or well beside its lane, after it could not get any nearer.
+func _is_askew(car: Car) -> bool:
+	var here := _where(car)
+	var lane := game.graph.lane_transform(here.road, here.from_a, game.graph.roads[here.road].lanes - 1, here.along)
+	return absf((lane.affine_inverse() * car.global_position).x) > 2.6 or lane.basis.z.dot(car.global_basis.z) < 0.88
+
+
+## Cars that stand in its lane ahead and will not move by themselves, and those with drivers that are caught between it and them.
+func in_the_way(car: Car) -> Array[Car]:
+	var here := _where(car)
 	var lane := game.graph.lane_transform(here.road, here.from_a, game.graph.roads[here.road].lanes - 1, here.along).affine_inverse()
+	var out: Array[Car] = []
+	var caught: Array[Car] = []
+	var last := 0.0
 	for node in get_tree().get_nodes_in_group("cars"):
 		var other := node as Car
-		if other == car or other.engine_on or other.driver != null:
-			continue
 		var local := lane * other.global_position
-		if absf(local.x) < 2.6 and absf(local.y) < 2.5 and local.z < 0.0 and local.z > -PASSING * 0.8:
-			return true
-	return false
+		if other == car or absf(local.x) > 2.6 or absf(local.y) > 2.5 or local.z > 0.0 or local.z < -PASSING * 0.8:
+			continue
+		if not other.engine_on and other.driver == null:
+			out.append(other)
+			last = minf(last, local.z)
+		elif absf(other.speed) < 0.5:
+			caught.append(other)
+	for other in caught:
+		if (lane * other.global_position).z > last:
+			out.append(other)
+	return out
 
 
 func _join(car: Car) -> void:
@@ -242,9 +265,10 @@ func _clear_up() -> void:
 			_passing.erase(car)
 			continue
 		_passing[car] += 0.5
-		var on_way: Array[Node] = (car as Car).find_children("*", "ServiceDriver", false, false)
-		if on_way.is_empty() or (on_way[0] as ServiceDriver).left() < 6.0 or _passing[car] > 45.0:
+		var on_way: Array[Node] = (car as Car).find_children("*", "PassingDriver", false, false)
+		if on_way.is_empty() or (on_way[0] as PassingDriver).arrived or _passing[car] > 150.0:
 			_passing.erase(car)
+			TrafficDriver.kept_clear.erase(car)
 			if car.driver == null and not car.wrecked:
 				for driver in on_way:
 					driver.free()
@@ -256,7 +280,7 @@ func _clear_up() -> void:
 			_left[i].queue_free()
 			_left.remove_at(i)
 	for i in range(_going.size() - 1, -1, -1):
-		var car := _going[i]
+		var car: Variant = _going[i]
 		if not is_instance_valid(car) or car.driver != null or car.wrecked:
 			_going.remove_at(i)
 		elif car.global_position.distance_to(here) > CLEARED * 1.5 and not game.population._in_view(car.global_position):

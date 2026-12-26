@@ -5,7 +5,7 @@ Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 26 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
-- **On the branch `service-vehicles`, not yet on `main`:** ambulance, fire engine, school bus, estate car and two repairs to the traffic. 348 tests. It waits for the checks on the Mac.
+- **Newer than the Mac app in `build/`:** ambulance, fire engine, school bus, estate car, two repairs to the traffic, and trams that no longer brush waiting cars. On `main` since 26 Dec 2026, checked on the Mac: 348 tests, frame times, pictures. Not yet heard or played by the user.
 - **The first start of a new Mac build is slow:** Metal prepares the shaders, and the window stands still meanwhile. Two tries were cut off at 60 and 25 s before one got through; later starts are quick.
   To check a build, let the first start run to its end. A cure would be to show the cover first and prepare the shaders behind it; not looked into.
 - Parts 2, 3 and 5 of the older work list are done. So is part 4 (sound): the user chose the car sounds by ear on 25 Dec 2026.
@@ -75,7 +75,7 @@ The user found the cars slippery. Now no car spins in a turn or a swerve unless 
 - **Real constables at the school gates:** a test with three who may shoot at sight. In the street they fire; once she is inside nobody does, they follow and arrest her, and nobody fires out of the school.
   With the rule taken out the test counts 40 shots.
 
-### Service vehicles and the family car (built 26 Dec 2026 in the cloud, on the branch `service-vehicles`; nobody has seen or heard them on the Mac)
+### Service vehicles and the family car (built 26 Dec 2026 in the cloud, then checked on the Mac)
 Step 1 of the plan below. The user allowed Ines to take the ambulance and the fire engine like any car, with the police after her as for a patrol car. They belong to the streets, not to the
 story: none sets out during a job or a race. All four are drawn in `tools/blender/vehicle_designs_3.py`.
 - **Ambulance, Dunmarrow Almoner:** white and green, with the mark of the two hospitals, a flame in a green disc. Doors that open at the back, a ramp, a bed on wheels. St. Elmo's lettering in Port Maren,
@@ -101,8 +101,8 @@ story: none sets out during a job or a race. All four are drawn in `tools/blende
   so `_held` stays at 0 and nobody recycles it.
 - **Measured and tested** in a headless Linux session with Godot 4.8 and Blender 5.3.1 as on the Mac: 348 tests, none failed, without script or engine
   errors. Before the work there were 328, and `test_city_streams_and_frees` failed there; it failed in three whole runs of four and passed in the last, so it hangs on how busy that machine is.
-- **Not checked, for want of a Mac:** frame times (`scenes/still.tscn -- --crowd=1`, limit 0.3 ms), Metal, sound. Pictures were looked at with software Vulkan only. The Poly Haven files could not be
-  fetched there; only the test block and the floor of the showroom use them.
+- **Checked on the Mac on 26 Dec 2026:** 348 tests, none failed. Frame times in a crowd against the version before, eight views, three runs each: 0.02 ms more on average, 0.18 at most (limit 0.3).
+  Pictures of all four with Metal, by day and by night, are right, but for the school bus's sign, which seems to float a little over the roof. Sound has not been listened to.
 - **Tried in the streets,** with a wreck in the lane: of 12 calls at 12 places on both islands the engine put out 10 fires, and 9 times it was on its way within 5 to 23 s of the crew getting in. Once it could not
   back off, as both lanes stood full, and waited longer than 90 s. Twice it gave up on the way, stuck in a jam. On the way there it sometimes nudges other cars, up to 7 m/s.
 - **Weak points:** where the ground behind the ambulance is steep or crowded the bed cannot get through, and the crew leaves without the patient (1 of 16 places tried); in 1 of 16 none could set out. The bed is
@@ -127,11 +127,10 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 
 ### Next work list
 1. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
-2. The checks on the Mac that the cloud could not do for the service vehicles, then the branch `service-vehicles` can join `main`.
-3. More kinds of vehicles: the plan is above. Step 1 is done; it waits for the user's word on what comes next.
+2. More kinds of vehicles: the plan is above. Step 1 is done; it waits for the user's word on what comes next.
 
 ### Waiting for the user
-- **Look at the four new vehicles** (branch `service-vehicles`): make somebody fall down near a road and wait for the ambulance; set a car on fire and wait for the engine; stand at Hollin Road High School at
+- **Look at the four new vehicles and listen to them:** make somebody fall down near a road and wait for the ambulance; set a car on fire and wait for the engine; stand at Hollin Road High School at
   eight; look for the estate in the traffic. Say whether the calls come too often or too seldom, and whether the sirens may stay as they are (the patrol car's, pitched).
 - **Say which vehicles come next** (plan above).
 - **Look at the small additions:** the playground of Ferryman's Green after school or at the weekend, and the tram depot near the stop Weighbridge Quay when the rush hours begin and end.

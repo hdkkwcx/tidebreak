@@ -71,7 +71,8 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `SteeringHand.turn(car, wish, delta)` turns the player's key or stick (-1 to 1) into `car.steer`: winds the wheel on, keeps to what the front tyres can use
   and steers into a slide. AI drivers write `steer` themselves. The handbrake sets `car.loose` to 1, which takes that help and `CarSpec.rear_hold` away until
   it has faded; `car.drifting` makes it fade slowly. `car.slide` is the angle of a slide in radians, `car.lock()` the most the wheels turn at this speed.
-- `Car.create(type, colour)`; types hatch, saloon, coupe, sports, pickup, van, taxi, patrol, lorry, farm_truck, tourer. `CarSpec.named(id)`.
+- `Car.create(type, colour)`; types hatch, saloon, estate, coupe, sports, pickup, van, taxi, patrol, lorry, farm_truck, tourer, ambulance,
+  fire_engine, school_bus. `CarSpec.named(id)`. `CarSpec.SERVICES` are those that count as stolen even when nobody sits in them.
 - `CarSpec.random(rng, mix)` draws a type for a place: `town` (Port Maren, the default), `docks`, `farm` or `city`, listed in `CarSpec.MIXES`.
 - `TramModel.create(colour)` (`src/vehicles/tram_model.gd`) is the tram's looks only: `open_doors(0 to 1)`, `light(running, night, braking, indicator)`,
   `show_destination(words)`, `hulls` (boxes that leave the doorways open), and its measures as constants (`FLOOR`, `WIRE`, `BOGIES`, `DOORWAYS`).
@@ -79,7 +80,9 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - Also `health`, `wrecked`, `beacons`, `indicator`, `is_reversing()`, `wheel_slide(i)`; signals `impact`, `damaged`, `caught_fire`, `exploded`.
 - `Boat` extends `Car`: `Car.create(&"tern")` or `(&"warden")` makes one, and everything that takes a `Car` takes it. `wet`, `afloat()`, `way_ashore()`,
   `clear_way(wanted)` for steering round land and rocks. Test for `is Boat` where wheels matter, such as the garage. `CarSpec.BOATS` lists the types.
-- `RouteDriver` drives a car along roads to a goal; `PursuitDriver` (police) and `GetawayDriver` (someone fleeing) build on it. `LaunchDriver` steers police
+- `VehicleModel.extras` holds the nodes only some vehicles have: `open_gates(0 to 1)`, `lower_ramp(0 to 1)`, `slide_door(0 to 1)`, and the `Bed` that can be taken out.
+- `RouteDriver` drives a car along roads to a goal; `PursuitDriver` (police), `GetawayDriver` (someone fleeing) and `ServiceDriver` (a set way to the kerb) build on it.
+  `RouteDriver._sound(on)` is siren and beacons; `RouteDriver.sirens` lists every car that has one on, and traffic makes way for all of them. `LaunchDriver` steers police
   launches. `Dispatch.at_sea()` decides which of them come.
 - Cars do not collide with people. `Population._run_over` finds those struck and `VehicleDamage.run_over` hurts them.
 
@@ -87,6 +90,22 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   `coming` (shown on the minimap). A delivered car carries its garage entry as the meta `bay`; `CarDelivery.bay_of(car)` reads it. Code that replaces, stores
   or saves a car must pass the bay on (`CarDelivery.link`), or the car doubles. `CarShop.describe(car)` and `CarShop.bring_out(kept, at, parent)` write one down and make it again.
 - `ValetDriver` is a `TrafficDriver` with a set route (`legs`) and a stop (`stop_at`), drawn in to the kerb if it is free.
+- `WayIn` (`src/services/way_in.gd`): `stops(graph, at, reach)` where a car can stop near a place, `search(graph, stop, lengths, hidden)` a drive to there that starts out of
+  sight, `to_kerb()` and `is_free()`. Deliveries, calls and the school bus all use it.
+
+### Ambulance, fire engine, school bus
+- `game.rescue` (`src/services/rescue.gd`) hears of people who go down (`Events.character_died`) and cars that burn (`Events.car_on_fire`) and sends one `AmbulanceCall` and one
+  `FireCall` at a time; `calls` holds them by vehicle. None sets out during a job or a race. `is_hot(at)`: shots near by in the last 9 s. `send_off(car)` turns a car into traffic
+  again; a `PassingDriver` first takes it round whatever blocks its lane; `leave_behind(node)` clears something away once nobody looks.
+- `CallOut` is one such drive. Its crew works through lists of steps (dictionaries, described at the top of the file); a subclass fills `_steps` in `_begin_work()` and
+  says in `_pack_up()` how to stop half way. `CrewMember` is a `Pedestrian` on duty: `way`, `doing`, `facing`, `pushes`, `ducks`. `FootWay.between(...)` finds a way on foot, a
+  few squares a tick: call `advance()` until it says true.
+- Whoever they come for carries the meta `Population.AWAITED` and is not recycled. `TrafficDriver.kept_clear` lists vehicles whose crew is out: traffic stops well behind them.
+- `VehicleDamage`: a wreck burns for `BURNS` seconds, or up to `BURNS_AWAITED` while `awaited` is set. `douse(share)` brings `heat` down from 1 to 0.
+- `CharacterModel.lay_out(seconds)` straightens a limp body that `is_still()`, bone by bone, on to its back.
+- `PortMaren.school_bus` (`SchoolBus`): `TIMES` of the day, the shelter in the space of the site. Its riders are in the group `SchoolBus.BY_BUS` and are pupils like the rest.
+- Parking places with a kind from `CarSpec.SERVICES` in `map.parking_mix` are filled before all others.
+- `TrafficDriver` backs up (`_backing`, metres) when it stands nose to nose with another driver, or too close behind a crew at work.
 
 ## Characters
 - `CharacterModel.create(look)` with `ines()` or `random_look(rng, role)`; roles civilian, office, dockworker, shopkeeper, constable, gang.

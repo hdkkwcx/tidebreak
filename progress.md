@@ -3,8 +3,9 @@
 Read this first when resuming. Tidebreak is an original open-world action game: its own two islands (Port Maren and
 Skelmar), lead (Ines Varga), story, look and music.
 
-## Where things stand, 25 Dec 2026
+## Where things stand, 26 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
+- **On the branch `service-vehicles`, not yet on `main`:** ambulance, fire engine, school bus, estate car and two repairs to the traffic. 348 tests. It waits for the checks on the Mac.
 - **The first start of a new Mac build is slow:** Metal prepares the shaders, and the window stands still meanwhile. Two tries were cut off at 60 and 25 s before one got through; later starts are quick.
   To check a build, let the first start run to its end. A cure would be to show the cover first and prepare the shaders behind it; not looked into.
 - Parts 2, 3 and 5 of the older work list are done. So is part 4 (sound): the user chose the car sounds by ear on 25 Dec 2026.
@@ -58,10 +59,10 @@ The user found the cars slippery. Now no car spins in a turn or a swerve unless 
 - **Found through a test:** a car sent to Ines never came. Every car at the junction (-452, 596) in Port Maren stood for good, in 3 of 14 test processes (four deliveries each). Older than this day's work.
 - **Causes, all in `TrafficDriver`:** a car that had booked the junction kept it while another stood in its way, and that one waited for the booking; a red light at the *next* junction gave up the booking
   of the one its tail was still in; and cars tried turns of 1.4 m radius, ended up on the wrong side and met somebody nose to nose. Such turns (under 2.5 m, 54 on both islands) are no longer picked.
-- **Now** none of 32 such processes (128 deliveries) had a jam. A car that is stuck over its line loses the junction after 10 s. Drivers still cannot back up, should a new kind of jam turn up.
+- **Now** none of 32 such processes (128 deliveries) had a jam. A car that is stuck over its line loses the junction after 10 s. Since 26 Dec 2026 drivers can also back up when they stand nose to nose.
 - **A road that closes** (race, bridge, tide) is no longer entered by cars that had picked it before. It put a car on a race course in about 1 race of 10; now none in 32.
 - **Radio:** a mast's programme could begin with the last instant of the piece before it, through rounding.
-- **Weak point:** once in 32 runs of 100 s a tram of line 2 brushes a car that stands 3 m or more over its line, at (3847, -44). The version before does the same.
+- **Weak point then:** once in 32 runs of 100 s a tram of line 2 brushed a car that stood 3 m or more over its line, at (3847, -44). See the tram and the overstayed car, 26 Dec 2026, below.
 
 - **Traffic in Skelmar moves faster for it:** four busy places for 5 minutes each, one run a version: cars average 7.6, 7.7, 7.9 and 6.4 m/s, before 6.1, 5.1, 6.4 and 3.5. No tram waited over 60 s (before, two did).
 - **Frame times are the same** as before the day's work: eight fixed views, two runs each, all within 0.1 ms (`scenes/still.tscn`, nobody about). A ride through Skelmar has a median of 13.9 ms in both.
@@ -74,14 +75,39 @@ The user found the cars slippery. Now no car spins in a turn or a swerve unless 
 - **Real constables at the school gates:** a test with three who may shoot at sight. In the street they fire; once she is inside nobody does, they follow and arrest her, and nobody fires out of the school.
   With the rule taken out the test counts 40 shots.
 
-### Plan: more kinds of vehicles (asked for on 25 Dec 2026, nothing built)
-The game has 11 cars, 4 boats and the tram. A new car is a design in `tools/blender/vehicle_designs*.py`, a `.tres` with its figures, a line in `CarSpec.IDS` and `MIXES`, and an engine sound.
+### Service vehicles and the family car (built 26 Dec 2026 in the cloud, on the branch `service-vehicles`; nobody has seen or heard them on the Mac)
+Step 1 of the plan below. The user allowed Ines to take the ambulance and the fire engine like any car, with the police after her as for a patrol car. They belong to the streets, not to the
+story: none sets out during a job or a race. All four are drawn in `tools/blender/vehicle_designs_3.py`.
+- **Ambulance, Dunmarrow Almoner:** white and green, with the mark of the two hospitals, a flame in a green disc. Doors that open at the back, a ramp, a bed on wheels. St. Elmo's lettering in Port Maren,
+  Southside Infirmary's on Skelmar. Two stand under the emergency canopy at Southside, one near St. Elmo.
+  - **The call:** somebody goes down within 150 m of Ines, 5 s later an ambulance sets out from out of sight, 75 to 330 m away, with its siren. One medic kneels, the other brings the bed. They lift
+    the patient on to it, wheel it back, load, shut the doors and drive off into the traffic. About 50 s at the scene.
+  - The crew stays in or ducks while there are shots within 70 m, and for 9 s after. If Ines takes the vehicle, or a medic is hurt, the crew runs. Nobody comes for Guards, into rooms or into water.
+- **Fire engine, Dunmarrow Bellman:** crew cab, lockers, ladder, a pump panel at the back. Comes to burning wrecks on both islands (Port Maren has no station; its doors say Port Maren all the same).
+  One works the pump, the other runs out a hose and puts the fire out in 9 s of water. Then it backs off, waits for a gap in the oncoming traffic and drives round the wreck; the queue behind it stays back until it is past. A wreck now burns up to 150 s while an engine is on its way, else 14 s as before.
+  The two dummies in the fire station have given way to real ones that can be driven.
+- **School bus, Dunmarrow Drover:** in the school's green and saffron. Stands at the shelter on Hollin Road from 7:52 to 8:09 and 15:08 to 15:26 of a school day; ten pupils get off or on. It is outside the gates
+  because an 8 m bus cannot turn in through them. The tram and the cars behind it wait, for up to 50 s.
+- **Estate, Brannoch Linden:** in ordinary traffic on both islands, about one car in seven. The draws in `test_port_maren_draws_the_cars_it_should` were made anew for it.
+- **Traffic:** drivers make way for every siren and leave the junction to it, stay 9.5 m behind a crew at work, and can back up: when two stand nose to nose, the one off its lane goes back after 4 s, the other after 14.
+- **Sounds:** nothing new was made. The ambulance has the van's engine, engine and bus the lorry's, the estate the saloon's; the sirens are the patrol car's, pitched up for the ambulance and down for the engine.
+- **The tram and the overstayed car:** the contact near (3847, -44) itself was not seen again: none in 4 runs of 300 s with the old code, which says little about something so rare. The likely cause was read from the
+  code and set up in a test: a car stuck over its line loses the junction after 10 s, the tram is let in, and then the car drove off regardless, 49 m through the tram's way. Now it waits while others cross.
+  The test fails on the old code. **If a tram ever brushes a car there again, there is a second cause.**
+- **Measured and tested** in a headless Linux session with Godot 4.8 and Blender 5.3.1 as on the Mac: 348 tests, none failed, without script or engine
+  errors. Before the work there were 328, and `test_city_streams_and_frees` failed there; it failed in three whole runs of four and passed in the last, so it hangs on how busy that machine is.
+- **Not checked, for want of a Mac:** frame times (`scenes/still.tscn -- --crowd=1`, limit 0.3 ms), Metal, sound. Pictures were looked at with software Vulkan only. The Poly Haven files could not be
+  fetched there; only the test block and the floor of the showroom use them.
+- **Tried in the streets,** with a wreck in the lane: of 12 calls at 12 places on both islands the engine put out 10 fires, and 9 times it was on its way within 5 to 23 s of the crew getting in. Once it could not
+  back off, as both lanes stood full, and waited longer than 90 s. Twice it gave up on the way, stuck in a jam. On the way there it sometimes nudges other cars, up to 7 m/s.
+- **Weak points:** where the ground behind the ambulance is steep or crowded the bed cannot get through, and the crew leaves without the patient (1 of 16 places tried); in 1 of 16 none could set out. The bed is
+  pushed with a carrying pose. Whoever is lifted passes through the medics' hands, not into them. Medics do not climb stairs higher than a kerb. A burnt-out wreck stays where it is.
+- **To adjust by feel:** `Rescue.RING`, `PAUSE`, `NEAR` (how soon, how often, how far), `FireCall.SECONDS`, `SchoolBus.TIMES`, `traffic_weight` in `estate.tres`.
+
+### Plan: more kinds of vehicles (asked for on 25 Dec 2026, step 1 done)
+The game has 15 cars, 4 boats and the tram. A new car is a design in `tools/blender/vehicle_designs*.py`, a `.tres` with its figures, a line in `CarSpec.IDS` and `MIXES`, and an engine sound.
 Everything else (doors, dents, lamps, traffic, garage, police) takes it from there. In this order, each step playable and tested by itself:
-1. **Four that belong to places already there,** on the wheels and physics of today:
-   - **ambulance** for the two hospitals: white and green, beacons, a bed in the back. Comes to people who are down and drives off again;
-   - **fire engine** for the fire station on Court Hill: heavy like the lorry, beacons, ladder on the roof. Comes to burning cars;
-   - **school bus** for Hollin Road: stands at the school at eight and at a quarter past three;
-   - **estate car,** the ordinary family car that both islands lack.
+1. **Four that belong to places already there** (done, see above): ambulance, fire engine, school bus, estate car.
 2. **Work and leisure:** a refuse lorry with a morning round, a box van for the shops, an open off-roader for the farm tracks and the mountain, and a small three-wheeled delivery cart for the old
    waterfront. The cart needs a look at `Car`: it counts on four wheels.
 3. **A bus line in Port Maren,** which has no trams: a 10 m bus, stops, a timetable, riding along. `TramService` shows how; a bus must drive in traffic, so `RouteDriver` steers it. The largest step for the town.
@@ -90,16 +116,19 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 5. **An articulated lorry** for Landfall: a trailer on a joint, wide turns, reversing. Traffic may only use it on wide roads, because of the sharp junctions above.
 6. **On the water:** a fishing trawler that works off the coast, and a fast inflatable for the police or for sale. Boats exist already, so these are cheap and can come at any time.
 - **For every one of them:** original shapes and names; the same checks as for the last three cars (keeps its lane, fits between the lines, can be boarded, 0 to 100 and braking as set, sounds like something);
-  pictures from all sides; no more than 0.3 ms of frame time in a crowd (`scenes/still.tscn`). `test_port_maren_draws_the_same_cars_as_before` must be changed on purpose where Port Maren's mix changes.
-- **Suggested first:** step 1, then motorcycles if the user wants something new to drive rather than a livelier town.
-- **For the user to decide:** which step first; may Ines take ambulance and fire engine like any car (suggested: yes, and the police come); should missions use the new ones, or only traffic.
+  pictures from all sides; no more than 0.3 ms of frame time in a crowd (`scenes/still.tscn`). `test_port_maren_draws_the_cars_it_should` must be changed on purpose where Port Maren's mix changes.
+- **Suggested next:** motorcycles if the user wants something new to drive, else step 2 or the bus line for a livelier town.
+- **For the user to decide:** which step next. Decided on 25 Dec 2026: Ines may take ambulance and fire engine, and the police come; the new ones are in the world only, not in missions.
 
 ### Next work list
 1. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
-2. More kinds of vehicles: the plan is below. Nothing of it is built; it waits for the user's word on what comes first.
+2. The checks on the Mac that the cloud could not do for the service vehicles, then the branch `service-vehicles` can join `main`.
+3. More kinds of vehicles: the plan is above. Step 1 is done; it waits for the user's word on what comes next.
 
 ### Waiting for the user
-- **Say which vehicles come first** (plan above), or leave the order as it is.
+- **Look at the four new vehicles** (branch `service-vehicles`): make somebody fall down near a road and wait for the ambulance; set a car on fire and wait for the engine; stand at Hollin Road High School at
+  eight; look for the estate in the traffic. Say whether the calls come too often or too seldom, and whether the sirens may stay as they are (the patrol car's, pitched).
+- **Say which vehicles come next** (plan above).
 - **Look at the small additions:** the playground of Ferryman's Green after school or at the weekend, and the tram depot near the stop Weighbridge Quay when the rush hours begin and end.
 - **Drive the saloon, the coupe and the sports car, in the dry and in rain,** and say whether they are right, still loose, or now too stiff. Try a handbrake turn and a drift.
 - **Try the Windows game on one friend's PC before sending it to the others.** If it fails, ask for `%APPDATA%\Godot\app_userdata\Tidebreak\logs\godot.log`
@@ -147,8 +176,8 @@ Found on the way, in stages 5 and 6:
   read once, at start-up. Worst frame in the towers before 33 ms, now 18. Never call `surface_get_arrays()` or `get_mesh_arrays()` while the game runs.
 - Medians on 24 Dec 2026 with other work running: towers 13.2 ms, towers at night 14.4, Court Hill 13.6, mountains 11.5, marsh 9.0, tunnel 10.1. Port Maren
   turn about with the version before stage 4: 8.9 before, 9.2 now, then 12.1 before, 11.9 now. No frame over 20 ms in any of them. The towers are the heaviest place.
-- Weak points: no child figures at the playground. No tram drives to or from the depot. A tram and a standing car overlapped once in 45 minutes of rush hour, at the
-  turn onto the ring of Court Hill; the lines there were moved back since. No test puts real constables at the school gates.
+- Weak point then: a tram and a standing car overlapped once in 45 minutes of rush hour, at the turn onto the ring of Court Hill; the lines there were moved back since.
+  Children at the playground, trams to and from the depot, and the test with real constables at the school gates came on 25 Dec 2026.
 - The name: a quick web search on 24 Dec 2026 found no game, film, brand or company called Skelmar, Dunmarrow, Velmora Solan or Holdfast Carriers. Not a trademark search.
 
 Found on the way, in stage 7:
@@ -321,7 +350,7 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 - Frame times on 25 Dec 2026: 9 to 13 ms median in Port Maren and up to 14 ms in Skelmar's towers, with 26 cars and 60 people at most near the player.
 
 ## Known weak points
-- The user has judged the footsteps, the guns and two radio stations by ear, and no other sounds. Driving and shooting have only been measured, not felt by a player.
+- The user has judged the footsteps, the guns, two radio stations and the car sounds (25 Dec 2026) by ear, and no other sounds. Driving and shooting have only been measured, not felt by a player.
 - Nine buildings of Port Maren can be entered (three shops, boatyard, safehouse, ferry hall, hospital, bar, keeper's room), and 19 rooms on Skelmar.
 - The user has finished the story (about 1 h 45 min played).
 - One slow launch (about 6 minutes) was seen once during development and never explained.

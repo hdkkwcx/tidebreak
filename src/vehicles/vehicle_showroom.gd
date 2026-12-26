@@ -4,7 +4,7 @@ extends Node3D
 ## Every picture: godot --path . res://scenes/vehicle_showroom.tscn -- --batch=captures/vehicles [--car=saloon] [--views=front,side]
 ## Interactive: open the scene, left and right change vehicle.
 
-const IDS := ["hatch", "saloon", "coupe", "sports", "pickup", "van", "taxi", "patrol", "lorry", "farm_truck", "tourer", "ambulance", "fire_engine", "tram"]
+const IDS := ["hatch", "saloon", "coupe", "sports", "pickup", "van", "taxi", "patrol", "lorry", "farm_truck", "tourer", "ambulance", "fire_engine", "school_bus", "tram"]
 const VIEWS := {
 	"front": [Vector3(-3.3, 1.25, -4.6), Vector3(0, 0.66, -0.3), 28.0],
 	"side": [Vector3(-9.0, 1.15, 0.0), Vector3(0, 0.76, 0), 19.0],

@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/school_bus.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"school_bus"
+display_name = "Dunmarrow Drover"
+model = ExtResource("2")
+price = 0
+traffic_weight = 0.0
+health = 2600.0
+paints = Array[Color]([Color(0.045, 0.155, 0.11, 0.1)])
+grime = 0.06
+body_size = Vector3(2.30, 2.84, 8.3)
+wheel_positions = Array[Vector3]([Vector3(-0.98, 0.46, -2.86), Vector3(0.98, 0.46, -2.86), Vector3(-0.98, 0.46, 2.15), Vector3(0.98, 0.46, 2.15)])
+wheel_radius = 0.46
+wheel_width = 0.255
+seat = Vector3(-0.6, 1.46, -2.73)
+recline = 10.0
+steering = Vector3(-0.6, 1.73, -3.06)
+column = -40.0
+pedals = Vector2(1.16, -3.46)
+headlamp = Vector3(0.84, 0.78, -4.1)
+beacons = false
+mass = 6900.0
+centre_of_mass = Vector3(0, 0.9, 0.0)
+drag_area = 3.4
+engine_power = 160000.0
+max_drive_force = 19000.0
+gear_ratios = Array[float]([6.2, 3.9, 2.55, 1.75, 1.25, 0.95])
+final_drive = 4.3
+idle_rpm = 600.0
+redline_rpm = 3200.0
+front_drive_share = 0.0
+ride_frequency = 1.7
+damping = 0.45
+travel = 0.3
+anti_roll = 100000.0
+grip = 0.84
+rear_grip = 1.06
+rear_hold = 1.12
+brake_force = 50000.0
+max_steer = 0.72

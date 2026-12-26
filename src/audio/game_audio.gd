@@ -7,7 +7,7 @@ const ENGINES := {
 	&"hatch": &"four_real", &"saloon": &"four_real", &"coupe": &"six", &"sports": &"six",
 	&"pickup": &"diesel", &"van": &"diesel", &"taxi": &"diesel", &"patrol": &"six",
 	&"lorry": &"truck_real", &"farm_truck": &"truck_real", &"tourer": &"six",
-	&"ambulance": &"diesel", &"fire_engine": &"truck_real",
+	&"ambulance": &"diesel", &"fire_engine": &"truck_real", &"school_bus": &"truck_real",
 	&"tern": &"four", &"warden": &"six",
 }
 ## Starts that differ from the one named after the engine.

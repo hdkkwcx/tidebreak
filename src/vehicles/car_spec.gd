@@ -4,7 +4,7 @@ extends Resource
 
 const FOLDER := "res://assets/vehicles/"
 const IDS: Array[StringName] = [&"hatch", &"saloon", &"coupe", &"sports", &"pickup", &"van", &"taxi", &"patrol",
-	&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine"]
+	&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine", &"school_bus"]
 ## Traffic by the kind of place, as relative chances. "town" is Port Maren's and uses each type's own traffic_weight.
 const MIXES := {
 	&"docks": {&"lorry": 3.0, &"van": 1.8, &"pickup": 1.2, &"saloon": 0.7, &"hatch": 0.6, &"taxi": 0.3, &"farm_truck": 0.15},

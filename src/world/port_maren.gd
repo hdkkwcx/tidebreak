@@ -13,6 +13,7 @@ static var alone := false  ## Tests set this to leave out the second island, whi
 var city := City.new()
 var skelmar: SkelmarCity  # null until it is ready
 var trams: TramService  # with the second island
+var school_bus: SchoolBus  # the same
 var bridge: GreatBridge
 var gates: BridgeGates
 var atlas: Atlas  # both islands and the bridge as one map
@@ -203,6 +204,12 @@ func _welcome(island: SkelmarCity) -> void:
 				game.counters.others[&"lift"] = lift
 		trams = TramService.new(game, day, map.trams, atlas.regions[-1])
 		add_child(trams)
+		var bus := SchoolBus.new()
+		bus.game = game
+		bus.hour = func() -> float: return day.hour
+		bus.day = func() -> int: return game.profile.day
+		school_bus = bus
+		add_child(bus)
 		skelmar = island)
 	_arriving.append(func() -> void: add_child(Causeways.create(island, game)))
 

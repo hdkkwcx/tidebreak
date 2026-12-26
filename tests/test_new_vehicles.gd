@@ -1,9 +1,9 @@
 extends RoadCase
 ## The lorry, the farm truck, the grand tourer, the vehicles in service and the tram, and which streets they turn up in.
 
-const ADDED: Array[StringName] = [&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine"]
+const ADDED: Array[StringName] = [&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine", &"school_bus"]
 ## These come when they are called or stand where they belong, and are in nobody's ordinary traffic.
-const IN_SERVICE: Array[StringName] = [&"ambulance", &"fire_engine"]
+const IN_SERVICE: Array[StringName] = [&"ambulance", &"fire_engine", &"school_bus"]
 ## Forty draws made before there was more than one mix. Port Maren's traffic must stay as it was.
 const TOWN_DRAWS := "hatch,taxi,hatch,saloon,hatch,taxi,pickup,saloon,taxi,van,van,saloon,taxi,taxi,saloon,saloon,taxi,coupe,pickup,taxi,van,pickup,van,hatch,taxi,coupe,saloon,taxi,hatch,van,taxi,coupe,saloon,hatch,van,hatch,taxi,saloon,van,pickup"
 const TOWN_STATE := 4712234840564507626

@@ -1,10 +1,11 @@
 #!/bin/sh
 # Runs every test and fails on script errors too, since the runner alone cannot see them.
 # Usage: tests/run.sh [log file] [test_hud,test_menu to run only those files]
+# GODOT names another program than `godot`, as Windows needs.
 root=$(cd "$(dirname "$0")/.." && pwd)
 log=${1:-"$root/captures/tests.log"}
 mkdir -p "$(dirname "$log")"
-godot --headless --fixed-fps 60 --path "$root" res://tests/runner.tscn -- ${2:+"--only=$2"} > "$log" 2>&1
+"${GODOT:-godot}" --headless --fixed-fps 60 --path "$root" res://tests/runner.tscn -- ${2:+"--only=$2"} > "$log" 2>&1
 status=$?
 grep -E "^FAIL|tests run" "$log"
 if grep -q "SCRIPT ERROR" "$log"; then

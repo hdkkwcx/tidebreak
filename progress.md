@@ -24,7 +24,17 @@ Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire br
   in one brings it back, still hired. Both may be used in races.
 - **Loading at 360 km/h:** the main worry, and there is none. `bench.tscn -- --rush=100 --on=G11:G21` (or `--on=bridge`): never bare ground, everything loaded as far as the next junction, no slower than at 250 km/h.
 - **Sounds:** a new ten-cylinder engine and the rocket, both synthesised. The Hammerman has the lorry's engine. `tools/audio/listen.py` builds a page with other versions to choose from.
+- **Frame time:** flame, light and smoke together cost about 0.5 ms, standing in Port Maren at night at 2560x1600 (17.1 against 16.6 ms).
 - Tests: `test_specials`, `test_hire`, `test_tram_ram`; `TramCase` holds what the two tram files share.
+
+### Two people and their AI (26 Dec 2026)
+- **The repository is public since 26 Dec 2026,** at github.com/hdkkwcx/tidebreak. The user's e-mail address was taken out of the history, so every commit has a new ID; the old one is `tidebreak-archive`, private.
+- **A friend of the user joins,** a beginner with Codex on Windows, as a collaborator. Rules for both in `AGENTS.md`, their first steps in `docs/FIRST_STEPS.md`. `main` changes only by pull request, and the user merges.
+- **GitHub runs all tests on every pull request** (`.github/workflows/tests.yml`): six parts, about 7 minutes, 5 more when assets change. A file that fails runs once more; the report names it. Look at those names.
+- **Weak points:** nobody has followed the first steps on Windows yet. "Low Water" failed once more on the Mac on 26 Dec 2026 ("she never finishes"), with other work running; not looked into.
+- **A fire crew that gave up at once:** beside a parked car a firefighter could step into a gap wide enough to stand in (28 cm to each side) but not to walk out of (34), and the engine left the wreck
+  burning. Seen in 11 of 112 runs of `test_fire_engine` under load. `CallOut._has_room` now asks for 42 cm: none in 48. It holds for the ambulance too. Once in about 50 runs the engine still gets stuck in a jam as it leaves.
+- `test_city_streams_and_frees` counted frames while threads loaded the city, so it failed on slow machines. It waits by the clock now.
 
 ### Cars that hold the road (done, 25 Dec 2026; the user has not driven them yet)
 The user found the cars slippery. Now no car spins in a turn or a swerve unless the handbrake is used, dry or wet.

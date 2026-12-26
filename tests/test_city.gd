@@ -171,7 +171,8 @@ static func city_point(radius: float, bearing: float) -> Vector3:
 
 
 func _until_loaded(city: City, at: Vector3) -> bool:
-	for i in 600:
+	var began := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - began < 30000:  # by the clock for once: threads load the city, and frames run ahead of them on a slow machine
 		if city.is_loaded(at):
 			await get_tree().physics_frame
 			await get_tree().physics_frame

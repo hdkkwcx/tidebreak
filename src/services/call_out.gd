@@ -320,7 +320,7 @@ func _has_room(at: Vector3) -> bool:
 	if ground.is_empty():
 		return false
 	var room := CapsuleShape3D.new()
-	room.radius = 0.28
+	room.radius = 0.42  # what `FootWay` needs and a little over, as the vehicle may still creep: where they can only just stand they cannot walk away
 	room.height = 1.3
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = room

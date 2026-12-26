@@ -13,6 +13,13 @@ Skelmar), lead (Ines Varga), story, look and music.
 - Fixed on 25 Dec 2026: opening the phone started a looping ring that nothing stopped. It opens with the usual interface sound now, and ringing somebody
   rings once. `test_game_audio` fails if any interface sound loops. The Windows zip was made before this and still has the fault, and the old slippery cars.
 
+### Two people and their AI (26 Dec 2026)
+- **The repository is public since 26 Dec 2026,** at github.com/hdkkwcx/tidebreak. The user's e-mail address was taken out of the history, so every commit has a new ID; the old one is `tidebreak-archive`, private.
+- **A friend of the user joins,** a beginner with Codex on Windows, as a collaborator. Rules for both in `AGENTS.md`, their first steps in `docs/FIRST_STEPS.md`. `main` changes only by pull request, and the user merges.
+- **GitHub runs all tests on every pull request** (`.github/workflows/tests.yml`): six parts, about 7 minutes, 5 more when assets change. A file that fails runs once more; the report names it. Look at those names.
+- **Weak points:** nobody has followed the first steps on Windows yet. "Low Water" failed once more on the Mac on 26 Dec 2026 ("she never finishes"), with other work running; not looked into.
+- `test_city_streams_and_frees` counted frames while threads loaded the city, so it failed on slow machines. It waits by the clock now.
+
 ### Cars that hold the road (done, 25 Dec 2026; the user has not driven them yet)
 The user found the cars slippery. Now no car spins in a turn or a swerve unless the handbrake is used, dry or wet.
 - **Found on the way:** a key gives full throttle, and at full throttle every rear-drive car but the lorry spun in an ordinary turn at 60 km/h. The first

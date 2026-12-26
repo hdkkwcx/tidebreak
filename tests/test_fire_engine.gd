@@ -95,7 +95,12 @@ func test_shots_send_the_crew_down_and_theft_sends_them_off() -> void:
 	if call == null:
 		await _end()
 		return
-	await _until(func() -> bool: return call.jet != null, 30.0)
+	var kept: Array = [call]
+	await _until(func() -> bool: return not is_instance_valid(kept[0]) or kept[0].jet != null, 30.0)
+	if not is_instance_valid(kept[0]) or call.jet == null:
+		check(false, "the crew never got to work")
+		await _end()
+		return
 	Events.shot_fired.emit(call.car.global_position + Vector3(0, 0, 9), [] as Array[Dictionary], &"pistol")
 	await physics_frames(30)
 	check(not call.jet.emitting and call.crew.all(func(who: CrewMember) -> bool: return who.ducks), "they go on under fire")

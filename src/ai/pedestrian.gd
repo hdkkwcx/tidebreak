@@ -159,6 +159,11 @@ func _physics_process(delta: float) -> void:
 				pace = stroll_pace
 				if Vector2(way.x, way.z).length() < 0.7:
 					_next_step()
+	_walk(way, pace, delta)
+
+
+## One step of the body: over kerbs, through water, with the gait that fits.
+func _walk(way: Vector3, pace: float, delta: float) -> void:
 	way.y = 0.0
 	way = way.normalized() * pace
 	var grip := 14.0 if mood != Mood.FLEE else 26.0
@@ -179,7 +184,11 @@ func _physics_process(delta: float) -> void:
 		if _swims:
 			Sea.swim_clip(model, moving)
 		else:
-			model.move(moving)
+			_show_gait(moving)
+
+
+func _show_gait(moving: float) -> void:
+	model.move(moving)
 
 
 func _next_step() -> void:

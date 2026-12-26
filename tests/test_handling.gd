@@ -11,12 +11,14 @@ const PACE := {
 	&"hatch": [11.24, 172.2], &"saloon": [8.15, 219.7], &"coupe": [9.47, 183.7], &"sports": [3.50, 312.4],
 	&"pickup": [9.19, 187.9], &"van": [12.69, 155.5], &"taxi": [10.98, 176.5], &"patrol": [5.72, 258.9],
 	&"lorry": [24.82, 132.9], &"farm_truck": [20.92, 130.4], &"tourer": [5.29, 321.9],
+	&"ambulance": [11.89, 167.1],
 }
 ## Metres from 100 km/h to a stop, dry and soaked, at the same time.
 const STOPS := {
 	&"hatch": [38.9, 47.9], &"saloon": [36.8, 45.5], &"coupe": [43.7, 53.7], &"sports": [28.9, 35.9],
 	&"pickup": [41.8, 50.9], &"van": [44.1, 52.4], &"taxi": [39.8, 48.6], &"patrol": [33.5, 41.5],
 	&"lorry": [52.0, 57.7], &"farm_truck": [49.3, 58.5], &"tourer": [34.0, 42.0],
+	&"ambulance": [43.3, 52.6],
 }
 
 

@@ -11,7 +11,12 @@ const LOOK := 18.0  # longest straight look along the lane
 const STUCK_AFTER := 25.0
 const PATHS_APART := 2.5  # two ways through a junction closer than this cannot be driven at once
 const TIGHTEST := 2.5  # radius of the sharpest turn worth trying: below it a car swings on to the other side and may stay there
+const WORK_ROOM := 9.5  # metres kept free behind an ambulance or a fire engine whose crew is out
+const SIREN_REACH := 45.0  # metres from a junction at which others leave it to a car with a siren
 const OVERSTAYED := 10.0  # seconds a car may stand in a junction before the others stop waiting for it
+
+## Service vehicles at the roadside with their crew at work behind them. Nobody drives up close.
+static var kept_clear: Array[Car] = []
 
 var graph: RoadGraph
 var signals: TrafficSignals
@@ -39,6 +44,7 @@ var _room_query := PhysicsShapeQueryParameters3D.new()
 var _yield := 0.0  # how far it has pulled over for a siren, 0 to 1
 var _probe := BoxShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
+var _backing := 0.0  # metres still to go in reverse
 
 
 func start(road: int, forward: bool, on_lane: int, along: float) -> void:
@@ -92,6 +98,9 @@ func _physics_process(delta: float) -> void:
 	var wheel := atan(2.0 * _car.body_size.z * 0.61 * sin(angle) / ahead)
 	_car.steer = clampf(wheel * (1.0 + speed * 0.055) / _car.max_steer, -1.0, 1.0)
 	_car.handbrake = false
+	if _backing > 0.0:
+		_back_up(delta)
+		return
 
 	var wanted := _wanted_speed(speed)
 	if _yield > 0.5:
@@ -117,14 +126,58 @@ func _physics_process(delta: float) -> void:
 		stranded.emit()
 
 
-## True while a patrol car with its siren on comes up from behind.
+## True while somebody with a siren on comes up from behind.
 func _siren_near() -> bool:
-	for patrol in PursuitDriver.active:
-		var other := patrol.get_parent() as Car
+	for other in RouteDriver.sirens:
 		var offset := other.global_position - _car.global_position
 		if offset.length() < 60.0 and offset.dot(_car.global_basis.z) > 0.0 and other.speed > 4.0:
 			return true
 	return false
+
+
+## True while somebody with a siren on is about to come through a junction. Those right in front of it had better get out of its way.
+func _siren_at(junction: int) -> bool:
+	for other in RouteDriver.sirens:
+		var to_there := graph.junctions[junction] - other.global_position
+		if to_there.length() < SIREN_REACH and other.speed > 4.0 and to_there.dot(-other.global_basis.z) > 0.0 \
+				and (other.global_position - _car.global_position).normalized().dot(_car.global_basis.z) < 0.7:
+			return true
+	return false
+
+
+## Metres left until the place that a crew at work needs behind its vehicle. Below zero: standing in it.
+func _work_ahead() -> float:
+	var room := INF
+	for other in kept_clear:
+		var local := other.global_transform.affine_inverse() * _car.global_position
+		if other != _car and absf(local.x) < 3.0 and absf(local.y) < 3.0 and local.z > 0.0 and local.z < 70.0 and other.global_basis.z.dot(_car.global_basis.z) > 0.5:
+			room = minf(room, local.z - (other.body_size.z + _car.body_size.z) * 0.5 - WORK_ROOM)
+	return room
+
+
+## In reverse along the way it came, slowly, as long as there is room.
+func _back_up(delta: float) -> void:
+	_backing -= delta * maxf(-_car.speed, 0.15)  # one that cannot move does not try for ever
+	var reach := 5.0
+	var behind := _sample(maxf(distance - reach, 0.0)).origin
+	var local := _car.global_transform.affine_inverse() * behind
+	var wheel := atan(2.0 * _car.body_size.z * 0.61 * sin(atan2(local.x, maxf(local.z, 0.1))) / reach)
+	_car.steer = clampf(wheel / _car.max_steer, -1.0, 1.0)
+	_car.throttle = 0.0
+	_car.brake = 0.45 if _car.speed > -1.6 else 0.0
+	_stuck = 0.0
+	if _backing <= 0.0 or _room_behind(1.6) < 1.0:
+		_backing = 0.0
+		_car.brake = 0.0
+		_car.handbrake = true
+
+
+## Free distance behind the bumper, as far as `reach`.
+func _room_behind(reach: float) -> float:
+	var basis := _car.global_basis.orthonormalized()
+	_query.transform = Transform3D(basis, _car.global_position + basis.z * (_car.body_size.z * 0.5 + 0.3) + Vector3.UP * 0.8)
+	_query.motion = basis.z * reach
+	return _car.get_world_3d().direct_space_state.cast_motion(_query)[0] * reach
 
 
 func _wanted_speed(speed: float) -> float:
@@ -152,7 +205,10 @@ func _wanted_speed(speed: float) -> float:
 			_give_up(junction)  # whoever stands in front may be waiting for this very car
 		elif to_exit > -1.0 and to_exit < 3.5 + line + speed * speed / (2.0 * COMFORT_BRAKING) and not _may_cross(junction, to_exit, speed):
 			wanted = minf(wanted, _speed_to_stop(to_exit - line))
-	return minf(wanted, _speed_to_stop(clear))
+	var work := _work_ahead()
+	if work < -1.0 and speed < 0.3 and _room_behind(3.0) > 2.0:
+		_backing = minf(-work, 6.0)
+	return minf(wanted, _speed_to_stop(minf(clear, work)))
 
 
 ## Books the way through a junction. Refused while someone is crossing it, or when there is no room to get out on the far side.
@@ -164,7 +220,7 @@ func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
 			return true
 		_leave_junction()  # it closed up in front of a car that has not set off
 		return false
-	if not _room_beyond():
+	if not _room_beyond() or _siren_at(junction):
 		return false
 	var path := PackedVector3Array()
 	var gap := _gap()

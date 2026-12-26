@@ -65,11 +65,4 @@ func _sample(along: float) -> Transform3D:
 func _kerb_is_free() -> bool:
 	var spot := graph.lane_transform(road_id, from_a, lane, stop_at)
 	spot.origin += spot.basis.x * kerb
-	for node in _car.get_tree().get_nodes_in_group("cars"):
-		var other := node as Car
-		if other == _car:
-			continue
-		var local := spot.affine_inverse() * other.global_position
-		if absf(local.x) < 1.9 and absf(local.y) < 3.0 and local.z > -_car.body_size.z - 1.0 and local.z < TAIL_ROOM + 2.0:
-			return false
-	return true
+	return WayIn.is_free(_car, spot, _car.body_size.z + 1.0, TAIL_ROOM + 2.0)

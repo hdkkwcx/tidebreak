@@ -17,6 +17,7 @@ const EXPECT := {
 	&"lorry": [108.0, 130.0, 38.0],
 	&"farm_truck": [115.0, 135.0, 26.0],
 	&"tourer": [312.0, 335.0, 6.2],
+	&"ambulance": [140.0, 165.0, 17.0],
 }
 
 var _world: Node3D
@@ -81,7 +82,7 @@ func test_specs_are_complete() -> void:
 			check(car.model.panels.has(part), "%s has no %s" % [type, part])
 		for part in ["Body", "Glass", "Interior", "LightsFront", "LightsRear", "Far"]:
 			check(car.model.has_node(part), "%s has no %s" % [type, part])
-		var hulls: int = {&"lorry": 3, &"farm_truck": 4}.get(type, 2)  # load beds and an old bumper stand apart from the cab
+		var hulls: int = {&"lorry": 3, &"farm_truck": 4, &"ambulance": 3}.get(type, 2)  # load beds and an old bumper stand apart from the cab
 		check(car.model.hulls.size() == hulls, "%s has %d hulls" % [type, car.model.hulls.size()])
 		var reach := AABB(car.model.hulls[0][0], Vector3.ZERO)
 		for hull in car.model.hulls:

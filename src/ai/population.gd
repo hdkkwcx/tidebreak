@@ -33,6 +33,7 @@ var _spots: Dictionary[int, Pedestrian] = {}  # who holds a spot, by its ticket
 var _doors: Array = []
 var _path_boxes: Array[AABB] = []  # the room round each footpath from which its people can be met
 
+const AWAITED := &"awaited"  # meta on whoever an ambulance or a fire engine is coming for: they stay until it is over
 const ATTEMPTS := 10
 const SURVEY_STEP := 18.0
 const SPOT_REACH := 115.0
@@ -113,7 +114,7 @@ func _thin_out(most_people: int, most_cars: int) -> void:
 				break
 	if cars.size() > most_cars:
 		for car in cars:
-			if is_instance_valid(car) and car.driver == null and not _in_view(car.global_position):
+			if is_instance_valid(car) and car.driver == null and not car.has_meta(AWAITED) and not _in_view(car.global_position):
 				cars.erase(car)
 				car.queue_free()
 				break
@@ -249,11 +250,13 @@ func _recycle() -> void:
 		var car := cars[i]
 		if not is_instance_valid(car):
 			cars.remove_at(i)
-		elif car.driver == null and car.global_position.distance_to(focus.global_position) > car_ring.y * 1.25:
+		elif car.driver == null and not car.has_meta(AWAITED) and car.global_position.distance_to(focus.global_position) > car_ring.y * 1.25:
 			cars.remove_at(i)
 			car.queue_free()
 	for i in range(people.size() - 1, -1, -1):
-		if people[i].global_position.distance_to(focus.global_position) > people_ring.y * 1.3:
+		if not is_instance_valid(people[i]):
+			people.remove_at(i)
+		elif not people[i].has_meta(AWAITED) and people[i].global_position.distance_to(focus.global_position) > people_ring.y * 1.3:
 			people[i].queue_free()
 			people.remove_at(i)
 
@@ -383,20 +386,25 @@ func turn_out(car: Car, model: CharacterModel, calm := false) -> void:
 	model.transform = Transform3D.IDENTITY
 	var side := car.global_transform * Vector3((car.body_size.x * 0.5 + 1.5) * (1.0 if calm else -1.0), 0.3, 1.2)
 	person.position = side
+	add_child(person)
+	take_in(person)
+	if not calm:
+		person.flee(car.global_position)
+
+
+## Someone who is here already becomes one of the crowd, and walks on along the nearest pavement.
+func take_in(person: Pedestrian) -> void:
 	if not footpaths.is_empty() and not _near_steps.is_empty():
 		var nearest := _near_steps[0]
 		var best := INF
 		for step in _near_steps:
-			var gap := footpaths[step.x][step.y].distance_squared_to(side)
+			var gap := footpaths[step.x][step.y].distance_squared_to(person.global_position)
 			if gap < best:
 				best = gap
 				nearest = step
 		person.path = footpaths[nearest.x]
 		person.step = nearest.y
-	add_child(person)
 	people.append(person)
-	if not calm:
-		person.flee(car.global_position)
 
 
 func _in_ring(at: Vector3, ring: Vector2) -> bool:

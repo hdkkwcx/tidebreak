@@ -28,7 +28,7 @@ static func plan(map: WorldMap, site: WorldMap.Site) -> void:
 			for i in 5:
 				CourtSites.park_car(map, site, -31.0 + i * 2.8, 15.4, 0.0)
 			for i in 2:
-				CourtSites.park_car(map, site, 17.6 + i * 4.4, 9.8, 180.0, &"van")
+				CourtSites.park_car(map, site, 17.6 + i * 4.4, 9.8, 180.0, &"ambulance")
 			for at: Array in [[&"fig", -28.0, 41.0, 0.9], [&"fig", -10.0, 45.0, 0.8], [&"parasol", 8.0, 43.0, 0.7], [&"fig", 24.0, 45.0, 0.95], [&"shrub", -18.0, 39.0, 1.2],
 					[&"shrub", 1.0, 48.0, 1.1], [&"shrub", 17.0, 40.0, 1.2], [&"fig", -14.0, 4.6, 0.6], [&"fig", 9.0, 4.6, 0.6]]:
 				CourtSites.tree(map, site, at[0], at[1], at[2], at[3])

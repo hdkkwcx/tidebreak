@@ -164,6 +164,11 @@ func is_resting() -> bool:
 	return _resting
 
 
+## Whether the bodies are gone and the bones hold the pose by themselves.
+func is_done() -> bool:
+	return _resting and _parts.is_empty()
+
+
 ## Centre of the hips in world space, for cameras and pickups.
 func position_now() -> Vector3:
 	return _centre if _parts.is_empty() else _parts[0].global_position

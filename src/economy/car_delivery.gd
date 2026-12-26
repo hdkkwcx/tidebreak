@@ -18,7 +18,6 @@ const IN_THE_WAY := 3.8
 const STOP_SHORT := 7.0
 const LEFT_BEHIND := 250.0
 const GONE_OFF := 200.0
-const SHARPEST := 2.3  # radians; no driver takes a tighter turn
 const OUT_AFTER := 1.4  # seconds at the kerb before the mechanic gets out
 const WORKS := "Coldwell Motor Works"
 
@@ -164,7 +163,7 @@ func _send(car: Car, way: Dictionary) -> void:
 	if game.map:
 		var last: int = way.road
 		var road := game.graph.roads[last]
-		_valet.kerb = maxf(game.map.info[last].half_width - 0.35 - car.body_size.x * 0.5 - road.lane_width * (road.lanes - 0.5), 0.0)
+		_valet.kerb = WayIn.to_kerb(road, game.map.info[last].half_width, car.body_size.x)
 	car.add_child(_valet)
 	_valet.start(way.first.road, way.first.from_a, way.lane, way.along)
 	_stop = way.stop
@@ -291,33 +290,13 @@ func _lose(car: Car) -> void:
 
 ## Where a car could stop for her, nearest first: {road, from_a, along, at}. Both directions of a road count.
 func _stops() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
 	var graph := game.graph
-	if graph == null:
-		return out
 	var here := game.player.global_position
-	for id in graph.roads_near(here, ROAD_REACH):
-		var road := graph.roads[id]
-		if road.length < TrafficDriver.INSET * 3.0 or road.points[0].distance_to(here) - road.length > ROAD_REACH:
-			continue
-		var along := 0.0
-		var best := INF
-		var best_along := 0.0
-		for i in range(1, road.points.size()):
-			var near := Geometry3D.get_closest_point_to_segment(here, road.points[i - 1], road.points[i])
-			if near.distance_to(here) < best:
-				best = near.distance_to(here)
-				best_along = along + road.points[i - 1].distance_to(near)
-			along += road.points[i - 1].distance_to(road.points[i])
-		if best > ROAD_REACH:
-			continue
-		for from_a: bool in [true, false]:
-			var spot := clampf(best_along if from_a else road.length - best_along, TrafficDriver.INSET + 2.0, road.length - TrafficDriver.INSET - 4.0)
-			var at := graph.lane_transform(id, from_a, road.lanes - 1, spot).origin
-			if at.distance_to(here) < IN_THE_WAY:  # braking hard for her would have the next car run into the back of it
-				spot = maxf(spot - STOP_SHORT, TrafficDriver.INSET + 2.0)
-				at = graph.lane_transform(id, from_a, road.lanes - 1, spot).origin
-			out.append({"road": id, "from_a": from_a, "along": spot, "at": at})
+	var out := WayIn.stops(graph, here, ROAD_REACH)
+	for stop in out:
+		if stop.at.distance_to(here) < IN_THE_WAY:  # braking hard for her would have the next car run into the back of it
+			stop.along = maxf(stop.along - STOP_SHORT, TrafficDriver.INSET + 2.0)
+			stop.at = graph.lane_transform(stop.road, stop.from_a, graph.roads[stop.road].lanes - 1, stop.along).origin
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.at.distance_squared_to(here) < b.at.distance_squared_to(here))
 	return out
 
@@ -325,50 +304,9 @@ func _stops() -> Array[Dictionary]:
 ## A drive to her that starts out of sight and keeps off one road if need be: {start, first, lane, along, legs, road, stop_at, stop}, or empty.
 func _find_way(lengths: Vector2, moving: Car = null, avoid := -1) -> Dictionary:
 	for stop in _stops().filter(func(at: Dictionary) -> bool: return at.road != avoid).slice(0, 6):
-		var way := _way_to(stop, lengths, moving, avoid)
+		var way := WayIn.search(game.graph, stop, lengths, _is_hidden.bind(moving), avoid)
 		if not way.is_empty():
 			return way
-	return {}
-
-
-## Searches backwards from the stop, so that no driver ever has to turn round in the road.
-func _way_to(stop: Dictionary, lengths: Vector2, moving: Car, avoid: int) -> Dictionary:
-	var graph := game.graph
-	# Each entry is a road to be driven whole, but for the first, and the metres from its far end to the stop.
-	var open: Array[Dictionary] = [{"road": stop.road, "from_a": stop.from_a, "end": stop.along, "after": 0.0, "legs": [] as Array[Dictionary]}]
-	var seen := {}
-	while not open.is_empty():
-		var next: Dictionary = open.pop_front()
-		var key := Vector2i(next.road, int(next.from_a))
-		if seen.has(key):
-			continue
-		seen[key] = true
-		var road := graph.roads[next.road]
-		var along: float = next.end - maxf(lengths.x - next.after, 0.0)
-		while along >= TrafficDriver.INSET and next.after + next.end - along <= lengths.y:
-			var lane := road.lanes - 1
-			var start := graph.lane_transform(next.road, next.from_a, lane, along)
-			if _is_hidden(start.origin, moving):
-				return {"start": start.translated(Vector3.UP * 0.3), "first": {"road": next.road, "from_a": next.from_a}, "lane": lane, "along": along,
-					"legs": next.legs, "road": stop.road, "stop_at": stop.along, "stop": stop.at}
-			along -= 10.0
-		var driven: float = next.after + next.end
-		if driven > lengths.y:
-			continue
-		var junction := road.a if next.from_a else road.b
-		var into := -graph.lane_transform(next.road, next.from_a, 0, TrafficDriver.INSET).basis.z
-		for id in graph.links[junction]:
-			var other := graph.roads[id]
-			if id == next.road or id == avoid or other.a == other.b or other.length < TrafficDriver.INSET * 3.0:
-				continue
-			var from_a := other.b == junction
-			var way_out := -graph.lane_transform(id, from_a, 0, other.length - TrafficDriver.INSET).basis.z
-			if way_out.angle_to(into) > SHARPEST:
-				continue
-			var legs: Array[Dictionary] = [{"road": next.road, "from_a": next.from_a}]
-			legs.append_array(next.legs)
-			open.append({"road": id, "from_a": from_a, "end": other.length - TrafficDriver.INSET, "after": driven + TrafficDriver.INSET, "legs": legs})
-		open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.after < b.after)
 	return {}
 
 

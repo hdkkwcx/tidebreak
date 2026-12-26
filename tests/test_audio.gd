@@ -307,7 +307,8 @@ func test_guns_sound_as_chosen() -> void:
 ## The user picked these by ear too, on 25 Dec 2026. A change here needs asking.
 func test_cars_sound_as_chosen() -> void:
 	var engines := {&"hatch": &"four_real", &"saloon": &"four_real", &"van": &"diesel", &"pickup": &"diesel", &"taxi": &"diesel", &"lorry": &"truck_real",
-		&"farm_truck": &"truck_real", &"coupe": &"six", &"sports": &"six", &"patrol": &"six"}
+		&"farm_truck": &"truck_real", &"coupe": &"six", &"sports": &"six", &"patrol": &"six",
+		&"ambulance": &"diesel"}  # not asked about: it has the van's
 	var starts := {&"hatch": &"engine_four_real_start", &"saloon": &"engine_quiet_real_start", &"van": &"engine_diesel_real_start", &"lorry": &"engine_truck_real_start",
 		&"coupe": &"engine_six_start"}
 	for id: StringName in CarSpec.IDS:

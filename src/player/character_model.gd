@@ -44,6 +44,10 @@ var _until_check := 0.0
 var _distance := 0.0
 var _close := false
 var _info := {}
+var _lay_from: Array[Transform3D] = []  # bone poses while a limp body is laid out straight
+var _lay_to: Array[Transform3D] = []
+var _laid := 0.0  # how far that has got, 0 to 1
+var _lay_seconds := 1.0
 
 static var _manifest := {}
 static var _library: AnimationLibrary
@@ -258,12 +262,47 @@ func go_limp(velocity := Vector3.ZERO, blow := Vector3.ZERO, at := Vector3.INF) 
 	ragdoll.start(velocity, blow, at)
 
 
-## Ends a ragdoll and returns to clips.
-func stand_up() -> void:
-	if ragdoll == null:
+## Whether a limp body has come to rest, so that somebody can pick it up.
+func is_still() -> bool:
+	return ragdoll != null and ragdoll.is_done()
+
+
+## Straightens a limp body that has come to rest: flat on the back, bone by bone over some seconds. Its head then points along
+## +Z and its hips are 0.23 m behind the origin. It stays like that until stand_up().
+func lay_out(seconds: float) -> void:
+	if not is_still():
 		return
+	for i in skeleton.get_bone_count():
+		_lay_from.append(skeleton.get_bone_pose(i))
 	ragdoll.queue_free()
 	ragdoll = null
+	_animation.play(&"LayToIdle", 0.0)
+	_animation.seek(0.0, true)
+	for i in skeleton.get_bone_count():
+		_lay_to.append(skeleton.get_bone_pose(i))
+	_animation.pause()
+	_laid = 0.0
+	_lay_seconds = maxf(seconds, 0.01)
+	_lay(0.0)
+
+
+func _lay(delta: float) -> void:
+	if _laid >= 1.0:
+		return
+	_laid = minf(_laid + delta / _lay_seconds, 1.0)
+	var share := smoothstep(0.0, 1.0, _laid)
+	for i in _lay_to.size():
+		skeleton.set_bone_pose(i, _lay_from[i].interpolate_with(_lay_to[i], share))
+
+
+## Ends a ragdoll and returns to clips.
+func stand_up() -> void:
+	if ragdoll == null and _lay_to.is_empty():
+		return
+	if ragdoll:
+		ragdoll.queue_free()
+	_lay_from.clear()
+	_lay_to.clear()
 	poser.active = true
 	skeleton.reset_bone_poses()
 	restart(&"LayToIdle", 0.0)
@@ -538,6 +577,9 @@ func _process(delta: float) -> void:
 		_until_check = 0.25
 		_check_distance()
 	if ragdoll:
+		return
+	if not _lay_to.is_empty():
+		_lay(delta)
 		return
 	_debt += delta
 	var step := 0.0

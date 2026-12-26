@@ -2,10 +2,11 @@
 
 blender -b --python-exit-code 1 -P tools/blender/build_vehicles.py -- [id ...]
 
-The cars are drawn in vehicle_designs.py and vehicle_designs_2.py; the tram has its own script, build_tram.py.
+The cars are drawn in vehicle_designs.py, vehicle_designs_2.py and vehicle_designs_3.py; the tram has its own script, build_tram.py.
 All makers, models, badges, faces and liveries here are invented for this game.
 Output: assets/vehicles/<id>.glb with nodes Body, Glass, Interior, Wheel, LightsFront, LightsRear, the loose
-panels Hood, Trunk, DoorL, DoorR, BumperF, BumperR, a one-mesh Far version, and Hull* collision points.
+panels Hood, Trunk, DoorL, DoorR, BumperF, BumperR, a one-mesh Far version, and Hull* collision points. A design may add
+nodes of its own, such as rear doors that open; `origins` in its spec says where they turn.
 """
 import math
 import os
@@ -30,6 +31,9 @@ LENS = Look("dfe8ea", 0.0, 0.03, slot=GLASS)
 RED_LENS = Look("8c0a0c", 0.0, 0.05, slot=GLASS)
 PLATE = Look("e9e6d8", 0.0, 0.45)
 INK = Look("16302f", 0.0, 0.5)
+
+
+PAIRS = {"DoorL": "DoorR", "GateL": "GateR"}  # drawn once on the right; the left one is its mirror image
 
 
 def lamp(channel, colour="ffffff"):
@@ -579,9 +583,9 @@ class Vehicle:
         for name, part in built.items():
             self.h(name).merge(part)
         for name, part in self.half.items():
-            if name == "DoorL":
-                out.setdefault("DoorR", Part()).merge(part)
-                out.setdefault("DoorL", Part()).merge(part, mirror=True)
+            if name in PAIRS:
+                out.setdefault(PAIRS[name], Part()).merge(part)
+                out.setdefault(name, Part()).merge(part, mirror=True)
             else:
                 out.setdefault(name, Part()).both(part)
         for name, part in self.whole.items():
@@ -641,7 +645,7 @@ def build(spec):
     parts["Wheel"] = v.wheel()
     parts["Far"] = far_mesh(spec)
     origins = {"Steering": spec["steering_at"], "Hood": spec["hinge_hood"], "Trunk": spec["hinge_trunk"], "DoorL": (-spec["hinge_door"][0], *spec["hinge_door"][1:]),
-               "DoorR": spec["hinge_door"], "BumperF": (0, 0.45, -spec["length"] / 2 + 0.15), "BumperR": (0, 0.45, spec["length"] / 2 - 0.15)}
+               "DoorR": spec["hinge_door"], **spec.get("origins", {}), "BumperF": (0, 0.45, -spec["length"] / 2 + 0.15), "BumperR": (0, 0.45, spec["length"] / 2 - 0.15)}
     total = 0
     report = []
     for name, part in parts.items():
@@ -676,7 +680,8 @@ def build(spec):
 if __name__ == "__main__":
     from vehicle_designs import DESIGNS
     from vehicle_designs_2 import MORE_DESIGNS
+    from vehicle_designs_3 import SERVICE_DESIGNS
     wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for design in DESIGNS + MORE_DESIGNS:
+    for design in DESIGNS + MORE_DESIGNS + SERVICE_DESIGNS:
         if not wanted or design["id"] in wanted:
             build(design)

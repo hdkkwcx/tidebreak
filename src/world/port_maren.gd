@@ -44,6 +44,7 @@ func _ready() -> void:
 	_rng.randomize()
 	city.map = WorldMap.create(city.city_seed)
 	Crossing.join_west(city.map)
+	_keep_an_ambulance(city.map)
 	atlas = Atlas.over(city.map)
 	var saved := Profile.restore(game.director.save_path)
 	if saved:
@@ -121,6 +122,17 @@ func _ready() -> void:
 		add_child(TitleScreen.over(self))
 	elif saved and get_tree().current_scene == self:
 		_resume()
+
+
+## The parking place nearest to St. Elmo Hospital belongs to one of its ambulances.
+static func _keep_an_ambulance(map: WorldMap) -> void:
+	var door := map.places[&"hospital"].origin
+	var best := -1
+	for i in map.parking.size():
+		if best < 0 or map.parking[i].origin.distance_squared_to(door) < map.parking[best].origin.distance_squared_to(door):
+			best = i
+	if best >= 0 and map.parking[best].origin.distance_to(door) < 70.0:
+		map.parking_mix[best] = &"ambulance"
 
 
 func _exit_tree() -> void:

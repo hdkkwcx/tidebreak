@@ -420,6 +420,57 @@ def place(axis, along, a, b):
     return np.stack([a, b, along], -1)
 
 
+def prism(part, outline, axis, a, b, look, holes=(), skin=None):
+    """A flat plate cut to an outline, with openings, between a and b along an axis. Outlines are (z, y) for x, (x, y) for z
+    and (x, z) for y. skin: a Look for the face at b, where it differs from the rest."""
+    curves = [np.asarray(c, float) for c in (outline, *holes)]
+    verts, edges = [], []
+    for c in curves:
+        start = len(verts)
+        verts += [Vector(p) for p in c]
+        edges += [(start + i, start + (i + 1) % len(c)) for i in range(len(c))]
+    out = delaunay_2d_cdt(verts, edges, [], 0, 1e-6, False)
+    flat = np.array([v[:] for v in out[0]])
+    tri = np.array(out[2])
+    mid = flat[tri].mean(1)
+    keep = inside(curves[0], mid)
+    for c in curves[1:]:
+        keep &= ~inside(c, mid)
+    tri = tri[keep]
+
+    def lift(p, along):
+        p = np.asarray(p, float)
+        along = np.full(p.shape[:-1], float(along))
+        return np.stack({"x": [along, p[..., 1], p[..., 0]], "z": [p[..., 0], p[..., 1], along], "y": [p[..., 0], along, p[..., 1]]}[axis], -1)
+    unit = {"x": (1.0, 0, 0), "y": (0, 1.0, 0), "z": (0, 0, 1.0)}[axis]
+    for at, sign in ((a, -1.0 if b > a else 1.0), (b, 1.0 if b > a else -1.0)):
+        p = lift(flat[tri], at)
+        part.add(p, np.broadcast_to(np.array(unit) * sign, p.shape), skin if skin and at == b else look)
+    for k, c in enumerate(curves):
+        nxt = np.roll(c, -1, 0)
+        d = nxt - c
+        n = np.stack([d[:, 1], -d[:, 0]], 1) * (1.0 if area(c) > 0 else -1.0) * (1.0 if k == 0 else -1.0)
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+        q = np.stack([lift(c, a), lift(nxt, a), lift(nxt, b), lift(c, b)], 1)
+        normal = np.repeat(lift(n, 0.0)[:, None], 3, 1)
+        part.add(q[:, [0, 1, 2]], normal, look)
+        part.add(q[:, [0, 2, 3]], normal, look)
+    return part
+
+
+def decal(part, tris, facing, at, look):
+    """Flat artwork, (T, 3, 2) or a closed polygon in metres, on a flat side at a point. facing: left, right, front or rear."""
+    tris = np.asarray(tris, float)
+    if tris.ndim == 2:
+        out = delaunay_2d_cdt([Vector(p) for p in tris], [], [list(range(len(tris)))], 1, 1e-6, False)
+        tris = np.array([[out[0][i][:] for i in t] for t in out[2]])
+    x, y = tris[..., 0], tris[..., 1]
+    nil = np.zeros_like(x)
+    p, n = {"left": ([nil, y, x], (-1.0, 0, 0)), "right": ([nil, y, -x], (1.0, 0, 0)), "rear": ([x, y, nil], (0, 0, 1.0)), "front": ([-x, y, nil], (0, 0, -1.0))}[facing]
+    p = np.stack(p, -1) + np.asarray(at, float)
+    return part.add(p, np.broadcast_to(n, p.shape), look)
+
+
 # Stroke lettering drawn for this game: polylines on a 0..1 cell, corners cut at 45 degrees.
 GLYPHS = {
     "A": ["0,0 0,.75 .25,1 .75,1 1,.75 1,0", "0,.42 1,.42"], "B": ["0,0 0,1 .75,1 1,.8 1,.65 .8,.52 0,.52", ".8,.52 1,.38 1,.2 .75,0 0,0"],

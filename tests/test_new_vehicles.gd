@@ -1,7 +1,9 @@
 extends RoadCase
-## The lorry, the farm truck, the grand tourer and the tram, and which streets they turn up in.
+## The lorry, the farm truck, the grand tourer, the vehicles in service and the tram, and which streets they turn up in.
 
-const ADDED: Array[StringName] = [&"lorry", &"farm_truck", &"tourer"]
+const ADDED: Array[StringName] = [&"lorry", &"farm_truck", &"tourer", &"ambulance"]
+## These come when they are called or stand where they belong, and are in nobody's ordinary traffic.
+const IN_SERVICE: Array[StringName] = [&"ambulance"]
 ## Forty draws made before there was more than one mix. Port Maren's traffic must stay as it was.
 const TOWN_DRAWS := "hatch,taxi,hatch,saloon,hatch,taxi,pickup,saloon,taxi,van,van,saloon,taxi,taxi,saloon,saloon,taxi,coupe,pickup,taxi,van,pickup,van,hatch,taxi,coupe,saloon,taxi,hatch,van,taxi,coupe,saloon,hatch,van,hatch,taxi,saloon,van,pickup"
 const TOWN_STATE := 4712234840564507626
@@ -35,6 +37,13 @@ func test_each_mix_has_its_own_cars() -> void:
 		check(count.size() == CarSpec.MIXES[mix].size(), "%s drew only %s" % [mix, count])
 		check(not count.has(&"patrol"), "%s has police in its ordinary traffic" % mix)
 	check(CarSpec.weight(&"tourer", &"city") > 0.0, "no tourer in the city")
+
+
+func test_service_vehicles_keep_out_of_ordinary_traffic() -> void:
+	for id in IN_SERVICE:
+		check(CarSpec.weight(id) == 0.0, "%s is in Port Maren's traffic" % id)
+		for mix: StringName in CarSpec.MIXES:
+			check(CarSpec.weight(id, mix) == 0.0, "%s is in the traffic of the %s" % [id, mix])
 
 
 func test_drivers_keep_them_in_lane() -> void:
@@ -86,6 +95,26 @@ func test_a_lorry_is_boarded_at_the_cab() -> void:
 	await physics_frames(TICKS / 2)
 	var at := lorry.to_local(ines.global_position)
 	check(absf(at.x) > lorry.body_size.x * 0.5 and at.y < 0.5, "left standing at %v" % at)
+
+
+func test_service_vehicles_are_boarded_at_the_cab() -> void:
+	_floor()
+	var ines := Player.new()
+	add_child(ines)
+	for id in IN_SERVICE:
+		var car := Car.create(id)
+		add_child(car)
+		await physics_frames(TICKS)
+		ines.place(Transform3D(Basis.IDENTITY, car.to_global(Vector3(-car.body_size.x * 0.5 - 0.8, 0.1, car.spec.seat.z))))
+		await physics_frames(5)
+		check(ines.nearest_car() == car, "no way in at the door of the %s" % id)
+		ines.enter_car(car)
+		await physics_frames(5)
+		ines.leave_car()
+		await physics_frames(TICKS / 2)
+		var at := car.to_local(ines.global_position)
+		check(absf(at.x) > car.body_size.x * 0.5 and at.y < 0.5, "left standing at %v beside the %s" % [at, id])
+		car.free()
 
 
 func test_they_sound_like_something() -> void:
@@ -141,6 +170,33 @@ func _inside(tram: TramModel, point: Vector3) -> int:
 
 func _gap(fore: MeshInstance3D, aft: MeshInstance3D) -> float:
 	return (aft.position.z + aft.get_aabb().position.z) - (fore.position.z + fore.get_aabb().end.z)
+
+
+## Doors that open at the back, a ramp and a bed, and everything back where it was once they are shut.
+func test_an_ambulance_opens_at_the_back() -> void:
+	var car := Car.create(&"ambulance")
+	add_child(car)
+	for part in VehicleModel.EXTRAS:
+		check(car.model.extras.has(part), "no %s" % part)
+	var gate: MeshInstance3D = car.model.extras[&"GateR"]
+	var ramp: MeshInstance3D = car.model.extras[&"Ramp"]
+	var tip := func() -> Vector3: return ramp.transform * Vector3(0, ramp.get_aabb().end.y, 0)
+	check(gate.position.z + gate.get_aabb().end.z < 2.95 and tip.call().z < 2.8, "shut doors stick out")
+	car.model.open_gates(1.0)
+	car.model.lower_ramp(1.0)
+	check((gate.transform * gate.get_aabb()).end.z > 3.3 and (gate.transform * gate.get_aabb()).position.x > 0.6, "the doorway is not free")
+	check(absf(tip.call().y) < 0.08 and tip.call().z > 3.8, "the ramp ends at %v" % tip.call())
+	car.model.open_gates(0.0)
+	car.model.lower_ramp(0.0)
+	check(tip.call().z < 2.8 and is_zero_approx(gate.rotation.y), "they did not shut")
+	var doors := {}
+	for town: StringName in [&"", VehicleModel.TOWN]:
+		var other := Car.create(&"ambulance")
+		other.town = town
+		add_child(other)
+		doors[town] = other.model.panels[&"DoorL"].mesh
+		other.free()
+	check(doors[&""] != doors[VehicleModel.TOWN], "both hospitals write the same on their doors")
 
 
 func test_each_island_letters_its_own_patrol_cars() -> void:

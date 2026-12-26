@@ -4,6 +4,7 @@ extends Node3D
 
 const FULL_DETAIL := 70.0
 const PANELS: Array[StringName] = [&"Hood", &"Trunk", &"DoorL", &"DoorR", &"BumperF", &"BumperR"]
+const EXTRAS: Array[StringName] = [&"GateL", &"GateR", &"Ramp", &"Bed"]
 const TOWN := &"Skelmar"  # Port Maren's lettering is the plain one
 const OTHER := "_Skelmar"
 const PAINT_SHADER := preload("res://src/vehicles/vehicle.gdshader")
@@ -18,6 +19,8 @@ var panels: Dictionary[StringName, MeshInstance3D] = {}
 var hulls: Array[PackedVector3Array] = []
 
 var steering: MeshInstance3D
+## What only some vehicles have, by name: GateL and GateR (rear doors), Ramp, Bed.
+var extras: Dictionary[StringName, MeshInstance3D] = {}
 
 var _meshes: Array[MeshInstance3D] = []
 var _far: MeshInstance3D
@@ -82,6 +85,9 @@ func build(scene: PackedScene, mounts: Array[Vector3], town := &"") -> void:
 			mesh.set_instance_shader_parameter("part_origin", mesh.position)
 			if id in PANELS:
 				panels[id] = mesh
+			if id in EXTRAS:
+				extras[id] = mesh
+				mesh.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 			if id == &"Steering":
 				steering = mesh
 				mesh.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -153,3 +159,18 @@ func open_door(side: int, amount: float) -> void:
 	var door: MeshInstance3D = panels.get(&"DoorL" if side < 0 else &"DoorR")
 	if door:
 		door.rotation.y = side * amount * 1.1
+
+
+## Swings the rear doors of an ambulance open, 0 shut to 1 wide.
+func open_gates(amount: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		var gate: MeshInstance3D = extras.get(&"GateL" if side < 0.0 else &"GateR")
+		if gate:
+			gate.rotation.y = side * amount * 1.9
+
+
+## Lets the ramp behind them down to the road, 0 folded up to 1 down.
+func lower_ramp(amount: float) -> void:
+	var ramp: MeshInstance3D = extras.get(&"Ramp")
+	if ramp:
+		ramp.rotation.x = amount * (PI * 0.5 + asin(clampf(ramp.position.y / ramp.get_aabb().size.y, 0.0, 1.0)))

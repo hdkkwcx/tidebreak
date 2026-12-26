@@ -66,7 +66,7 @@ func _flash() -> void:
 				var light := OmniLight3D.new()
 				light.light_color = Color(0.20, 0.42, 1.0)
 				light.omni_range = 16.0
-				light.position = Vector3(side * 0.45, car.spec.body_size.y + 0.25, 0.0)
+				light.position = Vector3(side * 0.45, car.spec.body_size.y + 0.25, car.spec.beacon_z)
 				light.distance_fade_enabled = true
 				light.distance_fade_begin = 90.0
 				light.distance_fade_length = 20.0

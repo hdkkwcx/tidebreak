@@ -10,9 +10,6 @@ const CLOSE := 38.0
 const DISMOUNT := 15.0
 const REPLAN := 1.4
 
-## Everyone on duty, so traffic can make way.
-static var active: Array[PursuitDriver] = []
-
 var heat: Heat
 var suspect: Node3D
 var crew := 2
@@ -22,24 +19,17 @@ var arrived := false  # crew is out
 var _look_wait := 0.0
 var _search_at := Vector3.INF
 var _done := false
-var _siren: AudioStreamPlayer3D
 
 
 func _ready() -> void:
 	_car = get_parent() as Car
 	_car.engine_on = true
-	_car.beacons = true
 	_look_wait = rng.randf() * 0.2
-	active.append(self)
-	_siren = AudioDirector.play_on(&"siren", _car)
+	_sound(true)
 
 
 func _exit_tree() -> void:
-	active.erase(self)
-	if is_instance_valid(_siren):
-		AudioDirector.stop_on(_siren)
-	if is_instance_valid(_car):
-		_car.beacons = false
+	_sound(false)
 
 
 func _physics_process(delta: float) -> void:
@@ -52,9 +42,7 @@ func _physics_process(delta: float) -> void:
 			_hold()
 			return
 		_done = false
-		_car.beacons = true
-		active.append(self)
-		_siren = AudioDirector.play_on(&"siren", _car)
+		_sound(true)
 	_look(delta)
 	var at := _car.global_position
 	var goal := _goal()
@@ -151,6 +139,4 @@ func stand_down() -> void:
 	if _done:
 		return
 	_done = true
-	_car.beacons = false
-	active.erase(self)
-	AudioDirector.stop_on(_siren)
+	_sound(false)

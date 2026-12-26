@@ -12,7 +12,7 @@ const PUPIL_ROLES: Array[StringName] = [&"pupil", &"pupil_sport"]  # apart from 
 const CHILD_BODY := "m_slim"
 const CHILD := &"child"  # only at the playground of Skelmar, and under the same protection as pupils
 ## Those met only where they work or play, drawn from the same wardrobe.
-const TRADES: Array[StringName] = [&"nurse", &"firefighter", &"lawyer", &"athlete", &"mourner", &"gardener"]
+const TRADES: Array[StringName] = [&"nurse", &"medic", &"firefighter", &"lawyer", &"athlete", &"mourner", &"gardener"]
 
 const HAIR_COLOURS: Array[Color] = [Color("17120f"), Color("231811"), Color("3a271a"), Color("553823"), Color("7a5432"), Color("a37c4a"), Color("6e2f1a")]
 const GREY_HAIR: Array[Color] = [Color("8d8a86"), Color("b9b6b1"), Color("5f5c59")]
@@ -45,6 +45,8 @@ const BRIGHT: Array[Color] = [Color("c4452f"), Color("d99a2b"), Color("3f8a5a"),
 const UNIFORM := Color("2a3a44")
 const SCRUBS: Array[Color] = [Color("3f7f86"), Color("5b86a8"), Color("dfe4e2"), Color("4a6f8f")]
 const FIRE := Color("4a4238")
+## Those who ride on the ambulance: its green, with a vest of lime.
+const MEDIC := Color("1f4a3a")
 ## Two teams, and those who play for neither.
 const KITS: Array[Color] = [Color("a8322a"), Color("a8322a"), Color("e8d9a0"), Color("e8d9a0"), Color("3f6f86"), Color("55585c")]
 const UNIFORM_TRIM := Color("c9b98a")
@@ -259,6 +261,12 @@ static func _outfit(rng: RandomNumberGenerator, role: StringName, man: bool) -> 
 			out.tee = [scrubs]
 			out.trousers = [scrubs.darkened(0.08)]
 			out.trainers = [Color("e4e2dc"), Color("c9c7c2")]
+		&"medic":
+			out.workshirt = [Color("dfe5e2"), Color("c9d0cc"), TAPE]
+			out.hivis = [Color("a9c832"), Color.BLACK, TAPE]
+			out.pattern = 1.0
+			out.worktrousers = [MEDIC]
+			out.boots = [Color("161514")]
 		&"firefighter":
 			out[_pick(rng, ["jacket", "workshirt", "workshirt"])] = [FIRE, FIRE.darkened(0.3), TAPE]
 			out.worktrousers = [FIRE.darkened(0.1)]

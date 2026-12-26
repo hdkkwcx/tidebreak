@@ -36,6 +36,7 @@ var races := Races.new()
 var letters := Letters.new()  # in the old letter boxes
 var masts := Masts.new()  # of Skelmar's radio
 var counters := Counters.new()
+var rescue := Rescue.new()  # ambulances and fire engines
 
 ## Set by the city: makes sure the ground exists before someone is moved there.
 var floor_at := func(_at: Vector3) -> float: return -40.0  ## Ground level, set by the city.
@@ -109,6 +110,8 @@ func _ready() -> void:
 	add_child(masts)
 	counters.game = self
 	add_child(counters)
+	rescue.game = self
+	add_child(rescue)
 	Events.character_died.connect(_on_death)
 	player.entered_car.connect(_on_entered)
 	player.shot.connect(_on_shot)
@@ -164,8 +167,9 @@ func _on_entered(car: Car) -> void:
 	var turned_out := Occupant.remove(car)
 	if turned_out:
 		population.turn_out(car, turned_out)
-	if driven or car.spec.id == &"patrol":
-		Events.crime_committed.emit(&"car_theft", car.global_position, 3.0 if car.spec.id == &"patrol" else 2.0)
+	var public := car.spec.id in CarSpec.SERVICES
+	if driven or public:
+		Events.crime_committed.emit(&"car_theft", car.global_position, 3.0 if public else 2.0)
 
 
 func _on_arrested() -> void:

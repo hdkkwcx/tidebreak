@@ -8,6 +8,9 @@ const CORNER_GRIP := 6.5  # m/s2 the driver is willing to use in bends
 const BRAKING := 6.5
 const STEP := 5.0
 
+## Every car on its way with a siren on, so traffic can make way.
+static var sirens: Array[Car] = []
+
 var top_speed := TOP_SPEED
 var corner_grip := CORNER_GRIP
 var look_ahead := 22  # points of the route searched for bends
@@ -23,6 +26,7 @@ var _tries := 0  # times stuck in the same spot; each one backs out further
 var _swerve := 0.0
 var _detour := PackedVector3Array()  # points that lead round something solid
 var _detour_left := 0.0
+var _siren: AudioStreamPlayer3D
 
 
 ## Where to drive to. Subclasses answer.
@@ -33,6 +37,21 @@ func _goal() -> Vector3:
 ## Bodies that are not obstacles, such as the car being chased.
 func _ignored() -> Array[RID]:
 	return []
+
+
+## Siren and beacons. `pitch` tells one service from another.
+func _sound(on: bool, pitch := 1.0) -> void:
+	sirens.erase(_car)
+	if is_instance_valid(_car):
+		_car.beacons = on
+	if on:
+		sirens.append(_car)
+		if not is_instance_valid(_siren) or _siren.is_queued_for_deletion():
+			_siren = AudioDirector.play_on(&"siren", _car)
+			_siren.pitch_scale *= pitch
+	elif is_instance_valid(_siren):
+		AudioDirector.stop_on(_siren)
+		_siren = null
 
 
 func _hold() -> void:

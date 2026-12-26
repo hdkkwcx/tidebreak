@@ -45,7 +45,7 @@ Read `progress.md` first: state of play, next work list, weak points, capture op
 - Never weaken, skip or delete a test to make it pass.
 
 ## Contributors
-For everyone but the owner of the repository, and for their AI. The person may be new to programming: use plain words, and say what you are about to do before you do it.
+For everyone but the owner of the repository and the owner's own agents (theirs are in `CLAUDE.md`), and for their AI. The person may be new to programming: use plain words, and say what you are about to do before you do it.
 - **One task, one branch, one pull request.** Start from an up-to-date `main`, name the branch after the task, change nothing that the task does not need.
   Push that branch only. Never push to `main` and never merge: the owner does. GitHub runs the tests on every pull request (`.github/workflows/tests.yml`).
 - **Before the pull request** run `tests/parallel.sh`, and take a picture if the change can be seen.

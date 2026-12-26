@@ -176,6 +176,38 @@ static func fire() -> GPUParticles3D:
 	return fx
 
 
+## A jet of water along -Z that falls over its length: `far` metres in half a second or so.
+static func jet() -> GPUParticles3D:
+	var white := Color(0.88, 0.93, 0.95)
+	var fx := _cloud(220, 0.62, 0.34, _ramp([[0.0, Color(white, 0.75)], [0.5, Color(white, 0.5)], [1.0, Color(white, 0.0)]]))
+	var process: ParticleProcessMaterial = fx.process_material
+	process.direction = Vector3(0, 0, -1)
+	process.spread = 2.2
+	process.initial_velocity_min = 12.5
+	process.initial_velocity_max = 14.0
+	process.gravity = Vector3(0, -5.0, 0)
+	process.scale_min = 0.5
+	_grow(process, 0.35, 2.4)
+	((fx.draw_pass_1 as QuadMesh).material as StandardMaterial3D).albedo_texture = drops()
+	return fx
+
+
+## What rises where water meets fire.
+static func steam() -> GPUParticles3D:
+	var white := Color(0.86, 0.87, 0.88)
+	var fx := _cloud(60, 3.0, 1.3, _ramp([[0.0, Color(white, 0.0)], [0.15, Color(white, 0.42)], [1.0, Color(white, 0.0)]]))
+	var process: ParticleProcessMaterial = fx.process_material
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process.emission_box_extents = Vector3(0.8, 0.2, 0.8)
+	process.direction = Vector3.UP
+	process.spread = 25.0
+	process.initial_velocity_min = 1.2
+	process.initial_velocity_max = 2.8
+	process.gravity = Vector3(0.4, 1.1, 0)
+	_grow(process, 0.6, 3.0)
+	return fx
+
+
 ## One-shot fireball, smoke column and flash that clean themselves up.
 static func explosion(parent: Node, at: Vector3) -> void:
 	var root := Node3D.new()

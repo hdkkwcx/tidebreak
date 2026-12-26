@@ -1,9 +1,9 @@
 extends RoadCase
 ## The lorry, the farm truck, the grand tourer, the vehicles in service and the tram, and which streets they turn up in.
 
-const ADDED: Array[StringName] = [&"lorry", &"farm_truck", &"tourer", &"ambulance"]
+const ADDED: Array[StringName] = [&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine"]
 ## These come when they are called or stand where they belong, and are in nobody's ordinary traffic.
-const IN_SERVICE: Array[StringName] = [&"ambulance"]
+const IN_SERVICE: Array[StringName] = [&"ambulance", &"fire_engine"]
 ## Forty draws made before there was more than one mix. Port Maren's traffic must stay as it was.
 const TOWN_DRAWS := "hatch,taxi,hatch,saloon,hatch,taxi,pickup,saloon,taxi,van,van,saloon,taxi,taxi,saloon,saloon,taxi,coupe,pickup,taxi,van,pickup,van,hatch,taxi,coupe,saloon,taxi,hatch,van,taxi,coupe,saloon,hatch,van,hatch,taxi,saloon,van,pickup"
 const TOWN_STATE := 4712234840564507626
@@ -176,7 +176,7 @@ func _gap(fore: MeshInstance3D, aft: MeshInstance3D) -> float:
 func test_an_ambulance_opens_at_the_back() -> void:
 	var car := Car.create(&"ambulance")
 	add_child(car)
-	for part in VehicleModel.EXTRAS:
+	for part: StringName in [&"GateL", &"GateR", &"Ramp", &"Bed"]:
 		check(car.model.extras.has(part), "no %s" % part)
 	var gate: MeshInstance3D = car.model.extras[&"GateR"]
 	var ramp: MeshInstance3D = car.model.extras[&"Ramp"]

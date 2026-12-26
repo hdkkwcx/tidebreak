@@ -4,7 +4,7 @@ extends Resource
 
 const FOLDER := "res://assets/vehicles/"
 const IDS: Array[StringName] = [&"hatch", &"saloon", &"coupe", &"sports", &"pickup", &"van", &"taxi", &"patrol",
-	&"lorry", &"farm_truck", &"tourer", &"ambulance"]
+	&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine"]
 ## Traffic by the kind of place, as relative chances. "town" is Port Maren's and uses each type's own traffic_weight.
 const MIXES := {
 	&"docks": {&"lorry": 3.0, &"van": 1.8, &"pickup": 1.2, &"saloon": 0.7, &"hatch": 0.6, &"taxi": 0.3, &"farm_truck": 0.15},
@@ -12,7 +12,7 @@ const MIXES := {
 	&"city": {&"saloon": 1.8, &"hatch": 1.5, &"taxi": 1.2, &"van": 0.9, &"pickup": 0.45, &"coupe": 0.4, &"lorry": 0.35, &"tourer": 0.35, &"sports": 0.15},
 }
 ## Taking one of these is a crime even when nobody sits in it.
-const SERVICES: Array[StringName] = [&"patrol", &"ambulance"]
+const SERVICES: Array[StringName] = [&"patrol", &"ambulance", &"fire_engine"]
 const BOATS: Array[StringName] = [&"tern", &"auk", &"gannet", &"warden"]
 
 static var _kept: Dictionary[StringName, CarSpec] = {}  # held on to, or every draw from a mix reads models from the disk

@@ -50,6 +50,11 @@ func _is_wanted() -> bool:
 	return is_instance_valid(target) and not target.is_queued_for_deletion()
 
 
+## Whether to stop in the middle of the work, because there is nothing left to do.
+func _is_over() -> bool:
+	return not _is_wanted()
+
+
 ## Hands out the work once both are on the street.
 func _begin_work() -> void:
 	pass
@@ -170,7 +175,7 @@ func _work(delta: float) -> void:
 			for who in crew:
 				_steps[who] = _way_in(who)
 		return
-	if (_clock > LONGEST or not _is_wanted()) and not _packing:
+	if (_clock > LONGEST or _is_over()) and not _packing:
 		trouble = "took too long" if _clock > LONGEST else "nothing left to come for"
 		_pack()
 	for who: CrewMember in crew.duplicate():

@@ -6,10 +6,15 @@ const BLAST_RADIUS := 7.5
 const BLAST_DAMAGE := 260.0
 const DENTS := 4
 const LOOSE := 1
+const BURNS := 14.0  # seconds a wreck burns by itself
+const BURNS_AWAITED := 150.0  # the same while somebody is coming to put it out
 const GONE := 2
 
 var car: Car
 var burning := false
+## A fire engine is on its way: the wreck goes on burning until it is put out, though not for ever.
+var awaited := false
+var heat := 1.0  # of the fire. Water brings it down
 
 var _dents: Array[Dictionary] = []
 var _panel_state: Dictionary[StringName, int] = {}
@@ -181,10 +186,31 @@ func _physics_process(delta: float) -> void:
 	_soot = maxf(_soot, move_toward(_soot, 0.65, delta * 0.12))
 	if _fuse <= 0.0 and not car.wrecked:
 		explode()
-	elif car.wrecked and _fuse < -14.0:
-		burning = false
-		_fire.emitting = false
-		_fire_light.queue_free()
+	elif car.wrecked and _fuse < -(BURNS_AWAITED if awaited else BURNS):
+		_go_out()
+
+
+func _go_out() -> void:
+	burning = false
+	awaited = false
+	_fire.emitting = false
+	_fire_light.queue_free()
+
+
+## Water on the fire. `share` of 1 puts out the whole of it.
+func douse(share: float) -> void:
+	if not burning:
+		return
+	heat = maxf(heat - share, 0.0)
+	_fire.amount_ratio = lerpf(0.15, 1.0, heat)
+	_fire_light.light_energy = 3.0 * heat
+	if heat <= 0.0:
+		_go_out()
+
+
+## Where the flames are, in the world.
+func seat_of_fire() -> Vector3:
+	return car.to_global(_engine())
 
 
 ## Loose panels flap with the airflow.
@@ -246,6 +272,7 @@ func ignite() -> void:
 	_fire_light.position = _engine() + Vector3.UP * 0.7
 	add_child(_fire_light)
 	car.caught_fire.emit()
+	Events.car_on_fire.emit(car)
 
 
 func explode() -> void:

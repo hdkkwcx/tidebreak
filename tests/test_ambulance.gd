@@ -1,37 +1,5 @@
-extends TestCase
+extends CallCase
 ## An ambulance comes to somebody who is down: from out of sight, with a crew that works, waits, runs or gives up as it should.
-
-const TICKS := 120
-const SAVE := "user://test_ambulance.save"
-
-var _world: Node
-
-
-func _start(cars := 0) -> Game:
-	_clean()
-	_world = (load("res://scenes/sandbox.tscn") as PackedScene).instantiate()
-	var game: Game = _world.game
-	game.director.save_path = SAVE
-	add_child(_world)
-	game.population.max_cars = cars
-	game.population.max_people = 0
-	await physics_frames(30)
-	return game
-
-
-func _clean() -> void:
-	for suffix: String in ["", ".bak", ".tmp"]:
-		if FileAccess.file_exists(SAVE + suffix):
-			DirAccess.remove_absolute(SAVE + suffix)
-
-
-func _end() -> void:
-	_world.queue_free()
-	_clean()
-	await get_tree().process_frame
-	check(TrafficDriver.kept_clear.is_empty(), "room is still kept behind an ambulance that is gone")
-	check(RouteDriver.sirens.is_empty(), "a siren is still on the list")
-
 
 func _victim(game: Game, away := Vector3(3.0, 0.2, -4.0)) -> Pedestrian:
 	var person := Pedestrian.new()
@@ -42,15 +10,6 @@ func _victim(game: Game, away := Vector3(3.0, 0.2, -4.0)) -> Pedestrian:
 	await physics_frames(20)
 	person.take_damage(DamageInfo.make(500.0, &"fall", person.global_position + Vector3.UP, Vector3(1, 0, 0.3)))
 	return person
-
-
-## Until something is so, or so many seconds are over. Answers with the seconds it took, INF if it never happened.
-func _until(condition: Callable, seconds: float) -> float:
-	for tick in int(seconds * TICKS):
-		if condition.call():
-			return float(tick) / TICKS
-		await physics_frames(1)
-	return INF
 
 
 func _call(game: Game) -> AmbulanceCall:
@@ -67,6 +26,10 @@ func _arrive(game: Game) -> AmbulanceCall:
 	var seconds := await _until(func() -> bool: return not is_instance_valid(kept[0]) or kept[0].stage != CallOut.Stage.DRIVING, 70.0)
 	check(seconds < 60.0 and is_instance_valid(call) and call.stage == CallOut.Stage.WORKING, "it did not arrive in %.0f s" % seconds)
 	return call if is_instance_valid(call) and call.stage == CallOut.Stage.WORKING else null
+
+
+func _enter_tree() -> void:
+	save = "user://test_ambulance.save"
 
 
 func test_somebody_down_is_fetched_and_driven_away() -> void:

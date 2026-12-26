@@ -22,6 +22,7 @@ var keepers := Shopkeepers.new()
 
 var _rng := RandomNumberGenerator.new()
 var _parked: Dictionary[int, Car] = {}  # parking spot -> car
+var _order := PackedInt32Array()
 var _district := &""
 var _wait := 0.0
 var _planning := Thread.new()
@@ -305,6 +306,20 @@ func _has_gone_home(at: Vector3) -> bool:
 	return SchoolRule.covers(at) and not SchoolRule.in_session(day.hour, game.profile.day) and not game.population._in_view(at)
 
 
+## Ambulances, fire engines and patrol cars stand where they belong before anybody else gets a place.
+func _parking_order() -> PackedInt32Array:
+	if _order.size() != atlas.parking.size():
+		var others := PackedInt32Array()
+		_order.clear()
+		for i in atlas.parking.size():
+			if atlas.parking_mix.get(i, &"") in CarSpec.SERVICES:
+				_order.append(i)
+			else:
+				others.append(i)
+		_order.append_array(others)
+	return _order
+
+
 ## Keeps a few parked cars near the player, and clears those left far behind.
 func _park_near(here: Vector3) -> void:
 	for spot: int in _parked.keys():
@@ -318,7 +333,7 @@ func _park_near(here: Vector3) -> void:
 	for which: String in ["car", "target"]:
 		if game.profile.job.get(which, {}).has("at"):
 			kept.append(game.profile.job[which].at.origin)
-	for i in atlas.parking.size():
+	for i in _parking_order():
 		if _parked.size() >= MAX_PARKED:
 			return
 		var spot := atlas.parking[i]

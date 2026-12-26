@@ -4,21 +4,22 @@ extends TestCase
 
 const TICKS := 120
 const HASTE := 20  ## Runs the same 1/120 s steps this many times faster than real time.
-const SLOW: Array[StringName] = [&"lorry", &"farm_truck"]  # these never reach 140 km/h
+const SLOW: Array[StringName] = [&"lorry", &"farm_truck", &"fire_engine"]  # these never reach 140 km/h
+const HEAVY: Array[StringName] = [&"lorry", &"fire_engine"]  # their tails come round less
 const REAR_DRIVE: Array[StringName] = [&"saloon", &"coupe", &"sports", &"farm_truck", &"tourer"]
-## Seconds to 100 km/h and top speed in km/h, before the cars were taught to hold the road (25 Dec 2026).
+## Seconds to 100 km/h and top speed in km/h, before the cars were taught to hold the road (25 Dec 2026). The last line: as built the day after.
 const PACE := {
 	&"hatch": [11.24, 172.2], &"saloon": [8.15, 219.7], &"coupe": [9.47, 183.7], &"sports": [3.50, 312.4],
 	&"pickup": [9.19, 187.9], &"van": [12.69, 155.5], &"taxi": [10.98, 176.5], &"patrol": [5.72, 258.9],
 	&"lorry": [24.82, 132.9], &"farm_truck": [20.92, 130.4], &"tourer": [5.29, 321.9],
-	&"ambulance": [11.89, 167.1],
+	&"ambulance": [11.89, 167.1], &"fire_engine": [18.47, 138.6],
 }
 ## Metres from 100 km/h to a stop, dry and soaked, at the same time.
 const STOPS := {
 	&"hatch": [38.9, 47.9], &"saloon": [36.8, 45.5], &"coupe": [43.7, 53.7], &"sports": [28.9, 35.9],
 	&"pickup": [41.8, 50.9], &"van": [44.1, 52.4], &"taxi": [39.8, 48.6], &"patrol": [33.5, 41.5],
 	&"lorry": [52.0, 57.7], &"farm_truck": [49.3, 58.5], &"tourer": [34.0, 42.0],
-	&"ambulance": [43.3, 52.6],
+	&"ambulance": [43.3, 52.6], &"fire_engine": [50.5, 58.4],
 }
 
 
@@ -78,7 +79,7 @@ func _line_up(speeds: Array, wet: float) -> Array[Trial]:
 			var trial := Trial.new()
 			trial.car = Car.create(type)
 			trial.kmh = kmh
-			trial.car.position = Vector3(trials.size() * 600 - 13000, 5.05, 15000)
+			trial.car.position = Vector3(trials.size() * 500 - 14000, 5.05, 15000)
 			_world.add_child(trial.car)
 			trials.append(trial)
 	await physics_frames(TICKS * 3 / 2)
@@ -177,7 +178,7 @@ func test_handbrake_turns() -> void:
 			_controls(trial.car, 0.0, 0.0, at < 1.0)
 			return 1.0 if at < 1.0 else 0.0)
 		for trial in trials:
-			var least := 10.0 if trial.car.spec.id == &"lorry" else 38.0
+			var least := 10.0 if trial.car.spec.id in HEAVY else 38.0
 			check(trial.peak > least, "%s: the handbrake turns it only %.0f degrees" % [trial.title(), trial.peak])
 		trials = await _line_up([60.0], wet)
 		await _run(trials, 0.5, 5.0, func(trial: Trial, at: float) -> float:

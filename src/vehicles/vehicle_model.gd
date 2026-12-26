@@ -4,7 +4,7 @@ extends Node3D
 
 const FULL_DETAIL := 70.0
 const PANELS: Array[StringName] = [&"Hood", &"Trunk", &"DoorL", &"DoorR", &"BumperF", &"BumperR"]
-const EXTRAS: Array[StringName] = [&"GateL", &"GateR", &"Ramp", &"Bed"]
+const EXTRAS: Array[StringName] = [&"GateL", &"GateR", &"Ramp", &"Bed", &"BusDoor"]
 const TOWN := &"Skelmar"  # Port Maren's lettering is the plain one
 const OTHER := "_Skelmar"
 const PAINT_SHADER := preload("res://src/vehicles/vehicle.gdshader")
@@ -19,10 +19,11 @@ var panels: Dictionary[StringName, MeshInstance3D] = {}
 var hulls: Array[PackedVector3Array] = []
 
 var steering: MeshInstance3D
-## What only some vehicles have, by name: GateL and GateR (rear doors), Ramp, Bed.
+## What only some vehicles have, by name: GateL and GateR (rear doors), Ramp, Bed, BusDoor.
 var extras: Dictionary[StringName, MeshInstance3D] = {}
 
 var _meshes: Array[MeshInstance3D] = []
+var _door_home := Vector3.INF
 var _far: MeshInstance3D
 
 
@@ -174,3 +175,12 @@ func lower_ramp(amount: float) -> void:
 	var ramp: MeshInstance3D = extras.get(&"Ramp")
 	if ramp:
 		ramp.rotation.x = amount * (PI * 0.5 + asin(clampf(ramp.position.y / ramp.get_aabb().size.y, 0.0, 1.0)))
+
+
+## Slides the passengers' door of a bus out and back along its side, 0 shut to 1 open.
+func slide_door(amount: float) -> void:
+	var door: MeshInstance3D = extras.get(&"BusDoor")
+	if door:
+		if not _door_home.is_finite():
+			_door_home = door.position
+		door.position = _door_home + Vector3(0.075 * smoothstep(0.0, 0.25, amount), 0.0, door.get_aabb().size.z * smoothstep(0.15, 1.0, amount))

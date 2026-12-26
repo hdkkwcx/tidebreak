@@ -40,6 +40,8 @@ static func plan(map: WorldMap, site: WorldMap.Site) -> void:
 			CivicKit.far_mass(site, Vector3(-17, 0, 12), Vector3(-3.4, 7.6, 25), Color(0.42, 0.24, 0.19), 3.8, 3.4)
 			CivicKit.far_mass(site, Vector3(-17, 0, 21), Vector3(-12.6, 19.0, 25.4), Color(0.42, 0.24, 0.19), 19.0, 4.4, 0.0)
 			CourtSites.park_car(map, site, 17.0, 22.0, 0.0)
+			CourtSites.park_car(map, site, 12.4, 18.4, 0.0, &"fire_engine")
+			CourtSites.park_car(map, site, 6.0, 6.2, 0.0, &"fire_engine")  # being washed on the forecourt
 		&"police":
 			CourtSites.clear(site, -w, -0.5, w, site.depth)
 			site.mouths.append(Vector2(9.5, 17.5))
@@ -372,8 +374,6 @@ static func fire_station(kit: CivicKit) -> void:
 	kit.rod(Vector3(-14.8, 18.7, 23.2), Vector3(-14.8, 23.0, 23.2), 0.05, SiteKit.STEEL)
 	kit.light(Vector3(-14.9, 23.0, 23.1), Vector3(-14.7, 23.2, 23.3), Color(1.0, 0.2, 0.14), 0.5, 5.0)
 	# In the yard an engine is being washed; hydrant, hoses on a rack, a wall with hooks.
-	_engine(kit, CivicKit.turned(Vector3(12.4, 0.05, 18.4), 0.0))
-	_engine(kit, CivicKit.turned(Vector3(6.0, 0.04, 6.2) + Vector3.UP * (kit.ground(6.0, 6.2) + 0.16), 0.0))
 	kit.prop(&"hydrant", Vector3(-4.6, kit.ground(-4.6, 7.0) + 0.18, 7.0))
 	kit.lamp(Vector3(-8.0, 0.04, 9.6))
 	kit.lamp(Vector3(17.4, 0.04, 10.4))
@@ -449,42 +449,6 @@ static func _hall(kit: CivicKit, f: float) -> void:
 			lamps.append(Vector3(x, f + 5.6, z))
 	kit.outdoors()
 	kit.room(kit.site.id, kit.lining, Vector3(-3.0, f, 11.4), Vector3(15.0, f + 6.6, 25.6), lamps)
-
-
-## A pump with a ladder on it, 7.4 m long, its nose to the road when turned by 0 degrees. Stands still for good.
-static func _engine(kit: CivicKit, at: Transform3D) -> void:
-	var paint := Color(0.62, 0.07, 0.05)
-	var pale := Color(0.92, 0.90, 0.82)
-	var glass := Color(0.05, 0.07, 0.08)
-	var piece := func(low: Vector3, high: Vector3, colour: Color) -> void: kit.tilted(at, low, high, colour)
-	piece.call(Vector3(-1.05, 0.38, -3.7), Vector3(1.05, 0.62, 3.7), Color(0.12, 0.12, 0.13))
-	piece.call(Vector3(-1.2, 0.6, -3.7), Vector3(1.2, 1.55, -1.3), paint)  # cab
-	piece.call(Vector3(-1.14, 1.55, -3.55), Vector3(1.14, 2.45, -1.3), paint)
-	piece.call(Vector3(-1.2, 2.45, -3.6), Vector3(1.2, 2.62, -1.25), pale)
-	piece.call(Vector3(-1.02, 1.6, -3.6), Vector3(1.02, 2.36, -3.54), glass)
-	for x: float in [-1.0, 1.0]:
-		piece.call(Vector3(x * 1.15 - 0.03, 1.62, -3.3), Vector3(x * 1.15 + 0.03, 2.34, -2.5), glass)
-		piece.call(Vector3(x * 1.15 - 0.03, 1.62, -2.35), Vector3(x * 1.15 + 0.03, 2.34, -1.5), glass)
-		piece.call(Vector3(x * 1.3 - 0.12, 1.75, -3.75), Vector3(x * 1.3 + 0.12, 2.15, -3.65), Color(0.12, 0.12, 0.13))
-		piece.call(Vector3(x * 0.85 - 0.2, 0.85, -3.74), Vector3(x * 0.85 + 0.2, 1.1, -3.69), Color(0.95, 0.95, 0.88))
-		piece.call(Vector3(x * 1.215 - 0.012, 1.05, -3.7), Vector3(x * 1.215 + 0.012, 1.3, 3.72), pale)
-		for i in 4:  # lockers with shutters
-			piece.call(Vector3(x * 1.21 - 0.02, 1.36, -1.0 + i * 1.18), Vector3(x * 1.21 + 0.02, 2.3, 0.06 + i * 1.18), SiteKit.STEEL)
-		for z: float in [-2.5, 2.2]:
-			kit.parts.solid.column(kit.xf * at * Transform3D(Basis(Vector3.BACK, -PI * 0.5 * x), Vector3(x * 0.87, 0.5, z)), 0.5, 0.5, 0.0, 0.3, 16, SiteKit.paint(Color(0.07, 0.07, 0.07)), true, 3.0)
-			kit.parts.solid.column(kit.xf * at * Transform3D(Basis(Vector3.BACK, -PI * 0.5 * x), Vector3(x * 0.87, 0.5, z)), 0.27, 0.27, 0.0, 0.32, 12, SiteKit.paint(pale), true, 3.0)
-	piece.call(Vector3(-1.2, 0.6, -1.15), Vector3(1.2, 2.5, 3.7), paint)
-	piece.call(Vector3(-0.7, 0.8, 3.68), Vector3(0.7, 1.9, 3.74), SiteKit.STEEL)
-	for x: float in [-0.42, 0.42]:
-		kit.rod(at * Vector3(x, 2.86, -3.2), at * Vector3(x, 2.86, 3.9), 0.045, SiteKit.STEEL)
-	for i in 18:
-		kit.rod(at * Vector3(-0.42, 2.86, -3.0 + i * 0.39), at * Vector3(0.42, 2.86, -3.0 + i * 0.39), 0.022, SiteKit.STEEL, 4)
-	for z: float in [-0.6, 3.0]:
-		piece.call(Vector3(-0.6, 2.5, z), Vector3(0.6, 2.82, z + 0.12), SiteKit.DARK)
-	for x: float in [-0.75, 0.75]:
-		kit.parts.light(kit.xf * at, Vector3(x - 0.3, 2.62, -3.3), Vector3(x + 0.3, 2.8, -3.05), Color(0.2, 0.45, 1.0), 0.25, 0.5)
-	kit.words("FIRE", at * Vector3(0, 1.32, -3.73), 0.3, pale, 0.0, rad_to_deg(at.basis.get_euler().y))
-	kit.parts.boxes.append([kit.xf * at * Transform3D(Basis.IDENTITY, Vector3(0, 1.5, 0)), Vector3(2.4, 2.9, 7.4), &"metal"])
 
 
 # --- Skelmar Constabulary ----------------------------------------------------------------------------------------------

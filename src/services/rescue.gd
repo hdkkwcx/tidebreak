@@ -14,6 +14,7 @@ const PAUSE := 20.0  # seconds between two calls of a kind
 const HOT := Vector2(70.0, 9.0)  # metres round a shot, and seconds after it, in which the crew stays back
 const ACROSS := 2.4  # someone lying closer to the middle of a lane than this blocks it
 const CLEARED := 45.0
+const PASSING := 32.0  # metres in which a vehicle that leaves gets round what stands before it
 
 var game: Game
 var calls: Dictionary[StringName, CallOut] = {}
@@ -23,11 +24,13 @@ var _pause: Dictionary[StringName, float] = {}
 var _shots: Array[Vector4] = []  # place and seconds left
 var _left: Array[Node3D] = []
 var _going: Array[Car] = []
+var _passing: Dictionary[Car, float] = {}  # on the way round something, and for how long
 var _wait := 0.0
 
 
 func _ready() -> void:
 	Events.character_died.connect(_on_down)
+	Events.car_on_fire.connect(_on_fire)
 	Events.shot_fired.connect(func(muzzle: Vector3, _traces: Array[Dictionary], _weapon: StringName) -> void: _heat_up(muzzle))
 
 
@@ -35,6 +38,11 @@ func _on_down(victim: Node3D, _attacker: Node3D) -> void:
 	if victim is Guard or not (victim is Pedestrian or victim is Constable):
 		return
 	_waiting[&"ambulance"].append([victim, 0.0])
+
+
+func _on_fire(car: Node3D) -> void:
+	if not car is Boat:
+		_waiting[&"fire_engine"].append([car, 0.0])
 
 
 func _heat_up(at: Vector3) -> void:
@@ -88,7 +96,7 @@ func _send_for(kind: StringName) -> void:
 		best[1] += 5.0  # asked again a few times, but not for ever
 		return
 	(_waiting[kind] as Array).erase(best)
-	var call: CallOut = AmbulanceCall.new()
+	var call: CallOut = AmbulanceCall.new() if kind == &"ambulance" else FireCall.new()
 	call.rescue = self
 	call.game = game
 	call.target = best[0]
@@ -97,8 +105,10 @@ func _send_for(kind: StringName) -> void:
 	call.set_out(way)
 
 
-func _can_be_helped(_kind: StringName, who: Node3D) -> bool:
+func _can_be_helped(kind: StringName, who: Node3D) -> bool:
 	var at := who.global_position
+	if kind == &"fire_engine" and not ((who as Car).damage.burning and (who as Car).wrecked):  # nobody goes near before it has gone up
+		return false
 	return not who.is_queued_for_deletion() and at.y > Sea.level(at.x, at.z) - 0.5 and not (game.map and game.map.interior_at(at) != &"")
 
 
@@ -112,6 +122,8 @@ func find_way(who: Node3D, past: float) -> Dictionary:
 			var on: float = past if past < 0.0 or absf((lane.affine_inverse() * at).x) > ACROSS else -9.0
 			stop.along = clampf(stop.along + on, TrafficDriver.INSET + 2.0, road.length - TrafficDriver.INSET - 4.0)
 			stop.at = game.graph.lane_transform(stop.road, stop.from_a, road.lanes - 1, stop.along).origin
+			if past < 0.0 and stop.at.distance_to(at) < -past * 0.8:
+				continue  # the road ends too close to a fire
 			var way := WayIn.search(game.graph, stop, lengths, _is_hidden)
 			if not way.is_empty():
 				return way
@@ -132,24 +144,90 @@ func done(call: CallOut) -> void:
 	_pause[call.kind()] = PAUSE
 
 
-## Sends a vehicle on its way through the traffic like any other.
+## Sends a vehicle on its way through the traffic like any other. What blocks its lane, such as the wreck it came for, it first
+## drives round.
 func send_off(car: Car) -> void:
 	car.beacons = false
 	car.reparent(game.population)
+	game.population.cars.append(car)
+	_going.append(car)
+	var here := _where(car)
+	if _is_blocked(car, here):
+		var legs: Array[Dictionary] = []
+		var road := game.graph.roads[here.road]
+		var stop_at: float = here.along + PASSING
+		var last := here
+		if stop_at > road.length - TrafficDriver.INSET - 2.0:
+			last = _next_road(here)
+			if last.is_empty():
+				_join(car)
+				return
+			legs.append({"road": last.road, "from_a": last.from_a})
+			stop_at = TrafficDriver.INSET + 10.0
+		var driver := ServiceDriver.new()
+		driver.loud = false
+		driver.pace = 7.0
+		driver.lay(game.graph, {"first": {"road": here.road, "from_a": here.from_a}, "along": here.along, "lane": road.lanes - 1, "legs": legs, "road": last.road, "stop_at": stop_at}, 0.0)
+		car.handbrake = false
+		car.add_child(driver)
+		_passing[car] = 0.0
+	else:
+		_join(car)
+
+
+## The lane a car is in: {road, from_a, along}, with the way along counted as it drives.
+func _where(car: Car) -> Dictionary:
 	var graph := game.graph
 	var here := graph.nearest_road(car.global_position)
-	var road := graph.roads[here.road]
 	var from_a := graph.lane_transform(here.road, true, 0, here.along).basis.z.dot(car.global_basis.z) > 0.0
+	return {"road": here.road, "from_a": from_a, "along": here.along if from_a else graph.roads[here.road].length - here.along}
+
+
+## The road that leads on most nearly straight.
+func _next_road(here: Dictionary) -> Dictionary:
+	var graph := game.graph
+	var road := graph.roads[here.road]
+	var junction := road.b if here.from_a else road.a
+	var out := -graph.lane_transform(here.road, here.from_a, 0, road.length - TrafficDriver.INSET).basis.z
+	var best := {}
+	var least := WayIn.SHARPEST
+	for id in graph.links[junction]:
+		if id == here.road or graph.shut.has(id) or graph.roads[id].length < TrafficDriver.INSET * 3.0:
+			continue
+		var from_a := graph.roads[id].a == junction
+		var turn := out.angle_to(-graph.lane_transform(id, from_a, 0, TrafficDriver.INSET).basis.z)
+		if turn < least:
+			least = turn
+			best = {"road": id, "from_a": from_a}
+	return best
+
+
+## Whether something that will not move by itself stands in the lane ahead.
+func _is_blocked(car: Car, here: Dictionary) -> bool:
+	var lane := game.graph.lane_transform(here.road, here.from_a, game.graph.roads[here.road].lanes - 1, here.along).affine_inverse()
+	for node in get_tree().get_nodes_in_group("cars"):
+		var other := node as Car
+		if other == car or other.engine_on or other.driver != null:
+			continue
+		var local := lane * other.global_position
+		if absf(local.x) < 2.6 and absf(local.y) < 2.5 and local.z < 0.0 and local.z > -PASSING * 0.8:
+			return true
+	return false
+
+
+func _join(car: Car) -> void:
+	var graph := game.graph
+	var here := _where(car)
+	var road := graph.roads[here.road]
+	car.handbrake = false
 	var driver := TrafficDriver.new()
 	driver.graph = graph
 	driver.signals = game.population.signals
 	driver.pace = 0.95
 	driver.rng.seed = game.population.rng.randi()
 	car.add_child(driver)
-	driver.start(here.road, from_a, road.lanes - 1, here.along if from_a else road.length - here.along)
+	driver.start(here.road, here.from_a, road.lanes - 1, here.along)
 	driver.stranded.connect(game.population._on_stranded.bind(car))
-	game.population.cars.append(car)
-	_going.append(car)
 
 
 ## Something of theirs that stays in the street: taken away once nobody looks.
@@ -159,6 +237,18 @@ func leave_behind(what: Node3D) -> void:
 
 func _clear_up() -> void:
 	var here := game.player.global_position
+	for car: Variant in _passing.keys():
+		if not is_instance_valid(car):
+			_passing.erase(car)
+			continue
+		_passing[car] += 0.5
+		var on_way: Array[Node] = (car as Car).find_children("*", "ServiceDriver", false, false)
+		if on_way.is_empty() or (on_way[0] as ServiceDriver).left() < 6.0 or _passing[car] > 45.0:
+			_passing.erase(car)
+			if car.driver == null and not car.wrecked:
+				for driver in on_way:
+					driver.free()
+				_join(car)
 	for i in range(_left.size() - 1, -1, -1):
 		if not is_instance_valid(_left[i]):
 			_left.remove_at(i)

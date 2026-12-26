@@ -5,6 +5,7 @@ extends Node
 signal crime_committed(kind: StringName, position: Vector3, severity: float)
 signal noise_made(position: Vector3, radius: float, source: Node)
 signal character_died(victim: Node3D, attacker: Node3D)
+signal car_on_fire(car: Node3D)
 signal heat_changed(level: int)
 signal money_changed(amount: int)
 signal district_entered(id: StringName)

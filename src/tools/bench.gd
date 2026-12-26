@@ -2,10 +2,11 @@ extends Node
 ## Rides through the city in a computer-driven car and reports frame times, then quits.
 ## godot --path . res://scenes/bench.tscn -- --seconds=60 --hour=11 --weather=rain --pace=1.8 --heat=0
 ## --on=bridge starts on the great bridge, --on=T2:T3 on that road of Skelmar; both wait for the second island.
+## --rush=100 takes her along the straightest roads at so many metres per second instead, and tells how far ahead the city was ready.
 ## Junctions with a colon in their name take the other sign: "--on=H1:0>H1:60".
 
 func _ready() -> void:
-	var options := {"seconds": "60", "pace": "1.6", "heat": "0", "on": ""}
+	var options := {"seconds": "60", "pace": "1.6", "heat": "0", "on": "", "rush": "0"}
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		if pair.size() == 2:
@@ -22,6 +23,9 @@ func _ready() -> void:
 		await _go_to(world, options.on)
 	for i in 300:
 		await get_tree().process_frame
+	if float(options.rush) > 0.0:
+		await _rush(world, float(options.rush), float(options.seconds))
+		return
 	var ride: Car
 	for car in game.population.cars:
 		if ride == null or car.global_position.distance_to(game.player.global_position) < ride.global_position.distance_to(game.player.global_position):
@@ -75,6 +79,64 @@ func _ready() -> void:
 	print("BENCH ended at %s" % last)
 	print("BENCH video memory %.0f MB, static memory %.0f MB, nodes %d, draw calls %d" % [Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+	get_tree().quit()
+
+
+## The worst case for loading: at full speed all the time, straight on at every junction.
+func _rush(world: PortMaren, pace: float, seconds: float) -> void:
+	var game := world.game
+	var graph := game.graph
+	game.player.set_physics_process(false)
+	game.player._collider.disabled = true
+	var near := graph.nearest_road(game.player.global_position)
+	var road: int = near.road
+	var from_a := true
+	var along: float = near.along
+	var used := {}
+	var ahead: Array[float] = []
+	var bare := 0
+	var times: Array[float] = []
+	var travelled := 0.0
+	var began := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - began < seconds * 1000.0:
+		var start := Time.get_ticks_usec()
+		await get_tree().process_frame
+		var delta := minf((Time.get_ticks_usec() - start) / 1000000.0, 0.1)
+		times.append(delta * 1000.0)
+		along += pace * delta
+		travelled += pace * delta
+		if along >= graph.roads[road].length:
+			along -= graph.roads[road].length
+			used[road] = used.get(road, 0) + 1
+			var end := graph.roads[road].b if from_a else graph.roads[road].a
+			var way := graph.lane_transform(road, from_a, 0, graph.roads[road].length).basis.z
+			var best := -INF
+			var next := road
+			for other in graph.links[end]:
+				if other == road:
+					continue
+				var likes := graph.lane_transform(other, graph.roads[other].a == end, 0, 0.0).basis.z.dot(way) - float(used.get(other, 0)) * 0.8
+				if likes > best:
+					best = likes
+					next = other
+			from_a = graph.roads[next].a == end if next != road else not from_a
+			road = next
+		var at := graph.lane_transform(road, from_a, 0, along)
+		game.player.global_transform = at
+		game.player.rig.yaw = at.basis.get_euler().y
+		var free := 0.0
+		while free < 240.0 and along + free < graph.roads[road].length and world.is_loaded(graph.lane_transform(road, from_a, 0, along + free).origin):
+			free += 10.0
+		if free == 0.0:
+			bare += 1
+		if free < 240.0 and along + free < graph.roads[road].length:
+			ahead.append(free)
+		else:
+			ahead.append(240.0)
+	ahead.sort()
+	times.sort()
+	print("RUSH %.0f km/h, %.0f m, %d frames: bare ground under her in %d; ready ahead at worst %.0f m, 1%% %.0f m, 5%% %.0f m; frames median %.1f p99 %.1f worst %.1f ms" % [pace * 3.6, travelled, times.size(), bare,
+		ahead[0], ahead[ahead.size() / 100], ahead[ahead.size() / 20], times[times.size() / 2], times[times.size() * 99 / 100], times[-1]])
 	get_tree().quit()
 
 

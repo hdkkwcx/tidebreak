@@ -74,6 +74,11 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `Car.create(type, colour)`; types hatch, saloon, estate, coupe, sports, pickup, van, taxi, patrol, lorry, farm_truck, tourer, ambulance,
   fire_engine, school_bus. `CarSpec.named(id)`. `CarSpec.SERVICES` are those that count as stolen even when nobody sits in them.
 - `CarSpec.random(rng, mix)` draws a type for a place: `town` (Port Maren, the default), `docks`, `farm` or `city`, listed in `CarSpec.MIXES`.
+- `TramService.derail(tram)` takes a tram off its line and leaves a `TramWreck` (a loose body) in its place; null while Ines is aboard. Only `Car._ram_tram` calls it,
+  for vehicles whose spec has `rams`. Wrecks are cleared away once out of sight.
+- `CarSpec.ON_CALL` names the vehicles only the phone brings. They have no weight in any traffic mix, no shop sells them and no garage keeps them. `game.delivery.call_out(type)` pays 600
+  and sends one, returning why not, or ""; `hired(type)` is the one she has out. Its `bay` meta is an entry with `hired`, which is in no garage.
+- A spec with `thrust` gets a `RocketMotor` (flame, light, smoke, sound), which follows `car.burn`; `car.boost` is the switch. `rams` lets a vehicle throw lighter ones aside.
 - `TramModel.create(colour)` (`src/vehicles/tram_model.gd`) is the tram's looks only: `open_doors(0 to 1)`, `light(running, night, braking, indicator)`,
   `show_destination(words)`, `hulls` (boxes that leave the doorways open), and its measures as constants (`FLOOR`, `WIRE`, `BOGIES`, `DOORWAYS`).
 - A person driving is `driver`. A `TrafficDriver` instead sets `engine_on`, so its car can still be taken. `is_running()` covers both.

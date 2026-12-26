@@ -11,6 +11,8 @@ const LOOK := 18.0  # longest straight look along the lane
 const STUCK_AFTER := 25.0
 const PATHS_APART := 2.5  # two ways through a junction closer than this cannot be driven at once
 const TIGHTEST := 2.5  # radius of the sharpest turn worth trying: below it a car swings on to the other side and may stay there
+const PATIENCE := Vector2(4.0, 14.0)  # seconds nose to nose with another before backing up: off its lane, and in it
+const BACK_UP := 7.5  # metres it backs up then
 const WORK_ROOM := 9.5  # metres kept free behind an ambulance or a fire engine whose crew is out
 const SIREN_REACH := 45.0  # metres from a junction at which others leave it to a car with a siren
 const OVERSTAYED := 10.0  # seconds a car may stand in a junction before the others stop waiting for it
@@ -45,6 +47,7 @@ var _yield := 0.0  # how far it has pulled over for a siren, 0 to 1
 var _probe := BoxShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
 var _backing := 0.0  # metres still to go in reverse
+var _facing := 0.0  # seconds spent nose to nose with somebody who does not move either
 
 
 func start(road: int, forward: bool, on_lane: int, along: float) -> void:
@@ -102,6 +105,16 @@ func _physics_process(delta: float) -> void:
 		_back_up(delta)
 		return
 
+	if _is_nose_to_nose(speed):
+		_facing += delta
+		var astray := off_line > 1.0 or here.basis.z.dot(_car.global_basis.z) < 0.8
+		if _facing > (PATIENCE.x if astray else PATIENCE.y) and _room_behind(3.0) > 2.0:
+			_facing = 0.0
+			_leave_junction()
+			_backing = BACK_UP
+	else:
+		_facing = 0.0
+
 	var wanted := _wanted_speed(speed)
 	if _yield > 0.5:
 		wanted = minf(wanted, 4.0)
@@ -155,6 +168,34 @@ func _work_ahead() -> float:
 	return room
 
 
+## Whether it stands before another car that stands and points its way. Whoever waits in a queue, or before a wreck, does not count.
+func _is_nose_to_nose(speed: float) -> bool:
+	if speed > 0.3 or _car.speed < -0.3:
+		return false
+	if _facing == 0.0 and Engine.get_physics_frames() % 15 != get_instance_id() % 15:
+		return false
+	if _facing > 0.0 and Engine.get_physics_frames() % 15 != 0:
+		return true  # looked at a few times a second
+	var basis := _car.global_basis.orthonormalized()
+	_query.transform = Transform3D(basis, _car.global_position - basis.z * (_car.body_size.z * 0.5 + 0.3) + Vector3.UP * 0.8)
+	_query.motion = Vector3.ZERO
+	var space := _car.get_world_3d().direct_space_state
+	var found := space.intersect_shape(_query, 2)
+	if found.is_empty():
+		_query.motion = -basis.z * 3.0
+		var share := space.cast_motion(_query)
+		if share[0] >= 1.0:
+			return false
+		_query.transform.origin += _query.motion * share[1]
+		_query.motion = Vector3.ZERO
+		found = space.intersect_shape(_query, 2)
+	for hit in found:
+		var other := hit.collider as Car
+		if other and other.engine_on and other.linear_velocity.length() < 0.5 and other.global_basis.z.dot(basis.z) < -0.5:
+			return true
+	return false
+
+
 ## In reverse along the way it came, slowly, as long as there is room.
 func _back_up(delta: float) -> void:
 	_backing -= delta * maxf(-_car.speed, 0.15)  # one that cannot move does not try for ever
@@ -205,6 +246,8 @@ func _wanted_speed(speed: float) -> float:
 			_give_up(junction)  # whoever stands in front may be waiting for this very car
 		elif to_exit > -1.0 and to_exit < 3.5 + line + speed * speed / (2.0 * COMFORT_BRAKING) and not _may_cross(junction, to_exit, speed):
 			wanted = minf(wanted, _speed_to_stop(to_exit - line))
+	if _held >= OVERSTAYED and _others_cross():
+		return 0.0
 	var work := _work_ahead()
 	if work < -1.0 and speed < 0.3 and _room_behind(3.0) > 2.0:
 		_backing = minf(-work, 6.0)
@@ -237,6 +280,21 @@ func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
 	_came_from = Vector2i(road_id * 2 + int(from_a), lane)
 	crossing.append(self)
 	return true
+
+
+## Once it has overstayed, the others have stopped waiting for this car. Whether one of them is on its way across now.
+func _others_cross() -> bool:
+	if _booked < 0:
+		return false
+	for other: TrafficDriver in graph.crossing.get(_booked, []):
+		if other != self and other.standing() < OVERSTAYED and not _shares_lane(other) and _meets(_way, other._way):
+			return true
+	return false
+
+
+## Seconds it has stood where others have to get past.
+func standing() -> float:
+	return _held
 
 
 ## Cars out of the same lane follow one another.

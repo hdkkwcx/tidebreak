@@ -236,3 +236,85 @@ func test_day_and_night_differ() -> void:
 		cycle.hour = pair[0]
 		cycle.apply()
 		check(is_equal_approx(cycle.night, pair[1]), "night is %.2f at %d:00" % [cycle.night, pair[0]])
+
+
+## A car on the wrong side of the road, nose to nose with one that is where it should be, and a third behind that one.
+func test_cars_nose_to_nose_get_free_again() -> void:
+	var graph := _loop()
+	var right := _spawn(graph, 0, 60.0)
+	var behind := _spawn(graph, 0, 46.0)
+	var wrong := _spawn(graph, 0, 120.0 - 66.0, null, false)
+	var stray := wrong.get_parent() as Car
+	stray.global_position = graph.lane_transform(0, true, 0, 66.0).origin + Vector3(0.3, 0.3, 0)
+	var cars: Array[Car] = [right.get_parent(), stray, behind.get_parent()]
+	var from := cars.map(func(car: Car) -> Vector3: return car.global_position)
+	var knocks := [0.0]
+	for car in cars:
+		car.impact.connect(func(strength: float, _at: Vector3) -> void: knocks[0] = maxf(knocks[0], strength))
+	var free := INF
+	for tick in TICKS * 60:
+		await physics_frames(1)
+		if free == INF and range(3).all(func(i: int) -> bool: return cars[i].global_position.distance_to(from[i]) > 25.0):
+			free = float(tick) / TICKS
+	print("     free after %.0f s" % free)
+	check(free < 45.0, "they still stand nose to nose after a minute")
+	check(knocks[0] < 2.0, "they ran into each other, %.1f m/s" % knocks[0])
+
+
+## Backing up is not for a mere queue, and nobody backs into whoever stands behind.
+func test_nobody_backs_up_in_a_queue_or_into_somebody() -> void:
+	var graph := _loop()
+	var first := _spawn(graph, 0, 60.0)
+	var second := _spawn(graph, 0, 52.0)
+	var third := _spawn(graph, 0, 44.0)
+	var wall := Car.new()  # parked across the lane, for good
+	wall.transform = graph.lane_transform(0, true, 0, 67.0).translated(Vector3.UP * 0.3)
+	wall.handbrake = true
+	add_child(wall)
+	var back := 0.0
+	var starts := {}
+	for tick in TICKS * 24:
+		await physics_frames(1)
+		for driver: TrafficDriver in [first, second, third]:
+			var car := driver.get_parent() as Car
+			if tick == TICKS * 4:
+				starts[driver] = car.global_position
+			elif tick > TICKS * 4:
+				back = maxf(back, (car.global_position - starts[driver]).dot(car.global_basis.z))
+	check(back < 0.4, "one of the queue backed up %.1f m" % back)
+	first._backing = 6.0
+	var knocks := [0.0]
+	(second.get_parent() as Car).impact.connect(func(strength: float, _at: Vector3) -> void: knocks[0] = maxf(knocks[0], strength))
+	await physics_frames(TICKS * 5)
+	check(knocks[0] == 0.0, "it backed into the car behind")
+
+
+## After ten seconds over its line others no longer wait for a car, a tram among them. So it has to wait for them before it goes on,
+## unless they stand there because of it.
+func test_a_car_that_overstayed_lets_the_others_through() -> void:
+	var graph := _crossing()
+	var post := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.8, 1.4, 0.5)
+	shape.shape = box
+	post.add_child(shape)
+	post.collision_layer = 0b100
+	post.position = graph.lane_transform(0, false, 0, 100.0).origin + Vector3(0, 0.8, 4.2)
+	add_child(post)
+	var first := _towards(graph, 0, 92.0, 1)
+	var car := first.get_parent() as Car
+	await physics_frames(TICKS * 12)
+	check(first._booked == 0 and first._held > TrafficDriver.OVERSTAYED, "it was not held up over its line")
+	var pass_ := Tram.Pass.new()  # a tram has asked for its way across, from the west to the east
+	pass_.book(graph, 0, PackedVector3Array([Vector3(-9, 0, 1), Vector3(-6, 0, 1), Vector3(-3, 0, 1), Vector3(0, 0, 1), Vector3(3, 0, 1), Vector3(6, 0, 1)]))
+	check(pass_.is_first(), "the tram has to wait for a car that is stuck")
+	post.free()
+	var from := car.global_position
+	await physics_frames(TICKS * 6)
+	check(car.global_position.distance_to(from) < 0.5, "it drove %.1f m into the way of a tram" % car.global_position.distance_to(from))
+	pass_.stood = TrafficDriver.OVERSTAYED + 1.0  # now the tram stands there, perhaps because of this very car
+	await physics_frames(TICKS * 5)
+	check(car.global_position.distance_to(from) > 4.0, "each waits for the other")
+	pass_.leave()
+	pass_.free()

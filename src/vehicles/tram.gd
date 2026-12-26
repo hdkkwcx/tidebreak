@@ -20,6 +20,11 @@ const PATIENCE := 9.0  # seconds before people on the track are rung away for go
 
 ## Its place in the queue of a junction. Cars look through that queue before they cross, and a tram's way counts like a car's.
 class Pass extends TrafficDriver:
+	var stood := 0.0  # seconds the tram has been held up
+
+	func standing() -> float:
+		return stood
+
 	func book(on: RoadGraph, junction: int, points: PackedVector3Array) -> void:
 		graph = on
 		_booked = junction
@@ -245,6 +250,7 @@ func tick(delta: float, away: float) -> bool:
 				_look_ahead()
 				_ask_way()
 			_drive(delta)
+			_pass.stood = blocked_for if speed == 0.0 else 0.0
 			if speed > 0.0:
 				var step := speed * delta
 				along = fposmod(along + step, line.track.length)

@@ -113,10 +113,10 @@ func test_a_turning_tram_clears_the_cars_that_wait() -> void:
 				continue
 			for road in map.graph.links[gate.junction]:
 				var facts := map.graph.roads[road]
-				if road == gate.road:
-					continue
 				for lane in facts.lanes:
 					var forward := facts.b == gate.junction
+					if road == gate.road and TramLines.in_its_lane(line, gate, map.graph.lane_transform(road, forward, lane, facts.length - TrafficDriver.INSET - 2.5).origin):
+						continue
 					var back: float = map.trams.setbacks.get(Vector3i(road, int(forward), lane), 0.0)
 					check(back < facts.length * 0.5, "cars on road %d wait %.1f m back, and it is only %.0f m long" % [road, back, facts.length])
 					var car := _outline(map.graph.lane_transform(road, forward, lane, facts.length - TrafficDriver.INSET - 2.5 - back + 1.7), 0.9, 2.25)

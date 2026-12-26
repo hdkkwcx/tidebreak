@@ -109,7 +109,7 @@ func _init() -> void:
 	_nose_box.size = Vector3(2.16, 1.3, 0.3)
 	_nose_query.shape = _nose_box
 	_nose_query.collision_mask = 0b110
-	_body_box.size = Vector3(2.24, 1.3, 13.7)
+	_body_box.size = Vector3(HALF_WIDE * 2.0 + 0.1, 1.3, 13.7)  # any narrower, and it brushes cars that stand over their line
 	_body_query.shape = _body_box
 	_body_query.collision_mask = 0b110
 	visible = false

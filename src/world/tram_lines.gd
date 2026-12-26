@@ -727,11 +727,11 @@ func _hold_back(line: Line) -> void:
 		var waiting: Array[Array] = []
 		for road in _map.graph.links[gate.junction]:
 			var facts := _map.graph.roads[road]
-			if road == gate.road:
-				continue
 			for lane in facts.lanes:
 				var forward := facts.b == gate.junction
-				waiting.append([Vector3i(road, int(forward), lane), _map.graph.lane_transform(road, forward, lane, facts.length - TrafficDriver.INSET - 2.5)])
+				var spot := _map.graph.lane_transform(road, forward, lane, facts.length - TrafficDriver.INSET - 2.5)
+				if road != gate.road or not in_its_lane(line, gate, spot.origin):
+					waiting.append([Vector3i(road, int(forward), lane), spot])
 		var far := fposmod(gate.leave - gate.enter, line.track.length)
 		if line.track.pose(gate.enter).basis.z.dot(line.track.pose(gate.enter + far).basis.z) > 0.9:
 			continue
@@ -744,6 +744,12 @@ func _hold_back(line: Line) -> void:
 					back += 0.5
 					setbacks[one[0]] = back
 			at += 1.0
+
+
+## Whether somebody who waits there is before or behind the tram, not beside it. Whoever is beside it on the same road is in the way
+## of a tram that turns across their lane.
+static func in_its_lane(line: Line, gate: Gate, spot: Vector3) -> bool:
+	return absf((line.track.pose(gate.enter - NOSE).affine_inverse() * spot).x) < 1.6
 
 
 static func _outline(at: Transform3D, half: float, from: float, to: float) -> PackedVector2Array:

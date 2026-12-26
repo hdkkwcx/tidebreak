@@ -91,9 +91,14 @@ story: none sets out during a job or a race. All four are drawn in `tools/blende
 - **Estate, Brannoch Linden:** in ordinary traffic on both islands, about one car in seven. The draws in `test_port_maren_draws_the_cars_it_should` were made anew for it.
 - **Traffic:** drivers make way for every siren and leave the junction to it, stay 9.5 m behind a crew at work, and can back up: when two stand nose to nose, the one off its lane goes back after 4 s, the other after 14.
 - **Sounds:** nothing new was made. The ambulance has the van's engine, engine and bus the lorry's, the estate the saloon's; the sirens are the patrol car's, pitched up for the ambulance and down for the engine.
-- **The tram and the overstayed car:** the contact near (3847, -44) itself was not seen again: none in 4 runs of 300 s with the old code, which says little about something so rare. The likely cause was read from the
-  code and set up in a test: a car stuck over its line loses the junction after 10 s, the tram is let in, and then the car drove off regardless, 49 m through the tram's way. Now it waits while others cross.
-  The test fails on the old code. **If a tram ever brushes a car there again, there is a second cause.**
+- **The tram and the overstayed car:** a car stuck over its line loses the junction after 10 s, the tram is let in, and then the car drove off regardless, through the tram's way. Now it waits while others cross
+  (set up in a test, which fails on the old code).
+- **Why a tram brushed cars near (3847, -44),** found on the Mac on 26 Dec 2026, when `test_trams_and_cars_never_share_a_place` failed there once. It was not the overstayed car, and `main` had it too:
+  a tram is 2.40 m wide but looked out for things only 2.24 m wide, and pushed a waiting car aside by up to 20 cm. It now looks 5 cm further than its sides. And `TramLines._hold_back` left out the tram's own road,
+  so that cars in the lane beside it waited where it turns across them. Five stop lines on Skelmar moved back by 2.5 to 5 m for it; `test_a_turning_tram_clears_the_cars_that_wait` looks at those lanes too.
+  In rush hour, runs of 300 s: 4 contacts in 5 runs of `main`, none in 10 with this.
+- **Weak point, older than this branch:** a lorry that comes to rest over its line at the junction near (4250, -38) can hold up traffic and trams there for more than two minutes (3 of 10 runs, on `main` as well). It has not booked the junction,
+  so `_held` stays at 0 and nobody recycles it.
 - **Measured and tested** in a headless Linux session with Godot 4.8 and Blender 5.3.1 as on the Mac: 348 tests, none failed, without script or engine
   errors. Before the work there were 328, and `test_city_streams_and_frees` failed there; it failed in three whole runs of four and passed in the last, so it hangs on how busy that machine is.
 - **Not checked, for want of a Mac:** frame times (`scenes/still.tscn -- --crowd=1`, limit 0.3 ms), Metal, sound. Pictures were looked at with software Vulkan only. The Poly Haven files could not be

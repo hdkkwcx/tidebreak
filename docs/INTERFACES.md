@@ -208,7 +208,7 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   `population.cars`, clears them away far off and brings them back. Traders: Bettine in `market_hall`, Corin Bray in `ferry_terminal`.
 - `TownPart.note()` is called before every save of the game, not only those of the town.
 - Guests: `GuestWords.ALL` is what is said, three visits each, `Guests` where they sit and what they leave (`guests()` in `TownBook`). `Guests.room_price()` is what a night at the Sound Hotel costs her.
-- `look.gd --skelmar=1` also works with `--screens=`: `market:board`, `market:skelmar`, `market:maren`, `library:list`, `library:<paper>`, `guest:casimir`, `guest:philippa`, `day:4`.
+- `look.gd --skelmar=1` also works with `--screens=`: `market:board`, `market:skelmar`, `market:maren`, `library:list`, `library:<paper>`, `guest:casimir`, `guest:philippa` (`guest:philippa:3` for after her last visit), `day:4`.
 - Shifts: `ShiftRound` holds the rules without a room, `Shift` puts them on the floor. `Shift.FLOOR` guests stand in the order of `Shopkeepers.COMPANY`.
 - Games: `Skerry`, `Deadweight` and `Darts` are rules only, so stand-ins can play them; the screens beside them draw.
 - `population.indoors` returns those in rooms, who count as witnesses.

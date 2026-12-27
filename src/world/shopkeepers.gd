@@ -52,7 +52,7 @@ const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &
 	&"dovecote": Vector2(9.0, 18.0), &"laundry": Vector2(7.0, 22.0), &"car_dealer": Vector2(9.0, 19.0)}
 const FACES := {&"boatyard": &"teodor", &"hospital": &"imre", &"lighthouse": &"agda", &"bar": &"halina", &"noodles": &"suvi", &"arcade": &"pim", &"barber": &"cass",
 	&"vesper": &"vesper", &"penrose": &"penrose", &"police_station": &"tamm", &"dovecote": &"ansel", &"laundry": &"wenna",
-	&"cab_office": &"rafe", &"fire_house": &"coyle", &"car_dealer": &"lotte", &"bank": &"lowe"}
+	&"cab_office": &"rafe", &"fire_house": &"coyle", &"car_dealer": &"lotte", &"bank": &"lowe", &"market_hall": &"bettine"}
 ## People who are only there, in room space: [x, height, z, turn in degrees (0 looks out at the street), clip, role, seed].
 const COMPANY := {
 	&"hospital": [[5.3, 0.0, 2.5, 180.0, &"Sitting_Idle", &"civilian", 11], [-5.6, 0.0, 4.8, 180.0, &"Sitting_Talking", &"office", 23], [-6.2, 0.0, 4.8, 180.0, &"Sitting_Idle", &"civilian", 37],

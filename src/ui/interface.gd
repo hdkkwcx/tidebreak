@@ -298,7 +298,12 @@ func show_screen(what: String) -> void:
 				library.screen.show_list()
 			else:
 				library.read(StringName(parts[1]))
-		"guest": (game.town.part(Guests) as Guests).meet(StringName(parts[1]))
+		"guest":  # guest:casimir, or guest:casimir:2 after two visits; after the third nobody is there to talk to
+			var guests := game.town.part(Guests) as Guests
+			if parts.size() > 2:
+				game.town.book.guests()[StringName(parts[1])] = {"stage": int(parts[2])}
+			if not guests.is_over(StringName(parts[1])):
+				guests.meet(StringName(parts[1]))
 		"day": game.profile.day = int(parts[1])
 		"arcade": game.town.arcade.play(StringName(parts[1]), 640)
 		"darts": game.town.darts.play(StringName(parts[1]), 30, 0.1)

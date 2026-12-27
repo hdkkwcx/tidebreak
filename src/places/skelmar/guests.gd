@@ -8,15 +8,15 @@ const APPEAR := 75.0
 const LEAVE := 105.0
 const TOO_NEAR := 9.0  # nobody arrives before her eyes
 const VISITS := 3
-const DECK := Vector3(0.42, MeridianHouse.DECK + MeridianHouse.FLOOR, 8.2)  # her father's mark, from the front of the plot
+const DECK := Vector3(0.36, MeridianHouse.DECK + MeridianHouse.FLOOR + 0.014, 8.2)  # her father's mark, from the front of the plot
 const MASTS := 3
 const FEE := 400  # when there is no mast left to put on her chart
 const PORTERS_RATE := 60
 
 ## seat, turn and clip as in Shopkeepers.COMPANY, in room space; ask: where Ines stands to talk; stays: when they sit there.
 const SEATS := {
-	&"casimir": {"seat": Vector3(-12.95, 0, 5.25), "turn": -90.0, "clip": &"Sitting_Idle", "role": &"mourner", "seed": 7, "ask": [-11.75, 5.45, -12.95, 5.25], "stays": Vector2(7.0, 23.0)},
-	&"philippa": {"seat": Vector3(-7.8, 0, 10.65), "turn": 0.0, "clip": &"Sitting_Idle", "role": &"office", "seed": 27, "ask": [-7.0, 9.3, -7.8, 10.65], "stays": Vector2(9.0, 19.0)},
+	&"casimir": {"seat": Vector3(-12.95, 0, 5.25), "turn": -90.0, "clip": &"Sitting_Idle", "role": &"mourner", "seed": 4, "ask": [-11.75, 5.45, -12.95, 5.25], "stays": Vector2(7.0, 23.0)},
+	&"philippa": {"seat": Vector3(-7.8, 0, 10.65), "turn": 0.0, "clip": &"Sitting_Idle", "role": &"office", "seed": 6, "ask": [-7.0, 9.3, -7.8, 10.65], "stays": Vector2(9.0, 19.0)},
 }
 ## Jobs name the roof of Meridian House by a place of its own.
 const ALSO := {&"meridian_house": &"meridian_terrace"}
@@ -116,24 +116,24 @@ func fit_later(rooms: Dictionary) -> void:
 		var door: Transform3D = rooms[&"meridian_house"].door
 		var mark := door * (DECK - Vector3(0, MeridianHouse.FLOOR, MeridianHouse.FRONT))
 		town.fixtures.add(&"", mark + door.basis.z * 0.55, mark, _mark_words, _look_at_mark, 1.2)
-		_scratch(door.affine_inverse() * mark, door)
+		_scratch(door.affine_inverse() * mark, door, 0.0)
 		town._spot(&"meridian_house", [1.0, 5.6, 0.3, 5.6], _left_words.bind(&"philippa", "Look at the small cross"), Events.message.emit.bind(GuestWords.CROSS, 6.0), 0.9)
 	_make_what_is_left(rooms)
 
 
-## A mark made with a nail: two thin lines and two letters, flat on the floor.
-func _scratch(at: Vector3, door: Transform3D) -> Node3D:
+## A mark made with a nail: two thin lines and two letters, flat on the floor. turn: PI for whoever comes from the street, 0 for whoever looks toward it.
+func _scratch(at: Vector3, door: Transform3D, turn := PI) -> Node3D:
 	var mark := Label3D.new()
 	mark.text = "+\nJ. R."
 	mark.font = UiStyle.title()
 	mark.font_size = 64
-	mark.pixel_size = 0.0016
+	mark.pixel_size = 0.0022
 	mark.line_spacing = -26.0
 	mark.outline_size = 0
-	mark.modulate = Color(0.20, 0.17, 0.13)
+	mark.modulate = Color(0.13, 0.10, 0.08)
 	mark.shaded = true
 	mark.visibility_range_end = 14.0
-	mark.transform = door * Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -PI * 0.5), at + Vector3.UP * 0.012)
+	mark.transform = door * Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, -PI * 0.5), at + Vector3.UP * 0.012)
 	add_child(mark)
 	return mark
 
@@ -210,7 +210,7 @@ func meet(who: StringName) -> void:
 
 
 func _mark_words() -> Array:
-	return town._always("Look at the scratch in the stone") if stage(&"philippa") == 1 and not has_done(&"philippa") and not is_taken(&"philippa") else []
+	return town._always("Look at the scratch in the boards") if stage(&"philippa") == 1 and not has_done(&"philippa") and not is_taken(&"philippa") else []
 
 
 func _look_at_mark() -> void:

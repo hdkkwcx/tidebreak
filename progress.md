@@ -43,6 +43,7 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
 - [x] **6. Machines** (`field_forces.gd`, `field_driver.gd`, `chase_pilot.gd`, `cargo_plane.gd`, `timetable.gd`; drawn in `tools/blender/vehicle_designs_5.py` and `build_aircraft.py`): field car, troop lorry and armoured car, all to steal and drive.
   A car goes its round while all is quiet. In an alarm field cars bring men, an armoured car comes with a gun, and a helicopter with a gunner follows her out to sea, then flies home and lands.
   The cargo plane lands at 5, 11, 17 and 23 o'clock, stands 2.6 hours on the apron with its ramp down and leaves. On the ground it brakes for what stands in its way and gives up if held long enough (`halted`). Nobody can fly it yet.
+  Cost on the apron at 9:30, without garrison, with it, in an alarm: GPU median 15.2, 15.3, 15.3 ms; physics 1.5, 1.9, 3.1 ms. The display held the frames at 16.6 ms, so go by these.
   Tests: `test_field_forces`. New sounds, **not yet heard by the user**: `field_siren`, `propellers`.
 - [ ] 7. Missions.
 

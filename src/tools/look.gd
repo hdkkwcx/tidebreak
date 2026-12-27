@@ -31,6 +31,8 @@ func _ready() -> void:
 		if world.skelmar:
 			arrived += 1
 			worst = maxf(worst, (Time.get_ticks_usec() - before) / 1000.0)
+	while world.sollen == null and not PortMaren.without_base or world.sollen and not world.sollen._opening.is_empty():
+		await get_tree().process_frame
 	print("LOOK Skelmar was there after %d ms, over %d frames, longest %.1f ms" % [Time.get_ticks_msec() - began, arrived, worst])
 	world.game.interface._hud_wanted = false
 	world.game.player.set_physics_process(false)

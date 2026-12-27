@@ -63,11 +63,19 @@ func _furthest() -> float:
 	return minf((root.size.y - FRAME * 2.0) / (all.size.y + 42.0), root.size.x / (all.size.x + 42.0))
 
 
+## Of the ground as the chart has it: nothing but deep water where an island is not on it yet.
+func _height(x: float, z: float) -> float:
+	var atlas := game.map as Atlas
+	if atlas and atlas.uncharted and atlas.uncharted.map.covers(x, z):
+		return -34.0
+	return game.map.height(x, z)
+
+
 ## Everything there is to see: the squares of all islands together.
 func _bounds() -> Rect2:
 	var all := Rect2(-1024, -1024, 2048, 2048)
 	if game.map is Atlas:
-		for region in (game.map as Atlas).regions:
+		for region in (game.map as Atlas).charted():
 			all = all.merge(Rect2(region.map.low, Vector2.ONE * region.map.extent()))
 	return all
 
@@ -178,11 +186,11 @@ func toggle_waypoint() -> void:
 	if ui.waypoint.is_finite() and _chart.to_view(ui.waypoint).distance_to(_chart.to_view(at)) < SNAP:
 		ui.clear_waypoint()
 		AudioDirector.play_ui(&"ui_back")
-	elif game.map and held.is_empty() and game.map.height(at.x, at.z) < 0.0:
+	elif game.map and held.is_empty() and _height(at.x, at.z) < 0.0:
 		AudioDirector.play_ui(&"ui_error")
 	else:
 		if game.map and held.is_empty():
-			at.y = game.map.height(at.x, at.z)
+			at.y = _height(at.x, at.z)
 		ui.set_waypoint(at)
 
 
@@ -248,7 +256,7 @@ func _draw_marks() -> void:
 ## The tram lines of the second island, or null.
 func _tram_lines() -> TramLines:
 	if game.map is Atlas:
-		for region in (game.map as Atlas).regions:
+		for region in (game.map as Atlas).charted():
 			if region.map is SkelmarMap:
 				return (region.map as SkelmarMap).trams
 	return null
@@ -328,7 +336,7 @@ func _draw_soundings(on: Control) -> void:
 			var at := Vector2(column + (0.5 if posmod(row, 2) == 1 else 0.0), row) * step
 			if absf(at.x) > 1010.0 or absf(at.y) > 1010.0:
 				continue
-			var depth := -game.map.height(at.x, at.y)
+			var depth := -_height(at.x, at.y)
 			if depth > 0.8:
 				UiStyle.write(on, UiStyle.figures(), _chart.to_view(Vector3(at.x, 0, at.y)), str(roundi(depth)) if depth >= 10.0 else "%.1f" % depth, 18, Color(0.62, 0.82, 0.8, 0.42), 0.5)
 
@@ -336,7 +344,8 @@ func _draw_soundings(on: Control) -> void:
 func _draw_waters(on: Control) -> void:
 	var size := int(clampf(34.0 * sqrt(_zoom), 26.0, 54.0))
 	for id in Places.LETTERING:
-		if Places.LETTERING[id].x > 1500.0 and not (game.map is Atlas and (game.map as Atlas).regions.size() > 1):
+		var lies_on := 0 if Places.LETTERING[id].x < 1500.0 else 1 if id != &"sollen" else 2
+		if lies_on > 0 and not (game.map is Atlas and (game.map as Atlas).charted().size() > lies_on):
 			continue
 		var at: Vector2 = Places.LETTERING[id]
 		_lettered(on, UiStyle.name_face(), _chart.to_view(Vector3(at.x, 0, at.y)), Places.district(id), size + 6, Color(UiStyle.INK, 0.92), 0.5)
@@ -398,7 +407,7 @@ func _draw_heading() -> void:
 	var name := "Open water"
 	var detail := ""
 	if game.map:
-		var height := game.map.height(under.x, under.y)
+		var height := _height(under.x, under.y)
 		detail = "%.1f m deep" % -height if height < 0.0 else "%d m above the sea" % roundi(height)
 		if height >= 0.0:
 			name = Places.district(game.map.district_at(here))

@@ -5,6 +5,8 @@ uniform sampler2D heights : filter_linear, repeat_disable;
 uniform sampler2D heights_two : filter_linear, repeat_disable;  // the second island's
 uniform vec3 square = vec3(-1024.0, -1024.0, 513.0);  // the corner a height grid starts from, and its points per side
 uniform vec3 square_two = vec3(0.0);
+uniform sampler2D heights_three : filter_linear, repeat_disable;  // and the third's
+uniform vec3 square_three = vec3(0.0);
 uniform bool has_heights = false;
 uniform vec2 centre;  // world x and z in the middle of the view
 uniform vec2 extent;  // size of the view in pixels
@@ -46,6 +48,7 @@ float inside(vec3 grid, vec2 world) {
 float height_at(vec2 world) {
 	if (inside(square, world) > 0.0) { return smooth_height(heights, square, world); }
 	if (square_two.z > 0.0 && inside(square_two, world) > 0.0) { return smooth_height(heights_two, square_two, world); }
+	if (square_three.z > 0.0 && inside(square_three, world) > 0.0) { return smooth_height(heights_three, square_three, world); }
 	return -34.0;
 }
 
@@ -76,6 +79,7 @@ void fragment() {
 		land = mix(land, LINE, line_at(h, 10.0, 0.6) * 0.10 * fine + line_at(h, 50.0, 0.9) * 0.16);
 		float edge_of_map = inside(square, world);
 		if (square_two.z > 0.0) { edge_of_map = max(edge_of_map, inside(square_two, world)); }
+		if (square_three.z > 0.0) { edge_of_map = max(edge_of_map, inside(square_three, world)); }
 		sea = mix(sea, DEEP, smoothstep(144.0, 9.0, edge_of_map));
 		colour = mix(sea, land, shore);
 		float edge = 1.0 - smoothstep(0.6, 1.7, abs(h) / max(fwidth(h), 0.00001));

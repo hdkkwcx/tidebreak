@@ -62,6 +62,7 @@ class Chunk:
 @export var has_landmarks := true
 
 var sister: City  # one that is there already, to share materials, props and water with
+var place := "two"  # of a sister among the islands, as the water's shader calls it
 var map: WorldMap
 var focus: Node3D
 var materials: CityMaterials
@@ -849,9 +850,9 @@ func _build_water() -> void:
 		add_child(_meadow)
 	if sister:
 		for look: ShaderMaterial in [materials.water, BoatWake.look()]:
-			look.set_shader_parameter("ground_two", levels)
-			look.set_shader_parameter("middle_two", map.low + Vector2.ONE * map.extent() * 0.5)
-			look.set_shader_parameter("half_two", (map.extent() + WorldMap.CELL) * 0.5)
+			look.set_shader_parameter("ground_" + place, levels)
+			look.set_shader_parameter("middle_" + place, map.low + Vector2.ONE * map.extent() * 0.5)
+			look.set_shader_parameter("half_" + place, (map.extent() + WorldMap.CELL) * 0.5)
 		return
 	Sea.map = map
 	for look: ShaderMaterial in [materials.water, BoatWake.look()]:

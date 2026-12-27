@@ -43,6 +43,7 @@ var crossing: Dictionary[int, Array] = {}  # junction -> the TrafficDrivers with
 ## Stop lines further back than usual, for the sake of trams that turn: (road, 1 if from its a, lane) -> metres.
 var setbacks: Dictionary[Vector3i, float] = {}
 var shut: Dictionary[int, bool] = {}  # roads nobody may choose to drive now
+var barred: Dictionary[int, bool] = {}  # roads no civil driver ever uses, like those of the air base
 
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}  # roads that pass through each cell
 var _indexed := 0  # how many roads the index holds
@@ -100,6 +101,17 @@ func shut_road(id: int, closed: bool) -> void:
 	_star = null
 
 
+## Keeps civil traffic off a road for good, whatever tide or bridge gates do.
+func bar_road(id: int) -> void:
+	barred[id] = true
+	_star = null
+
+
+## Whether an ordinary driver may go there.
+func is_open(id: int) -> bool:
+	return not shut.has(id) and not barred.has(id)
+
+
 ## Shortest route by road length, as junction ids. Empty if there is none. Police and those who flee them go over closed roads too.
 func route(from: int, to: int, closed_too := false) -> PackedInt32Array:
 	if _star == null or _star_roads != roads.size() or _star.get_point_count() != junctions.size():
@@ -110,7 +122,7 @@ func route(from: int, to: int, closed_too := false) -> PackedInt32Array:
 			_star_all.add_point(i, junctions[i])
 		for id in roads.size():
 			_star_all.connect_points(roads[id].a, roads[id].b)
-			if not shut.has(id):
+			if is_open(id):
 				_star.connect_points(roads[id].a, roads[id].b)
 		_star_roads = roads.size()
 	return PackedInt32Array(Array((_star_all if closed_too else _star).get_id_path(from, to)))

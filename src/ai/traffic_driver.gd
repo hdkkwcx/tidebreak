@@ -86,7 +86,7 @@ func _physics_process(delta: float) -> void:
 	off_line = absf((_car.global_position - here.origin).dot(here.basis.x))
 	if distance > _exit_distance() + _gap():
 		_advance_road()
-	elif _may_change() and next_road >= 0 and graph.shut.has(next_road) and distance < _exit_distance():
+	elif _may_change() and next_road >= 0 and not graph.is_open(next_road) and distance < _exit_distance():
 		_leave_junction()
 		_choose_next()  # it was closed after this car had picked it
 
@@ -414,7 +414,7 @@ func _choose_next() -> void:
 	var junction := road.b if from_a else road.a
 	var options: Array[int] = []
 	for id in graph.links[junction]:
-		if id != road_id and graph.roads[id].length > INSET * 2.5 and not graph.shut.has(id):
+		if id != road_id and graph.roads[id].length > INSET * 2.5 and graph.is_open(id):
 			options.append(id)
 	var easy: Array[int] = options.filter(func(id: int) -> bool: return _radius(id, junction) > TIGHTEST)
 	if not easy.is_empty():

@@ -33,6 +33,8 @@ var ragdoll: CharacterRagdoll
 var weapon: WeaponModel
 ## Keeps full detail and full animation rate at any distance. Set for the player.
 var always_near := false
+## From how many metres on the simple mesh will do. Less for those who are only seen through a window.
+var simple_from := FAR
 
 var _rig := Node3D.new()
 var _animation := AnimationPlayer.new()
@@ -618,7 +620,7 @@ func _check_distance() -> void:
 	var camera := get_viewport().get_camera_3d()
 	_distance = global_position.distance_to(camera.global_position) if camera else 0.0
 	var wide := _distance * (camera.fov / 62.0 if camera else 1.0)  # zooming in brings detail back
-	_show_full(always_near or ragdoll != null or wide < (FAR if _merged == null or not _merged.visible else FAR - 3.0))
+	_show_full(always_near or ragdoll != null or wide < (simple_from if _merged == null or not _merged.visible else simple_from - 3.0))
 	_close = always_near or wide < NEAR
 	_place_feet()
 
@@ -634,6 +636,8 @@ func _show_full(on: bool) -> void:
 	if not on and _merged == null:
 		_merged = _add_mesh(_merge(), _body(look.body).skin)
 		_merged.material_override = _far_material()
+		if not _full.is_empty():
+			_merged.layers = _full[0].layers  # so that the same lamps reach it
 	if _merged:
 		_merged.visible = not on
 	for instance in _full:

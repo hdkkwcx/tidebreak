@@ -119,6 +119,8 @@ func _ready() -> void:
 	game.town.is_shut = keepers.is_shut
 	game.town.call_in = keepers.call_in
 	game.town.keeper = func(place: StringName) -> Pedestrian: return keepers.keepers.get(place) if is_instance_valid(keepers.keepers.get(place)) else null
+	game.town.shines_in = day.shines_into
+	game.town.daylight = func() -> float: return 1.0 - day.night
 	game.town.set_hour = game.counters.set_hour
 	keepers.is_closed = game.town.is_closed
 	game.town.company = func(place: StringName) -> Array: return keepers.company.get(place, [])

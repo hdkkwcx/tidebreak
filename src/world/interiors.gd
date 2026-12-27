@@ -876,6 +876,75 @@ const TINTS := {&"garage": Color(1.0, 0.92, 0.80), &"boatyard": Color(1.0, 0.92,
 const DIM := {&"bar": 0.62, &"hospital": 0.36, &"meridian_house": 0.6, &"mercery_arcade": 0.5, &"mercery_garage": 0.8, &"mercery_passage": 0.7, &"bank": 0.55}  # rooms with many lamps, or that like the dark
 
 
+## What stands in a room whose walls light themselves needs the lamps all the same: people, doors, whatever moves.
+const INDOORS := 1 << 11
+const MOST_LAMPS := 10  # as many as room.gdshader holds
+const REAL_LAMP := Vector2(6.0, 4.0)  # up to here, and fading over this length, the first lamp is a real one
+const SHADE := Color(0.62, 0.55, 0.47)
+const ROOM_PAINT := preload("res://shaders/room.gdshader")
+const ROOM_FAR := preload("res://shaders/room_far.gdshader")
+
+
+## Lets the lamps of such a room shine on something in it.
+static func light_up(node: Node) -> void:
+	if node is VisualInstance3D and not node is Light3D and not node.layers & INDOORS:
+		node.layers |= INDOORS
+	for child in node.get_children():
+		light_up(child)
+
+
+## The paint of a room that works out its own lamplight. See shaders/room.gdshader. On the main thread only: a loading
+## thread that sets up a shader can wait for the main one, which waits for it.
+static func paint_of(room: Dictionary, noise: Texture2D) -> ShaderMaterial:
+	var paint := ShaderMaterial.new()
+	paint.shader = ROOM_PAINT
+	paint.set_shader_parameter("noise_map", noise)
+	var at := PackedVector3Array()
+	var power := PackedFloat32Array()
+	var reach := PackedFloat32Array()
+	for lamp: Vector3 in room.lamps:
+		at.append((room.xf as Transform3D) * lamp)
+		power.append(_power(room, lamp))
+		reach.append(lamp.y + 5.0)
+	paint.set_shader_parameter("lamp_count", at.size())
+	assert(at.size() <= MOST_LAMPS)
+	at.resize(MOST_LAMPS)
+	power.resize(MOST_LAMPS)
+	reach.resize(MOST_LAMPS)
+	paint.set_shader_parameter("lamp_at", at)
+	paint.set_shader_parameter("lamp_power", power)
+	paint.set_shader_parameter("lamp_range", reach)
+	paint.set_shader_parameter("lamp_colour", _lamp_tint(room))
+	paint.set_shader_parameter("lamp_cone", cos(deg_to_rad(SPREAD)))
+	paint.set_shader_parameter("fill_at", _fill_at(room))
+	paint.set_shader_parameter("fill_colour", _fill_tint(room))
+	paint.set_shader_parameter("fill_power", room.get("fill", 1.1))
+	paint.set_shader_parameter("fill_range", room.reach)
+	paint.set_shader_parameter("shade_colour", SHADE)
+	paint.set_shader_parameter("real_lamp", REAL_LAMP)
+	return paint
+
+
+static func _power(room: Dictionary, lamp: Vector3) -> float:
+	return room.get("dim", DIM.get(room.place, 1.15)) * pow(lamp.y, 1.2)
+
+
+static func _lamp_tint(room: Dictionary) -> Color:
+	return room.get("tint", TINTS.get(room.place, Color(1.0, 0.80, 0.58)))
+
+
+static func _fill_tint(room: Dictionary) -> Color:
+	return room.get("tint", Color(1.0, 0.88, 0.74) if room.place != &"hospital" else Color(0.95, 0.98, 1.0))
+
+
+static func _fill_at(room: Dictionary) -> Vector3:
+	var size: Vector3 = room.size
+	return (room.xf as Transform3D) * Vector3(0, minf(size.y * 0.6, 3.0), size.z * 0.5)
+
+
+const SPREAD := 72.0
+
+
 static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 	var steps: Array[Callable] = []
 	steps.append(func() -> void:
@@ -883,16 +952,24 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 		node.mesh = room.mesh
 		node.visibility_range_end = 150.0
 		node.layers = LAYER
-		near.add_child(node))
+		near.add_child(node)
+		if room.has("shadow_reach"):
+			var plain: ShaderMaterial = room.mesh.surface_get_material(0)
+			node.material_override = paint_of(room, plain.get_shader_parameter("noise_map"))
+			node.add_to_group(&"room_paint")
+			node.set_meta(&"room", room.place)
+			node.set_meta(&"out", -(room.xf as Transform3D).basis.z)
+			node.set_meta(&"lamp", (room.xf as Transform3D) * (room.lamps[0] as Vector3))
+			_can_be_turned_down(node, room.place, 1.0))
 	steps.append(func() -> void:
 		var tall: float = (room.size as Vector3).y
 		var lamps: Array[Vector3] = room.lamps
 		for i in lamps.size():
 			var light := SpotLight3D.new()
-			light.light_color = room.get("tint", TINTS.get(room.place, Color(1.0, 0.80, 0.58)))
-			light.light_energy = room.get("dim", DIM.get(room.place, 1.15)) * pow(lamps[i].y, 1.2)
+			light.light_color = _lamp_tint(room)
+			light.light_energy = _power(room, lamps[i])
 			light.spot_range = lamps[i].y + 5.0
-			light.spot_angle = 72.0
+			light.spot_angle = SPREAD
 			light.spot_attenuation = 0.8
 			light.spot_angle_attenuation = 0.5
 			light.distance_fade_enabled = true
@@ -900,26 +977,34 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 			light.distance_fade_length = 20.0
 			light.shadow_enabled = i == 0
 			light.distance_fade_shadow = 18.0
-			if room.has("shadow_reach"):  # the shadow fades over the same length as the light, and nobody sees it from across the street
-				light.distance_fade_begin = 57.0
-				light.distance_fade_length = 8.0
-				light.distance_fade_shadow = room.shadow_reach
+			if room.has("shadow_reach"):  # its walls light themselves
+				light.distance_fade_begin = REAL_LAMP.x  # from the street the fill is enough for those inside
+				light.distance_fade_length = REAL_LAMP.y
+				if i == 0:
+					light.distance_fade_shadow = room.shadow_reach
+				else:
+					light.light_cull_mask = INDOORS
 			light.transform = (room.xf as Transform3D) * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), lamps[i])
 			near.add_child(light)
 			_can_be_turned_down(light, room.place, light.light_energy)
 		# What the walls and ceiling would throw back.
 		var fill := OmniLight3D.new()
-		fill.light_color = room.get("tint", Color(1.0, 0.88, 0.74) if room.place != &"hospital" else Color(0.95, 0.98, 1.0))
+		fill.light_color = _fill_tint(room)
 		fill.light_energy = {&"bar": 0.5, &"hospital": 0.45}.get(room.place, room.get("fill", 1.1))
 		fill.light_specular = 0.0
 		fill.omni_range = room.get("reach", (room.size as Vector3).x * 0.75)
 		fill.omni_attenuation = 0.5
 		if room.get("sunk", false):
 			fill.light_cull_mask = LAYER
+		elif room.has("shadow_reach"):
+			fill.light_cull_mask = INDOORS
+			fill.set_meta(&"room", room.place)
+			fill.set_meta(&"reach", Vector2(minf(fill.omni_range, (room.size as Vector3).z * 0.5), fill.omni_range))
+			fill.add_to_group(&"room_fills")
 		fill.distance_fade_enabled = true
 		fill.distance_fade_begin = 45.0
 		fill.distance_fade_length = 20.0
-		fill.position = (room.xf as Transform3D) * Vector3(0, minf(tall * 0.6, 3.0), (room.size as Vector3).z * 0.5)
+		fill.position = _fill_at(room)
 		near.add_child(fill)
 		_can_be_turned_down(fill, room.place, fill.light_energy)
 		var probe := ReflectionProbe.new()
@@ -928,9 +1013,13 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 		probe.cull_mask = 0
 		probe.blend_distance = 0.4
 		probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
-		probe.ambient_color = Color(0.62, 0.55, 0.47)
+		probe.ambient_color = SHADE
 		probe.ambient_color_energy = 0.8
 		probe.intensity = 0.5
+		if room.has("shadow_reach"):
+			probe.reflection_mask = INDOORS
+			probe.set_meta(&"room", room.place)
+			probe.add_to_group(&"room_probes")
 		probe.transform = (room.xf as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0, tall * 0.5, (room.size as Vector3).z * 0.5))
 		near.add_child(probe)
 		_can_be_turned_down(probe, room.place, probe.ambient_color_energy))

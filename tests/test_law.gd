@@ -66,6 +66,32 @@ func _fits(box: AlarmBox, i: int) -> bool:
 	return box.note.begins_with("Bell is the %s from the left" % AlarmBox.PLACES[i])
 
 
+func test_rooms_light_themselves() -> void:
+	var world := await _open()
+	var game := world.game
+	world.day.hour = 14.0  # the shop is open
+	var door := await _enter(&"vesper")
+	game.player.place(door * Transform3D(Basis.IDENTITY, Vector3(0, 0.1, 3.0)))
+	await physics_frames(70)
+	var rooms := get_tree().get_nodes_in_group(&"room_paint")
+	check(not rooms.is_empty(), "no room works out its own light")
+	var inside: Array = game.town.company.call(&"vesper") + [game.town.keeper.call(&"vesper"), game.player]
+	check(inside.size() == 4 and not null in inside, "Vesper's is open and somebody is missing: %s" % [inside])
+	for person: Node in inside:
+		for mesh: MeshInstance3D in person.find_children("*", "MeshInstance3D", true, false):
+			check(mesh.layers & Interiors.INDOORS != 0, "the lamps miss %s of %s" % [mesh.name, person.name])
+	for hour: float in [0.0, 1.0]:
+		game.town.daylight = func() -> float: return hour
+		game.town.shines_in = func(_out: Vector3) -> bool: return true
+		game.town._tend_lamps()
+		for room: MeshInstance3D in rooms:
+			var paint: ShaderMaterial = room.material_override
+			var place: StringName = room.get_meta(&"room")
+			check(int(paint.get_shader_parameter("lamp_count")) > 0, "a room without lamps")
+			var far := place != &"vesper" and hour == 0.0  # the nearest other room is 30 m away
+			check(paint.shader == (Interiors.ROOM_FAR if far else Interiors.ROOM_PAINT), "%s has the wrong paint, daylight %.0f" % [place, hour])
+
+
 func test_the_new_rooms_can_be_walked_and_used() -> void:
 	var world := await _open()
 	var game := world.game

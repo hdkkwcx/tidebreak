@@ -45,6 +45,7 @@ var night := 0.0:
 		night = value
 		for material: ShaderMaterial in [road, glass, skyline, sign, glow, water]:
 			material.set_shader_parameter("night", value)
+		clear.albedo_color = Color(0.40, 0.49, 0.49, 0.09).lerp(Color(0.05, 0.07, 0.09, 0.09), value)
 
 
 func _init() -> void:
@@ -71,9 +72,8 @@ func _init() -> void:
 		material.set_shader_parameter("noise_map", stains)
 	water.set_shader_parameter("noise_map", stains)
 	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	clear.albedo_color = Color(0.55, 0.68, 0.68, 0.09)
-	clear.roughness = 0.04
-	clear.metallic_specular = 0.6
+	clear.albedo_color = Color(0.40, 0.49, 0.49, 0.09)
+	clear.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED  # glass this faint does not show its lamps, but each pixel paid for them
 	clear.cull_mode = BaseMaterial3D.CULL_DISABLED
 	leaves.set_shader_parameter("sheet", load("res://assets/city/leaves.png"))
 

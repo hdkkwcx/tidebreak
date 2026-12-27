@@ -5,6 +5,7 @@ extends Node
 const APPEAR := 75.0
 const LEAVE := 105.0
 const GREET := 5.0
+const BEHIND_GLASS := 13.0  # metres from which the guests of the new rooms are drawn simply
 const GREETINGS := {
 	&"gun_shop": ["Keel Street Arms", "Hands where I can see them, wallet where I can reach it."],
 	&"clothes_shop": ["Mira Voss", "Salt ruins everything. Lucky for me."],
@@ -146,6 +147,7 @@ func _open(place: StringName, spot: Transform3D) -> void:
 	keeper.transform = spot.translated(Vector3.UP * 0.05)
 	game.add_child(keeper)
 	keepers[place] = keeper
+	Interiors.light_up(keeper)
 	_leave(place)
 	if place == &"bar":  # the set stands behind the bar, and stays there when Halina runs
 		_wireless = Node3D.new()
@@ -159,9 +161,12 @@ func _open(place: StringName, spot: Transform3D) -> void:
 		person.rng.seed = who[6]
 		person.pose = who[4]
 		person.model = CharacterModel.create(CharacterModel.random_look(_rng, who[5]))
+		if Interiors.spec_of(place).has("shadow_reach"):
+			person.model.simple_from = BEHIND_GLASS
 		person.transform = room * Transform3D(Basis(Vector3.UP, deg_to_rad(who[3])), Vector3(who[0], who[1], who[2]))
 		game.add_child(person)
 		company.get_or_add(place, []).append(person)
+		Interiors.light_up(person)
 
 
 func _leave(place: StringName) -> void:

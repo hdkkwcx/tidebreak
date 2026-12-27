@@ -38,8 +38,7 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 - **Friendships** with Suvi, Pim, Cass and Halina, by visits, gifts and shifts. Friends give discounts, close friends something free each day. Phone: "People" and "Bag".
 - **Doors** of the three new places lock out of hours. The older shops stay open as before. Shopkeepers and guests now count as witnesses.
 - Fairness, tried by stand-ins: darts against Nell, Dow and Wick are won 86, 69 and 39 times in 100 by a middling hand. With a reaction time of 0.15 s Skerry gives about 1050 points, and Pim's 1500 falls about once in ten.
-- **Frame time:** right in front of the window of a new room, at 20:00 with a crowd, about 1.1 ms more than before (22.2 against 21.1 ms, 1920x1080). The plan allowed 0.3. Lamps, guests and the open front share it.
-  Views without a new room cost the same as before. To look at again when more rooms stand side by side.
+- **Frame time:** right in front of the window of a new room, at 20:00 with a crowd, at first 1.1 ms more than before. Mended in phase 2, see there.
 - Ines's other haircuts are borrowed from another body of the same set (`CharacterModel.LENDER`), as her own model has only the knot.
 - Phase 1 is in `main` (pull request 5, 377 tests on GitHub, no second try).
 
@@ -56,7 +55,11 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 - **Standing:** each district remembers what was seen there, a point fades a day. It moves prices (8% less to 20% more) and how soon people call the constables.
 - **Closed rooms** burn their lamps low.
 - **Tried by a stand-in:** crouching past the night man to the alarm box goes unseen 22 times in 28, walking upright never (0 of 14). He sees less in the dark (`Sentry.gloom`); the story's guards are unchanged.
-- **Frame time:** right in front of the three new windows at 20:00 with a crowd 1.0 to 1.1 ms more (for example 20.4 against 19.3 ms, 1920x1080), above the plan's 0.3. At first 1.9: now three lamps light each room.
+- **Frame time:** in front of the six new rooms (phases 1 and 2) a frame took 1.0 to 1.9 ms longer than before, against the 0.3 the plan allows. The lamps were most of it: a real lamp is paid for by every
+  point it reaches, those of the street as well. Then came the see-through panes, which were lit like solid things, the guests, and sunlight worked out where no sun gets in.
+  Now a room works out its own lamplight (`shaders/room_lamps.gdshaderinc`, set up by `Interiors.paint_of`). Real lamps shine only on people and things marked `Interiors.INDOORS`, and one casts shadows within 10 m.
+  From across the street a simpler paint takes over (`Town._tend_lamps`), and guests get their simple mesh from 13 m. Old against new by turns, with a crowd: 0.1 ms more or less by night, up to 0.3 by day, 0.2 at quality "High".
+  The rooms look nearly as before; by night their ceilings are a little warmer. **Whatever moves into such a room needs `Interiors.light_up(node)`,** or the lamps miss it.
 - **Nobody has played it by hand,** and nobody has heard the new sounds: `pin_`, `pick_snap`, `lock_opens`, `dial_`, `safe_opens`, `glass_cut`, `wire_snip`, `alarm_bell`, `cabinet_slide`, `cell_door`.
 - Next phases: 3 homes and laundry; 4 cab office, fire house, car showroom; 5 cinema, records, books, card club, businesses; 6 rooms of Skelmar; 7 quests and balance.
 

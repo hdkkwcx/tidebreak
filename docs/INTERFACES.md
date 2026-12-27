@@ -210,6 +210,7 @@ Do not commit the links. Run `tests/run.sh`, which also fails on script and engi
 - `Shopkeepers` (in `PortMaren.keepers`): someone behind each counter while Ines is near; `is_open(place)`. `HOURS` closes a place by day, `COMPANY` seats
   other people in a room. They hold `Pedestrian.pose`, a clip, until something frightens them.
 - `AudioDirector.play_station(id, parent)`: a set playing a radio station somewhere in the world.
+- `Interiors.light_up(node)`: rooms with `shadow_reach` in `Interiors.ROOMS` light their own walls; the lamps in them shine only on what this has marked. Call it for anything put into one.
 - `WarmUp`: draws every particle effect once after loading. Add new effects to `_draw_all()` or their first use will stutter.
 - `AudioDirector.sheltered`: true under a roof; the street gets quieter. Set by `PortMaren`.
 - `Profile.weather`: the kind of weather, saved and restored with the hour.

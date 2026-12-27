@@ -14,6 +14,9 @@ const PRIZES := {  # what a shelf of tickets buys
 const BROKEN := [[-9.0, 3.72, -10.5, 3.72], [-9.0, 7.08, -10.5, 7.08], [9.0, 4.84, 10.5, 4.84], [-9.0, 9.32, -10.5, 9.32], [9.0, 7.08, 10.5, 7.08]]
 const VIGOUR := 1.08
 const EASE := 1.6
+const DAYLIGHT := 0.5  # what the sky adds to the walls of a room
+const MOONLIGHT := 0.1
+const ACROSS := Interiors.REAL_LAMP.x + Interiors.REAL_LAMP.y  # metres from which a room has no real lamp left
 const NIGHT_LIGHT := 0.24
 
 var game: Game
@@ -38,6 +41,8 @@ var is_shut := func(_place: StringName) -> bool: return false
 var company := func(_place: StringName) -> Array: return []
 var set_hour := func(_hour: float) -> void: pass
 var call_in := func(_place: StringName) -> void: pass  # brings someone to a counter at once
+var daylight := func() -> float: return 0.0  # 1 by day
+var shines_in := func(_out: Vector3) -> bool: return true  # whether the sun can reach through a front that looks this way
 var keeper := func(_place: StringName) -> Pedestrian: return null
 
 var _busy := false
@@ -111,6 +116,8 @@ func _fit(rooms: Dictionary) -> void:
 	burglary.fit(rooms)
 	curios.fit(rooms)
 	jail.fit(rooms)
+	for part: Node in [doors, burglary, curios, jail]:
+		Interiors.light_up(part)
 	for who: Array in [[&"vesper", [0.0, 6.35, 0.0, 8.3], "Talk to Odile Vesper"], [&"penrose", [-3.6, 6.2, -3.6, 8.2], "Talk to Penrose"]]:
 		if rooms.has(who[0]):
 			_spot(who[0], who[1], _served.bind(who[0], who[2]), _talk.bind(who[0]), 1.2)
@@ -699,6 +706,7 @@ func _physics_process(delta: float) -> void:
 	_feel()
 	_hang_notice()
 	_tend_lamps()
+	_light_up_who_is_in()
 
 
 func _feel() -> void:
@@ -707,12 +715,41 @@ func _feel() -> void:
 	game.heat.ease = (EASE if book.feels(&"new_face") else 1.0) * (Record.HARDER if Record.is_known(book) else 1.0) * (Curios.HIDDEN if curios.is_hidden(game.player.global_position) else 1.0)
 
 
+## The lamps of the new rooms shine only on what is marked as standing indoors. Ines is, while she is there.
+func _light_up_who_is_in() -> void:
+	var room := game.map.interior_at(game.player.global_position) if game.map else &""
+	if Interiors.has(room) and Interiors.spec_of(room).has("shadow_reach"):
+		Interiors.light_up(game.player)
+	if is_instance_valid(burglary.guard):
+		Interiors.light_up(burglary.guard)
+	for constable: Node in game.dispatch.constables:
+		if is_instance_valid(constable):
+			Interiors.light_up(constable)
+
+
 ## A room that is shut keeps one night light's worth.
 func _tend_lamps() -> void:
+	var day: float = daylight.call()
+	var camera := get_viewport().get_camera_3d()
+	var eye := camera.global_position if camera else game.player.global_position
+	var within := game.map.interior_at(eye) if game.map else &""  # from inside, the gloss on a floor would be missed
+	for room: MeshInstance3D in get_tree().get_nodes_in_group(&"room_paint"):
+		var paint: ShaderMaterial = room.material_override
+		paint.set_shader_parameter("daylight", lerpf(MOONLIGHT, DAYLIGHT, day))
+		var shader := Interiors.ROOM_FAR if room.get_meta(&"room") != within and not (day >= 0.02 and shines_in.call(room.global_basis * (room.get_meta(&"out") as Vector3))) and eye.distance_to(room.to_global(room.get_meta(&"lamp"))) > ACROSS else Interiors.ROOM_PAINT
+		if paint.shader != shader:
+			paint.shader = shader
+	for fill: OmniLight3D in get_tree().get_nodes_in_group(&"room_fills"):  # seen from outside it stops at the front, or the street pays for it
+		var reach: Vector2 = fill.get_meta(&"reach")
+		fill.omni_range = reach.x if fill.get_meta(&"room") != within and eye.distance_to(fill.global_position) > ACROSS else reach.y
+	for probe: ReflectionProbe in get_tree().get_nodes_in_group(&"room_probes"):
+		probe.visible = probe.get_meta(&"room") == within or eye.distance_to(probe.global_position) < ACROSS
 	for lamp in get_tree().get_nodes_in_group(&"room_lamps"):
 		var bright: float = lamp.get_meta(&"full") * (NIGHT_LIGHT if burglary.is_dark(lamp.get_meta(&"place")) else 1.0)
 		if lamp is Light3D:
 			lamp.light_energy = bright
+		elif lamp is MeshInstance3D:
+			((lamp as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("lamplight", bright)
 		elif not is_equal_approx((lamp as ReflectionProbe).ambient_color_energy, bright):
 			(lamp as ReflectionProbe).ambient_color_energy = bright
 

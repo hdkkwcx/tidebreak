@@ -27,6 +27,8 @@ var cars: Array[Car] = []
 var people: Array[Pedestrian] = []
 
 var _wait := 0.0
+var _here: Vector3:  # where the streets are filled around: her place, or what lies under her in the air
+	get: return Aircraft.below(focus)
 var _near_roads := PackedInt32Array()
 var _near_steps: Array[Vector2i] = []  # footpath index, segment index
 var _surveyed_at := Vector3.INF
@@ -38,6 +40,7 @@ const AWAITED := &"awaited"  # meta on whoever an ambulance or a fire engine is 
 const ATTEMPTS := 10
 const SURVEY_STEP := 18.0
 const SPOT_REACH := 115.0
+const TOO_HIGH := 130.0
 const UNNOTICED := 62.0  # from here on nobody sees that someone was not there before
 const FROM_DOOR := 0.3  # share of the people who come out of a house rather than along the street
 const DOOR_NEAR := 7.0
@@ -56,19 +59,21 @@ func _physics_process(delta: float) -> void:
 		return
 	_wait = interval
 	_recycle()
-	if not _surveyed_at.is_finite() or _surveyed_at.distance_to(focus.global_position) > SURVEY_STEP:
+	if not _surveyed_at.is_finite() or _surveyed_at.distance_to(_here) > SURVEY_STEP:
 		_survey()
-	life.district = life.district_at.call(focus.global_position)
+	life.district = life.district_at.call(_here)
 	var most_people := roundi(max_people * life.people())
 	var most_cars := roundi(max_cars * life.cars())
 	# A school is full whatever its district is like: room for those with a place there, and as many in the streets as ever.
-	var gathered := maxi(most_people, roundi(max_people * SchoolRule.crowd(focus.global_position, life.hour, life.day)))
+	var gathered := maxi(most_people, roundi(max_people * SchoolRule.crowd(_here, life.hour, life.day)))
 	if DailyLife.PEOPLE.has(life.district):
 		_thin_out(gathered, most_cars)
 	if _take_spots(gathered):
 		return
 	if gathered > most_people:
 		most_people = mini(most_people + _spots.size(), max_people)
+	if focus.global_position.y - _here.y > TOO_HIGH:
+		most_people = 0  # nobody can be made out from up there
 	for attempt in ATTEMPTS:
 		if cars.size() < most_cars and not _near_roads.is_empty() and _spawn_car():
 			break
@@ -79,7 +84,7 @@ func _physics_process(delta: float) -> void:
 
 ## Lists the roads and footpath segments that reach the spawn rings, so no time is wasted on the rest of the island.
 func _survey() -> void:
-	_surveyed_at = focus.global_position
+	_surveyed_at = _here
 	_near_roads.clear()
 	_near_steps.clear()
 	_doors = life.doors_near.call(_surveyed_at, people_ring.y)
@@ -126,7 +131,7 @@ func _take_spots(most: int) -> bool:
 	for ticket: int in _spots.keys():
 		if not is_instance_valid(_spots[ticket]) or _spots[ticket].is_queued_for_deletion() or _spots[ticket].pose == &"" and _spots[ticket].goes == &"":
 			_spots.erase(ticket)
-	for at: DailyLife.Spot in life.spots_near.call(focus.global_position, SPOT_REACH):
+	for at: DailyLife.Spot in life.spots_near.call(_here, SPOT_REACH):
 		var open := at.open(life.hour, life.day, life.wet)
 		var holder: Pedestrian = _spots.get(at.ticket)
 		if holder:
@@ -135,7 +140,7 @@ func _take_spots(most: int) -> bool:
 				people.erase(holder)
 				holder.queue_free()
 			continue
-		if not open or people.size() >= maxi(most, 12) or _noticed(at.at.origin) or at.at.origin.distance_to(focus.global_position) < 8.0:
+		if not open or people.size() >= maxi(most, 12) or _noticed(at.at.origin) or at.at.origin.distance_to(_here) < 8.0:
 			continue
 		var person := Pedestrian.new()
 		person.rng.seed = at.ticket
@@ -251,13 +256,13 @@ func _recycle() -> void:
 		var car := cars[i]
 		if not is_instance_valid(car):
 			cars.remove_at(i)
-		elif car.driver == null and not car.has_meta(AWAITED) and car.global_position.distance_to(focus.global_position) > car_ring.y * 1.25:
+		elif car.driver == null and not car.has_meta(AWAITED) and car.global_position.distance_to(_here) > car_ring.y * 1.25:
 			cars.remove_at(i)
 			car.queue_free()
 	for i in range(people.size() - 1, -1, -1):
 		if not is_instance_valid(people[i]):
 			people.remove_at(i)
-		elif not people[i].has_meta(AWAITED) and people[i].global_position.distance_to(focus.global_position) > people_ring.y * 1.3:
+		elif not people[i].has_meta(AWAITED) and people[i].global_position.distance_to(_here) > people_ring.y * 1.3:
 			people[i].queue_free()
 			people.remove_at(i)
 
@@ -300,7 +305,7 @@ func _spawn_car() -> bool:
 
 func _on_stranded(car: Car) -> void:
 	# Never remove a car while someone is looking at it.
-	if not _in_view(car.global_position) or car.global_position.distance_to(focus.global_position) > car_ring.y:
+	if not _in_view(car.global_position) or car.global_position.distance_to(_here) > car_ring.y:
 		cars.erase(car)
 		car.queue_free()
 
@@ -409,7 +414,7 @@ func take_in(person: Pedestrian) -> void:
 
 
 func _in_ring(at: Vector3, ring: Vector2) -> bool:
-	var distance := at.distance_to(focus.global_position)
+	var distance := at.distance_to(_here)
 	return distance >= ring.x and distance <= ring.y
 
 

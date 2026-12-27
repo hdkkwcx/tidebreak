@@ -101,6 +101,7 @@ func _ready() -> void:
 		_planning.start(SkelmarCity.plan.bind(city, city.city_seed), Thread.PRIORITY_LOW)
 	load_around(start)
 	add_child(game)
+	game.helipads.open(Helipads.YARD, Helipads.yard_frame(), city.materials, WorldMap.QUAY_HEIGHT + 9.0)
 	gates = BridgeGates.new(bridge, game)
 	add_child(gates)
 	city.focus = game.player  # only once she is in the world
@@ -203,7 +204,8 @@ func _welcome(island: SkelmarCity) -> void:
 		atlas.add(map, true)
 		SchoolRule.open(map)
 		game.places.merge(map.places)
-		StoryTwo.mark(game.director.spots, map))
+		StoryTwo.mark(game.director.spots, map)
+		game.helipads.open(Helipads.ACRE, Helipads.acre_frame(map.places[&"airstrip"]), city.materials, 0.5))
 	_arriving.append(func() -> void: game.masts.open_up(map.masts))
 	_arriving.append(func() -> void:
 		for site in map.sites:
@@ -298,7 +300,7 @@ func _process(delta: float) -> void:
 	if district != _district:
 		_district = district
 		Events.district_entered.emit(district)
-	_park_near(here)
+	_park_near(Aircraft.below(game.player))
 
 
 ## What is under her feet, as it is drawn there: a room's floor, a jetty or deck, the sea, a road, or open ground.

@@ -33,6 +33,8 @@ const TITLES := {
 	&"vesper": ["Vesper Jewellers", &"ring", "Jeweller"],
 	&"penrose": ["Penrose Antiques", &"clock", "Antiques"],
 	&"power_station": ["Power station", &"steam", "Power station"],
+	&"yard_pad": ["Boatyard pad", &"pad", "Helipad"],
+	&"acre_pad": ["Long Acre pad", &"pad", "Helipad"],
 	&"northshore_jetty": ["Northshore jetty", &"bollard", "Jetty"],
 	&"westshore_jetty": ["West shore jetty", &"bollard", "Jetty"],
 	&"north_quay_jetty": ["Yacht jetties", &"bollard", "Jetty"],

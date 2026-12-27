@@ -143,6 +143,7 @@ func _collect() -> void:
 	profile.armour = game.player.health.armour
 	game.delivery.note_all()
 	game.moorings.note_all()
+	game.helipads.note_all()
 	game.jobs.note()
 
 
@@ -158,10 +159,11 @@ func save_game() -> bool:
 	return error == OK
 
 
-## Where a saved game puts her: here, or on the nearest jetty if here is at sea.
+## Where a saved game puts her: here, on the ground below if she flies, or on the nearest jetty if here is at sea.
 func _where_to_wake() -> Vector3:
-	var here := game.player.global_position
-	if not game.player.car is Boat and not game.player.swimming:
+	var here := Aircraft.below(game.player)
+	var craft := game.player.car as Aircraft
+	if not game.player.car is Boat and not game.player.swimming and not (craft and craft.over_water):
 		return here
 	var best := Berths.landing(Berths.YARD)
 	for id in Berths.JETTIES:
@@ -335,6 +337,9 @@ func show_screen(what: String) -> void:
 			if CarSpec.BOATS.has(StringName(parts[1])):
 				game.profile.boats.append({"type": StringName(parts[1]), "paint": CarSpec.named(StringName(parts[1])).paints[game.profile.boats.size()], "health": 0.92})
 				game.moorings.bring_round(game.profile.boats[-1])
+				return
+			if parts[1] in AircraftSpec.KINDS:
+				game.helipads.keep_new(StringName(parts[1]))
 				return
 			game.profile.garage.append({"type": StringName(parts[1]), "paint": CarSpec.named(StringName(parts[1])).paints[0], "health": 0.92, "tyres": &"cobble"})
 		"deliver":  # has the first of them driven to her

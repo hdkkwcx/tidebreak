@@ -23,6 +23,7 @@ const LOOKS := 14.0  # metres before the nose that must be free at the very leas
 const STAND := Vector2(-6.0, -100.0)
 const TOUGH := 420.0  # damage it takes on the ground before the crew gives up
 const HELD_FOR := 9.0
+const RAMP_DOWN := 0.6  # radians from shut to resting on the ground
 
 var leg := Leg.APPROACH
 var speed := FLYING
@@ -277,7 +278,9 @@ func _process(delta: float) -> void:
 	var gear: MeshInstance3D = model.extras.get(&"Gear")
 	if gear:
 		gear.visible = _high < 90.0
-	model.lower_ramp(_ramp)
+	var ramp: MeshInstance3D = model.extras.get(&"Ramp")
+	if ramp:
+		ramp.rotation.x = _ramp * RAMP_DOWN
 	if _power > 0.03 and not is_instance_valid(_drone):
 		_drone = AudioDirector.play_on(&"propellers", self)
 	elif _power <= 0.03 and is_instance_valid(_drone):

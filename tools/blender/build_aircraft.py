@@ -425,7 +425,7 @@ def draw_goosander(b):
                 (3.6, 1.70, 0.90, 4.28, 3.0), (5.6, 1.52, 1.55, 4.30, 2.8), (8.0, 0.98, 2.75, 4.30, 2.4), (10.6, 0.36, 3.72, 4.28, 2.1), (11.4, 0.10, 4.00, 4.22, 2.0)]
     band = Look("d9d6c8", 0.0, 0.5)
     windows = [(-9.35, -8.15, 22.0, 90.0), (-8.0, -7.3, 16.0, 46.0)] + [(z, z + 0.45, 14.0, 34.0) for z in (-5.2, -3.4, 1.0, 2.8)]
-    loft = b.fuselage(sections, windows, [(7.0, 7.4, -90, 90, band), (9.6, 9.9, -90, 90, band)], step=0.32)
+    loft = b.fuselage(sections, windows, [(3.75, 7.0, -90, -46, GLOSS), (7.0, 7.4, -90, 90, band), (9.6, 9.9, -90, 90, band)], step=0.32)  # dark behind the ramp: the hold
     body, inner = b.part("Body"), b.part("Interior")
     seg = 7 if b.far else 18
     # The wing lies on top, with its hump and the two engines under it.

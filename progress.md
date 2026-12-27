@@ -10,7 +10,9 @@ Skelmar), lead (Ines Varga), story, look and music.
 - **The build of 26 Dec 2026 at 23:40** came from `main` at b60eeca. New in it: armour for the two special cars, the twilight sky and coastal water, and a map that redraws less.
   Checked: it starts to the title without errors, and pictures from its own files (title, a street at dusk, the battered supercar). Not played.
   Not in it: the jeweller, the antiques shop and the constabulary, unfinished then (they are in the builds of the next line). Builds before: `Tidebreak-26-dec-evening.app` (20:57), `Tidebreak-previous.app` (09:13). `saved-games-2026-12-26-late` is a copy of the saves.
-- **The Mac app with phase 3 of the places** was made on 27 Dec 2026 from `main` at 5699517: `Tidebreak.app` in `.claude/worktrees/places/build/`. It has all that `main` had then, the air base and the heavier Hammerman too.
+- **The Mac app with all seven phases of the places** was made on 27 Dec 2026 from `main` at 68bf008: `Tidebreak.app` in `.claude/worktrees/places/build/`. Checked: the first start ran to its end (49 s) without script errors. Not played.
+  Builds before it, in the same folder: `Tidebreak-places-phase-4.app`, `-phase-3.app`, `-phase-2.app`. The app in `build/` of the main folder is older and has none of phases 4 to 7.
+- **The Mac app with phase 3 of the places** was made on 27 Dec 2026 from `main` at 5699517: now `Tidebreak-places-phase-3.app` in `.claude/worktrees/places/build/`. It has all that `main` had then, the air base and the heavier Hammerman too.
   Checked: it starts and runs for 75 s without errors. Not played.
 - **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak-places-phase-2.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
   Mac was busy; Windows stays frozen, and the zip of 25 Dec in `build/` is unchanged. Its data was run on the Mac without a picture; the `.exe` has never been started, and the new light of the rooms was never seen on Windows.
@@ -97,7 +99,17 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 - Ines's other haircuts are borrowed from another body of the same set (`CharacterModel.LENDER`), as her own model has only the knot.
 - Phase 1 is in `main` (pull request 5, 377 tests on GitHub, no second try).
 
+**For the user to play and to listen to** (phases 4 to 7: tested, tried by stand-ins and looked at in pictures, but never played by a person):
+1. Kestrel Cabs, a shift with four fares: is the ride gauge fair? Then a parcel round.
+2. Ashworks Fire House, a shift: does aiming the water feel right, and does the engine reach the fire in time?
+3. Copperline Motors: a trial drive, a purchase, tuning at Coldwell and Dray.
+4. An evening: a film at the cinema, a record for the home, cards in the Basalt Room.
+5. Skelmar: an account and a loan at the bank, a load over the bridge, and the four visits of the robbery.
+6. One side story, from the first word of a friend to its end, and an evening with Cass or Nadia: is the tone right?
+- Sounds nobody has heard yet: `cab_radio`, `car_keys`, `station_bell`, `fire_hose`, `fire_burns`, `card_deal`, `chips_down`, the four records, `vault_wheel`, `vault_door`.
+
 **Phase 7, tying it together** (`src/places/together/`):
+- In `main` since 27 Dec (pull request 33, 617 tests on GitHub, no second try).
 - **Eight side stories** (`Quests`), each through at least three places. A friend speaks of one, or an old paper in the library of Skelmar leads to it. The phone lists them under "Side stories", with what comes next.
 - **What the houses were** (`Pasts`): one thing to find in each of seventeen houses, the bank of Skelmar among them. Whoever has found all gets a picture for her home and 500 marks.
 - **Happenings** (`Happenings`): the lamps go out, two people fight, an inspector writes, a child is lost, a gentleman makes an offer. One a day at most, on a little more than half of the days, never while she has something else in hand.

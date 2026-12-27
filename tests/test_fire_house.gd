@@ -322,13 +322,13 @@ func _fight(shift: FireShift, aims: float, faster: float) -> float:
 	await physics_frames(6)
 	Input.action_press("aim")
 	Input.action_press("fire")
-	var dry := [0.0, 0]  # seconds in which nothing was met, and how often she has moved on for it
+	var dry := [0.0, 0]  # seconds in which no seat was met although she aims at one, and how often she has moved on for it
 	var took := await _until(func() -> bool:
 		if shift.tag() != &"fight" or not is_instance_valid(hose):
 			return true
 		_steer_water(hose, blaze.worst().at + Vector3.UP * aims, faster)
-		dry[0] = dry[0] + 1.0 / 120.0 if hose.met == &"" else 0.0
-		if dry[0] > 2.5 and dry[1] < stands.size() - 1:  # a tree or a car in the way: anybody would step aside
+		dry[0] = dry[0] + 1.0 / 120.0 if hose.met == &"" or hose.met == &"flames" and is_zero_approx(aims) else 0.0
+		if dry[0] > 2.5 and dry[1] < stands.size() - 1:  # a tree, a car or the first of the crates in the way: anybody would step aside
 			dry[0] = 0.0
 			dry[1] += 1
 			_step_to(stands[dry[1]])

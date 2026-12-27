@@ -79,6 +79,8 @@ static func _kerbside(game: Game, base: Vector3, kind: StringName, rng: RandomNu
 		var ahead := -lane.basis.z.normalized()  # up or down with the street
 		var off := ahead.cross(Vector3.UP).normalized()
 		var at := Transform3D(Basis(ahead, off.cross(ahead), off), lane.origin + off * out)
+		# The lane's own height is that of its middle: in a bend on a slope the pavement may lie half a metre above it.
+		at.origin.y = game.map.pavement_level(id, at.origin) - (WorldMap.PAVEMENT_RISE if kind == &"car" and facts.parking else 0.0)
 		if not _suits(game, base, at.origin, before, wider) or game.map.is_built(at.origin.x, at.origin.z, 1.2):
 			continue
 		var long := _fits(game, base, id, along if from_a else road.length - along, wider)

@@ -7,6 +7,7 @@ extends Node3D
 
 signal chunk_ready(key: Vector2i)
 
+const OVERLAP := 14.0  # metres that a piece of road may reach over the edge of its chunk
 const CHUNK := WorldMap.CHUNK
 const PER_SIDE := 16  # chunks along a side of Port Maren
 const LOAD_DISTANCE := 250.0
@@ -226,9 +227,10 @@ func _exit_tree() -> void:
 			chunk.job = -1
 
 
-## True once the detailed chunk under a point has its collision.
+## True once there is ground to stand on at a point. A road belongs to the chunk in which its piece begins, so close to an edge the
+## paving may be the neighbour's: before that one is there too, only the lowered earth lies here, and whoever is put down sinks in.
 func is_loaded(at: Vector3) -> bool:
-	return map.covers(at.x, at.z) and _chunks[map.chunk_of(at)].ready
+	return map.covers(at.x, at.z) and _around(at, OVERLAP).all(func(chunk: Chunk) -> bool: return chunk.ready)
 
 
 ## Loads everything near a point before returning. Use it when starting, teleporting or loading a save.

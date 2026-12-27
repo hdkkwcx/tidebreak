@@ -14,7 +14,8 @@ Skelmar), lead (Ines Varga), story, look and music.
   Checked: it starts and runs for 75 s without errors. Not played.
 - **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak-places-phase-2.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
   Mac was busy; Windows stays frozen, and the zip of 25 Dec in `build/` is unchanged. Its data was run on the Mac without a picture; the `.exe` has never been started, and the new light of the rooms was never seen on Windows.
-- **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off; on `main` 2 runs in 18, 27 Dec 2026), `test_field_forces` (the patrol gets only 9 to 15 m; 1 in 6),
+- **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off; on `main` 2 runs in 18, 27 Dec 2026), `test_field_forces` (the patrol got only 9 to 15 m;
+  mended 27 Dec: it set out towards a stop behind it and backed off the ground that was there; 6 of 6 since),
   `test_races_skelmar_drives` (Low Water: Pelle held up; once, with the Mac very busy, then 4 of 4 passed), `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
   `test_delivery_to_places_3` (stopped 7 m short). The last two failed once each on GitHub on 26 Dec 2026 and passed on the second try.
 - **The first start of a new Mac build is slow:** Metal prepares the shaders, and the window stands still meanwhile. Two tries were cut off at 60 and 25 s before one got through; later starts are quick.
@@ -108,6 +109,13 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 - The story comes first in all these rooms (`Town.is_story_room`): while a job plays there, the new things wait.
 - Tests: `test_skelmar_rooms`, `test_bank`, `test_bank_job`, `test_courts`, `test_library`, `test_market`, `test_guests`, `test_brigade`.
 - New sounds, not yet heard by the user: `vault_wheel`, `vault_door`.
+- Frame times against phase 5, by turns, before six houses by day and by night: 0.01 to 0.18 ms more (the bank, at night; limit 0.3).
+  **Skin in view costs about 0.6 ms** at 2560x1600, from the first person near enough to be drawn in full: the light in their skin is a pass over the whole picture. In play Ines is always in view and pays for it.
+  `still.tscn` hid her for a day, and one passer-by before the bank then looked like 0.8 ms more. She now stands ahead of the camera there, as in play.
+- **Ground near the edge of a chunk** (mended here, an old fault): a piece of road is built by the chunk in which it begins, so for some metres past an edge the paving is the neighbour's. `City.is_loaded` asked one chunk only, and
+  whatever was put down there before the neighbour had come (cars, fires, people) sank 0.3 m into the earth or fell through. It now asks every chunk within 14 m.
+- Mended with it at the fire shifts: the helper gets out only where there is ground and a short way to the pump, the mark behind the engine lies on the road on a hill too, and a long drive pays a little more (0.15 marks a metre, was 0.12).
+  `test_fire_house` failed about 1 run in 4 before and passed 30 of 30 after.
 
 **Phase 5, nights and money** (`src/places/nights/`):
 - In `main` since 27 Dec (pull request 31). Frame times against phase 4, by turns, before six houses by day and by night: from 0.51 ms less to 0.25 ms more (the record shop in the morning, a plain house before).

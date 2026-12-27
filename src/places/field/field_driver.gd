@@ -33,6 +33,16 @@ func _ready() -> void:
 		_gun.reserve = 99999
 
 
+## Begins its round with a stop that lies ahead: turning first, it would back off the ground that is loaded, and wait there.
+func set_out() -> void:
+	for i in stops.size():
+		_stop = i
+		_plan(stops[i])
+		if stops[i].distance_to(_car.global_position) > 40.0 and (_ahead(12.0) - _car.global_position).dot(-_car.global_basis.z) > 6.0:
+			return
+	_stop = 0
+
+
 func _physics_process(delta: float) -> void:
 	if _car.driver != null or _car.wrecked:
 		_car.engine_on = false

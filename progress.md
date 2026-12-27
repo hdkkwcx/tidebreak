@@ -5,7 +5,9 @@ Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 26 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
-- **The Mac app in `build/` was made on 26 Dec 2026 at 23:40 from `main` at b60eeca.** New in it: armour for the two special cars, the twilight sky and coastal water, and a map that redraws less.
+- **The Mac app in `build/` was made on 27 Dec 2026 from the same files as `main` at 3961185,** with the heavier, steadier Hammerman. Checked: it starts to the title and quits without errors. Not played.
+  The build before it, of 27 Dec at 02:09, is `Tidebreak-27-dec-early.app`.
+- **The build of 26 Dec 2026 at 23:40** came from `main` at b60eeca. New in it: armour for the two special cars, the twilight sky and coastal water, and a map that redraws less.
   Checked: it starts to the title without errors, and pictures from its own files (title, a street at dusk, the battered supercar). Not played.
   Not in it: the jeweller, the antiques shop and the constabulary, unfinished then (they are in the builds of the next line). Builds before: `Tidebreak-26-dec-evening.app` (20:57), `Tidebreak-previous.app` (09:13). `saved-games-2026-12-26-late` is a copy of the saves.
 - **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the

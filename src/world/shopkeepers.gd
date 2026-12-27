@@ -29,14 +29,19 @@ const EVENINGS := {
 	&"noodles": ["Suvi", "Sit, sit. The first bell has rung already."],
 	&"arcade": ["Pim", "Welcome to the Sundry. If it smokes, stop playing."],
 	&"barber": ["Cass", "Next. That is you."],
+	&"vesper": ["Odile Vesper", "Good day. The glass is clean. I should like it to stay so."],
+	&"penrose": ["Aurel Penrose", "Come in, come in. Touch what you like. Everybody else has."],
+	&"police_station": ["Sergeant Tamm", "Constabulary. Lost, stolen, or yourself?"],
 }
 ## How those behind a counter dress, unless they are shopkeepers.
 const DRESS := {&"garage": &"dockworker", &"landfall_garage": &"dockworker", &"skelmar_hospital": &"nurse", &"law_courts": &"lawyer", &"library": &"office", &"fire_station": &"firefighter"}
 
 ## Hours a place is served, from and to. The others never close.
 const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &"library": Vector2(9.0, 20.0), &"market_hall": Vector2(6.0, 14.5),
-	&"noodles": Vector2(11.0, 23.5), &"arcade": Vector2(12.0, 1.0), &"barber": Vector2(9.0, 21.0)}
-const FACES := {&"boatyard": &"teodor", &"hospital": &"imre", &"lighthouse": &"agda", &"bar": &"halina", &"noodles": &"suvi", &"arcade": &"pim", &"barber": &"cass"}
+	&"noodles": Vector2(11.0, 23.5), &"arcade": Vector2(12.0, 1.0), &"barber": Vector2(9.0, 21.0),
+	&"vesper": Vector2(9.0, 19.0), &"penrose": Vector2(10.0, 21.5)}
+const FACES := {&"boatyard": &"teodor", &"hospital": &"imre", &"lighthouse": &"agda", &"bar": &"halina", &"noodles": &"suvi", &"arcade": &"pim", &"barber": &"cass",
+	&"vesper": &"vesper", &"penrose": &"penrose", &"police_station": &"tamm"}
 ## People who are only there, in room space: [x, height, z, turn in degrees (0 looks out at the street), clip, role, seed].
 const COMPANY := {
 	&"hospital": [[5.3, 0.0, 2.5, 180.0, &"Sitting_Idle", &"civilian", 11], [-5.6, 0.0, 4.8, 180.0, &"Sitting_Talking", &"office", 23], [-6.2, 0.0, 4.8, 180.0, &"Sitting_Idle", &"civilian", 37],
@@ -48,12 +53,17 @@ const COMPANY := {
 	&"arcade": [[-9.35, 0.0, 6.0, 90.0, &"Idle_Rail", &"civilian", 12], [-9.35, 0.0, 10.4, 90.0, &"Idle_Rail", &"dockworker", 24], [9.35, 0.0, 6.0, 270.0, &"Idle_Rail", &"office", 35],
 		[-4.0, 0.0, 4.4, 90.0, &"Idle_Rail", &"civilian", 47], [-3.2, 0.0, 5.3, 60.0, &"Idle_FoldArms", &"civilian", 58], [6.2, 0.0, 6.0, 0.0, &"Idle_Rail", &"dockworker", 66]],
 	&"barber": [[3.6, 0.06, 3.95, 270.0, &"Sitting_Idle", &"office", 19], [-4.95, 0.0, 4.4, 270.0, &"Sitting_Idle", &"civilian", 38]],
+	&"vesper": [[-4.7, 0.0, 4.4, 180.0, &"Idle_FoldArms", &"office", 73], [3.0, 0.0, 5.95, 200.0, &"Idle_Talking", &"office", 81]],
+	&"penrose": [[4.2, 0.0, 6.2, 265.0, &"Idle_FoldArms", &"civilian", 92], [-2.2, 0.0, 2.8, 90.0, &"Idle_Rail", &"office", 95]],
+	&"police_station": [[-5.9, 0.0, 2.14, 180.0, &"Sitting_Idle", &"civilian", 102], [4.7, 0.0, 4.14, 180.0, &"Sitting_Talking", &"dockworker", 107], [5.6, 0.0, 4.14, 180.0, &"Sitting_Idle", &"civilian", 111],
+		[9.36, 0.06, 13.6, 270.0, &"Sitting_Idle", &"dockworker", 118]],
 }
 
 var game: Game
 var greetings := GREETINGS.merged(OVER_THERE).merged(EVENINGS)
 var map: WorldMap
 var is_ready := func(_at: Vector3) -> bool: return true
+var is_closed := func(_place: StringName) -> bool: return false  # for a reason of its own, such as a break-in
 
 const NOT_IN := {&"boatyard": [&"ground_swell"], &"lighthouse": [&"lee_shore"]}  # jobs during which nobody stands there
 
@@ -98,6 +108,13 @@ func _physics_process(delta: float) -> void:
 					Events.message.emit("%s: %s" % greetings[place], 3.5)
 			else:
 				keeper.model.stop_looking()
+
+
+## Brings someone to a counter at once, although she stands close by.
+func call_in(place: StringName) -> void:
+	if greetings.has(place) and map.interiors.has(place) and not is_instance_valid(keepers.get(place)):
+		_greeted[place] = true
+		_open(place, map.interiors[place].clerk)
 
 
 ## True if someone is there to serve her.
@@ -159,6 +176,8 @@ func _leave(place: StringName) -> void:
 ## Out of hours, or busy elsewhere because the story says so.
 func _is_shut(place: StringName) -> bool:
 	if game.director.mission and game.director.mission.id in NOT_IN.get(place, []):
+		return true
+	if is_closed.call(place):
 		return true
 	var hours: Vector2 = HOURS.get(place, Vector2.ZERO)
 	if hours.x < hours.y:

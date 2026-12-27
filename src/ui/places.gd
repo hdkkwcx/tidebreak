@@ -30,6 +30,8 @@ const TITLES := {
 	&"noodles": ["Third Bell Noodles", &"bowl", "Noodle bar"],
 	&"arcade": ["Sundry Arcade", &"stick", "Arcade"],
 	&"barber": ["Ostler Barbers", &"scissors", "Barber"],
+	&"vesper": ["Vesper Jewellers", &"ring", "Jeweller"],
+	&"penrose": ["Penrose Antiques", &"clock", "Antiques"],
 	&"power_station": ["Power station", &"steam", "Power station"],
 	&"northshore_jetty": ["Northshore jetty", &"bollard", "Jetty"],
 	&"westshore_jetty": ["West shore jetty", &"bollard", "Jetty"],

@@ -4,6 +4,8 @@ extends EveningRooms
 ## constabulary with its cells. Room space is that of Interiors. What moves or breaks in them belongs to Heist, Curios and Jail.
 
 const LAW: Array[StringName] = [&"vesper", &"penrose", &"police_station"]
+## Each lamp that lights costs time, so a few do it for all that hang there.
+const LIT := {&"vesper": [Vector2(0.0, 6.4), Vector2(-4.7, 4.4), Vector2(4.7, 4.4)], &"penrose": [Vector2(-3.4, 5.0), Vector2(3.4, 5.6), Vector2(0.6, 12.2)], &"police_station": [Vector2(0.0, 5.4), Vector2(-7.4, 9.0), Vector2(7.4, 9.0)]}
 const VELVET := Color(0.10, 0.12, 0.26)
 const GLASSY := Color(0.60, 0.74, 0.72)
 ## Middles of the glass cases at Vesper's, and where the safe and the alarm box are.
@@ -12,7 +14,7 @@ const SAFE := Vector3(5.4, 0, 10.35)
 const ALARM := Vector3(-7.12, 1.45, 9.6)
 ## The wall in front of Penrose's hidden room, and the gap that the tall cabinet covers.
 const SCREEN_Z := 10.0
-const GAP := Vector2(3.0, 4.3)
+const GAP := Vector2(2.95, 4.5)
 ## The cells: front bars at this depth, and each cell from x to x.
 const BARS_Z := 9.6
 const CELLS := [Vector2(5.6, 8.5), Vector2(8.7, 11.6)]
@@ -24,6 +26,7 @@ func _fit_out() -> void:
 		&"vesper": _vesper()
 		&"penrose": _penrose()
 		&"police_station": _station()
+	_lamps.assign(LIT[kind(_lot.place)].map(func(spot: Vector2) -> Vector3: return Vector3(spot.x, _tall - 0.5, spot.y)))
 
 
 # --- Vesper Jewellers ----------------------------------------------------------------------------------------------
@@ -269,6 +272,7 @@ func _long_clock(at: Vector3) -> void:
 	_box(at + Vector3(-0.36, 2.2, -0.27), at + Vector3(0.36, 2.28, 0.28), DARK_OAK.lightened(0.06))
 	_round(at + Vector3(0, 1.88, -0.24), 0.25, BRASS, 0.012)
 	_round(at + Vector3(0, 1.88, -0.252), 0.22, CREAM, 0.008)
+	_hands(at + Vector3(0, 1.88, -0.268), 0.18, 0.0)
 
 
 func _painting(at: Vector3, wide: float, high: float) -> void:

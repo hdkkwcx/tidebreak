@@ -178,6 +178,14 @@ func _on_entered(car: Car) -> void:
 func _on_arrested() -> void:
 	if not player.health.dead:
 		town.book.add(&"arrests")
+		town.burglary.leave_visit()
+		if town.book.seize() > 0:
+			hud.note("Constabulary", "They kept what was not yours")
+		if town.jail.takes(heat.level):
+			town.jail.take_in()
+			defeated.emit()
+			return
+		Record.settle(town.book)
 		_recover(STATIONS)
 
 
@@ -193,6 +201,7 @@ func _nearest(choices: Dictionary[StringName, String]) -> StringName:
 ## Wakes Ines at the nearest of these places with a fine of a tenth of her money, up to 2000.
 func _recover(choices: Dictionary[StringName, String]) -> void:
 	_down = 0.0
+	town.burglary.leave_visit()
 	var place := _nearest(choices)
 	var text := choices[place]
 	if player.car:

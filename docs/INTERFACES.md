@@ -166,6 +166,11 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   Quiet while she is seated, driving or wanted (unless `hunted`), and whenever the story wants the button.
 - `town.doors.hang(...)` gives a place doors that lock out of `Shopkeepers.HOURS`. They never lock her in.
 - `player.take_seat(at, clip)`, `leave_seat()`, `is_seated()`; `act(clip, seconds)` for a short gesture. `player.vigour` scales her running, `heat.ease` how fast a search cools.
+- The wrong side of the counter (`src/places/law/`): `town.burglary` (locks, tills, Vesper's), `town.curios` (Penrose's hidden room), `town.jail` (the cell), `town.desks` (what Vesper, Penrose and Tamm offer).
+  `town.work` is a `FineWork`, the screen for locks, dials, wires and clocks; the game goes on behind it. Start it with `await town.at_work(func(): town.work.pick(title, lock), clip)`, which returns whether it was done.
+  `town.hold(seconds, clip)` keeps her busy without a screen, `town.pass_time(hours, meanwhile)` lets the clock go on behind the curtain.
+- `Heat.report()` needs no witness, for alarms. `Heat.reported` is written down by `Record` (outside jobs) and moves `TownBook.standing(district)`. `Game._on_arrested` asks `town.jail.takes(level)` where an arrest ends.
+- `player.occupied` freezes her hands and feet, `player.disarmed` puts her weapons away. Both are set by the parts above only.
 - People: `Townsfolk.ALL` has their words, likes and what friendship brings; `Town._rows()` what they offer; `HostScreen` shows it.
 - Shifts: `ShiftRound` holds the rules without a room, `Shift` puts them on the floor. `Shift.FLOOR` guests stand in the order of `Shopkeepers.COMPANY`.
 - Games: `Skerry`, `Deadweight` and `Darts` are rules only, so stand-ins can play them; the screens beside them draw.

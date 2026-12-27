@@ -284,6 +284,28 @@ func show_screen(what: String) -> void:
 			if parts.size() > 1:
 				shop_screen._preview(StringName(parts[1]))
 		"shift": game.town.begin_shift(StringName(parts[1]))
+		"work":  # work:lock, work:dial, work:wires or work:clock
+			var work := game.town.work
+			var fixed := RandomNumberGenerator.new()
+			fixed.seed = 5
+			match parts[1]:
+				"lock":
+					work.pick("Vesper Jewellers, the street door", PinLock.make(3, fixed))
+					work.pins.at = 2
+					work.pins.lift = work.pins.pins[2] - 0.05
+				"dial": work.turn("Vesper's safe", SafeDial.make(fixed))
+				"wires": work.cut("Alarm. Fitter's note:", AlarmBox.make(fixed))
+				"clock": work.set_clock("Tall clock, maker unknown", 3.2, Curios.WANTED)
+		"goods": game.town.book.put(StringName(parts[1]), int(parts[2]) if parts.size() > 2 else 1)
+		"hour": game.town.set_hour.call(float(parts[1]))
+		"cabinet": game.town.curios._swing_it()
+		"break_in":
+			game.town.doors.forced[StringName(parts[1])] = true
+			game.town.burglary._begin(StringName(parts[1]))
+		"jail":
+			Record.add(game.town.book, &"burglary")
+			Record.add(game.town.book, &"assault")
+			game.town.jail.take_in()
 		"photo": photo.open()
 		"letter":  # letter:7 opens one to read, letter:7:box stands her before the box
 			var index := int(parts[1]) - 1

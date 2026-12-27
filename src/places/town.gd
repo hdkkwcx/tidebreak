@@ -3,7 +3,7 @@ extends Node
 ## The rooms of the town as places to spend time in: who is there to talk to, what can be used, and what it leaves behind.
 ## Rooms are described by Interiors, people by Townsfolk, memory by TownBook. This joins them to the game.
 
-const HOSTS := {&"suvi": &"noodles", &"pim": &"arcade", &"cass": &"barber", &"halina": &"bar"}
+const HOSTS := {&"suvi": &"noodles", &"pim": &"arcade", &"cass": &"barber", &"halina": &"bar", &"vesper": &"vesper", &"penrose": &"penrose", &"tamm": &"police_station"}
 const PLAY := 2  # marks a go
 const MENDING := 45
 const PENNY := 5
@@ -14,6 +14,7 @@ const PRIZES := {  # what a shelf of tickets buys
 const BROKEN := [[-9.0, 3.72, -10.5, 3.72], [-9.0, 7.08, -10.5, 7.08], [9.0, 4.84, 10.5, 4.84], [-9.0, 9.32, -10.5, 9.32], [9.0, 7.08, 10.5, 7.08]]
 const VIGOUR := 1.08
 const EASE := 1.6
+const NIGHT_LIGHT := 0.24
 
 var game: Game
 var fixtures := Fixtures.new()
@@ -22,6 +23,11 @@ var host := HostScreen.new()
 var arcade := ArcadeScreen.new()
 var darts := DartsScreen.new()
 var piano := PianoScreen.new()
+var work := FineWork.new()  # locks, dials, wires and clocks
+var burglary := Burglary.new()
+var curios := Curios.new()
+var jail := Jail.new()
+var desks := Desks.new()
 var shift: Shift
 var book: TownBook:
 	get: return TownBook.of(game.profile)
@@ -31,6 +37,8 @@ var is_open := func(_place: StringName) -> bool: return false
 var is_shut := func(_place: StringName) -> bool: return false
 var company := func(_place: StringName) -> Array: return []
 var set_hour := func(_hour: float) -> void: pass
+var call_in := func(_place: StringName) -> void: pass  # brings someone to a counter at once
+var keeper := func(_place: StringName) -> Pedestrian: return null
 
 var _busy := false
 var _wait := 0.0
@@ -38,6 +46,7 @@ var _hunted := false
 var _bowl: MeshInstance3D
 var _notice: Label3D  # on the machine out of order
 var _news := 0
+var _startled := false
 
 
 func _ready() -> void:
@@ -47,8 +56,20 @@ func _ready() -> void:
 	doors.game = game
 	doors.is_shut = func(place: StringName) -> bool: return is_shut.call(place)
 	add_child(doors)
-	for screen: Screen in [host, arcade, darts, piano]:
+	for screen: Screen in [host, arcade, darts, piano, work]:
 		add_child(screen)
+	desks.town = self
+	desks.game = game
+	for part: Node in [burglary, curios, jail]:
+		part.town = self
+		part.game = game
+		add_child(part)
+	game.heat.reported.connect(_on_reported)
+	game.heat.patience = func(at: Vector3) -> float: return clampf(1.0 + book.standing(_district(at)) * 0.03, 0.4, 1.3)
+	game.player.health.hurt.connect(func(_info: DamageInfo) -> void:
+		_startled = true
+		if work.visible:
+			work.stop())
 	host.rows = _rows
 	arcade.finished.connect(_on_game_over)
 	arcade.may_go_again = _pay_to_play
@@ -86,7 +107,13 @@ func _fit(rooms: Dictionary) -> void:
 			var bays := maxi(roundi((rooms[place].size.x + Interiors.WALL * 2.0) / spec.bay), 1)
 			var wide: float = 1.2 * (rooms[place].size.x + Interiors.WALL * 2.0) / bays / 3.0
 			doors.hang(place, door * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.16)), wide, 2.75 * spec.rise / FacadeKit.H * 0.83, Building.DOORS[hash(place) % 5], Shopkeepers.HOURS[place])
-			fixtures.add(&"", door * Vector3(0, 0, -0.7), door * Vector3(0, 0, 1.0), _shut_words.bind(place), func() -> void: pass, 1.6)
+			fixtures.add(&"", door * Vector3(0, 0, -0.7), door * Vector3(0, 0, 1.0), burglary.door_words.bind(place), burglary.pick_door.bind(place), 1.6)
+	burglary.fit(rooms)
+	curios.fit(rooms)
+	jail.fit(rooms)
+	for who: Array in [[&"vesper", [0.0, 6.35, 0.0, 8.3], "Talk to Odile Vesper"], [&"penrose", [-3.6, 6.2, -3.6, 8.2], "Talk to Penrose"]]:
+		if rooms.has(who[0]):
+			_spot(who[0], who[1], _served.bind(who[0], who[2]), _talk.bind(who[0]), 1.2)
 	if rooms.has(&"noodles"):
 		_spot(&"noodles", [2.0, 5.75, 2.0, 7.9], _served.bind(&"noodles", "Order from Suvi"), _talk.bind(&"suvi"), 1.1)
 		for x: float in [0.6, 3.4, 4.6]:
@@ -129,10 +156,6 @@ func _served(place: StringName, words: String) -> Array:
 	return [&"interact", words] if not is_busy() and is_open.call(place) else []
 
 
-func _shut_words(place: StringName) -> Array:
-	return [&"", "%s opens at %s" % [Places.title(place), Doors.clock(Shopkeepers.HOURS[place].x)]] if doors.is_locked(place) else []
-
-
 func _seat(place: StringName, at: Vector3, turn: float) -> Transform3D:
 	return (game.map.interiors[place].door as Transform3D) * Transform3D(Basis(Vector3.UP, deg_to_rad(turn)), at)
 
@@ -149,6 +172,10 @@ func _sit(place: StringName, at: Vector3, turn: float, words := Callable(), use 
 # ---- talking ---------------------------------------------------------------------------------------------------------
 
 func _talk(who: StringName, about_darts := false) -> void:
+	if book.feels(StringName("cross_" + who)):
+		AudioDirector.play_ui(&"ui_error")
+		Events.message.emit("%s: Not you. I saw who came through my door at night. Come back when I have forgotten it." % Townsfolk.ALL[who].name, 4.0)
+		return
 	var closer := book.grow(who, 1, &"visit")
 	var line := "Well? The board is free. Who do you want to lose to?" if about_darts else Townsfolk.line(who, book)
 	if closer:
@@ -175,12 +202,14 @@ static func _row(title: String, detail: String, right: String, act: Callable, li
 func _rows() -> Array:
 	var who := host.who
 	var place: StringName = HOSTS[who]
-	var out: Array = []
+	var out: Array = desks.rows(who)
+	if jail.is_held():
+		return out
 	match who:
 		&"suvi":
 			for id: StringName in NoodleBar.DISHES:
 				var dish: Dictionary = NoodleBar.DISHES[id]
-				var price := NoodleBar.price(id, book)
+				var price := dearer(&"noodles", NoodleBar.price(id, book))
 				var why := NoodleBar.refusal(id, book)
 				out.append(_row(dish.title, dish.detail, why if why != "" else ("On the house" if price == 0 else str(price)), _order.bind(id), why == "" and price <= game.profile.money))
 		&"pim":
@@ -209,7 +238,7 @@ func _rows() -> Array:
 		var idle := game.director.mission == null
 		out.append(_row("Work a shift", "%s. Remember what they order, fetch it, bring it." % ShiftRound.grade(worked)[1], "Two and a half minutes" if idle else "You have a job in hand", _start_shift.bind(place), idle and not (company.call(place) as Array).is_empty()))
 	for item: StringName in book.bag():
-		if Goods.ALL.has(item):
+		if Goods.ALL.has(item) and not Goods.is_stolen(item) and item != &"pick":
 			out.append(_row("Give the %s" % Goods.title(item).to_lower(), Goods.ALL[item].detail, "One gift a day" if book.done_today(StringName(who + "_gift")) else "", _give.bind(who, item), not book.done_today(StringName(who + "_gift"))))
 	return out
 
@@ -218,8 +247,10 @@ func _give(who: StringName, item: StringName) -> String:
 	if not book.once_today(StringName(who + "_gift")) or not book.take(item):
 		return "Keep it. You have been kind enough for one day."
 	var liked := Townsfolk.likes(who, item)
-	warm(who, 4 if liked else 1)
+	warm(who, 8 if item == &"music_box_whole" else 4 if liked else 1)
 	AudioDirector.play_ui(&"cloth")
+	if item == &"music_box_whole":
+		return "Oh. I know this one. Somebody used to... Give me a moment, would you?"
 	return Townsfolk.ALL[who].thanks if liked else "For me? That is kind. I shall find a place for it."
 
 
@@ -234,7 +265,7 @@ func _sit_and_order(at: Vector3) -> void:
 
 
 func _order(id: StringName) -> String:
-	var price := NoodleBar.price(id, book)
+	var price := dearer(&"noodles", NoodleBar.price(id, book))
 	if NoodleBar.refusal(id, book) != "" or not game.profile.spend(price):
 		return "That one is %d, and you are short of it. The broth is cheaper, and honest." % price
 	if price == 0:
@@ -369,6 +400,7 @@ func _mend() -> void:
 	game.profile.earn(MENDING)
 	AudioDirector.play_ui(&"ui_money")
 	warm(&"pim", 2)
+	sway_here(1)
 	Events.message.emit(["Pim: A relay! I had the whole back off. I was in the wrong back.", "Pim: It runs? It has not run since spring. I had put a plant on it.", "Pim: You did not even swear at it. How?"][book.count(&"mended_all") % 3], 4.5)
 
 
@@ -451,6 +483,10 @@ func _headline() -> String:
 		out.append("Eating out: 'The new one at the counter remembers everything,' writes our critic. 'It is unnerving.'")
 	if book.count(&"arrests") > 0:
 		out.append("Constabulary: a woman was booked again this week. The cell, says the sergeant, 'has her name on it, in pencil'.")
+	if book.count(&"burglaries") > 0:
+		out.append("Night burglary: 'They came in by the door and left by the door,' says the owner. 'It is the politeness that upsets me.'")
+	if book.count(&"escapes") > 0:
+		out.append("Constabulary denies that anybody has ever walked out of cell one. The cell, it adds, was being aired.")
 	_news += 1
 	return out[(out.size() - _news) if _news <= out.size() else _news % out.size()]
 
@@ -551,7 +587,106 @@ func _on_shift_over(place: StringName, round_: ShiftRound, finished: bool) -> vo
 	game.hud.announce("%d served, %d gone away" % [round_.served, round_.lost], now[1] if now != before else "Shift done", "%s marks" % UiStyle.grouped(round_.earned))
 	AudioDirector.play_ui(&"ui_mission_complete")
 	warm(who, 2 if round_.lost <= 1 else 1)
+	sway_here(1)
 	_save()
+
+
+# ---- small helpers for the wrong side of the counter -----------------------------------------------------------------
+
+## Opens fine work and waits until she is done with it. She stands or kneels there meanwhile, and the town goes on.
+func at_work(start: Callable, clip: StringName) -> bool:
+	if _busy:
+		return false
+	_busy = true
+	game.player.occupied = true
+	game.player.act(clip, 600.0)
+	start.call()
+	var done: bool = await work.finished
+	game.player.occupied = false
+	_busy = false
+	if not game.player.health.dead:
+		game.player.wake()
+	return done
+
+
+## Something that takes both hands for a few seconds. A blow interrupts it.
+func hold(seconds: float, clip: StringName) -> bool:
+	if _busy:
+		return false
+	_busy = true
+	_startled = false
+	game.player.occupied = true
+	game.player.act(clip, seconds)
+	var left := seconds
+	while left > 0.0 and not _startled and not game.player.health.dead:
+		await get_tree().physics_frame
+		left -= get_physics_process_delta_time()
+	game.player.occupied = false
+	_busy = false
+	if left > 0.0 and not game.player.health.dead:
+		game.player.wake()
+	return left <= 0.0
+
+
+## Behind a dark curtain the clock goes on.
+func pass_time(hours: float, meanwhile: Callable) -> void:
+	_busy = true
+	game.player.occupied = true
+	await game.races.curtain(1.0)
+	set_hour.call(fmod(game.profile.hour + hours, 24.0))
+	meanwhile.call()
+	for i in 30:
+		await get_tree().physics_frame
+	await game.races.curtain(0.0)
+	game.player.occupied = false
+	_busy = false
+
+
+## By a way that is on no map, to a spot in another room.
+func go_below(place: StringName, spot: Vector3) -> void:
+	var door: Transform3D = game.map.interiors[place].door
+	await pass_time(0.25, func() -> void:
+		var at := door * (spot + Vector3.UP * 0.15)
+		game.prepare_ground.call(at)
+		game.player.place(Transform3D(door.basis, at))
+		game.player.rig.yaw = game.player.rotation.y)
+
+
+## Waits until the talk has closed, so that something else can open.
+func talk_over() -> void:
+	for i in 6:
+		await get_tree().physics_frame
+
+
+func host_of(place: StringName) -> StringName:
+	return HOSTS.find_key(place) if HOSTS.find_key(place) else &""
+
+
+## Shut for a reason of its own. The world asks this before it puts anyone behind the counter.
+func is_closed(place: StringName) -> bool:
+	return book.feels(StringName("shut_" + place))
+
+
+func _district(at: Vector3) -> StringName:
+	return game.map.district_at(at) if game.map else &""
+
+
+func sway_here(by: int) -> void:
+	book.sway(_district(game.player.global_position), by)
+
+
+## A price as this district makes it for her: up to a fifth more where she is feared, a little less where she is liked.
+func dearer(place: StringName, price: int) -> int:
+	if price == 0 or not game.places.has(place):
+		return price
+	return maxi(roundi(price * clampf(1.0 - book.standing(_district(game.places[place].origin)) * 0.01, 0.92, 1.2)), 1)
+
+
+## Whatever is reported is written down at the desk and remembered in the street where it happened.
+func _on_reported(kind: StringName) -> void:
+	if game.director.mission == null:
+		Record.add(book, kind)
+	book.sway(_district(game.heat.last_seen), -3 if kind == &"killing" else -1)
 
 
 # ---- what lasts ------------------------------------------------------------------------------------------------------
@@ -563,12 +698,23 @@ func _physics_process(delta: float) -> void:
 	_wait = 0.5
 	_feel()
 	_hang_notice()
+	_tend_lamps()
 
 
 func _feel() -> void:
 	game.player.health.recovers_to = 0.8 if book.feels(&"warm") else 0.5
 	game.player.vigour = VIGOUR if book.feels(&"light") else 1.0
-	game.heat.ease = EASE if book.feels(&"new_face") else 1.0
+	game.heat.ease = (EASE if book.feels(&"new_face") else 1.0) * (Record.HARDER if Record.is_known(book) else 1.0) * (Curios.HIDDEN if curios.is_hidden(game.player.global_position) else 1.0)
+
+
+## A room that is shut keeps one night light's worth.
+func _tend_lamps() -> void:
+	for lamp in get_tree().get_nodes_in_group(&"room_lamps"):
+		var bright: float = lamp.get_meta(&"full") * (NIGHT_LIGHT if burglary.is_dark(lamp.get_meta(&"place")) else 1.0)
+		if lamp is Light3D:
+			lamp.light_energy = bright
+		elif not is_equal_approx((lamp as ReflectionProbe).ambient_color_energy, bright):
+			(lamp as ReflectionProbe).ambient_color_energy = bright
 
 
 ## Once a search has ended the constables have a new description, so that a cut is good for one escape.

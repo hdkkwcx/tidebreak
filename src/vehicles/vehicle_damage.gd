@@ -49,7 +49,7 @@ func hit(strength: float, at: Vector3, normal: Vector3, other: Object) -> void:
 	var from_below := (car.global_basis.inverse() * normal).y > 0.75 and local.y < car.spec.wheel_radius
 	dent(local, car.global_basis.inverse() * normal, strength * (0.25 if from_below else 1.0))
 	# The sea gives way behind a hull, so a knock costs a boat less.
-	lose((strength - 1.2) * (9.0 if from_below else 14.0 if car is Boat else 27.0))
+	lose((strength - 1.2) * (9.0 if from_below else 14.0 if car is Boat else 27.0) * car.spec.frailty)
 
 
 func take(info: DamageInfo) -> void:
@@ -60,12 +60,12 @@ func take(info: DamageInfo) -> void:
 	match info.kind:
 		&"bullet":
 			dent(local, push, 1.4, 0.16)
-			_crack(0.10 if local.y > car.spec.body_size.y * 0.62 else 0.0)
+			_crack(0.10 * car.spec.frailty if local.y > car.spec.body_size.y * 0.62 else 0.0)
 		&"fire":
 			pass
 		_:
 			dent(local, push, clampf(info.amount / 40.0, 1.0, 9.0))
-	lose(info.amount)
+	lose(info.amount * car.spec.frailty)
 
 
 func lose(amount: float) -> void:
@@ -79,7 +79,8 @@ func lose(amount: float) -> void:
 
 ## Remembers a hit in car space. The nearest old dent takes it if they overlap; the weakest is dropped when full.
 func dent(at: Vector3, push: Vector3, strength: float, size := 0.0) -> void:
-	var depth := clampf(strength * 0.022, 0.0, 0.20)
+	var depth := clampf(strength * 0.022, 0.0, 0.20) * car.spec.frailty
+	strength *= car.spec.frailty  # panels, glass and lamps hold out longer in the same measure
 	var radius := size if size > 0.0 else clampf(0.30 + strength * 0.045, 0.3, 0.75)
 	var found := -1
 	for i in _dents.size():

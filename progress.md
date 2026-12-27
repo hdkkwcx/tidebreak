@@ -27,7 +27,10 @@ Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire br
 - **Loading at 360 km/h:** the main worry, and there is none. `bench.tscn -- --rush=100 --on=G11:G21` (or `--on=bridge`): never bare ground, everything loaded as far as the next junction, no slower than at 250 km/h.
 - **Sounds:** a new ten-cylinder engine and the rocket, both synthesised and chosen by the user by ear on 26 Dec 2026, over an eight, the sports car's six and a deeper rocket. The Hammerman has the lorry's engine.
 - **Frame time:** flame, light and smoke together cost about 0.5 ms, standing in Port Maren at night at 2560x1600 (17.1 against 16.6 ms).
-- Tests: `test_specials`, `test_hire`, `test_tram_ram`; `TramCase` holds what the two tram files share.
+- **Armour** (`CarSpec.frailty`, the share of a hit that gets through; asked for on 26 Dec 2026): 0.2 for both, 1 for everything else. Dents, panels, glass and lamps hold out in the same measure.
+  Into a wall at 360 km/h the Shearwater keeps 56% (before: burnt out at 180), the Hammerman 96% at 250 km/h. Rifle shots to set them on fire: 192 and 1324 (before 39 and 265; a saloon 30). If chases
+  get dull, raise the figure in `assets/vehicles/supercar.tres` or `rocket_truck.tres`.
+- Tests: `test_specials`, `test_hire`, `test_tram_ram`, `test_armour`; `TramCase` holds what the two tram files share.
 
 ### Places worth walking into (phases 0 and 1 built 26 Dec 2026, the user has not seen them yet)
 Asked for on 26 Dec 2026: many more places to enter, each with something to do that lasts. The user chose both islands, Port Maren first, and phases of three or four places without a stop for approval.

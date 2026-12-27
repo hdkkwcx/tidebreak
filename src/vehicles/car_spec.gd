@@ -25,6 +25,7 @@ static var _kept: Dictionary[StringName, CarSpec] = {}  # held on to, or every d
 @export var price := 0
 @export var traffic_weight := 1.0  ## Relative chance of appearing in Port Maren's traffic.
 @export var health := 1000.0
+@export_range(0.05, 1.0) var frailty := 1.0  ## Share of every hit that gets through its armour. 1 is a car without any.
 @export var paints: Array[Color] = []  ## Alpha is the strength of the metallic flake.
 @export var grime := 0.0  ## 0 clean to 1 filthy, when it is new to the street.
 @export_group("Layout")

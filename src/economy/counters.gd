@@ -38,6 +38,8 @@ func offered() -> StringName:
 		for name in others:  # also with the constables behind her, or she might be stuck up there
 			if others[name].is_near(player.global_position):
 				return name
+	if game.town.is_busy() or player.is_seated() and game.map and game.map.interior_at(player.global_position) != &"bar":
+		return &""
 	if game.map == null or _waiting or player.health.dead or player.car or game.heat.level > 0:
 		return &""
 	for place in PLACES:
@@ -63,7 +65,9 @@ func prompt(place: StringName) -> Array:
 			if game.director.mission or game.interface._wanted_by_story():
 				return [&"", "No time for a hotel with a job in hand"]
 			return _priced("A room for %d marks, until " + ("evening" if _wakes() == EVENING else "morning"), "A room is %d marks", ROOM)
-		&"bar": return _priced("A drink for %d marks", "A drink is %d marks", DRINK)
+		&"bar":
+			var price: int = game.town.drink_price(DRINK)
+			return _priced("A drink for %d marks", "A drink is %d marks", price) if price > 0 else [&"interact", "A drink on the house"]
 		&"lighthouse":
 			if game.director.mission:
 				return [&"", "No time to sit down with a job in hand"]
@@ -88,7 +92,8 @@ func use(place: StringName) -> void:
 			AudioDirector.play_ui(&"cloth")
 			Events.message.emit("Imre: Keep it dry. I know who I am saying that to. Try." if place == &"hospital" else "Sister Lunt: Two days without water on it. Yes, that includes the harbour.", 4.5)
 		&"bar":
-			game.profile.spend(DRINK)
+			game.profile.spend(game.town.drink_price(DRINK))
+			game.town.drank()
 			game.player.health.heal(15.0)
 			AudioDirector.play_ui(&"ui_spend")
 			_rumour()

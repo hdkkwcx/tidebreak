@@ -20,6 +20,7 @@ var make_look := func() -> CharacterModel: return null
 var make_car_of := func(_mix: StringName) -> Car: return make_car.call()
 var make_look_of := func(_role: StringName) -> CharacterModel: return make_look.call()
 var life := DailyLife.new()
+var indoors := func() -> Array: return []  # those behind counters and at tables, who see what is done there
 var is_wet := func(_at: Vector3) -> bool: return false  # whether a place lies in the water
 
 var cars: Array[Car] = []
@@ -213,8 +214,8 @@ func witnesses(at: Vector3, reach: float) -> Array:
 	for officer in get_tree().get_nodes_in_group("police"):
 		if officer.has_method("can_see") and officer.can_see(at, reach * 1.5):
 			seen.append(officer)
-	for person in people:
-		if person.can_see(at, reach):
+	for person: Pedestrian in people + indoors.call():
+		if is_instance_valid(person) and person.can_see(at, reach):
 			seen.append(person)
 	return seen
 

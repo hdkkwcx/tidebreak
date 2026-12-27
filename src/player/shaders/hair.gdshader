@@ -4,8 +4,13 @@ render_mode cull_disabled;
 
 uniform sampler2D map : filter_linear_mipmap_anisotropic;
 uniform sampler2D normals : hint_normal, filter_linear_mipmap_anisotropic;
+uniform float lift = 0.0;  // metres, for a close cut made for a slightly smaller head
 instance uniform vec3 hair_colour : source_color, instance_index(1) = vec3(0.1, 0.07, 0.05);
 instance uniform float hat_cut : instance_index(4) = 2.0;
+
+void vertex() {
+	VERTEX += NORMAL * lift;
+}
 
 void fragment() {
 	vec4 strands = texture(map, UV);

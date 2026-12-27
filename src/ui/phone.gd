@@ -118,12 +118,84 @@ func show_home() -> void:
 	var stored := game.profile.garage.size()
 	_list_row("Your cars", "%d at %s" % [stored, CarDelivery.WORKS] if stored > 0 else "None at the garage", "", show_cars)
 	_list_row("Special cars", "%s, %d marks a call" % [CarDelivery.HIRE, CarDelivery.CALL_PRICE], "", show_specials)
+	var book := game.town.book
+	var carried := 0
+	for item: StringName in book.bag():
+		carried += book.has(item)
+	_list_row("Bag", "%d things in it" % carried if carried != 1 else "One thing in it", "", show_bag)
+	_list_row("People", "%d who know you" % Townsfolk.ALL.keys().filter(func(who: StringName) -> bool: return book.rank(who) >= TownBook.KNOWN).size(), "", show_people)
 	_list_row("Camera", "Stop the world and look at it", "", func() -> void: wants_camera.emit())
 	gap(2)
 	var tide := TidePlot.new()
 	tide.custom_minimum_size = Vector2(0, 198)
 	tide.hour = game.profile.hour
 	column.add_child(tide)
+
+
+# ---- her bag, and those who know her ---------------------------------------------------------------------------------
+
+func show_bag(said := "") -> void:
+	page("Bag", "", show_home)
+	var book := game.town.book
+	if said != "":
+		words(said, 24, UiStyle.INK)
+	var first: Button
+	for item: StringName in book.bag():
+		var food := Goods.is_food(item)
+		var hungry := game.player.health.current < game.player.health.maximum - 0.5
+		var row := _list_row("%s%s" % [Goods.title(item), " x%d" % book.has(item) if book.has(item) > 1 else ""], Goods.ALL[item].detail if Goods.ALL.has(item) else "",
+			("Eat" if hungry else "Not hungry") if food else "", func() -> void:
+				if food:
+					show_bag(game.town.eat_from_bag(item)), not food or hungry)
+		first = first if first else row
+	if first == null:
+		words("Empty, apart from a spanner that is always in it.", 24)
+	var lasting := []
+	for feeling: Array in [[&"warm", "Warm inside: small wounds close further"], [&"light", "Light on your feet: you run faster"], [&"new_face", "A new look: searches end sooner"], [&"tipsy", "A drink in you: the hand wanders"]]:
+		if book.feels(feeling[0]):
+			lasting.append("%s, %d h more" % [feeling[1], ceili(book.hours_left(feeling[0]))])
+	if not lasting.is_empty():
+		gap(8)
+		for line: String in lasting:
+			words(line, 22, UiStyle.TEAL)
+	gap(8)
+	var back := button("Back", go_back, 25)
+	(first if first else back).grab_focus()
+
+
+func show_people() -> void:
+	page("People", "", show_home)
+	var book := game.town.book
+	var first: Button
+	for who: StringName in Townsfolk.ALL:
+		var place: StringName = Townsfolk.ALL[who].place
+		if not game.places.has(place):
+			continue
+		var row := _list_row(Townsfolk.ALL[who].name if book.warmth(who) > 0 else Places.title(place), Places.title(place) if book.warmth(who) > 0 else "Somebody works there. You have not met.",
+			TownBook.RANKS[book.rank(who)][1] if book.warmth(who) > 0 else "", show_person.bind(who))
+		first = first if first else row
+	if first:
+		first.grab_focus()
+
+
+func show_person(who: StringName) -> void:
+	var book := game.town.book
+	var person: Dictionary = Townsfolk.ALL[who]
+	var met := book.warmth(who) > 0
+	page(person.name if met else Places.title(person.place), Places.title(person.place) if met else "", show_people)
+	if met:
+		words(person.about, 24, UiStyle.INK)
+		column.add_child(HostScreen.Friendship.new(book.warmth(who)))
+		for step in 2:
+			words("%s: %s" % [TownBook.RANKS[step + 2][1], person.perk[step]], 22, UiStyle.TEAL if book.rank(who) >= step + 2 else UiStyle.DIM)
+	if Shopkeepers.HOURS.has(person.place):
+		var hours: Vector2 = Shopkeepers.HOURS[person.place]
+		words("Open %s to %s" % [Doors.clock(hours.x), Doors.clock(hours.y)], 22)
+	gap(12)
+	button("Set a course there", func() -> void:
+		game.interface.set_waypoint(game.places[person.place].origin)
+		leave(), 28).grab_focus()
+	button("Back", go_back, 25)
 
 
 # ---- races -----------------------------------------------------------------------------------------------------------

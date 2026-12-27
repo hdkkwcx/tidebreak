@@ -27,6 +27,22 @@ Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire br
 - **Frame time:** flame, light and smoke together cost about 0.5 ms, standing in Port Maren at night at 2560x1600 (17.1 against 16.6 ms).
 - Tests: `test_specials`, `test_hire`, `test_tram_ram`; `TramCase` holds what the two tram files share.
 
+### Places worth walking into (phases 0 and 1 built 26 Dec 2026, the user has not seen them yet)
+Asked for on 26 Dec 2026: many more places to enter, each with something to do that lasts. The user chose both islands, Port Maren first, and phases of three or four places without a stop for approval.
+The rule: no room is only scenery. What is done there changes money, health, a friendship, a belonging, the police or the save. **Phase 1, an evening out:**
+- **Third Bell Noodles** (up from the ferry, 11:00 to 23:30): sit at the bar and eat. A meal heals and helps for eight hours: small wounds close further, or she runs a little faster. Buns go in the bag.
+- **Sundry Arcade** (opposite Mira Voss, 12:00 to 01:00): Skerry and Deadweight, two games of our own. Tickets buy gifts and a jacket. One machine a day is out of order and can be mended for 45 marks.
+- **Ostler Barbers** (by the safehouse, 9:00 to 21:00): seven cuts, eight colours. A new look ends one search sooner (1.6 times), and the chair can be taken during a search once nobody has seen her for 4 s.
+- **Pilot's Rest:** darts against three people for 10 to 80 marks, a piano with a song to learn, stools. A drink makes the hand wander.
+- **Shifts** at the noodle bar and the Pilot's Rest: two and a half minutes; guests say an order once. A stand-in who forgets nothing earns about 255 marks at first; four grades raise it to 1.6 times.
+- **Friendships** with Suvi, Pim, Cass and Halina, by visits, gifts and shifts. Friends give discounts, close friends something free each day. Phone: "People" and "Bag".
+- **Doors** of the three new places lock out of hours. The older shops stay open as before. Shopkeepers and guests now count as witnesses.
+- Fairness, tried by stand-ins: darts against Nell, Dow and Wick are won 86, 69 and 39 times in 100 by a middling hand. With a reaction time of 0.15 s Skerry gives about 1050 points, and Pim's 1500 falls about once in ten.
+- **Frame time:** right in front of the window of a new room, at 20:00 with a crowd, about 1.1 ms more than before (22.2 against 21.1 ms, 1920x1080). The plan allowed 0.3. Lamps, guests and the open front share it.
+  Views without a new room cost the same as before. To look at again when more rooms stand side by side.
+- Ines's other haircuts are borrowed from another body of the same set (`CharacterModel.LENDER`), as her own model has only the knot.
+- Next phases: 2 jeweller, antiques, constabulary; 3 homes and laundry; 4 cab office, fire house, car showroom; 5 cinema, records, books, card club, businesses; 6 rooms of Skelmar; 7 quests and balance.
+
 ### Two people and their AI (26 Dec 2026)
 - **The repository is public since 26 Dec 2026,** at github.com/hdkkwcx/tidebreak. The user's e-mail address was taken out of the history, so every commit has a new ID; the old one is `tidebreak-archive`, private.
 - **A friend of the user joins,** a beginner with Codex on Windows, as a collaborator. Rules for both in `AGENTS.md`, their first steps in `docs/FIRST_STEPS.md`. `main` changes only by pull request with passing tests; nobody can skip that, the user included.
@@ -154,6 +170,8 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 2. More kinds of vehicles: the plan is above. Step 1 is done; it waits for the user's word on what comes next.
 
 ### Waiting for the user
+- **Spend an evening in the new places** (phone, "People", sets a course to each): eat at Third Bell Noodles and work a shift, play both machines at the Sundry, get a haircut, play darts and the piano at
+  the Pilot's Rest. Say whether the shifts and games are fun, too easy or too hard. **Listen to the new sounds,** all synthesised: kitchen bell, bowls, a glass filling, scissors, coins, darts, the arcade machines, the piano.
 - **Try the two special cars** (phone, "Special cars") and say how they drive, and whether the Hammerman throws too much or too little. **Choose their sounds** on `captures/listen/index.html`:
   the Shearwater's ten, an eight or the sports car's six; the rocket crackling or deep. Until then the ten and the crackling one are in.
 - **Look at the four new vehicles and listen to them:** make somebody fall down near a road and wait for the ambulance; set a car on fire and wait for the engine; stand at Hollin Road High School at
@@ -381,7 +399,7 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 
 ## Known weak points
 - The user has judged the footsteps, the guns, two radio stations and the car sounds (25 Dec 2026) by ear, and no other sounds. Driving and shooting have only been measured, not felt by a player.
-- Nine buildings of Port Maren can be entered (three shops, boatyard, safehouse, ferry hall, hospital, bar, keeper's room), and 19 rooms on Skelmar.
+- Twelve buildings of Port Maren can be entered (three shops, boatyard, safehouse, ferry hall, hospital, bar, keeper's room, noodle bar, arcade, barber), and 19 rooms on Skelmar.
 - The user has finished the story (about 1 h 45 min played).
 - One slow launch (about 6 minutes) was seen once during development and never explained.
 
@@ -391,6 +409,9 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 
 `--show=` opens a screen: `pause`, `settings`, `keys`, `map`, `map:lighthouse:0.5` (waypoint and zoom), `phone`, `phone:thread:sloane`, `photo`,
 `shop:garage`, `waypoint:hospital`, `own:coupe` (puts one in the garage), `deliver` (sends for it). `car:coupe` puts Ines at the wheel first; join steps with a plus: `--show=car:coupe+shop:garage`.
+`room:noodles` puts Ines at the counter of a room, `room:noodles:2:4:180` at x and z of its own space, turned so far; `host:suvi`, `arcade:skerry`, `darts:nell`, `piano`, `barber:cut_bob`, `shift:bar`.
+`scenes/look.tscn -- --out=captures/x --hour=20 "--rooms=noodles,0,1.7,1,0,-5;..."` photographs rooms, and `"--screens=phone:people;room:barber+barber"` screens, many in one run (about 15 s).
+Several such runs at once need windows that do not cover each other (`--windowed --resolution 1100x688 --position x,y`): macOS stops drawing a covered one, and the run hangs.
 `--title` shows the title. `scenes/hud_preview.tscn` shows the HUD with sample values.
 
 `scenes/city_tour.tscn -- --out=captures/tour --hour=H --only=quay,in_garage,... --at=x,z,yaw,pitch,lift;...` photographs many

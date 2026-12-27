@@ -32,6 +32,8 @@ var seconds_played := 0.0
 ## The story job in hand, as it stood at its last checkpoint: {id, step, at: Transform3D, car}. Empty when there is none.
 ## `car` is what MissionDirector._note_car() writes, or empty. A side job has `side` set and all its steps with it, see SideJobs.note().
 var job := {}
+## What the town remembers of her: friends, bag, meals, scores, hair. Plain data, read and written through TownBook.
+var town := {}
 
 ## Called before saving, so the game can write down what Ines carries at that moment.
 var collect := func() -> void: pass
@@ -61,7 +63,7 @@ func save(path: String) -> Error:
 	var data := {
 		"version": VERSION, "money": money, "weapons": weapons, "cars": [], "finished": finished, "outfit": outfit,
 		"position": position, "hour": hour, "day": day, "weather": weather, "seconds_played": seconds_played,
-		"garage": garage, "boats": boats, "races": races, "letters": letters, "letter_gifts": letter_gifts, "masts": masts, "masts_found": masts_found, "mast_gifts": mast_gifts, "wardrobe": wardrobe, "armour": armour, "read": read, "job": job,
+		"garage": garage, "boats": boats, "races": races, "letters": letters, "letter_gifts": letter_gifts, "masts": masts, "masts_found": masts_found, "mast_gifts": mast_gifts, "wardrobe": wardrobe, "armour": armour, "read": read, "job": job, "town": town,
 	}
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
@@ -106,6 +108,7 @@ static func restore(path: String) -> Profile:
 		profile.armour = data.get("armour", 0.0)
 		profile.read.assign(data.get("read", []))
 		profile.job = data.get("job", {})
+		profile.town = data.get("town", {})
 		profile.position = data.position
 		profile.hour = data.hour
 		profile.day = data.get("day", 0)

@@ -24,6 +24,12 @@ const LINES := {
 	&"mast_lit": [[Vector2(-0.36, 0.85), Vector2(0, -0.35), Vector2(0.36, 0.85)], [Vector2(-0.23, 0.42), Vector2(0.23, 0.42)],
 		[Vector2(-0.38, -0.1), Vector2(-0.52, -0.45), Vector2(-0.38, -0.8)], [Vector2(0.38, -0.1), Vector2(0.52, -0.45), Vector2(0.38, -0.8)]],
 	&"glass": [[Vector2(-0.6, -0.7), Vector2(0.6, -0.7), Vector2(0, 0.05), Vector2(-0.6, -0.7)], [Vector2(0, 0.05), Vector2(0, 0.75)], [Vector2(-0.4, 0.75), Vector2(0.4, 0.75)]],
+	&"bowl": [[Vector2(-0.8, -0.05), Vector2(0.8, -0.05), Vector2(0.45, 0.65), Vector2(-0.45, 0.65), Vector2(-0.8, -0.05)], [Vector2(-0.25, -0.3), Vector2(-0.35, -0.55), Vector2(-0.2, -0.8)],
+		[Vector2(0.2, -0.3), Vector2(0.1, -0.55), Vector2(0.25, -0.8)]],
+	&"stick": [[Vector2(-0.7, 0.35), Vector2(0.7, 0.35), Vector2(0.7, 0.7), Vector2(-0.7, 0.7), Vector2(-0.7, 0.35)], [Vector2(0, 0.35), Vector2(0.2, -0.35)],
+		[Vector2(0.2, -0.35), Vector2(0.0, -0.55), Vector2(0.15, -0.8), Vector2(0.4, -0.75), Vector2(0.45, -0.5), Vector2(0.2, -0.35)]],
+	&"scissors": [[Vector2(-0.45, 0.45), Vector2(0.5, -0.75)], [Vector2(0.45, 0.45), Vector2(-0.5, -0.75)],
+		[Vector2(-0.45, 0.45), Vector2(-0.75, 0.55), Vector2(-0.7, 0.8), Vector2(-0.4, 0.75), Vector2(-0.45, 0.45)], [Vector2(0.45, 0.45), Vector2(0.75, 0.55), Vector2(0.7, 0.8), Vector2(0.4, 0.75), Vector2(0.45, 0.45)]],
 	&"dot": [],
 }
 

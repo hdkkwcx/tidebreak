@@ -17,6 +17,7 @@ var level := 0
 var points := 0.0
 var last_seen := Vector3.ZERO
 var unseen_for := 0.0
+var ease := 1.0  # how much sooner a search ends, for someone who no longer fits the description
 
 ## Set by the game: returns the nodes able to see a position within a range.
 var find_witnesses := func(_position: Vector3, _range: float) -> Array: return []
@@ -88,7 +89,7 @@ func advance(delta: float, player_position: Vector3) -> void:
 		return
 	# Staying inside the search area cools at half speed; getting out of it is the way to escape.
 	var inside := Vector2(player_position.x - last_seen.x, player_position.z - last_seen.z).length() < search_radius()
-	unseen_for += delta * (0.5 if inside else 1.0)
+	unseen_for += delta * ease * (0.5 if inside else 1.0)
 	if unseen_for >= COOL_TIME[level]:
 		clear()
 

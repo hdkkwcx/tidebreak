@@ -20,6 +20,9 @@ const FAR := 30.0  ## metres beyond which the merged mesh is used
 ## Where in each gait the feet come down, as a share of its loop, read off the ankle heights in the clips.
 const LANDINGS := {&"Walk": [0.0, 0.5], &"Jog_Fwd": [0.04, 0.54], &"Sprint": [0.04, 0.58], &"Crouch_Fwd": [0.0, 0.54]}
 ## Clips whose feet are not meant to stand on the ground, by how their names begin.
+const LENDER := "f_slim"
+const CLOSE_CUT := "hair_buzzed"  # lies on the skin, so on her slightly larger head it has to stand off a little
+const CLOSE_LIFT := 0.007
 const OFF_GROUND: Array[String] = ["Driving", "Sitting", "Jump", "NinjaJump", "Swim", "Roll", "Death", "LayToIdle", "Climb", "Ladder"]
 
 var look := {}
@@ -100,7 +103,7 @@ static func look_error(candidate: Dictionary) -> String:
 		return "unknown body"
 	if candidate.head < 0 or candidate.head >= body.heads.size():
 		return "unknown head"
-	if candidate.hair != "" and not candidate.hair in body.hair:
+	if candidate.hair != "" and not candidate.hair in body.hair and not _borrows(candidate.body, candidate.hair):
 		return "no hair " + candidate.hair
 	var covers := {"top": 0, "bottom": 0, "shoes": 0}
 	for piece: String in candidate.outfit:
@@ -112,6 +115,16 @@ static func look_error(candidate: Dictionary) -> String:
 		if covers[slot] != 1:
 			return "%d pieces on %s" % [covers[slot], slot]
 	return ""
+
+
+## The lead's own model comes with one cut. The others are borrowed from a body of the same set with the same head: hair
+## hangs on the head bone alone, so with that body's own skin it sits right on hers.
+static func _borrows(body: String, style: String) -> bool:
+	return body == manifest().lead and manifest().bodies.has(LENDER) and style in manifest().bodies[LENDER].hair
+
+
+static func _lender(body: String, piece: String) -> String:
+	return LENDER if piece.contains("hair_") and body == manifest().lead and not _body(body).meshes.has(piece) and manifest().bodies.has(LENDER) else body
 
 
 ## Which of top, bottom and shoes a garment covers. Hats, vests, belts and straps cover none.
@@ -403,7 +416,8 @@ static func _body(id: String) -> Dictionary:
 
 func _dress(body: Dictionary) -> void:
 	for piece in _piece_names():
-		var instance := _add_mesh(body.meshes[piece], body.skin)
+		var from := _body(_lender(look.body, piece))
+		var instance := _add_mesh(from.meshes[piece], from.skin)
 		_full.append(instance)
 		var colours: Array = look.outfit.get(piece, [])
 		for i in colours.size():
@@ -415,6 +429,10 @@ func _dress(body: Dictionary) -> void:
 			_shape_face(instance)
 		for surface in instance.mesh.get_surface_count():
 			instance.set_surface_override_material(surface, _material(instance.mesh.surface_get_material(surface).resource_name))
+		if piece == CLOSE_CUT and _lender(look.body, piece) != look.body:
+			var raised: ShaderMaterial = instance.get_surface_override_material(0).duplicate()  # shared with other cuts
+			raised.set_shader_parameter("lift", CLOSE_LIFT)
+			instance.set_surface_override_material(0, raised)
 	skeleton.position.y = _lift()
 
 
@@ -669,19 +687,28 @@ func _merge() -> ArrayMesh:
 		if hair and _hatted():
 			continue
 		var kind := "far_head" if piece.begins_with("head_") else "far_" + piece
-		if not body.meshes.has(kind):
+		var from := _body(_lender(look.body, kind))
+		if not from.meshes.has(kind):
 			continue
-		var arrays := _far_arrays(body, kind)
+		var arrays := _far_arrays(from, kind)
 		var start := points.size()
-		points.append_array(arrays[Mesh.ARRAY_VERTEX])
+		if from == body:
+			points.append_array(arrays[Mesh.ARRAY_VERTEX])
+		else:  # borrowed: from where it hangs on that body's head bone to where it hangs on hers
+			var bone: int = arrays[Mesh.ARRAY_BONES][0]
+			var lift := CLOSE_LIFT if piece == CLOSE_CUT else 0.0
+			var off: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			for i in off.size():
+				off[i] += arrays[Mesh.ARRAY_NORMAL][i] * lift
+			points.append_array(((body.skin as Skin).get_bind_pose(bone).affine_inverse() * (from.skin as Skin).get_bind_pose(bone)) * off)
 		normals.append_array(arrays[Mesh.ARRAY_NORMAL])
 		bones.append_array(arrays[Mesh.ARRAY_BONES])
 		weights.append_array(arrays[Mesh.ARRAY_WEIGHTS])
 		var own: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var from := indices.size()
-		indices.resize(from + own.size())
+		var first := indices.size()
+		indices.resize(first + own.size())
 		for i in own.size():
-			indices[from + i] = start + own[i]
+			indices[first + i] = start + own[i]
 		var worn: Array = look.outfit.get(piece, [look.hair_colour if hair else skin])
 		var tones: Array[Color] = []
 		for colour: Color in worn:

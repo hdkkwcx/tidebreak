@@ -25,7 +25,14 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"wall": Color(0.82, 0.85, 0.80), "dado": Color(0.44, 0.60, 0.57), "dado_high": 1.2},
 	&"bar": {"floor": &"boards", "rise": 3.8, "ceiling": 3.35, "depth": 10.6, "bay": 4.53, "counter": [2.9, 6.3, 180.0], "clerk": [2.9, 8.5, 0.0],
 		"wall": Color(0.45, 0.36, 0.24), "dado": Color(0.11, 0.20, 0.17), "dado_high": 1.3},
+	&"noodles": {"floor": &"boards", "rise": 3.9, "ceiling": 3.45, "depth": 10.4, "bay": 4.6, "counter": [2.0, 5.75, 180.0], "clerk": [2.0, 7.9, 0.0],
+		"wall": Color(0.70, 0.50, 0.28), "dado": Color(0.32, 0.10, 0.07), "dado_high": 1.1, "tint": Color(1.0, 0.70, 0.42), "dim": 0.7, "fill": 0.72, "reach": 8.0, "shadow_reach": 4.0},
+	&"arcade": {"floor": &"carpet", "rise": 4.4, "ceiling": 3.9, "depth": 14.0, "bay": 4.5, "counter": [5.5, 10.75, 180.0], "clerk": [5.5, 12.9, 0.0],
+		"wall": Color(0.17, 0.10, 0.22), "dado": Color(0.09, 0.06, 0.12), "dado_high": 0.9, "tint": Color(0.86, 0.66, 1.0), "dim": 0.34, "fill": 0.52, "reach": 11.5, "shadow_reach": 4.0},
+	&"barber": {"floor": &"checks", "rise": 3.6, "ceiling": 3.3, "depth": 8.4, "bay": 3.77, "counter": [0.0, 5.6, 180.0], "clerk": [0.0, 7.45, 0.0],
+		"wall": Color(0.80, 0.78, 0.68), "dado": Color(0.17, 0.31, 0.32), "dado_high": 0.95, "dim": 0.8, "fill": 0.95, "reach": 6.6, "shadow_reach": 4.0},
 }
+## tint, dim and fill, where given, are the colour and strength of its lamps and of the light its walls throw back.
 ## wide: how much of a broad front the room takes up, about its middle. set_back: how far behind the lot's front the wall stands.
 
 
@@ -112,7 +119,11 @@ func furnish(parts: CityParts, lot: WorldMap.Lot) -> void:
 	_random.seed = lot.id + 400
 	_solid = parts.lining
 	_fit_out()
-	parts.rooms.append({"place": kind(lot.place), "mesh": _solid, "lamps": _lamps, "xf": _xf, "size": Vector3(_half * 2.0, _tall, _deep)})
+	var room := {"place": kind(lot.place), "mesh": _solid, "lamps": _lamps, "xf": _xf, "size": Vector3(_half * 2.0, _tall, _deep)}
+	for light: String in ["tint", "dim", "fill", "reach", "shadow_reach"]:
+		if _spec.has(light):
+			room[light] = _spec[light]
+	parts.rooms.append(room)
 
 
 func _fit_out() -> void:
@@ -218,6 +229,25 @@ func _floor(look: StringName) -> void:
 					var b := Vector3(lerpf(-_half, _half, (i + 1.0) / wide), 0.01, lerpf(0.0, _deep, (j + 1.0) / long))
 					var tone := (Color(0.72, 0.69, 0.63) if (i + j) % 2 else Color(0.60, 0.60, 0.58)) * _random.randf_range(0.94, 1.05)
 					solid.quad(_xf * Vector3(a.x, 0.01, b.z), _xf * Vector3(b.x, 0.01, b.z), _xf * Vector3(b.x, 0.01, a.z), _xf * Vector3(a.x, 0.01, a.z), paint(tone), u, u, u, u)
+
+
+		&"carpet":  # dark, with scraps of colour woven in, so that nobody sees what has been spilt
+			solid.quad(_xf * Vector3(-_half, 0.01, _deep), _xf * Vector3(_half, 0.01, _deep), _xf * Vector3(_half, 0.01, 0), _xf * Vector3(-_half, 0.01, 0), paint(Color(0.10, 0.07, 0.15)), u, u, u, u)
+			var scraps := [Color(0.55, 0.20, 0.16), Color(0.12, 0.42, 0.40), Color(0.55, 0.42, 0.14), Color(0.32, 0.18, 0.46)]
+			for i in roundi(_half * _deep * 3.0):
+				var at := Vector3(_random.randf_range(-_half + 0.3, _half - 0.3), 0.013, _random.randf_range(0.3, _deep - 0.3))
+				var along := Vector3.RIGHT.rotated(Vector3.UP, _random.randf() * TAU) * _random.randf_range(0.05, 0.14)
+				var across := along.cross(Vector3.UP).normalized() * 0.028
+				solid.quad(_xf * (at - along - across), _xf * (at - along + across), _xf * (at + along + across), _xf * (at + along - across), paint(scraps[i % 4]), u, u, u, u)
+		&"checks":
+			var wide := roundi(_half * 2.0 / 0.46)
+			var long := roundi(_deep / 0.46)
+			for i in wide:
+				for j in long:
+					var a := Vector2(lerpf(-_half, _half, float(i) / wide), lerpf(0.0, _deep, float(j) / long))
+					var b := Vector2(lerpf(-_half, _half, (i + 1.0) / wide), lerpf(0.0, _deep, (j + 1.0) / long))
+					var tone := (Color(0.74, 0.70, 0.62) if (i + j) % 2 else Color(0.12, 0.14, 0.14)) * _random.randf_range(0.93, 1.05)
+					solid.quad(_xf * Vector3(a.x, 0.01, b.y), _xf * Vector3(b.x, 0.01, b.y), _xf * Vector3(b.x, 0.01, a.y), _xf * Vector3(a.x, 0.01, a.y), paint(tone, 1), u, u, u, u)
 
 
 ## A shaded lamp on a cord. The real light is made on the main thread from _lamps.
@@ -864,6 +894,10 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 			light.distance_fade_length = 20.0
 			light.shadow_enabled = i == 0
 			light.distance_fade_shadow = 18.0
+			if room.has("shadow_reach"):  # the shadow fades over the same length as the light, and nobody sees it from across the street
+				light.distance_fade_begin = 57.0
+				light.distance_fade_length = 8.0
+				light.distance_fade_shadow = room.shadow_reach
 			light.transform = (room.xf as Transform3D) * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), lamps[i])
 			near.add_child(light)
 		# What the walls and ceiling would throw back.

@@ -115,6 +115,10 @@ func _ready() -> void:
 			game.profile.day += 1
 		game.profile.hour = hour
 		day.hour = hour
+	game.town.is_open = keepers.is_open
+	game.town.is_shut = keepers.is_shut
+	game.town.company = func(place: StringName) -> Array: return keepers.company.get(place, [])
+	game.population.indoors = keepers.everyone
 	game.menu.environment = day.environment
 	game.menu.settings.apply(get_viewport(), day.environment)
 	_park_near(start)

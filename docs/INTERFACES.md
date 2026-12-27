@@ -203,6 +203,11 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   (do not override `_physics_process`), `_on_step`, `_clear`. It is not saved: the game is saved at its start and the money stays. Afterwards the car has the meta `DriveShift.LENT`: taking it is theft, no garage keeps it.
   `town.begin_drive(shift)` starts one, `Careers` counts them. `CabShift` has fares, `ParcelRound` five doors in any order (the nearest, or the one with the waypoint).
 - `RideFeel.watch(car)`, `step(delta)`: how a passenger or a load takes the driving, 1 to 0. `hud.shift` shows it with `gauge`, `gauge_name`, `gauge_words`; `hud.stops` are further goals, on the HUD and the chart.
+- Fires (`src/places/work/`): `FireShift.from(place, bay, engine)` is a shift with the Bellman from any station: `bay` is where it stands, nose out, and fires are looked for around it;
+  set `who` to its captain before `town.begin_drive(shift)`. `FireSpots.find()` answers with a place that may burn, `Blaze.light(spot, game)` burns there, `blaze.wet(path, seconds)`
+  counts only near a seat, `FireHose` is the hose in her hands and `HoseLine` the one on the ground (the crew of `FireCall` uses it too). `FireHouse` keeps an engine in the bay.
+- `player.nozzle` lets her aim with something that is no weapon. `game.hud.shift` takes `under`, `share` (a bar from 0 to 1) and no clock without `left` or with a negative one. `mission.skip_to(step)` leaves steps out.
+- `Building.front_openings()` lists the bays of a shed's front. A gated place that stands back from the street gets a drive to the kerb by itself (`_drive_up`).
 - Games: `Skerry`, `Deadweight` and `Darts` are rules only, so stand-ins can play them; the screens beside them draw.
 - `population.indoors` returns those in rooms, who count as witnesses.
 

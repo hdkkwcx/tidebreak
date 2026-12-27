@@ -61,6 +61,7 @@ var _edge := 0.0  # side of the shelter that is open: -1, 0 or 1
 var _shelter_at := Vector3.ZERO
 var occupied := false  # both hands and eyes on something small, such as a lock, while the game goes on
 var disarmed := false  # her things are in a locker
+var nozzle := false  # she holds a fire hose: she aims it like a gun, see FireHose
 var _seated := &""  # the clip she sits with, or empty while she stands
 var _stood := Transform3D.IDENTITY  # where she stood before she sat down
 var _seat_time := 0.0
@@ -115,7 +116,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_switch(1)
 	elif event.is_action_pressed("weapon_previous"):
 		_switch(-1)
-	elif event.is_action_pressed("reload") and car == null and weapon().start_reload():
+	elif event.is_action_pressed("reload") and car == null and not nozzle and weapon().start_reload():
 		_model.reload(weapon().reload_time)
 
 
@@ -155,6 +156,8 @@ func _physics_process(delta: float) -> void:
 			return
 		swimming = Sea.is_swimming(global_position.y - Sea.level(global_position.x, global_position.z), swimming)
 		aiming = Input.is_action_pressed("aim") and not weapon().is_melee() and not swimming
+		if nozzle:  # opening it is enough to raise it
+			aiming = (Input.is_action_pressed("aim") or Input.is_action_pressed("fire")) and not swimming
 		if swimming:
 			_swim(delta)
 		else:
@@ -169,7 +172,7 @@ func _walk(delta: float) -> void:
 	if cover and _hug(wish, delta):
 		return
 	_fit_height(delta)
-	var sprinting := Input.is_action_pressed("sprint") and input.length() > 0.5 and not aiming
+	var sprinting := Input.is_action_pressed("sprint") and input.length() > 0.5 and not aiming and not nozzle
 	if sprinting:
 		crouching = false
 	var pace := CROUCH if crouching else (SPRINT * vigour if sprinting else (WALK if input.length() < 0.55 or aiming else JOG))
@@ -501,6 +504,11 @@ func take_seat(at: Transform3D, clip := &"Sitting_Idle") -> void:
 	_model.play(clip, 0.25)
 
 
+## Where something she holds is fastened to.
+func hand() -> Node3D:
+	return _model.hand_attachment()
+
+
 func leave_seat() -> void:
 	if not is_seated():
 		return
@@ -550,7 +558,7 @@ func ready_a_tool() -> bool:
 
 
 func _switch(by: int) -> void:
-	if disarmed:
+	if disarmed or nozzle:
 		return
 	if SchoolRule.covers(global_position):
 		if weapons.size() > 1:
@@ -567,6 +575,8 @@ func _remind() -> void:
 
 
 func _fight() -> void:
+	if nozzle:
+		return
 	if SchoolRule.covers(global_position):
 		if Input.is_action_just_pressed("fire"):
 			_remind()
@@ -610,7 +620,7 @@ func _fight() -> void:
 
 ## Shows the weapon she holds, and nothing while she drives.
 func _show_weapon() -> void:
-	var wanted: StringName = weapon().id if car == null and not is_seated() else &"fists"
+	var wanted: StringName = weapon().id if car == null and not is_seated() and not nozzle else &"fists"
 	if wanted != (_in_hand.id if _in_hand else &"fists"):
 		_in_hand = WeaponModel.give(_model, wanted)
 		if _in_hand and _in_hand.id != &"wrench":
@@ -623,7 +633,7 @@ func _act(clip: StringName, seconds: float, rate := 1.0) -> void:
 
 
 func nearest_car() -> Car:
-	if aboard:
+	if aboard or nozzle:
 		return null
 	var best: Car
 	var best_distance := REACH

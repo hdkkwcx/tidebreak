@@ -66,6 +66,7 @@ const COMPANY := {
 	&"penrose": [[4.2, 0.0, 6.2, 265.0, &"Idle_FoldArms", &"civilian", 92], [-2.2, 0.0, 2.8, 90.0, &"Idle_Rail", &"office", 95]],
 	&"police_station": [[-5.9, 0.0, 2.14, 180.0, &"Sitting_Idle", &"civilian", 102], [4.7, 0.0, 4.14, 180.0, &"Sitting_Talking", &"dockworker", 107], [5.6, 0.0, 4.14, 180.0, &"Sitting_Idle", &"civilian", 111],
 		[9.36, 0.06, 13.6, 270.0, &"Sitting_Idle", &"dockworker", 118]],
+	&"fire_house": [[6.6, 0.0, 14.1, 0.0, &"Sitting_Talking", &"firefighter", 141], [9.4, 0.0, 14.1, 0.0, &"Sitting_Idle", &"firefighter", 147], [-9.4, 0.0, 6.6, 90.0, &"Idle_FoldArms", &"firefighter", 152]],
 	&"dovecote": [[-4.2, 0.0, 3.8, 90.0, &"Idle_FoldArms", &"civilian", 121]],
 	&"laundry": [[-4.2, 0.0, 5.75, 90.0, &"Idle_FoldArms", &"dockworker", 133]],
 	&"car_dealer": [[10.15, 0.0, 6.1, 0.0, &"Sitting_Idle", &"office", 141], [-3.9, 0.0, 8.0, 285.0, &"Idle_FoldArms", &"dockworker", 146]],

@@ -322,3 +322,58 @@ def _(r, i):
     out = np.tanh(bp(out, 450, 2900, 1) * 2.2) * 0.5
     add(out, modes(0.05, [1500, 2500], [.012, .006], [1, .5], r, 0.0004), seconds + 0.16, 0.5)
     return fade(out, 0.0006, 0.05)
+
+
+@sound("station_bell", "foley", 1, volume=8, reach=120)
+def _(r, i):
+    """The bell of a fire house: a heavy cup, rung fast by hand and left to hang in the room."""
+    out = silence(6.0)
+    f = 612.0
+    at = 0.02
+    for k in range(17):
+        partials = [f * m * (1 + r.uniform(-0.0006, 0.0006)) for m in (0.5, 1.0, 1.19, 1.52, 2.03, 2.71, 3.74)]
+        tone = modes(2.6, partials, [1.5, 1.2, .8, .6, .4, .22, .12], [.45, 1, .55, .5, .42, .3, .2], r, 0.0004)
+        add(out, tone, at, 0.34 * r.uniform(0.82, 1.0))
+        add(out, hp(noise(r, 0.01), 3000, 1) * decay(0.01, 0.002), at, 0.25)
+        at += 0.155 + (0.02 if k % 2 else -0.01) + r.uniform(-0.006, 0.006)
+    return fade(out, 0.0005, 1.4)
+
+
+@sound("fire_hose", "foley", 1, loop=True, volume=3, reach=45)
+def _(r, i):
+    """Water under pressure out of a brass nozzle: a broad hiss, a hollow in the pipe, and a pump that beats underneath."""
+    seconds = 4.0
+    n = count(seconds)
+    t = np.arange(n) / SR
+    flutter = 1.0 + 0.10 * np.sin(2 * np.pi * 6.5 * t) + 0.05 * np.sin(2 * np.pi * 11.25 * t)
+    body = np.zeros(n * 2)
+    air = bp(noise(r, seconds * 2), 900, 8500, 1)[: n * 2] * 0.42
+    pipe = bp(noise(r, seconds * 2), 220, 620, 2)[: n * 2] * 0.5
+    low = lp(noise(r, seconds * 2), 130)[: n * 2] * 0.5
+    body = air + pipe + low
+    k = count(0.5)  # the end runs over into the beginning
+    out = body[: n].copy()
+    ramp = np.sqrt(np.linspace(0, 1, k))
+    out[:k] = out[:k] * ramp + body[n: n + k] * ramp[::-1]
+    return out * flutter
+
+
+@sound("fire_burns", "foley", 1, loop=True, volume=4, reach=75)
+def _(r, i):
+    """A fire out of doors: a low roar that breathes, and wood that cracks in it."""
+    seconds = 7.0
+    n = count(seconds)
+    k = count(0.7)
+    roar = lp(noise(r, seconds + 1.0), 240)[: n + k] * 1.1 + bp(noise(r, seconds + 1.0), 300, 1400, 1)[: n + k] * 0.18
+    breath = 1.0 + 0.55 * lp(noise(r, seconds + 1.0), 2.5)[: n + k] * 14
+    roar = roar * np.clip(breath, 0.35, 1.9)
+    out = roar[:n].copy()
+    ramp = np.sqrt(np.linspace(0, 1, k))
+    out[:k] = out[:k] * ramp + roar[n: n + k] * ramp[::-1]
+    for _ in range(85):
+        f = r.uniform(900, 4200)
+        crack = hp(noise(r, 0.02), 1200, 1) * decay(0.02, r.uniform(0.0015, 0.005))
+        add(out, crack, r.uniform(0.0, seconds - 0.2), r.uniform(0.1, 0.8) ** 1.6)
+        if r.random() < 0.25:
+            add(out, modes(0.08, [f * 0.4, f * 0.9], [.02, .01], [1, .5], r, 0.0006), r.uniform(0.0, seconds - 0.2), 0.3)
+    return out[:n]

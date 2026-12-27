@@ -66,9 +66,11 @@ func _init(materials: CityMaterials) -> void:
 
 
 func add_boxes(boxes: Array[Array], prop: StringName, at: Transform3D) -> void:
-	var size := solid_size[prop] * at.basis.get_scale().abs()
+	var size := solid_size[prop]
+	if prop in [&"barrier", &"cafe", &"sunshade"]:
+		size *= at.basis.get_scale().abs()
 	var frame := at.orthonormalized()
-	boxes.append([frame.translated_local(Vector3.UP * size.y * 0.5), size, MADE_OF.get(prop, &"metal")])
+	boxes.append([frame * Transform3D(Basis.IDENTITY, Vector3(0, size.y * 0.5, 0)), size, MADE_OF.get(prop, &"metal")])
 	if prop == &"cafe":
 		for i in 3:
 			var turn := Basis(Vector3.UP, TAU * i / 3.0 + 0.4)

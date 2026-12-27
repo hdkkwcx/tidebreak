@@ -164,15 +164,21 @@ func _stand(world: PortMaren, options: Dictionary) -> void:
 		garrison.sound_alarm()
 	var times: Array[float] = []
 	var physics := 0.0
+	var gpu: Array[float] = []  # some displays hold the frame time at 16.7 ms whatever it costs
+	var view := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(view, true)
 	var began := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - began < float(options.seconds) * 1000.0:
 		var start := Time.get_ticks_usec()
 		await get_tree().process_frame
 		times.append((Time.get_ticks_usec() - start) / 1000.0)
 		physics += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(view))
 		game.player.rig.yaw += 0.01
 		game.player.health.heal(100.0)
 	times.sort()
+	gpu.sort()
+	print("FIELD gpu median %.2f p95 %.2f ms" % [gpu[gpu.size() / 2], gpu[gpu.size() * 95 / 100]])
 	print("FIELD %d frames: median %.1f p95 %.1f p99 %.1f worst %.1f ms; physics %.1f ms; %d soldiers, state %d, draw calls %d" % [times.size(), times[times.size() / 2], times[times.size() * 95 / 100],
 		times[times.size() * 99 / 100], times[-1], physics / times.size(), garrison.soldiers.size(), garrison.state, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	get_tree().quit()

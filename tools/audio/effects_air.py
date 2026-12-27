@@ -64,3 +64,42 @@ def _(r, i):
         add(out, clack(r, 2600, 0.05, 0.02, 1.4), at + 0.002, 0.5 - 0.08 * k)
     out = np.tanh(3.5 * out / np.max(np.abs(out)))  # bare cracks are all peak, and would come out too quiet
     return fade(out, 0.0004, 0.2)
+
+
+@sound("propellers", "machine", loop=True, ogg=True, level=-15, unit=26.0, reach=1100, pitch=0.0)
+def _(r, i):
+    """Two big propellers turning almost together: a deep drone that swells and sinks as they drift apart."""
+    seconds = 6.0
+    n = count(seconds)
+    t = np.arange(n) / SR
+    whole = lambda f: round(f * seconds) / seconds
+    x = np.zeros(n)
+    for base, side in ((84.0, 1.0), (84.67, 0.86)):
+        for k, a in enumerate((1.0, .62, .44, .25, .16, .10, .06), 1):
+            x += side * a * np.sin(TAU * whole(base * k) * t + r.uniform(0, TAU))
+    air = ring_shape(n, band(120, 1600, 1, -5), r)
+    pulse = 0.7 + 0.3 * np.sin(TAU * whole(84.0) * t)
+    whine = sum(a * np.sin(TAU * whole(f) * t + r.uniform(0, TAU)) for f, a in ((1310, .5), (2620, .3), (3480, .2)))
+    return np.tanh(0.9 * x / np.std(x)) + 0.38 * pulse * air / np.std(air) + 0.07 * whine
+
+
+@sound("field_siren", "signal", loop=True, level=-13, unit=60.0, reach=1300)
+def _(r, i):
+    """The alarm of Sollen Field: a rotor siren that winds up, holds and runs down, with a second one a third above."""
+    seconds = 9.0
+    n = count(seconds)
+    t = np.arange(n) / SR
+    rise = np.interp(t, [0, 3.2, 5.6, 9.0], [0.0, 1.0, 1.0, 0.0])
+    rise = 0.5 - 0.5 * np.cos(np.pi * rise)
+    out = np.zeros(n)
+    for low, high, g in ((196.0, 415.0, 1.0), (246.0, 520.0, 0.6)):
+        cycles = np.cumsum(low + (high - low) * rise) / SR
+        cycles *= round(cycles[-1]) / cycles[-1]
+        out += g * sum(a * np.sin(TAU * k * cycles) for k, a in ((1, 1), (2, .45), (3, .42), (4, .15), (5, .2), (7, .1), (9, .05)))
+    out *= 0.45 + 0.55 * rise
+    out = drive(out * 0.5, 1.5)
+    far = np.zeros(count(1.2))  # it comes back off the hangars and the hill
+    far[0] = 1
+    for at, g in ((0.16, .22), (0.31, .16), (0.52, .12), (0.86, .08)):
+        far[count(at)] = g
+    return ring_convolve(out, far)

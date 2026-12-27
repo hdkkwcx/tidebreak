@@ -1,5 +1,5 @@
 extends TestCase
-## The two special cars are armoured: they shrug off what finishes another car, but not for ever.
+## The two special cars are armoured, and the garrison has one that is: they shrug off what finishes another car, but not for ever.
 
 const TICKS := 120
 const HASTE := 20  ## Runs the same 1/120 s steps this many times faster than real time.
@@ -105,6 +105,16 @@ func test_a_blast_beside_them() -> void:
 		check(_left(car) < 1.0 and _left(car) > 0.9, "%s has %.0f%% left" % [type, _left(car) * 100.0])
 
 
+## The garrison's armoured car holds out longer than a lorry, by its plates and nothing else, and far less than the two above.
+func test_the_armoured_car() -> void:
+	var car := await _car(&"armoured_car")
+	var before := car.health
+	car.take_damage(DamageInfo.make(RIFLE, &"bullet", car.to_global(Vector3(-1, 0.6, 0)), Vector3.RIGHT))
+	check(is_equal_approx(before - car.health, RIFLE * 0.6), "it lost %.1f to a bullet" % (before - car.health))
+	var shots := _shots(car)
+	check(shots > 100 and shots < 400, "it took %d shots" % shots)
+
+
 ## Nobody else gets armour: a knock and a bullet cost every other vehicle what they always did.
 func test_all_others_are_as_they_were() -> void:
 	await _car(&"saloon")
@@ -113,7 +123,10 @@ func test_all_others_are_as_they_were() -> void:
 		if not file.ends_with(".tres"):
 			continue
 		var type := StringName(file.get_basename())
-		if type in [&"supercar", &"rocket_truck"]:
+		if type in [&"supercar", &"rocket_truck", &"armoured_car"]:
+			continue
+		var plans := CarSpec.named(type) as AircraftSpec
+		if plans and plans.lift == &"wing":  # the cargo plane: drawn and planned, but nobody can take its controls yet
 			continue
 		var car := Car.create(type)
 		car.position = Vector3(0, 40, 0)

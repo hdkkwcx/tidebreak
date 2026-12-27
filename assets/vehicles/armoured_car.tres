@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/armoured_car.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"armoured_car"
+display_name = "Dunmarrow Revet"
+model = ExtResource("2")
+price = 88000
+traffic_weight = 0.0
+health = 3600.0
+paints = Array[Color]([Color(0.2, 0.225, 0.13, 0)])
+body_size = Vector3(2.2, 2.5, 5.5)
+wheel_positions = Array[Vector3]([Vector3(-0.93, 0.52, -1.72), Vector3(0.93, 0.52, -1.72), Vector3(-0.93, 0.52, 1.62), Vector3(0.93, 0.52, 1.62)])
+wheel_radius = 0.52
+wheel_width = 0.33
+seat = Vector3(-0.46, 1.2, -0.52)
+recline = 12.0
+steering = Vector3(-0.46, 1.59, -0.96)
+column = -34.0
+pedals = Vector2(0.92, -1.26)
+headlamp = Vector3(0.78, 1.02, -2.68)
+beacons = false
+mass = 7200.0
+centre_of_mass = Vector3(0, 0.95, 0)
+drag_area = 2.9
+engine_power = 142000.0
+max_drive_force = 30000.0
+gear_ratios = Array[float]([5.2, 3.2, 2.1, 1.5, 1.1, 0.88])
+final_drive = 4.4
+idle_rpm = 600.0
+redline_rpm = 3400.0
+front_drive_share = 0.45
+ride_frequency = 1.6
+damping = 0.5
+travel = 0.34
+anti_roll = 90000.0
+grip = 0.86
+rear_grip = 1.05
+rear_hold = 1.13
+brake_force = 52000.0
+max_steer = 0.6
+grime = 0.3
+frailty = 0.6

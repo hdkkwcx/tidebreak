@@ -1,6 +1,6 @@
 class_name FlightLine
 extends Node
-## The helicopters of Sollen Field. They stand on their pads and in the hangars whenever she is near, and nobody writes down who takes one:
+## The machines of Sollen Field. They stand on their pads, in the hangars and in the motor pool whenever she is near, and nobody writes down who takes one:
 ## that is for Helipads, if she sets it down on a pad of hers. A place she has emptied is filled again once she has been away.
 
 const NEAR := 750.0
@@ -12,10 +12,11 @@ var game: Game
 var is_solid: Callable  ## Whether there is ground to stand on at a place.
 var stands: Array[Transform3D] = []
 var types: Array[StringName] = []
+var motor: Array[Array] = []  ## What stands on wheels: [where, type]. Set before it enters the tree.
 
-var _craft: Array[Aircraft] = []
+var _craft: Array[Car] = []
 var _emptied: Array[bool] = []
-var _astray: Array[Aircraft] = []
+var _astray: Array[Car] = []
 var _wait := 0.0
 
 
@@ -24,6 +25,9 @@ func _ready() -> void:
 	for row: Array in [[pads[0], &"dipper", 90.0], [pads[1], &"bustard", 90.0], [pads[2], &"dipper", 90.0], [Vector2(-106, -340), &"dipper", -90.0], [Vector2(-106, -272), &"bustard", -90.0]]:
 		var at := SollenMap.at(row[0])
 		stands.append(Transform3D(Basis(Vector3.UP, deg_to_rad(row[2])), Vector3(at.x, SollenMap.LEVEL + 0.14, at.y)))
+		types.append(row[1])
+	for row: Array in motor:
+		stands.append((row[0] as Transform3D).translated(Vector3.UP * 0.12))
 		types.append(row[1])
 	_craft.resize(stands.size())
 	_emptied.resize(stands.size())
@@ -71,8 +75,8 @@ func _tend(i: int, here: Vector3) -> void:
 		_craft[i] = null
 
 
-func _put(i: int) -> Aircraft:
-	var craft := Car.create(types[i]) as Aircraft
+func _put(i: int) -> Car:
+	var craft := Car.create(types[i])
 	craft.transform = stands[i]
 	craft.freeze = true
 	game.add_child(craft)

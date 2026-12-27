@@ -40,7 +40,12 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
   Seen, she is told to leave and has 14 seconds; whoever stays, shoots, strikes a man or takes off in a machine sets off the alarm. They fight on the base only, give up when she is 160 m off the shore or unseen for 45 seconds, and the constabulary has no part in it.
   Ways in: a uniform (they look twice only within a few metres), a lorry (the boom goes up), a boat at night, the holes in the fence, or straight through the boom. With the field lights out they see 14 m instead of 25.
   Cost on the apron, measured with `bench.tscn -- --on=field`: median 15.5 ms without troops, 15.7 with them, 15.6 in an alarm.
-- [ ] [ ] 6. Vehicles, chase, cargo plane. [ ] 7. Missions.
+- [x] **6. Machines** (`field_forces.gd`, `field_driver.gd`, `chase_pilot.gd`, `cargo_plane.gd`, `timetable.gd`; drawn in `tools/blender/vehicle_designs_5.py` and `build_aircraft.py`): field car, troop lorry and armoured car, all to steal and drive.
+  A car goes its round while all is quiet. In an alarm field cars bring men, an armoured car comes with a gun, and a helicopter with a gunner follows her out to sea, then flies home and lands.
+  The cargo plane lands at 5, 11, 17 and 23 o'clock, stands 2.6 hours on the apron with its ramp down and leaves. On the ground it brakes for what stands in its way and gives up if held long enough (`halted`). Nobody can fly it yet.
+  Cost on the apron at 9:30, without garrison, with it, in an alarm: GPU median 15.2, 15.3, 15.3 ms; physics 1.5, 1.9, 3.1 ms. The display held the frames at 16.6 ms, so go by these.
+  Tests: `test_field_forces`. New sounds, **not yet heard by the user**: `field_siren`, `propellers`.
+- [ ] 7. Missions.
 
 ### Two special cars by phone (built 26 Dec 2026, the user has not driven them yet)
 Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire brings it to the nearest road. Nobody else has one: not in traffic, at the kerb, in shops, side jobs or rivals' hands.

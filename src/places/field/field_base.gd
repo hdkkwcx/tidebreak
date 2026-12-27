@@ -10,6 +10,7 @@ var line := FlightLine.new()
 var desks := FieldDesks.new()
 var garrison := Garrison.new()
 var gate := FieldGate.new()
+var timetable := FieldTimetable.new()
 
 
 static func open(game_: Game, island_: SollenCity, solid: Callable) -> FieldBase:
@@ -25,6 +26,9 @@ func _ready() -> void:
 	add_child(lights)
 	line.game = game
 	line.is_solid = is_solid
+	for row: Array in [[0, &"troop_lorry"], [1, &"troop_lorry"], [3, &"armoured_car"], [4, &"field_car"], [5, &"field_car"]]:
+		var bay := SollenSites.find(island.map, &"motor_pool").front
+		line.motor.append([bay * Transform3D(Basis.IDENTITY, Vector3(-30.0 + row[0] * 12.0, 0.04, 47.5)), row[1]])
 	add_child(line)
 	desks.base = self
 	add_child(desks)
@@ -33,6 +37,8 @@ func _ready() -> void:
 	add_child(garrison)
 	gate.base = self
 	add_child(gate)
+	timetable.base = self
+	add_child(timetable)
 
 
 func _exit_tree() -> void:

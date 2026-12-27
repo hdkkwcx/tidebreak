@@ -2239,6 +2239,21 @@
 				"spot/ferry_horn_2.ogg"
 			]
 		},
+		"field_siren": {
+			"level": -13,
+			"bus": "Effects",
+			"volume": -3,
+			"unit": 60.0,
+			"reach": 1300,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 4,
+			"category": "signal",
+			"loop": true,
+			"files": [
+				"signal/field_siren.wav"
+			]
+		},
 		"gear_shift": {
 			"level": -24,
 			"bus": "Effects",
@@ -2832,6 +2847,21 @@
 			"files": [
 				"foley/pour_1.wav",
 				"foley/pour_2.wav"
+			]
+		},
+		"propellers": {
+			"level": -15,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 26.0,
+			"reach": 1100,
+			"voices": 4,
+			"pitch": 0.0,
+			"priority": 2,
+			"category": "machine",
+			"loop": true,
+			"files": [
+				"machine/propellers.ogg"
 			]
 		},
 		"punch_block": {

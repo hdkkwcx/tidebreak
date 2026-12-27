@@ -18,6 +18,8 @@ const KNOLL_HIGH := 17.0
 const WOODS := Vector2(-280, -960)
 const HARBOUR := Vector2(-480, 640)  # a notch in the west shore
 
+var fence: Array[Array] = []  # see FieldFence.plan
+
 static var PAVED: Array[Rect2] = _paved()
 
 
@@ -33,8 +35,7 @@ static func _paved() -> Array[Rect2]:
 	var out: Array[Rect2] = [RUNWAY, TAXIWAY, APRON, PADS]
 	for z in LINKS:
 		out.append(Rect2(TAXIWAY.end.x, z, RUNWAY.position.x - TAXIWAY.end.x, 20))
-	out.append(Rect2(APRON.end.x - 0.1, -300, 0.1, 0.1))
-	out.pop_back()
+	out.append(Rect2(-183.5, -30, APRON.position.x + 183.5, 20))  # from the garrison's road to the apron
 	return out
 
 
@@ -50,8 +51,10 @@ static func plan(with_seed: int, beside: WorldMap) -> SollenMap:
 	SollenStreets.new(map).build()
 	map.shape()
 	map._bare_paving()
+	SollenSites.plan(map)
 	map.settle(SollenLots.new(map))
 	SollenWay.join_east(map, beside)
+	map.fence = FieldFence.plan(map)
 	return map
 
 

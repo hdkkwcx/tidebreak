@@ -19,7 +19,7 @@ var sollen: SollenCity  # the third island, null until it is ready
 var way_out: SollenWay  # the road there, with the second island
 var trams: TramService  # with the second island
 var school_bus: SchoolBus  # the same
-var lights: FieldLights  # of its runway
+var base: FieldBase  # what goes on there
 var bridge: GreatBridge
 var gates: BridgeGates
 var atlas: Atlas  # both islands and the bridge as one map
@@ -263,7 +263,7 @@ func _welcome(island: SkelmarCity) -> void:
 	_arriving.append(func() -> void:
 		way_out = SollenWay.of(island)
 		add_child(way_out)
-		game.graph.shut_road(atlas.regions[-1].first_road + way_out.road, true)  # no driver has any business there
+		game.graph.bar_road(atlas.regions[-1].first_road + way_out.road)  # no driver has any business there
 		_plan_sollen())
 
 
@@ -276,10 +276,11 @@ func _welcome_sollen(island: SollenCity) -> void:
 	_arriving.append(func() -> void:
 		var region := atlas.add(island.map, true, "B.", not game.profile.found.has(&"sollen"))
 		for r in island.map.graph.roads.size() - 1:
-			game.graph.shut_road(region.first_road + r, true)  # its roads are the garrison's
-		lights = FieldLights.new()
-		add_child(lights)
+			game.graph.bar_road(region.first_road + r)  # its roads are the garrison's
 		sollen = island)
+	_arriving.append(func() -> void:
+		base = FieldBase.open(game, island, is_loaded)
+		add_child(base))
 
 
 ## Draws the third island into her chart as soon as she has seen it from close by.

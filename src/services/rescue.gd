@@ -198,7 +198,7 @@ func _next_road(here: Dictionary) -> Dictionary:
 	var best := {}
 	var least := WayIn.SHARPEST
 	for id in graph.links[junction]:
-		if id == here.road or graph.shut.has(id) or graph.roads[id].length < TrafficDriver.INSET * 3.0:
+		if id == here.road or not graph.is_open(id) or graph.roads[id].length < TrafficDriver.INSET * 3.0:
 			continue
 		var from_a := graph.roads[id].a == junction
 		var turn := out.angle_to(-graph.lane_transform(id, from_a, 0, TrafficDriver.INSET).basis.z)

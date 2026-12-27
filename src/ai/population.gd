@@ -90,7 +90,7 @@ func _survey() -> void:
 	_doors = life.doors_near.call(_surveyed_at, people_ring.y)
 	if graph:
 		for id in graph.roads_near(_surveyed_at, car_ring.y):
-			if graph.shut.has(id):
+			if not graph.is_open(id):
 				continue
 			var points := graph.roads[id].points
 			for i in range(1, points.size()):

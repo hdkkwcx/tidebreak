@@ -30,7 +30,11 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
 - [x] **3. The bare island** (`src/world/sollen_*.gd`, `airfield.gd`, `field_lights.gd`): 2.4 km long, east of Skelmar, with a runway of 2,000 by 45 m, taxiways, apron, four helicopter pads, roads, a basin for boats
   and one hill for the radar. A road on piers leads there from junction A3 on Long Acre; boats pass below. No chart shows island or road until she has come within 260 m of its shore (`Profile.found`), but by night
   its lamps show from Long Acre. Skelmar's houses, parking places and road numbers are the same as before. Tests: `test_sollen`. Pictures: `look.tscn` with x 6300 to 7300, z -1300 to 1100.
-- [ ] 4. The base. [ ] 5. Troops and alarm. [ ] 6. Vehicles, chase, cargo plane. [ ] 7. Missions.
+- [x] **4. The base** (`sollen_sites.gd` says what stands where; `field_sites.gd`, `garrison_sites.gd`, `field_fence.gd` draw it; `src/places/field/` is what happens there): three hangars, tower, field office, armoury,
+  three barracks, fuel store, motor pool, radar, quay with a floating stage, four lookouts, floodlights, and a fence with two holes in it. To use: the switch of the field lights at the top of the tower (stairs outside),
+  a drawer in the registry, a rifle rack that fills up again, a rail of uniforms. Five helicopters stand on the pads and in two hangars (`FlightLine`); one she takes is replaced once she has been away.
+  `Profile.field` keeps what the base remembers of her.
+- [ ] 5. Troops and alarm. [ ] 6. Vehicles, chase, cargo plane. [ ] 7. Missions.
 
 ### Two special cars by phone (built 26 Dec 2026, the user has not driven them yet)
 Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire brings it to the nearest road. Nobody else has one: not in traffic, at the kerb, in shops, side jobs or rivals' hands.

@@ -5,7 +5,7 @@ extends StreetPlan
 
 func build() -> void:
 	for spot: Array in [["GATE", SollenMap.GATE], ["M0", Vector2(-190, -20)], ["N1", Vector2(-190, -640)], ["S1", Vector2(-190, 300)], ["S2", Vector2(-190, 700)],
-			["W1", Vector2(-395, -400)], ["W2", Vector2(-395, 330)], ["H1", Vector2(-385, 640)], ["R1", Vector2(-318, 868)],
+			["W1", Vector2(-395, -400)], ["W2", Vector2(-376, 330)], ["H1", Vector2(-368, 640)], ["R1", Vector2(-318, 868)],
 			["P1", Vector2(190, -1105)], ["P2", Vector2(330, 0)], ["P3", Vector2(190, 1105)]]:
 		var p := SollenMap.at(spot[1])
 		_ids[spot[0]] = _map.graph.add_junction(Vector3(p.x, 0, p.y))

@@ -1275,6 +1275,7 @@ func _mover(what: StringName, at: Transform3D) -> Node3D:
 	match what:
 		&"tunnel_lamp": return Tunnel.lamp(at)
 		&"tunnel_air": return Tunnel.air(at)
+		&"radar": return RadarDish.create(materials.building, at)
 	return WindRotor.create(materials.building, at)
 
 

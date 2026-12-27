@@ -432,6 +432,13 @@ static func _hall(kit: CivicKit, f: float) -> void:
 		kit.box(Vector3(-2.4 + i * 0.45, f + 1.5, 25.46), Vector3(-2.37 + i * 0.45, f + 3.3, 25.48), Color(0.45, 0.50, 0.48))
 		if i < 5:
 			kit.box(Vector3(-2.5, f + 1.65 + i * 0.36, 25.46), Vector3(1.5, f + 1.68 + i * 0.36, 25.48), Color(0.45, 0.50, 0.48))
+	# The turnout sheet on its board, with a pencil on a string and the bell over it, see Brigade.
+	kit.box(Vector3(1.8, f + 1.12, 25.47), Vector3(2.3, f + 1.74, 25.5), SiteKit.WOOD)
+	kit.box(Vector3(1.85, f + 1.16, 25.455), Vector3(2.25, f + 1.68, 25.47), Color(0.90, 0.89, 0.82))
+	for i in 7:
+		kit.box(Vector3(1.89, f + 1.2 + i * 0.062, 25.45), Vector3(2.21 - (i * 5 % 3) * 0.05, f + 1.206 + i * 0.062, 25.455), Color(0.25, 0.29, 0.38))
+	kit.box(Vector3(2.33, f + 1.2, 25.47), Vector3(2.345, f + 1.36, 25.485), Color(0.80, 0.25, 0.16))
+	kit.dome(Vector3(2.05, f + 1.92, 25.42), 0.11, 0.1, 10, 4, CivicKit.GOLD)
 	kit.column(Vector3(2.6, f, 23.6), 0.05, 0.05, 6.6, CivicKit.GOLD, 10)
 	kit.column(Vector3(2.6, f, 23.6), 0.7, 0.7, 0.08, Color(0.14, 0.15, 0.16), 14, 11, false)
 	kit.column(Vector3(2.6, f + 6.5, 23.6), 0.75, 0.75, 0.1, SiteKit.DARK, 14, 11, false)

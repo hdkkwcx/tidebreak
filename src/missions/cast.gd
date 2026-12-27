@@ -8,6 +8,9 @@ const PEOPLE := {
 	&"agda": {"role": &"shopkeeper", "seed": 88},  # keeps the light
 	&"halina": {"role": &"shopkeeper", "seed": 33},  # keeps the harbour bar
 	&"imre": {"role": &"shopkeeper", "seed": 16},  # at the hospital's desk
+	&"suvi": {"role": &"shopkeeper", "seed": 61},  # Third Bell Noodles
+	&"pim": {"role": &"civilian", "seed": 9},  # the Sundry Arcade
+	&"cass": {"role": &"shopkeeper", "seed": 40},  # Ostler Barbers
 	&"quill": {"role": &"gang", "seed": 48},  # starts the races
 	# On Skelmar.
 	&"tove": {"role": &"dockworker", "seed": 34},  # Dray & Daughter, motors

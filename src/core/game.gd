@@ -36,6 +36,7 @@ var races := Races.new()
 var letters := Letters.new()  # in the old letter boxes
 var masts := Masts.new()  # of Skelmar's radio
 var counters := Counters.new()
+var town := Town.new()  # rooms to spend time in, and what the town remembers of her
 var rescue := Rescue.new()  # ambulances and fire engines
 
 ## Set by the city: makes sure the ground exists before someone is moved there.
@@ -110,6 +111,8 @@ func _ready() -> void:
 	add_child(masts)
 	counters.game = self
 	add_child(counters)
+	town.game = self
+	add_child(town)
 	rescue.game = self
 	add_child(rescue)
 	Events.character_died.connect(_on_death)
@@ -174,6 +177,7 @@ func _on_entered(car: Car) -> void:
 
 func _on_arrested() -> void:
 	if not player.health.dead:
+		town.book.add(&"arrests")
 		_recover(STATIONS)
 
 

@@ -42,6 +42,7 @@ var cover: Cover  # what she is sheltering behind, if anything
 var height := STAND_HEIGHT  # how tall she stands now; enemies look for and aim at what shows
 
 var swimming := false
+var vigour := 1.0  # how fast she runs: more than 1 for a while after a good meal
 var ladder: Ladder  # the one she is on
 
 var _climb_from := Vector3.INF
@@ -54,6 +55,9 @@ var _climb_pose: ClimbPose
 var _leaving := 0.0
 var _edge := 0.0  # side of the shelter that is open: -1, 0 or 1
 var _shelter_at := Vector3.ZERO
+var _seated := &""  # the clip she sits with, or empty while she stands
+var _stood := Transform3D.IDENTITY  # where she stood before she sat down
+var _seat_time := 0.0
 var _settling := 0  # physics ticks until she is solid again after being moved
 var _reminded := 0.0  # seconds until the school's rule is mentioned again
 var _action := 0.0  # time left on a one-off clip such as a punch
@@ -82,6 +86,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_seated():
+		return
 	if event.is_action_pressed("enter_vehicle"):
 		if car:
 			leave_car()
@@ -119,6 +125,9 @@ func _physics_process(delta: float) -> void:
 		aiming = false
 		_drive(delta)
 	else:
+		if is_seated():
+			_stay_seated(delta)
+			return
 		if held != 0 and SchoolRule.covers(global_position):
 			held = maxi(weapons.find_custom(func(owned: Weapon) -> bool: return owned.id == &"fists"), 0)
 			_remind()
@@ -147,7 +156,7 @@ func _walk(delta: float) -> void:
 	var sprinting := Input.is_action_pressed("sprint") and input.length() > 0.5 and not aiming
 	if sprinting:
 		crouching = false
-	var pace := CROUCH if crouching else (SPRINT if sprinting else (WALK if input.length() < 0.55 or aiming else JOG))
+	var pace := CROUCH if crouching else (SPRINT * vigour if sprinting else (WALK if input.length() < 0.55 or aiming else JOG))
 	var planar := Vector3(velocity.x, 0, velocity.z)
 	# Quick to start, slightly slower to stop, little control in the air.
 	var rate := (24.0 if wish.length() > 0.05 else 19.0) if is_on_floor() else 5.0
@@ -419,6 +428,7 @@ func take_damage(info: DamageInfo) -> void:
 	health.take_damage(info)
 	if car:
 		return
+	leave_seat()
 	if health.dead:
 		_model.aim(false)
 		_model.go_limp(velocity, info.direction * minf(info.amount, 60.0), info.position)
@@ -438,8 +448,55 @@ func dress(look: Dictionary) -> void:
 	if car:
 		_model.play(&"Driving", 0.0)
 		car.driver = self  # seats the new model at the wheel
+	elif is_seated():
+		_model.play(_seated, 0.0)
 	else:
 		_model.move(0.0)
+
+
+func is_seated() -> bool:
+	return _seated != &""
+
+
+## Puts her on a seat, `at` being the floor or step her feet would be on. Moving or jumping gets her up where she stood before.
+func take_seat(at: Transform3D, clip := &"Sitting_Idle") -> void:
+	if car or health.dead:
+		return
+	_stood = global_transform
+	place(at)
+	_settling = 0  # she stays intangible until she gets up
+	_seated = clip
+	_seat_time = 0.0
+	crouching = false
+	aiming = false
+	_model.aim(false)
+	_show_weapon()
+	_model.play(clip, 0.25)
+
+
+func leave_seat() -> void:
+	if not is_seated():
+		return
+	_seated = &""
+	place(_stood)
+	_model.play(&"Stand", 0.2)
+
+
+func _stay_seated(delta: float) -> void:
+	_seat_time += delta
+	velocity = Vector3.ZERO
+	aiming = false
+	rig.aiming = false
+	_model.play(_seated, 0.3)
+	var way := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if _seat_time > 0.5 and (way.length() > 0.5 or Input.is_action_just_pressed("jump")):
+		leave_seat()
+
+
+## Holds a clip for a while, such as fixing something on her knees. Walking off does not end it, so keep it short.
+func act(clip: StringName, seconds: float) -> void:
+	velocity = Vector3.ZERO
+	_act(clip, seconds)
 
 
 ## Clears any one-off animation, so she stands up after a defeat.
@@ -524,7 +581,7 @@ func _fight() -> void:
 
 ## Shows the weapon she holds, and nothing while she drives.
 func _show_weapon() -> void:
-	var wanted: StringName = weapon().id if car == null else &"fists"
+	var wanted: StringName = weapon().id if car == null and not is_seated() else &"fists"
 	if wanted != (_in_hand.id if _in_hand else &"fists"):
 		_in_hand = WeaponModel.give(_model, wanted)
 		if _in_hand and _in_hand.id != &"wrench":
@@ -556,6 +613,7 @@ func nearest_car() -> Car:
 
 
 func enter_car(next: Car) -> void:
+	_seated = &""
 	car = next
 	swimming = false
 	car.driver = self
@@ -594,6 +652,7 @@ func leave_car() -> void:
 ## Moves her somewhere at once. A solid body moved in one tick counts as extremely fast and would fling
 ## whatever it touches, so she stays intangible until the move has settled.
 func place(at: Transform3D) -> void:
+	_seated = &""
 	cover = null
 	ladder = null
 	if is_instance_valid(_climb_pose):

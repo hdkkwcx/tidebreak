@@ -1,0 +1,69 @@
+class_name Townsfolk
+extends RefCounted
+## People who can become friends: where they stand, what they like to be given, and what they say as they come to know her.
+
+## lines: [step of friendship needed, words]. They are told in order, one a visit, and the last few go round.
+## perk: what being a friend, and a close one, brings.
+const ALL := {
+	&"suvi": {"name": "Suvi", "place": &"noodles", "about": "Cooked on ships for thirty years. Rings three bells for every bowl.", "likes": [&"tin_ferry"],
+		"thanks": "It goes in circles! Just like my last captain. This stands by the till from now on.",
+		"perk": ["Everything a fifth cheaper", "A bowl a day on the house"],
+		"lines": [
+			[0, "First bell, the water boils. Second bell, the bowl is full. Third bell, you eat. That is the whole kitchen."],
+			[0, "I cooked on the Low Marrick for eleven years. In a swell you learn to fill a bowl only halfway."],
+			[1, "You are the one who mends ferries. Good. Then you know that a thing which works is never finished."],
+			[1, "The crane men eat red oil in the morning and broth at night. The Trust's men eat standing up and leave the noodles."],
+			[2, "The bells are from three different ships. None of them sank. I asked before I bought."],
+			[2, "Sit at the end by the pots. I keep that stool dry for people I like."],
+			[3, "When I stop, somebody has to know when the third bell comes. You hear it before I ring it. I have watched you."],
+		]},
+	&"pim": {"name": "Pim", "place": &"arcade", "about": "Runs the Sundry Arcade and repairs half of it, usually the wrong half.", "likes": [&"token", &"postcard"],
+		"thanks": "Where did you find this? No, do not tell me. I want to look for the others myself.",
+		"perk": ["Machines take no coins from her", "Twice the tickets"],
+		"lines": [
+			[0, "Two marks a go. The machine by the door eats coins. It is not broken, it is hungry."],
+			[0, "Every game in here was made on this island. My aunt wired the first ones in a boat shed."],
+			[1, "In Skerry, watch the gauge and not the rocks. The rocks are the same all night. The water is not."],
+			[1, "In Deadweight people drop everything in the middle. Then the middle is full."],
+			[2, "The best score on Skerry was mine for nine years. I am telling you this without any feeling at all."],
+			[2, "You hear a bad relay the way other people hear a wrong note. It is a bit frightening."],
+			[3, "If I ever sell this place, I shall sell it to somebody who would never change the carpet."],
+		]},
+	&"cass": {"name": "Cass Ostler", "place": &"barber", "about": "Third Ostler to hold these scissors. Hears everything, repeats almost nothing.", "likes": [&"postcard", &"glass_float"],
+		"thanks": "Look at that. It goes in the window, where the light can get at it.",
+		"perk": ["Half price in the chair", "A new look throws people off for twice as long"],
+		"lines": [
+			[0, "Sit. Chin down. Everybody tells me what they want, and then I look and see what they need."],
+			[0, "My grandfather shaved pilots before the fog. He said they talked more when they could not see."],
+			[1, "People describe you by your hair. Nobody ever told a constable about somebody's ears."],
+			[1, "Salt and wind. I can cut it, but I cannot argue with it."],
+			[2, "Two constables sat here yesterday describing a woman. I thought, that is last week's hair."],
+			[2, "The third chair is my father's. No, he is well. He is only particular."],
+			[3, "If you ever need to look like nobody at all, come in by the side of the shop and do not say a word."],
+		]},
+	&"halina": {"name": "Halina", "place": &"bar", "about": "Keeps the Pilot's Rest, and keeps count of who has eaten.", "likes": [&"glass_float", &"tin_ferry"],
+		"thanks": "One for the net on the wall. Now it has company. So do you, if you sit down.",
+		"perk": ["Better tips behind her bar", "A drink an evening on the house"],
+		"lines": [
+			[0, "You look like somebody who has not sat down since Tuesday."],
+			[1, "Pilots used to wait here for the tide. Now the tide waits for the Trust to open an office."],
+			[1, "The piano was my mother's. She played it badly and often. I miss both."],
+			[2, "People tell a bar what they would not tell a priest. I give worse advice, but I am open later."],
+			[2, "Do not play darts against Wick for more than you can lose. He has thrown at that board since before it was round."],
+			[3, "There is always a chair here that nobody asks you about. I want you to know which one it is."],
+		]},
+}
+
+
+## The next thing somebody has to say to her, by how well they know her.
+static func line(who: StringName, book: TownBook) -> String:
+	var known: Array = ALL[who].lines.filter(func(entry: Array) -> bool: return entry[0] <= book.rank(who))
+	var told := book.count(StringName(who + "_told"))
+	book.add(StringName(who + "_told"))
+	if told < known.size():
+		return known[told][1]
+	return known[maxi(known.size() - 3, 0) + told % mini(known.size(), 3)][1]
+
+
+static func likes(who: StringName, item: StringName) -> bool:
+	return ALL[who].likes.has(item)

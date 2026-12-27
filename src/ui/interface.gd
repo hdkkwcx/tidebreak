@@ -124,9 +124,11 @@ func restore() -> void:
 		player.weapons.append(weapon)
 	player.health.armour = profile.armour
 	var outfit := Wardrobe.worn(profile)
-	if outfit != &"yard" or player.get_meta(&"outfit", &"yard") != outfit:
+	Wardrobe.hair = TownBook.of(profile).hair()
+	var looks := [outfit, Wardrobe.hair]
+	if looks != [&"yard", {}] or player.get_meta(&"looks", looks) != looks:
 		player.dress(Wardrobe.look(outfit))
-	player.set_meta(&"outfit", outfit)
+	player.set_meta(&"looks", looks)
 	game.hud.money = profile.money
 	game.hud._shown_money = profile.money
 	clear_waypoint()
@@ -261,6 +263,27 @@ func show_screen(what: String) -> void:
 			phone.open()
 			if parts.size() > 1:
 				phone.callv("show_" + parts[1], [StringName(parts[2])] if parts.size() > 2 else [])
+		"room":  # room:noodles:2:4:180 stands her in a room at x and z, turned so many degrees; room:noodles at the counter
+			var door: Transform3D = game.map.interiors[StringName(parts[1])].door
+			game.prepare_ground.call(door.origin)
+			var spot: Transform3D = game.map.interiors[StringName(parts[1])].counter
+			if parts.size() > 4:
+				spot = door * Transform3D(Basis(Vector3.UP, deg_to_rad(float(parts[4]))), Vector3(float(parts[2]), 0.0, float(parts[3])))
+			game.player.place(spot.translated(Vector3.UP * 0.05))
+			game.player.rig.yaw = game.player.rotation.y
+		"host":
+			game.town._talk(StringName(parts[1]))
+		"arcade": game.town.arcade.play(StringName(parts[1]), 640)
+		"darts": game.town.darts.play(StringName(parts[1]), 30, 0.1)
+		"piano": game.town.piano.play(false)
+		"barber":
+			var barber := BarberShop.new()
+			barber.profile = game.profile
+			barber.player = game.player
+			shop_screen.show_shop(barber)
+			if parts.size() > 1:
+				shop_screen._preview(StringName(parts[1]))
+		"shift": game.town.begin_shift(StringName(parts[1]))
 		"photo": photo.open()
 		"letter":  # letter:7 opens one to read, letter:7:box stands her before the box
 			var index := int(parts[1]) - 1
@@ -465,6 +488,8 @@ func _prompt(hud: Hud) -> void:
 			hud.prompts.append([&"interact", "Race the %s for %s marks" % [title.trim_prefix("The "), UiStyle.grouped(Races.course(race).fee)]])
 		else:
 			hud.prompts.append([&"", "%s: %s" % [title, why.left(1).to_lower() + why.substr(1)]])
+	if game.player.is_seated():
+		hud.prompts.append([&"jump", "Get up"])
 	var counter := game.counters.offered()
 	if counter != &"":
 		hud.prompts.append(game.counters.prompt(counter))

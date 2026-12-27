@@ -158,6 +158,19 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 
 - `game.counters` (`src/economy/counters.gd`): what is served where there is no shop: `offered()`, `prompt(place)`, `use(place)`.
 
+## Places to spend time in
+- `game.town` (`src/places/town.gd`) joins rooms, people and memory. `Interiors.ROOMS` describes the rooms, `EveningRooms` furnishes them, `LotPlan.LATE` picks the houses, `CityMaterials.NAMED` their signs.
+- `town.book` is a `TownBook`: friendships (`grow`, `rank`), the bag (`put`, `take`), what lasts for hours (`feel`, `feels`), once a day (`once_today`), counts and best scores. It writes to `profile.town`,
+  plain data only, and reads with defaults, so old saves load.
+- `town.fixtures.add(place, at, toward, words, use, reach)` makes something to use. `words` returns `[action or &"", text]`, or `[]` while there is nothing to do. The nearest one she faces gets the button.
+  Quiet while she is seated, driving or wanted (unless `hunted`), and whenever the story wants the button.
+- `town.doors.hang(...)` gives a place doors that lock out of `Shopkeepers.HOURS`. They never lock her in.
+- `player.take_seat(at, clip)`, `leave_seat()`, `is_seated()`; `act(clip, seconds)` for a short gesture. `player.vigour` scales her running, `heat.ease` how fast a search cools.
+- People: `Townsfolk.ALL` has their words, likes and what friendship brings; `Town._rows()` what they offer; `HostScreen` shows it.
+- Shifts: `ShiftRound` holds the rules without a room, `Shift` puts them on the floor. `Shift.FLOOR` guests stand in the order of `Shopkeepers.COMPANY`.
+- Games: `Skerry`, `Deadweight` and `Darts` are rules only, so stand-ins can play them; the screens beside them draw.
+- `population.indoors` returns those in rooms, who count as witnesses.
+
 ## Races and letters
 - `game.races` (`src/missions/races.gd`): `RACES` holds the courses; `offered()`, `refusal(id)`, `enter(id)`, `prize(id, place)`. `RaceDriver` and `BoatRacer` drive the
   rivals, and carry them along the course where no streets are loaded. Best places and times are in `profile.races`. `curtain(1.0)` darkens the screen, `curtain(0.0)` clears it.

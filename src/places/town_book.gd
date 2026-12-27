@@ -1,0 +1,148 @@
+class_name TownBook
+extends RefCounted
+## What the town remembers of Ines: who knows her, what is in her bag, what she has eaten, scores and shifts.
+## It writes into one dictionary of the profile, which holds plain data only and is read with defaults, so old saves load.
+
+## Warmth needed for each step of a friendship, and what it is called.
+const RANKS := [[0, "Stranger"], [3, "Known here"], [9, "Friend"], [20, "Close friend"]]
+const STRANGER := 0
+const KNOWN := 1
+const FRIEND := 2
+const CLOSE := 3
+
+var _profile: Profile
+
+
+static func of(profile: Profile) -> TownBook:
+	var book := TownBook.new()
+	book._profile = profile
+	return book
+
+
+func _page(name: StringName) -> Dictionary:
+	return _profile.town.get_or_add(name, {})
+
+
+## Hours since the first midnight, so that things can last over days.
+func now() -> float:
+	return _profile.day * 24.0 + _profile.hour
+
+
+# ---- friendship ------------------------------------------------------------------------------------------------------
+
+func warmth(who: StringName) -> int:
+	return _page(&"friends").get(who, 0)
+
+
+func rank(who: StringName) -> int:
+	var out := 0
+	for i in RANKS.size():
+		if warmth(who) >= RANKS[i][0]:
+			out = i
+	return out
+
+
+## Warms or cools a friendship. With a reason it counts once a day. Returns whether they have become closer by a step.
+func grow(who: StringName, by: int, reason := &"") -> bool:
+	if reason != &"" and not once_today(StringName("%s_%s" % [who, reason])):
+		return false
+	var before := rank(who)
+	_page(&"friends")[who] = clampi(warmth(who) + by, 0, 40)
+	return rank(who) > before
+
+
+## True the first time it is asked on a day of the game, and false for the rest of that day.
+func once_today(what: StringName) -> bool:
+	if done_today(what):
+		return false
+	_page(&"once")[what] = _profile.day
+	return true
+
+
+func done_today(what: StringName) -> bool:
+	return _page(&"once").get(what, -1) == _profile.day
+
+
+## How often something was done today, for things allowed a few times.
+func times_today(what: StringName) -> int:
+	var kept: Array = _page(&"often").get(what, [-1, 0])
+	return kept[1] if kept[0] == _profile.day else 0
+
+
+func mark_today(what: StringName) -> void:
+	_page(&"often")[what] = [_profile.day, times_today(what) + 1]
+
+
+# ---- the bag ---------------------------------------------------------------------------------------------------------
+
+func bag() -> Dictionary:
+	return _page(&"bag")
+
+
+func has(item: StringName) -> int:
+	return bag().get(item, 0)
+
+
+func put(item: StringName, count := 1) -> void:
+	bag()[item] = has(item) + count
+
+
+func take(item: StringName) -> bool:
+	if has(item) < 1:
+		return false
+	bag()[item] = has(item) - 1
+	if has(item) == 0:
+		bag().erase(item)
+	return true
+
+
+# ---- how she feels ---------------------------------------------------------------------------------------------------
+
+## Something that lasts a while, such as a good meal. A second helping starts it anew; it does not add up.
+func feel(what: StringName, hours: float) -> void:
+	_page(&"feels")[what] = now() + hours
+
+
+func feels(what: StringName) -> bool:
+	return _page(&"feels").get(what, -1.0) > now()
+
+
+func hours_left(what: StringName) -> float:
+	return maxf(_page(&"feels").get(what, 0.0) - now(), 0.0)
+
+
+func forget(what: StringName) -> void:
+	_page(&"feels").erase(what)
+
+
+# ---- counts and bests ------------------------------------------------------------------------------------------------
+
+func count(what: StringName) -> int:
+	return _page(&"counts").get(what, 0)
+
+
+func add(what: StringName, by := 1) -> int:
+	_page(&"counts")[what] = maxi(count(what) + by, 0)
+	return count(what)
+
+
+func best(what: StringName) -> int:
+	return _page(&"bests").get(what, 0)
+
+
+## Keeps a score if it beats her best. Returns whether it did.
+func record(what: StringName, score: int) -> bool:
+	if score <= best(what):
+		return false
+	_page(&"bests")[what] = score
+	return true
+
+
+# ---- hair ------------------------------------------------------------------------------------------------------------
+
+func hair() -> Dictionary:
+	return _profile.town.get(&"hair", {})
+
+
+func cut(style: String, colour: Color) -> void:
+	_profile.town[&"hair"] = {"style": style, "colour": colour}

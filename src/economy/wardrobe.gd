@@ -21,9 +21,15 @@ const OUTFITS := {
 		"pieces": {"sweater": [Color("c9bfa8")], "worktrousers_tucked": [Color("3b4438")], "boots_tall": [Color("5a3b26")], "hat_beanie": [Color("3f8583")]}},
 	&"round": {"title": "The round", "detail": "Hesna Dray's walking coat. Twenty-four boxes, every day, whatever the tide.", "price": 0, "pattern": 0.0, "gift": true,
 		"pieces": {"ines_jacket": [Color("22344a"), Color("c2a05a"), Color("d9d2bd")], "worktrousers_tucked": [Color("3a3f45")], "boots_tall": [Color("3a271c")], "hat_cap": [Color("22344a")]}},
+	&"sundry": {"title": "The Sundry jacket", "detail": "From the arcade's first year, in plum and teal. Four hundred tickets, and worth every evening.", "price": 0, "pattern": 1.0, "gift": true,
+		"pieces": {"ines_jacket": [Color("4a2350"), Color("2f9a94"), Color("e0b24a")], "jeans": [Color("17181b")], "trainers": [Color("d6d3cc"), Color("c4452f")]}},
 	&"rigger": {"title": "The rigger's things", "detail": "Isa Moss climbed twelve masts in these. Red, so that they could see from below where she was.", "price": 0, "pattern": 0.0, "gift": true,
 		"pieces": {"ines_jacket": [Color("9c2f1e"), Color("d8cfb8"), Color("2a2c2e")], "worktrousers_tucked": [Color("34373a")], "boots_tall": [Color("2a1d14")], "hat_beanie": [Color("d8cfb8")]}},
 }
+
+
+## Her hair as Ostler Barbers left it: {style, colour}, or empty for her own. Set from the profile.
+static var hair := {}
 
 
 ## Ines in an outfit. Anything unknown gives her working clothes.
@@ -33,6 +39,9 @@ static func look(id: StringName) -> Dictionary:
 	if outfit.has("pieces"):
 		out.outfit = outfit.pieces
 		out.pattern = outfit.pattern
+	if not hair.is_empty():
+		out.hair = hair.style
+		out.hair_colour = hair.colour
 	return out
 
 

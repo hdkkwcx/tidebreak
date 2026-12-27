@@ -2,13 +2,21 @@ extends Node
 ## Takes pictures of the whole world from given places in one run, once both islands are there.
 ## godot --path . res://scenes/look.tscn -- --out=captures/look --hour=10 "--eyes=x,y,z,yaw,pitch;..."
 ## y counts from the ground, or from the sea if a sixth value 1 follows; yaw 0 looks north and grows to the left; frames between pictures with --wait=240; --weather=rain.
+## Rooms of Port Maren, without the second island and so much sooner: "--rooms=noodles,x,y,z,yaw,pitch;..." in the room's
+## own space, yaw 0 looking in from the door. Whoever works or sits there has arrived by then.
 
 func _ready() -> void:
-	var options := {"out": "captures/look", "eyes": "", "wait": "240", "weather": ""}
+	var options := {"out": "captures/look", "eyes": "", "wait": "240", "weather": "", "rooms": "", "screens": ""}
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		if pair.size() == 2:
 			options[pair[0]] = pair[1]
+	if options.screens:
+		await _look_at_screens(options)
+		return
+	if options.rooms:
+		await _look_into_rooms(options)
+		return
 	var began := Time.get_ticks_msec()
 	var world: PortMaren = load("res://scenes/port_maren.tscn").instantiate()
 	world.game.director.save_path = "user://look.save"
@@ -62,4 +70,81 @@ func _ready() -> void:
 		sheet.save_jpg("res://%ssheet.jpg" % options.out, 0.9)
 	print("LOOK video memory %.0f MB, static memory %.0f MB, nodes %d" % [Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+	get_tree().quit()
+
+
+func _look_into_rooms(options: Dictionary) -> void:
+	PortMaren.alone = true
+	var world: PortMaren = load("res://scenes/port_maren.tscn").instantiate()
+	world.game.director.save_path = "user://look.save"
+	add_child(world)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	world.game.interface._hud_wanted = false
+	world.game.player.visible = false
+	world.game.player.set_physics_process(false)
+	world.day.hours_per_second = 0.0
+	if options.weather:
+		world.day.weather.set_now(StringName(options.weather))
+	var camera := Camera3D.new()
+	camera.fov = 68.0
+	camera.far = 3000.0
+	add_child(camera)
+	var last := ""
+	var number := 0
+	for eye: String in options.rooms.split(";", false):
+		var place := eye.get_slice(",", 0)
+		var n := eye.trim_prefix(place + ",").split_floats(",")
+		var door: Transform3D = world.game.map.interiors[StringName(place)].door
+		if place != last:  # nobody appears before her eyes, so she comes from down the street
+			world.load_around(door.origin)
+			world.game.player.global_position = door * Vector3(0, 0.3, -16.0)
+			for i in 100:
+				await get_tree().physics_frame
+			world.game.player.global_position = door * Vector3(0, 0.1, 1.2)
+			last = place
+		camera.global_transform = door * Transform3D(Basis.from_euler(Vector3(deg_to_rad(n[4]), PI + deg_to_rad(n[3]), 0)), Vector3(n[0], n[1], n[2]))
+		camera.make_current()
+		for i in 45:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		number += 1
+		var picture := get_viewport().get_texture().get_image()
+		picture.convert(Image.FORMAT_RGB8)
+		picture.resize(1280, 1280 * picture.get_height() / picture.get_width(), Image.INTERPOLATE_LANCZOS)
+		picture.save_jpg("res://%s%d.jpg" % [options.out, number], 0.9)
+	get_tree().quit()
+
+
+## Screens and rooms with Ines in them, one after another in one run: "--screens=room:barber+barber;phone:people", each
+## as for --show of the capture scene. A game for show, never the player's own.
+func _look_at_screens(options: Dictionary) -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	PortMaren.alone = true
+	var world: PortMaren = load("res://scenes/port_maren.tscn").instantiate()
+	world.process_mode = Node.PROCESS_MODE_PAUSABLE
+	world.game.director.save_path = "user://look.save"
+	add_child(world)
+	var game := world.game
+	game.profile.money = 6200
+	for i in 60:
+		await get_tree().physics_frame
+	var number := 0
+	for shown: String in options.screens.split(";", false):
+		while not Screen.showing.is_empty():
+			Screen.showing.back().close()
+		get_tree().paused = false
+		if game.player.is_seated():
+			game.player.leave_seat()
+		for step in shown.split("+"):
+			game.interface.show_screen(step)
+			for i in (70 if step.begins_with("room") or step.begins_with("shift") else 12):
+				await get_tree().physics_frame
+		for i in 50:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		number += 1
+		var picture := get_viewport().get_texture().get_image()
+		picture.convert(Image.FORMAT_RGB8)
+		picture.resize(1280, 1280 * picture.get_height() / picture.get_width(), Image.INTERPOLATE_LANCZOS)
+		picture.save_jpg("res://%s%d.jpg" % [options.out, number], 0.9)
 	get_tree().quit()

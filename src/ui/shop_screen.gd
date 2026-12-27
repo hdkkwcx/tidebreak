@@ -69,7 +69,7 @@ func _list(focus := &"") -> void:
 	var garage := shop as CarShop
 	var yard := shop as BoatShop
 	var over := {&"": "Boatyard" if yard else "Garage", &"paint": "Respray", &"tyres": "Tyres", &"kept": "Your boats" if yard else "Your cars", &"new": "Boats for sale", &"sell": "Sell this boat?"}
-	page(shop.title(), over[_group] if garage or yard else ("Arms and ammunition" if shop is ArmsShop else "Clothes"), _to_group.bind(&"") if _group != &"" else Callable())
+	page(shop.title(), over[_group] if garage or yard else ("Arms and ammunition" if shop is ArmsShop else shop.over()), _to_group.bind(&"") if _group != &"" else Callable())
 	var first: Button
 	if yard and _group == &"" and not yard.has_boat():
 		words("Tie a boat up at the jetty for repairs or paint, or choose one here.", 23)
@@ -81,6 +81,8 @@ func _list(focus := &"") -> void:
 		row.affordable = entry.price <= shop.profile.money
 		if CarShop.PAINTS.has(entry.id):
 			row.swatch = CarShop.PAINTS[entry.id][1]
+		elif shop is BarberShop:
+			row.swatch = BarberShop.swatch(entry.id)
 		row.focus_entered.connect(_preview.bind(entry.id))
 		row.pressed.connect(_buy.bind(entry.id))
 		column.add_child(row)
@@ -154,6 +156,8 @@ func _show_car() -> void:
 func _preview(id: StringName) -> void:
 	if shop is Wardrobe:
 		_show.show_person(Wardrobe.look(id))
+	elif shop is BarberShop:
+		_show.show_person((shop as BarberShop).preview(id))
 	elif shop is ArmsShop:
 		var weapon := StringName(id.trim_prefix("ammo_"))
 		_shown_weapon = null if id == &"vest" else Weapon.make(weapon)

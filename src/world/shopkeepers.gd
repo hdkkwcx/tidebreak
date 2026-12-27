@@ -24,22 +24,34 @@ const OVER_THERE := {
 	&"market_hall": ["Bettine", "Coffee, or advice? The coffee is better."],
 	&"fire_station": ["Watch officer", "Mind the yellow lines. When that bell goes, nobody brakes for visitors."],
 }
+## Those in rooms to spend an evening in. Townsfolk knows them better.
+const EVENINGS := {
+	&"noodles": ["Suvi", "Sit, sit. The first bell has rung already."],
+	&"arcade": ["Pim", "Welcome to the Sundry. If it smokes, stop playing."],
+	&"barber": ["Cass", "Next. That is you."],
+}
 ## How those behind a counter dress, unless they are shopkeepers.
 const DRESS := {&"garage": &"dockworker", &"landfall_garage": &"dockworker", &"skelmar_hospital": &"nurse", &"law_courts": &"lawyer", &"library": &"office", &"fire_station": &"firefighter"}
 
 ## Hours a place is served, from and to. The others never close.
-const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &"library": Vector2(9.0, 20.0), &"market_hall": Vector2(6.0, 14.5)}
-const FACES := {&"boatyard": &"teodor", &"hospital": &"imre", &"lighthouse": &"agda", &"bar": &"halina"}
+const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &"library": Vector2(9.0, 20.0), &"market_hall": Vector2(6.0, 14.5),
+	&"noodles": Vector2(11.0, 23.5), &"arcade": Vector2(12.0, 1.0), &"barber": Vector2(9.0, 21.0)}
+const FACES := {&"boatyard": &"teodor", &"hospital": &"imre", &"lighthouse": &"agda", &"bar": &"halina", &"noodles": &"suvi", &"arcade": &"pim", &"barber": &"cass"}
 ## People who are only there, in room space: [x, height, z, turn in degrees (0 looks out at the street), clip, role, seed].
 const COMPANY := {
 	&"hospital": [[5.3, 0.0, 2.5, 180.0, &"Sitting_Idle", &"civilian", 11], [-5.6, 0.0, 4.8, 180.0, &"Sitting_Talking", &"office", 23], [-6.2, 0.0, 4.8, 180.0, &"Sitting_Idle", &"civilian", 37],
 		[5.0, 0.0, 10.4, 25.0, &"Idle_FoldArms", &"office", 41]],
 	&"bar": [[1.2, 0.33, 6.45, 180.0, &"Sitting_Idle", &"dockworker", 5], [-5.6, 0.0, 1.24, 180.0, &"Sitting_Talking", &"dockworker", 8], [-5.3, 0.0, 2.76, 0.0, &"Sitting_Idle", &"civilian", 13],
 		[4.9, 0.0, 3.25, 180.0, &"Sitting_Talking", &"office", 29], [-3.2, 0.0, 8.4, 215.0, &"Idle_Talking", &"gang", 31]],
+	&"noodles": [[-0.6, 0.33, 5.85, 180.0, &"Sitting_Idle", &"dockworker", 6], [5.8, 0.33, 5.85, 180.0, &"Sitting_Idle", &"dockworker", 17], [-5.6, 0.0, 1.42, 180.0, &"Sitting_Talking", &"office", 26],
+		[-5.3, 0.0, 5.48, 0.0, &"Sitting_Idle", &"civilian", 44], [3.2, 0.0, 2.86, 180.0, &"Sitting_Talking", &"dockworker", 52], [5.6, 0.33, 1.55, 0.0, &"Sitting_Idle", &"civilian", 63]],
+	&"arcade": [[-9.35, 0.0, 6.0, 90.0, &"Idle_Rail", &"civilian", 12], [-9.35, 0.0, 10.4, 90.0, &"Idle_Rail", &"dockworker", 24], [9.35, 0.0, 6.0, 270.0, &"Idle_Rail", &"office", 35],
+		[-4.0, 0.0, 4.4, 90.0, &"Idle_Rail", &"civilian", 47], [-3.2, 0.0, 5.3, 60.0, &"Idle_FoldArms", &"civilian", 58], [6.2, 0.0, 6.0, 0.0, &"Idle_Rail", &"dockworker", 66]],
+	&"barber": [[3.6, 0.06, 3.95, 270.0, &"Sitting_Idle", &"office", 19], [-4.95, 0.0, 4.4, 270.0, &"Sitting_Idle", &"civilian", 38]],
 }
 
 var game: Game
-var greetings := GREETINGS.merged(OVER_THERE)
+var greetings := GREETINGS.merged(OVER_THERE).merged(EVENINGS)
 var map: WorldMap
 var is_ready := func(_at: Vector3) -> bool: return true
 
@@ -94,6 +106,19 @@ func is_open(place: StringName) -> bool:
 		return true  # her own rooms
 	var keeper: Variant = keepers.get(place)
 	return is_instance_valid(keeper) and keeper.mood != Pedestrian.Mood.DOWN and keeper.mood != Pedestrian.Mood.FLEE
+
+
+## Out of hours. Unlike the story's reasons, this is what locks a door.
+func is_shut(place: StringName) -> bool:
+	return HOURS.has(place) and _is_shut(place)
+
+
+## All those indoors, for what they might see.
+func everyone() -> Array:
+	var out: Array = keepers.values()
+	for place in company:
+		out.append_array(company[place])
+	return out
 
 
 func _open(place: StringName, spot: Transform3D) -> void:

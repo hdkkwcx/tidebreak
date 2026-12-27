@@ -120,6 +120,66 @@
 				"ambience/amb_wind.ogg"
 			]
 		},
+		"arcade_bad": {
+			"level": -23,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/arcade_bad.wav"
+			]
+		},
+		"arcade_good": {
+			"level": -27,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/arcade_good.wav"
+			]
+		},
+		"arcade_over": {
+			"level": -24,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/arcade_over.wav"
+			]
+		},
+		"arcade_start": {
+			"level": -24,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/arcade_start.wav"
+			]
+		},
 		"boat_slap": {
 			"level": -14,
 			"bus": "Effects",
@@ -168,6 +228,23 @@
 				"melee/body_fall_2.wav",
 				"melee/body_fall_3.wav",
 				"melee/body_fall_4.wav"
+			]
+		},
+		"bowl_down": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/bowl_down_1.wav",
+				"foley/bowl_down_2.wav",
+				"foley/bowl_down_3.wav"
 			]
 		},
 		"bullet_body": {
@@ -467,6 +544,39 @@
 				"foley/cloth_2.wav",
 				"foley/cloth_3.wav",
 				"foley/cloth_4.wav"
+			]
+		},
+		"coin": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/coin_1.wav",
+				"foley/coin_2.wav",
+				"foley/coin_3.wav"
+			]
+		},
+		"dart_hit": {
+			"level": -20,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/dart_hit_1.wav",
+				"interface/dart_hit_2.wav"
 			]
 		},
 		"door_close": {
@@ -2278,6 +2388,22 @@
 				"foley/jump_3.wav"
 			]
 		},
+		"kitchen_bell": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": 2,
+			"unit": 4.0,
+			"reach": 60,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/kitchen_bell_1.wav",
+				"foley/kitchen_bell_2.wav"
+			]
+		},
 		"land": {
 			"level": -22,
 			"bus": "Effects",
@@ -2293,6 +2419,156 @@
 				"foley/land_1.wav",
 				"foley/land_2.wav",
 				"foley/land_3.wav"
+			]
+		},
+		"piano_1": {
+			"level": -19,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 2,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/piano_1.wav"
+			]
+		},
+		"piano_10": {
+			"level": -19,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 2,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/piano_10.wav"
+			]
+		},
+		"piano_2": {
+			"level": -19,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 2,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/piano_2.wav"
+			]
+		},
+		"piano_3": {
+			"level": -19,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 2,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/piano_3.wav"
+			]
+		},
+		"piano_4": {
+			"level": -19,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 2,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/piano_4.wav"
+			]
+		},
+		"piano_5": {
+			"level": -19,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 2,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/piano_5.wav"
+			]
+		},
+		"piano_6": {
+			"level": -19,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 2,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/piano_6.wav"
+			]
+		},
+		"piano_7": {
+			"level": -19,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 2,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/piano_7.wav"
+			]
+		},
+		"piano_8": {
+			"level": -19,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 2,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/piano_8.wav"
+			]
+		},
+		"piano_9": {
+			"level": -19,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 2,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/piano_9.wav"
 			]
 		},
 		"pistol_reload": {
@@ -2347,6 +2623,22 @@
 				"gun_far/pistol_shot_far_1.ogg",
 				"gun_far/pistol_shot_far_2.ogg",
 				"gun_far/pistol_shot_far_3.ogg"
+			]
+		},
+		"pour": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/pour_1.wav",
+				"foley/pour_2.wav"
 			]
 		},
 		"punch_block": {
@@ -2540,6 +2832,23 @@
 			"loop": false,
 			"files": [
 				"impact/rocket_stop.wav"
+			]
+		},
+		"scissors": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/scissors_1.wav",
+				"foley/scissors_2.wav",
+				"foley/scissors_3.wav"
 			]
 		},
 		"scrape_body": {

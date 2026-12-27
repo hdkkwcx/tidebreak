@@ -13,6 +13,11 @@ func title() -> String:
 	return ""
 
 
+## The small line above the name.
+func over() -> String:
+	return "Clothes"
+
+
 func items() -> Array[Dictionary]:
 	return []
 

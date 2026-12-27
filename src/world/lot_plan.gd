@@ -59,16 +59,25 @@ func _required_places() -> void:
 	_building(&"lighthouse", "L1", "0:98", 0.12, &"landmark", 26, 30, 1)
 
 
+## Which place, the kind of house, and near where. Their rooms are laid out for the very houses this finds.
+const LATE := [
+	[&"bar", &"quay_house", Vector2(350, 624)],  # on the east avenue, looking over the water at the cranes
+	[&"noodles", &"quay_house", Vector2(154, 270)],  # up from the ferry
+	[&"arcade", &"block", Vector2(233, 260)],
+	[&"barber", &"terrace", Vector2(-101, 164)],  # by the safehouse
+]
+
+
 ## Places that move into a house already standing, so that the rest of the town stays as it was.
 func _late_places() -> void:
-	const BAR := Vector2(350, 624)  # on the east avenue, looking over the water at the cranes
-	var best: WorldMap.Lot
-	for lot in _map.lots:
-		if lot.style == &"quay_house" and lot.place == &"" and (best == null or _away(lot, BAR) < _away(best, BAR)):
-			best = lot
-	if best:
-		best.place = &"bar"
-		_map.places[&"bar"] = best.transform
+	for late: Array in LATE:
+		var best: WorldMap.Lot
+		for lot in _map.lots:
+			if lot.style == late[1] and lot.place == &"" and (best == null or _away(lot, late[2]) < _away(best, late[2])):
+				best = lot
+		if best:
+			best.place = late[0]
+			_map.places[late[0]] = best.transform
 
 
 static func _away(lot: WorldMap.Lot, from: Vector2) -> float:

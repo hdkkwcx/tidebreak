@@ -121,7 +121,9 @@ func _open_up() -> void:
 	signs.clear()
 	if Interiors.SAME_AS.has(lot.place):
 		return
-	var shop := Interiors.kind(lot.place) in [&"gun_shop", &"clothes_shop", &"bar"]
+	if CityMaterials.NAMED.has(lot.place):
+		body.ground = &"shop"
+	var shop := Interiors.kind(lot.place) in [&"gun_shop", &"clothes_shop", &"bar"] or CityMaterials.NAMED.has(lot.place)
 	if shop:
 		signs.append([Transform3D(Basis(Vector3.UP, PI), Vector3(0, body.rise * 2.75 / FacadeKit.H + 0.36, -0.285)), 5.6, 0.52, _sign_index()])
 	elif lot.style == &"warehouse":
@@ -550,9 +552,18 @@ func _sign_index() -> int:
 		&"gun_shop": return -5
 		&"clothes_shop": return -6
 		&"bar": return CityMaterials.SHOP_NAMES.find("Pilot's Rest")
+	if CityMaterials.NAMED.has(lot.place):
+		return CityMaterials.SHOP_NAMES.find(CityMaterials.NAMED[lot.place])
 	var index := _random.randi_range(0, CityMaterials.SHOP_NAMES.size() - 1)
 	if lot.transform.origin.x > PortMaren.FAR_SIDE and CityMaterials.SHOP_NAMES[index] in ["Pilot's Rest", "Maren Ferry Tickets"]:
 		index = 8  # those two belong to Port Maren
+	return free_name(index)
+
+
+## The first name from here on that no real place in the town bears.
+static func free_name(index: int) -> int:
+	while CityMaterials.SHOP_NAMES[index] in CityMaterials.NAMED.values():
+		index = (index + 1) % CityMaterials.SHOP_NAMES.size()
 	return index
 
 
@@ -600,7 +611,12 @@ func draw(parts: CityParts) -> void:
 	_drawn = []
 	if masses[0].room:
 		_doorway(parts, xf)
-		(PublicRooms.new() if Interiors.kind(lot.place) in PublicRooms.PLACES else Interiors.new()).furnish(parts, lot)
+		var fitter := Interiors.new()
+		if Interiors.kind(lot.place) in PublicRooms.PLACES:
+			fitter = PublicRooms.new()
+		elif lot.place in EveningRooms.EVENING:
+			fitter = EveningRooms.new()
+		fitter.furnish(parts, lot)
 	_solids(parts)
 
 
@@ -654,6 +670,8 @@ func _facade(parts: CityParts, xf: Transform3D, mass: Mass, side: Array) -> void
 				name = _open_bay(i, count)
 			if ground and name in [&"balcony", &"balcony_shutters", &"loggia"]:
 				name = &"window"
+			elif name in [&"balcony", &"balcony_shutters"] and not ground and mass.y + y < 6.0 and CityMaterials.NAMED.has(lot.place):
+				name = &"window_tall"  # its floor would hide the sign
 			elif name == &"balcony" and facing != 0:
 				name = &"window_tall"
 			var at := wall_xf * Vector3((i + 0.5) * wide - length * 0.5, y, 0)
@@ -737,7 +755,7 @@ func _doorway(parts: CityParts, front: Transform3D) -> void:
 	var hole := _hole(mass, &"gate" if gate else &"entry", wide)
 	var half := hole.size.x * 0.5
 	var u := Vector2(3, 0.95)
-	if not gate:
+	if not gate and not Shopkeepers.HOURS.has(lot.place) or lot.place == &"bar":  # places that close have doors that move, see Doors
 		# Folded right back against the inside of the wall, out of everybody's way.
 		var z0 := Interiors.WALL + 0.02
 		var high := hole.size.y * 0.83
@@ -817,7 +835,7 @@ func _shopfronts(solid: MeshBatch, wall_xf: Transform3D, mass: Mass, length: flo
 		solid.box(wall_xf, Vector3(x0, high, 0), Vector3(x1, high + 0.62, 0.26), MeshBatch.tint(paint, 11), 63 - 32, mass.y)
 		solid.box(wall_xf, Vector3(x0 - 0.05, high + 0.62, 0), Vector3(x1 + 0.05, high + 0.7, 0.36), trim, 63 - 32, mass.y)
 		if signs.size() < 6:
-			var name := (_sign_index() + signs.size() * 23) % CityMaterials.SHOP_NAMES.size() if lot.place == &"" else _sign_index()
+			var name := free_name((_sign_index() + signs.size() * 23) % CityMaterials.SHOP_NAMES.size()) if lot.place == &"" else _sign_index()
 			var width := minf(x1 - x0 - 0.3, 5.6)
 			var local := Transform3D(Basis(Vector3.UP, PI), Vector3(-(x0 + x1) * 0.5, high + 0.31, mass.z0 - 0.275))
 			local.origin.x += (mass.x0 + mass.x1) * 0.5

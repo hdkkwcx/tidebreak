@@ -255,6 +255,7 @@ func _bar() -> void:
 			_stool(spot + Vector3(cos(a) * 0.75, 0, sin(a) * 0.75))
 	# The piano in the corner nobody has tuned since the last one who could play it.
 	_piano(Vector3(-4.2, 0, back - 0.02))
+	_dartboard(Vector3(-2.72, 1.72, back))
 	# What people have left on the walls: a ring buoy, floats in a net, a chart, and pictures of ships.
 	_ring_buoy(Vector3(-1.75, 1.95, back - 0.07))
 	_net(Vector3(_half - 0.05, 2.75, 1.6), 3.6)
@@ -313,6 +314,25 @@ func _piano(at: Vector3) -> void:
 		for z: float in [-1.15, -0.91]:
 			_box(at + Vector3(x, 0, z), at + Vector3(x + 0.04, 0.44, z + 0.04), DARK_OAK)
 	_lamp_stand(at + Vector3(0.55, 1.29, -0.18))
+
+
+## A board of twelve on a cork square, with a line on the floor to throw from.
+func _dartboard(at: Vector3) -> void:
+	_box(at + Vector3(-0.36, -0.36, -0.03), at + Vector3(0.36, 0.36, 0), Color(0.40, 0.27, 0.16))
+	var facing := _xf * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), at + Vector3(0, 0, -0.03))
+	_solid.column(facing, 0.27, 0.27, 0.0, 0.02, 24, paint(Color(0.06, 0.06, 0.055)), true, 4.0)
+	for i in 12:
+		var a: float = TAU * (i - 0.5) / 12.0
+		var b: float = TAU * (i + 0.5) / 12.0
+		for band: Array in [[0.03, 0.115, 0], [0.115, 0.138, 1], [0.138, 0.207, 0], [0.207, 0.23, 1]]:
+			var tone: Color = ([Color(0.12, 0.20, 0.20), Color(0.80, 0.72, 0.54)] if band[2] == 0 else [Color(0.62, 0.22, 0.12), Color(0.18, 0.42, 0.40)])[i % 2]
+			var ring: Array[Vector3] = []
+			for spot: Vector2 in [Vector2(a, band[0]), Vector2(b, band[0]), Vector2(b, band[1]), Vector2(a, band[1])]:
+				ring.append(_xf * (at + Vector3(-sin(spot.x) * float(spot.y), cos(spot.x) * float(spot.y), -0.052)))
+			_solid.quad(ring[0], ring[1], ring[2], ring[3], paint(tone))
+			_solid.quad(ring[3], ring[2], ring[1], ring[0], paint(tone))
+	_solid.column(_xf * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), at + Vector3(0, 0, -0.05)), 0.03, 0.03, 0.0, 0.004, 10, paint(BRASS), true, 4.0)
+	_box(Vector3(at.x - 0.4, 0.013, at.z - 2.45), Vector3(at.x + 0.4, 0.018, at.z - 2.39), CREAM, 11, 4)
 
 
 func _ring_buoy(at: Vector3) -> void:

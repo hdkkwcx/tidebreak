@@ -91,6 +91,8 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - **The third island** (`SollenMap`, `SollenCity`, `SollenWay`, `Airfield`, `FieldLights`) is planned in a thread after Skelmar has arrived, and joins the `Atlas` with the prefix `B.`. `Atlas.uncharted`
   is that region until `Profile.found` holds `sollen`: charts ask `charted()` and `charted_roads()`, everything else sees it as it is. Its plan is in metres from `SollenMap.MIDDLE`; what aircraft roll on
   is in `SollenMap.PAVED`, cut and drawn chunk by chunk. All its roads and the way there are barred (`RoadGraph.bar_road`), so no civil driver goes; `shut` is for roads that open again, `is_open()` asks for both. Tests leave it out unless they set `PortMaren.without_base = false`.
+- `Garrison` decides what the troops of the base make of her: `interest(away)` says how much anybody cares, `challenge()` warns, `sound_alarm()` and `call_off()` start and end the alarm, `changed` tells of it. A `Soldier` is a `Sentry` that asks it first.
+  Another way of getting in belongs into `interest()`. New posts are a line in `_lay_out_posts()`.
 - `FieldBase` (`src/places/field/`) runs the air base once its island is there. `FlightLine` parks the helicopters and holds them still while there is no ground under them; `FieldDesks` is one of `Counters.others`. A new building is a row in
   `SollenSites.TABLE` and a builder; a room also needs an entry in that builder's `rooms()`.
 - `Helipads` keeps what she owns that flies, as `Moorings` keeps boats: an entry in `Profile.hangar`, and the machine carries it as its `berth` meta. A new pad needs a price in `PRICES`, a title in `Places` and a call of `open()`.

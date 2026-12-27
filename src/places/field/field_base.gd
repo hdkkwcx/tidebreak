@@ -8,6 +8,8 @@ var island: SollenCity
 var lights: FieldLights
 var line := FlightLine.new()
 var desks := FieldDesks.new()
+var garrison := Garrison.new()
+var gate := FieldGate.new()
 
 
 static func open(game_: Game, island_: SollenCity, solid: Callable) -> FieldBase:
@@ -27,6 +29,10 @@ func _ready() -> void:
 	desks.base = self
 	add_child(desks)
 	game.counters.others[&"field"] = desks
+	garrison.base = self
+	add_child(garrison)
+	gate.base = self
+	add_child(gate)
 
 
 func _exit_tree() -> void:

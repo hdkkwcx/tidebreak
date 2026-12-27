@@ -36,7 +36,11 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
   three barracks, fuel store, motor pool, radar, quay with a floating stage, four lookouts, floodlights, and a fence with two holes in it. To use: the switch of the field lights at the top of the tower (stairs outside),
   a drawer in the registry, a rifle rack that fills up again, a rail of uniforms. Five helicopters stand on the pads and in two hangars (`FlightLine`); one she takes is replaced once she has been away.
   `Profile.field` keeps what the base remembers of her.
-- [ ] 5. Troops and alarm. [ ] 6. Vehicles, chase, cargo plane. [ ] 7. Missions.
+- [x] **5. Troops and alarm** (`src/places/field/garrison.gd`, `soldier.gd`, `field_gate.gd`): posts, rounds, lookouts and a drill party in the mornings and afternoons, at most 36 men, filled around her and emptied behind her.
+  Seen, she is told to leave and has 14 seconds; whoever stays, shoots, strikes a man or takes off in a machine sets off the alarm. They fight on the base only, give up when she is 160 m off the shore or unseen for 45 seconds, and the constabulary has no part in it.
+  Ways in: a uniform (they look twice only within a few metres), a lorry (the boom goes up), a boat at night, the holes in the fence, or straight through the boom. With the field lights out they see 14 m instead of 25.
+  Cost on the apron, measured with `bench.tscn -- --on=field`: median 15.5 ms without troops, 15.7 with them, 15.6 in an alarm.
+- [ ] [ ] 6. Vehicles, chase, cargo plane. [ ] 7. Missions.
 
 ### Two special cars by phone (built 26 Dec 2026, the user has not driven them yet)
 Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire brings it to the nearest road. Nobody else has one: not in traffic, at the kerb, in shops, side jobs or rivals' hands.

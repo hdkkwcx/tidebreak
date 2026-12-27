@@ -236,7 +236,7 @@ func _send_on_foot() -> void:
 		var segment := _rng.randi_range(1, path.size() - 1)
 		var spot := path[segment - 1].lerp(path[segment], _rng.randf())
 		var distance := spot.distance_to(Aircraft.below(player))
-		if distance < FOOT_RING.x or distance > FOOT_RING.y or in_view.call(spot) or not is_ready.call(spot):
+		if distance < FOOT_RING.x or distance > FOOT_RING.y or in_view.call(spot) or not is_ready.call(spot) or SollenMap.off_shore(spot) <= 0.0:
 			continue
 		_place_constable(spot)
 		return
@@ -276,7 +276,7 @@ func _send_car() -> bool:
 	for attempt in 30:
 		var id := near[_rng.randi_range(0, near.size() - 1)]
 		var road := graph.roads[id]
-		if road.length < 20.0:
+		if road.length < 20.0 or graph.barred.has(id):  # the air base sees to itself
 			continue
 		var along := _rng.randf_range(8.0, road.length - 8.0)
 		var spot := graph.lane_transform(id, true, 0, along)

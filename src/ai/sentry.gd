@@ -22,6 +22,7 @@ var rounds: Array[Vector3] = []
 var watched: Callable = func(_at: Vector3) -> bool: return true  ## Whether anyone may be challenged at a spot: the street is free to all.
 var others: Array[Sentry] = []
 var gloom := 1.0  ## How well he makes someone out in this light. Less than 1 in a dark room, and only for who keeps low.
+var sight := SIGHT_RANGE  ## How far he makes somebody out who stands in plain view.
 var watch := Watch.ROUNDS
 var notice := 0.0
 
@@ -95,15 +96,15 @@ func _noticing() -> float:
 	var away := head.distance_to(global_position + Vector3.UP * 1.65)
 	if away < NEAR and not _is_quiet():
 		return 2.5
-	if not _sees_spot(head, SIGHT_RANGE):
+	if not _sees_spot(head, sight):
 		return 0.0
 	var low := showing(suspect) < 1.4
-	return rate(away, low, _pace()) * (gloom if low else 1.0)
+	return rate(away, low, _pace(), sight) * (gloom if low else 1.0)
 
 
 ## Noticed per second at a distance, by posture and speed.
-static func rate(away: float, low: bool, pace: float) -> float:
-	var out := lerpf(2.4, 0.22, clampf(sqrt(away / SIGHT_RANGE), 0.0, 1.0))
+static func rate(away: float, low: bool, pace: float, reach := SIGHT_RANGE) -> float:
+	var out := lerpf(2.4, 0.22, clampf(sqrt(away / reach), 0.0, 1.0))
 	return out * (0.55 if low else 1.0) * (1.6 if pace > 5.0 else 1.0)
 
 

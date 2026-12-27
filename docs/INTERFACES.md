@@ -201,6 +201,14 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `SwingDoor.hang(frame, mesh, low, high)` is a door that moves by a rule of its own: set `wanted` to 0 or 1.
 - Harrier & Lowe (`src/places/skelmar/`): `BankBook.of(profile)` has the rules of account, loan and box, `Bank` the counter, `BankJob` the robbery (`bank_plan`, 0 to 3, then `bank_robbed`).
   Law Courts: `Hearing` (an entry of `Record` contested in three rounds, no luck in it) and `Filing` (papers against the clock), both without a room; `Courts` and its screens put them on the floor.
+- Library: `LibraryPapers.ALL` has the old papers, `Library.read(id)` opens one. Eight have a `lead`, kept once as `town.book.count(&"lead_<id>")`; a side quest asks for that. Running, a fight or a shot
+  shuts the desk for the day (`library_loud`), never while `is_story_room(&"library")`.
+- Market: `Market` works out every price, the news and the hours of the boot checks from the day's number alone. `Freight.of(profile)` holds the crates (page `trade`). A car carries only the number of its
+  load as meta `load`; `CarShop.describe()` and `bring_out()` pass it on, so any code that writes a car down or makes it anew has to use those two. `MarketHall` keeps loaded cars out of
+  `population.cars`, clears them away far off and brings them back. Traders: Bettine in `market_hall`, Corin Bray in `ferry_terminal`.
+- `TownPart.note()` is called before every save of the game, not only those of the town.
+- Guests: `GuestWords.ALL` is what is said, three visits each, `Guests` where they sit and what they leave (`guests()` in `TownBook`). `Guests.room_price()` is what a night at the Sound Hotel costs her.
+- `look.gd --skelmar=1` also works with `--screens=`: `market:board`, `market:skelmar`, `market:maren`, `library:list`, `library:<paper>`, `guest:casimir`, `guest:philippa`, `day:4`.
 - Shifts: `ShiftRound` holds the rules without a room, `Shift` puts them on the floor. `Shift.FLOOR` guests stand in the order of `Shopkeepers.COMPANY`.
 - Games: `Skerry`, `Deadweight` and `Darts` are rules only, so stand-ins can play them; the screens beside them draw.
 - `population.indoors` returns those in rooms, who count as witnesses.

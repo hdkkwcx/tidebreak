@@ -238,7 +238,7 @@ func _leave_fire() -> void:
 
 
 func _show() -> void:
-	var out := {"title": Blaze.TITLES[blaze.kind] if blaze else "All out", "left": -1.0, "earned": earned}
+	var out := {"title": Blaze.TITLES[blaze.kind] if blaze else "All out", "earned": earned}
 	if blaze and not blaze.is_over():
 		out.left = blaze.lasts * (1.0 - blaze.burnt)
 		if hose:

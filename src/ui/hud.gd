@@ -660,7 +660,7 @@ func _draw_shift() -> void:
 	var middle := _gauges.size.x * 0.5
 	UiStyle.plate(_gauges, Rect2(middle - 330, 36, 660, 112), UiStyle.SHADE, 200, 200)
 	UiStyle.write(_gauges, UiStyle.label(), Vector2(middle, 64), shift.title, 20, UiStyle.TEAL, 0.5)
-	if shift.left >= 0.0:  # below that no clock runs
+	if shift.has("left"):
 		UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle - 20, 106), "%d:%02d" % [int(shift.left) / 60, int(shift.left) % 60], 40, UiStyle.INK if shift.left > 20.0 else UiStyle.RUST, 1.0)
 	UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle + 20, 106), shift.get("right", "%d marks" % shift.get("earned", 0)), 32, UiStyle.BUFF)
 	if shift.has("share"):  # of water left, a line along the foot of the plate

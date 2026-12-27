@@ -5,7 +5,9 @@ Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 26 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
-- **The Mac app in `build/` was made on 26 Dec 2026 at 23:40 from `main` at b60eeca.** New in it: armour for the two special cars, the twilight sky and coastal water, and a map that redraws less.
+- **The Mac app in `build/` was made on 27 Dec 2026 from the same files as `main` at 3961185,** with the heavier, steadier Hammerman. Checked: it starts to the title and quits without errors. Not played.
+  The build before it, of 27 Dec at 02:09, is `Tidebreak-27-dec-early.app`.
+- **The build of 26 Dec 2026 at 23:40** came from `main` at b60eeca. New in it: armour for the two special cars, the twilight sky and coastal water, and a map that redraws less.
   Checked: it starts to the title without errors, and pictures from its own files (title, a street at dusk, the battered supercar). Not played.
   Not in it: the jeweller, the antiques shop and the constabulary, unfinished then (they are in the builds of the next line). Builds before: `Tidebreak-26-dec-evening.app` (20:57), `Tidebreak-previous.app` (09:13). `saved-games-2026-12-26-late` is a copy of the saves.
 - **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
@@ -53,10 +55,14 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
 
 What could come next on this base, prepared but not built: helicopters with weapons, planes to fly (the cargo plane has a full `AircraftSpec`), hangars of her own, looks to choose for aircraft (`Profile.hangar` keeps `fittings`).
 
-### Two special cars by phone (built 26 Dec 2026, the user has not driven them yet)
+### Two special cars by phone (built 26 Dec 2026, the Hammerman rebuilt on 27 Dec after the user's first drive)
 Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire brings it to the nearest road. Nobody else has one: not in traffic, at the kerb, in shops, side jobs or rivals' hands.
 - **Astrel Shearwater** (`supercar`): 0 to 100 in 1.9 s, 362 km/h, 25 m from 100 to a stop, 1.6 g in bends. Four driven wheels and downforce (`CarSpec.downforce`).
-- **Dunmarrow Hammerman** (`rocket_truck`): 30 tonnes, a lorry's size. As a lorry 12 s and 151 km/h; with the rocket (hold Shift, A on the gamepad) 0 to 100 in 2.2 s and 251 km/h, without a fuel limit.
+- **Dunmarrow Hammerman** (`rocket_truck`): 60 tonnes, a lorry's size. As a lorry 12 s and 151 km/h; with the rocket (hold Shift, A on the gamepad) 0 to 100 in 2.2 s and 251 km/h, without a fuel limit.
+- **The Hammerman stays upright and grips** (27 Dec 2026, after the user's first drive: it tipped over too easily and slid). 60 tonnes instead of 30, with engine, rocket, brakes and drag doubled, so its pace is the same.
+  Weight alone changed nothing: at 30, 60 and 90 t it tipped in the same crashes, as walls and banks do not give. What helps is a centre of mass at 0.4 m instead of 0.8 and `CarSpec.steady` (`Car._stay_upright`),
+  which pulls it level beyond 3.5 degrees of lean. Grip 1.5 instead of 0.95; without the lower centre it fell over in plain bends. Two seconds of steering at 100 km/h turn it 56 degrees (before 37), and it
+  stops from 100 in 40 m, wet or dry (before 42 and 51). Of 405 crashes 24 left it far off level before, none now (`test_steady`). To tune: `grip` and `steady` in `rocket_truck.tres`. **Not driven by the user yet.**
 - **Ramming** (`Car._ram`): it feels a little ahead of its nose and throws lighter vehicles aside before they touch. Left to the collision alone they rolled under it and it came to rest on top.
   It loses a tenth of its speed at most to a car, a third to a tram, and very little health. Houses still stop it.
 - **Trams** leave their rails (`TramService.derail`): a loose body takes the tram's place, up to three passengers climb out and run, and the timetable sends another. Not while Ines is aboard. It counts as vandalism.
@@ -68,7 +74,7 @@ Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire br
 - **Armour** (`CarSpec.frailty`, the share of a hit that gets through; asked for on 26 Dec 2026): 0.2 for both, 1 for everything else. Dents, panels, glass and lamps hold out in the same measure.
   Into a wall at 360 km/h the Shearwater keeps 56% (before: burnt out at 180), the Hammerman 96% at 250 km/h. Rifle shots to set them on fire: 192 and 1324 (before 39 and 265; a saloon 30). If chases
   get dull, raise the figure in `assets/vehicles/supercar.tres` or `rocket_truck.tres`.
-- Tests: `test_specials`, `test_hire`, `test_tram_ram`, `test_armour`; `TramCase` holds what the two tram files share.
+- Tests: `test_specials`, `test_steady`, `test_hire`, `test_tram_ram`, `test_armour`; `TramCase` holds what the two tram files share.
 
 ### Places worth walking into (phases 0 to 3 of 7 built, 27 Dec 2026)
 **The whole plan, with phases 4 to 7, is in `docs/PLACES.md`. The user on phase 1, 27 Dec 2026: "Good, go on like this". Phases 2 and 3 are not judged yet.**
@@ -259,7 +265,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
   phone, and have the outfit washed at Greywater's. With 28,000 marks: Quayle Cottage and its hatch. Listen to the shower, the pan, the washing drum and the lid of the trunk.
 - **Spend an evening in the new places** (phone, "People", sets a course to each): eat at Third Bell Noodles and work a shift, play both machines at the Sundry, get a haircut, play darts and the piano at
   the Pilot's Rest. Say whether the shifts and games are fun, too easy or too hard. **Listen to the new sounds,** all synthesised: kitchen bell, bowls, a glass filling, scissors, coins, darts, the arcade machines, the piano.
-- **Try the two special cars** (phone, "Special cars") and say how they drive, and whether the Hammerman throws too much or too little.
+- **Try the two special cars** (phone, "Special cars"): whether the Hammerman now stays up and grips as it should, whether it throws too much or too little, and how the Shearwater drives.
 - **Look at the four new vehicles and listen to them:** make somebody fall down near a road and wait for the ambulance; set a car on fire and wait for the engine; stand at Hollin Road High School at
   eight; look for the estate in the traffic. Say whether the calls come too often or too seldom, and whether the sirens may stay as they are (the patrol car's, pitched).
 - **Say which vehicles come next** (plan above).

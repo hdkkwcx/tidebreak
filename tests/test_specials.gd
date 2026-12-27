@@ -120,7 +120,7 @@ func test_it_goes_through_anything_on_wheels() -> void:
 		print("     at %.0f km/h, worst of %d: tilts %.0f degrees, rises %.1f m, slows to %.0f km/h, turns %.0f degrees, %.1f m aside" % [kmh, runs.size(), worst.tilt, worst.high, worst.slow, worst.turned, worst.aside])
 
 
-## A loose tram weighs two thirds of the truck. Hit across or end on, in the middle or near one end, it has to go.
+## A loose tram weighs a third of the truck. Hit across or end on, in the middle or near one end, it has to go.
 func test_it_goes_through_a_tram() -> void:
 	for kmh: float in [60.0, 220.0]:
 		await _truck()

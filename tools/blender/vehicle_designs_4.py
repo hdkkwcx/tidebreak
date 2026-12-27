@@ -241,7 +241,7 @@ def _side_tanks(v):
 def _hammer_chassis(v):
     half, whole, s = v.h("Body"), v.w("Body"), v.s
     r, w = s["radius"], s["tyre"]
-    # Ballast: slabs of steel in two courses on the frame. This is where the thirty tonnes are.
+    # Ballast: slabs of steel in two courses on the frame. This is where the sixty tonnes are.
     box(whole, (0, DECK - 0.08, 1.12), (2.32, 0.16, 5.60), IRON, 0.02)
     if v.far:
         box(half, (1.10, 0.72, -0.35), (0.10, 0.44, 2.6), PAINT_LOOK, 0.02)

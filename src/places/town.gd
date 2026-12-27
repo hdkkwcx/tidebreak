@@ -4,7 +4,8 @@ extends Node
 ## Rooms are described by Interiors, people by Townsfolk, memory by TownBook. This joins them to the game.
 
 const HOSTS := {&"suvi": &"noodles", &"pim": &"arcade", &"cass": &"barber", &"halina": &"bar", &"vesper": &"vesper", &"penrose": &"penrose", &"tamm": &"police_station", &"ansel": &"dovecote", &"wenna": &"laundry",
-	&"rafe": &"cab_office", &"coyle": &"fire_house", &"lotte": &"car_dealer"}
+	&"rafe": &"cab_office", &"coyle": &"fire_house", &"lotte": &"car_dealer",
+	&"nadia": &"cinema", &"joss": &"vinyl", &"maud": &"books", &"isaura": &"basalt"}
 const PLAY := 2  # marks a go
 const MENDING := 45
 const PENNY := 5
@@ -38,7 +39,8 @@ var laundry := Laundry.new()
 var shift: Shift
 var drive: DriveShift  # a shift behind the wheel, see begin_drive()
 ## What each newer place does, by class. A part is reached with part(CabOffice).
-var parts: Array[TownPart] = [CabOffice.new(), FireHouse.new(), CarDealer.new(), ParcelDesk.new()]
+var parts: Array[TownPart] = [CabOffice.new(), FireHouse.new(), CarDealer.new(), ParcelDesk.new(),
+	Cinema.new(), RecordShop.new(), BookShop.new(), BasaltRoom.new(), Businesses.new(), Evenings.new()]
 var book: TownBook:
 	get: return TownBook.of(game.profile)
 
@@ -66,7 +68,7 @@ func _ready() -> void:
 	fixtures.game = game
 	add_child(fixtures)
 	doors.game = game
-	doors.is_shut = func(place: StringName) -> bool: return life.homes.is_locked(place) if Interiors.HOMES.has(place) else is_shut.call(place)
+	doors.is_shut = func(place: StringName) -> bool: return life.homes.is_locked(place) if Interiors.HOMES.has(place) else is_shut.call(place) or place == &"basalt" and not (part(BasaltRoom) as BasaltRoom).is_welcome()
 	add_child(doors)
 	for screen: Screen in [host, arcade, darts, piano, work]:
 		add_child(screen)
@@ -436,6 +438,7 @@ func _mend() -> void:
 	AudioDirector.play_ui(&"ui_money")
 	warm(&"pim", 2)
 	sway_here(1)
+	(part(Businesses) as Businesses).lend_a_hand(&"arcade")
 	Events.message.emit(["Pim: A relay! I had the whole back off. I was in the wrong back.", "Pim: It runs? It has not run since spring. I had put a plant on it.", "Pim: You did not even swear at it. How?"][book.count(&"mended_all") % 3], 4.5)
 
 
@@ -551,7 +554,7 @@ func _start_darts(rival: StringName) -> String:
 func _open_darts(rival: StringName, stake: int) -> void:
 	for i in 6:  # the talk closes first
 		await get_tree().physics_frame
-	darts.play(rival, stake, Darts.sway(book.count(&"darts"), book.feels(&"tipsy")))
+	darts.play(rival, stake, Darts.sway(book.count(&"darts"), book.feels(&"tipsy")) * (Books.STEADY if Books.knows(book, &"hand") else 1.0))
 
 
 func _on_darts(rival: StringName, won: bool) -> void:
@@ -622,6 +625,7 @@ func _on_shift_over(place: StringName, round_: ShiftRound, finished: bool) -> vo
 	game.hud.announce("%d served, %d gone away" % [round_.served, round_.lost], now[1] if now != before else "Shift done", "%s marks" % UiStyle.grouped(round_.earned))
 	AudioDirector.play_ui(&"ui_mission_complete")
 	warm(who, 2 if round_.lost <= 1 else 1)
+	(part(Businesses) as Businesses).lend_a_hand(place)
 	sway_here(1)
 	_save()
 
@@ -747,7 +751,7 @@ func sway_here(by: int) -> void:
 func dearer(place: StringName, price: int) -> int:
 	if price == 0 or not game.places.has(place):
 		return price
-	return maxi(roundi(price * clampf(1.0 - book.standing(_district(game.places[place].origin)) * 0.01, 0.92, 1.2)), 1)
+	return maxi(roundi(price * clampf(1.0 - book.standing(_district(game.places[place].origin)) * 0.01, 0.92, 1.2) * (Books.ASKING if Books.knows(book, &"asking") else 1.0)), 1)
 
 
 ## Whatever is reported is written down at the desk and remembered in the street where it happened.

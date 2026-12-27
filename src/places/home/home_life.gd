@@ -88,6 +88,8 @@ func _fit_comforts(home: StringName, half: float, shower_z: float, cupboard_x: f
 	town._spot(home, [half - 1.65, shower_z, half, shower_z], _words.bind(home, "Take a shower"), _shower, 0.85)
 	town._spot(home, [cupboard_x, cupboard_z, cupboard_x, cupboard_z + 1.0], _words.bind(home, "Change clothes"), _open_wardrobe, 0.85)
 	town._spot(home, trunk, _words.bind(home, "Open the trunk"), screen.open_trunk, 0.8)
+	town.part(BookShop).fit_home(home, half)
+	town.part(RecordShop).fit_home(home, half)
 
 
 ## The rooms of the story: the one on Skelmar arrives later than this node.
@@ -133,7 +135,7 @@ func _sleep(home: StringName) -> void:
 	town._busy = true
 	await game.counters._sleep()
 	town._busy = false
-	town.book.feel(&"rested", homes.rest(home))
+	town.book.feel(&"rested", homes.rest(home) + (Books.SOUND_SLEEP if Books.knows(town.book, &"sleep") else 0.0) + (town.part(RecordShop) as RecordShop).rest())
 	town._feel()
 	game.interface.save_game()
 
@@ -162,7 +164,7 @@ func _cook() -> void:
 	if not await town.hold(3.4, &"Interact") or not game.profile.spend(MEAL):
 		return
 	town.book.feel(&"fed", HUNGRY_AFTER)
-	game.player.health.heal(MEAL_HEALS)
+	game.player.health.heal(MEAL_HEALS + (Books.SUPPER if Books.knows(town.book, &"supper") else 0.0))
 	AudioDirector.play_ui(&"bowl_down")
 	Events.message.emit(["Eggs. Two of them in one piece.", "Fish, onions, and a window opened just in time.", "Suvi would have said something. It was hot, though."][town.book.add(&"cooked") % 3], 3.5)
 

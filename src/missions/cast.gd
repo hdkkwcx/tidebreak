@@ -19,6 +19,10 @@ const PEOPLE := {
 	&"rafe": {"role": &"dockworker", "seed": 57},  # Kestrel Cabs
 	&"coyle": {"role": &"firefighter", "seed": 12},  # Ashworks Fire House
 	&"lotte": {"role": &"office", "seed": 112},  # Copperline Motors
+	&"nadia": {"role": &"shopkeeper", "seed": 3},  # Lamplight Cinema
+	&"joss": {"role": &"civilian", "seed": 66},  # Cinder Street Vinyl
+	&"maud": {"role": &"office", "seed": 6},  # Tidewrack Books
+	&"isaura": {"role": &"lawyer", "seed": 10},  # the Basalt Room
 	&"quill": {"role": &"gang", "seed": 48},  # starts the races
 	# On Skelmar.
 	&"tove": {"role": &"dockworker", "seed": 34},  # Dray & Daughter, motors

@@ -53,6 +53,7 @@ var _sounds := {}
 var _streams := {}
 var _stations: Array = []  # on offer now
 var _all_stations: Array = []
+var _records: Array = []  # what is sold on records only
 var _masts: Array[int] = []
 var _monitor: AudioStreamPlayer3D  # the little horn at the top of a mast
 var _random := RandomNumberGenerator.new()
@@ -92,6 +93,7 @@ func _ready() -> void:
 	for id: String in bank.sounds:
 		_sounds[StringName(id)] = bank.sounds[id]
 	_all_stations = bank.get("stations", [])
+	_records = bank.get("records", [])
 	_tune_masts()
 	for id: StringName in _sounds:  # short sounds stay in memory, so nothing hitches the first time it is heard
 		if _sounds[id].category != "ambience":
@@ -577,6 +579,31 @@ func play_station(id: StringName, parent: Node3D, reach := 24.0) -> void:
 		set_player.play()
 	set_player.finished.connect(next)
 	next.call()
+
+
+## Plays a record once through, by the name of its piece, from a player somewhere in the world. Null if there is no such record.
+func play_record(id: StringName, parent: Node, reach := 20.0) -> AudioStreamPlayer3D:
+	var file := ""
+	for one: Dictionary in _records:
+		if StringName(one.id) == id:
+			file = one.file
+	for one: Dictionary in _all_stations:
+		for piece: Dictionary in one.pieces:
+			if String(piece.file).get_file().get_basename() == String(id):
+				file = piece.file
+	if file == "":
+		push_error("Unknown record: " + id)
+		return null
+	var set_player := AudioStreamPlayer3D.new()
+	set_player.stream = load(FOLDER + file)
+	set_player.bus = &"Music"
+	set_player.unit_size = 4.0
+	set_player.max_distance = reach
+	set_player.volume_db = -4.0
+	set_player.attenuation_filter_cutoff_hz = 11000.0
+	parent.add_child(set_player)
+	set_player.play()
+	return set_player
 
 
 ## What is on air: name, title and position, or an empty dictionary.

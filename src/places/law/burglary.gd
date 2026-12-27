@@ -3,10 +3,10 @@ extends Node3D
 ## Going in after hours: the lock on the door, the till, and at Vesper's the alarm, the guard, the glass cases and the safe.
 ## TownBook keeps what is gone until it has been replaced. Being seen at it costs friends; not being seen costs only the shop.
 
-const LOCKS := {&"noodles": 0, &"barber": 0, &"arcade": 1, &"bar": 1, &"laundry": 0, &"dovecote": 1, &"penrose": 2, &"vesper": 3, &"car_dealer": 2}  # grades of PinLock
+const LOCKS := {&"noodles": 0, &"barber": 0, &"arcade": 1, &"bar": 1, &"laundry": 0, &"dovecote": 1, &"penrose": 2, &"vesper": 3, &"car_dealer": 2, &"books": 0, &"vinyl": 1, &"cinema": 1}  # grades of PinLock
 ## The till: [x, z, looking at x, z] in the room, and what is in it.
 const TILLS := {&"noodles": [2.0, 5.75, 2.0, 7.9, 70], &"barber": [0.0, 5.6, 0.0, 7.4, 60], &"arcade": [5.5, 10.75, 5.5, 12.9, 110], &"bar": [5.05, 6.2, 3.2, 8.4, 120], &"penrose": [-3.6, 6.2, -3.6, 7.2, 160],
-	&"laundry": [2.6, 5.95, 2.6, 7.8, 60], &"dovecote": [0.0, 5.45, 0.0, 7.5, 90], &"car_dealer": [7.4, 11.9, 7.4, 13.4, 140]}
+	&"laundry": [2.6, 5.95, 2.6, 7.8, 60], &"dovecote": [0.0, 5.45, 0.0, 7.5, 90], &"car_dealer": [7.4, 11.9, 7.4, 13.4, 140], &"books": [3.4, 5.15, 3.4, 7.0, 70], &"vinyl": [2.8, 5.55, 2.8, 7.4, 90], &"cinema": [-5.75, 3.2, -7.6, 3.2, 130]}
 const CASE_LOOT := [[&"hot_ring", &"hot_chain"], [&"hot_watch", &"hot_brooch"], [&"hot_ring", &"hot_watch"], [&"hot_chain", &"hot_brooch"]]
 const SAFE_CASH := 240
 const REFILL := 72.0  # hours until things are replaced
@@ -79,6 +79,8 @@ func door_words(place: StringName) -> Array:
 	if not town.doors.is_locked(place):
 		return []
 	var why := "Closed after a break-in" if town.is_closed(place) else "%s opens at %s" % [Places.title(place), Doors.clock(Shopkeepers.HOURS[place].x)]
+	if _is_hers(place):
+		return [] if town.is_busy() else [&"interact", "%s. You have a key" % why]
 	if town.is_busy() or not LOCKS.has(place) or town.book.has(&"pick") == 0:
 		return [&"", why]
 	return [&"interact", "%s. Pick the lock" % why]
@@ -86,6 +88,11 @@ func door_words(place: StringName) -> Array:
 
 func pick_door(place: StringName) -> void:
 	var at := game.player.global_position
+	if _is_hers(place):  # no crime, and a visit all the same, which locks up behind her
+		AudioDirector.play_at(&"lock_opens", at + Vector3.UP)
+		town.doors.forced[place] = true
+		_begin(place)
+		return
 	if not await pick_lock("%s, the street door" % Places.title(place), LOCKS[place]):
 		return
 	AudioDirector.play_at(&"lock_opens", at + Vector3.UP)
@@ -99,6 +106,8 @@ func pick_lock(title: String, grade: int, hairpin := false, warning := Callable(
 	var work := town.work
 	var book := town.book
 	var pins := PinLock.make(grade, rng)
+	if Books.knows(book, &"locks"):
+		pins.room *= Books.LOCK_ROOM
 	work.picks = func() -> int: return 1 if hairpin else book.has(&"pick")
 	work.warning = warning if warning.is_valid() else func() -> String: return ""
 	var snapped := func(how: String) -> void:
@@ -242,10 +251,19 @@ func _take(items: Array) -> void:
 func _till_words(place: StringName) -> Array:
 	if town.is_busy() or not is_dark(place):
 		return []
+	if _is_hers(place):
+		return (town.part(Businesses) as Businesses).till_words(place)
 	return [&"", "The till is empty"] if town.book.feels(StringName("till_" + place)) else [&"interact", "Empty the till"]
 
 
+func _is_hers(place: StringName) -> bool:
+	return (town.part(Businesses) as Businesses).is_hers(place)
+
+
 func _empty_till(place: StringName) -> void:
+	if _is_hers(place):
+		(town.part(Businesses) as Businesses).empty_till(place)
+		return
 	var sum: int = TILLS[place][4] + rng.randi_range(-15, 25)
 	town.book.feel(StringName("till_" + place), REFILL)
 	game.player.act(&"Interact", 0.9)

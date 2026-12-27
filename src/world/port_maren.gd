@@ -131,7 +131,7 @@ func _ready() -> void:
 	game.town.set_hour = game.counters.set_hour
 	keepers.is_closed = game.town.is_closed
 	game.town.company = func(place: StringName) -> Array: return keepers.company.get(place, [])
-	game.population.indoors = keepers.everyone
+	game.population.indoors = func() -> Array: return keepers.everyone() + (game.town.part(Evenings) as Evenings).everyone()
 	game.menu.environment = day.environment
 	game.menu.settings.apply(get_viewport(), day.environment)
 	_park_near(start)

@@ -128,6 +128,8 @@ func _open_up() -> void:
 	if CityMaterials.NAMED.has(lot.place) and not gate:
 		body.ground = &"shop"
 	var shop := Interiors.kind(lot.place) in [&"gun_shop", &"clothes_shop", &"bar"] or CityMaterials.NAMED.has(lot.place) and not gate
+	if lot.place == &"basalt":
+		return  # whoever is wanted there knows the door
 	if shop:
 		signs.append([Transform3D(Basis(Vector3.UP, PI), Vector3(0, body.rise * 2.75 / FacadeKit.H + 0.36, -0.285)), 5.6, 0.52, _sign_index()])
 	elif gate:
@@ -642,6 +644,14 @@ func draw(parts: CityParts) -> void:
 			fitter = FireRoom.new()
 		elif lot.place == &"car_dealer":
 			fitter = DealerRoom.new()
+		elif lot.place == &"cinema":
+			fitter = CinemaRoom.new()
+		elif lot.place == &"vinyl":
+			fitter = VinylRoom.new()
+		elif lot.place == &"books":
+			fitter = BooksRoom.new()
+		elif lot.place == &"basalt":
+			fitter = ClubRoom.new()
 		elif lot.place in EveningRooms.EVENING:
 			fitter = EveningRooms.new()
 		fitter.furnish(parts, lot)

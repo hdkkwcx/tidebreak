@@ -210,6 +210,11 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `Building.front_openings()` lists the bays of a shed's front. A gated place that stands back from the street gets a drive to the kerb by itself (`_drive_up`).
 - Games: `Skerry`, `Deadweight` and `Darts` are rules only, so stand-ins can play them; the screens beside them draw.
 - `population.indoors` returns those in rooms, who count as witnesses.
+- Businesses (`src/places/nights/`): `Trades.ALL` holds prices, staff and decisions, `Trade.of(profile, place)` the rules (`work(hours)`, `collect()`, `order(days)`, `hire(who)`, `answer(i)`), kept in `book.business(place)`.
+  `town.part(Businesses)` counts waking hours: the clock moving by more than `LEAP` at one look is sleep or waiting and earns nothing, so skip time with `set_hour` or `pass_time` only.
+  `is_hers(place)`, and `lend_a_hand(place)` after work she has done there herself. In her own shop the till and the locked door are no crime.
+- Evenings: `AfterHours.PLAN` says which friend sits where, on which day and from when to when (hours past 24 are the night of that day), `SEATS` the seats. A seat must be clear of `COMPANY` and of every seat of hers.
+  `town.part(Evenings).people` are those out now, `visit(who, which)` brings a test or a capture there. `HostScreen.where` names a place other than their own.
 
 ## Races and letters
 - `game.races` (`src/missions/races.gd`): `RACES` holds the courses; `offered()`, `refusal(id)`, `enter(id)`, `prize(id, place)`. `RaceDriver` and `BoatRacer` drive the

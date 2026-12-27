@@ -39,6 +39,10 @@ const EVENINGS := {
 	&"cab_office": ["Rafe Tolliver", "Kestrel Cabs. Hold the line. No, not you, you can sit."],
 	&"fire_house": ["Captain Coyle", "Hands off the brass, please. We have only just finished it."],
 	&"car_dealer": ["Lotte Amsel", "Look as long as you like. They cannot drive off without you."],
+	&"cinema": ["Nadia Ferrant", "Two minutes to the lamp. Coats on the left, regrets on the right."],
+	&"vinyl": ["Joss Arkwell", "By the edges, please. Always by the edges."],
+	&"books": ["Maud Ellery", "If you are looking for something, do not tell me. I would only find it."],
+	&"basalt": ["Isaura Quent", "Good evening. Somebody has spoken for you. Try not to embarrass them."],
 }
 ## How those behind a counter dress, unless they are shopkeepers.
 const DRESS := {&"garage": &"dockworker", &"landfall_garage": &"dockworker", &"skelmar_hospital": &"nurse", &"law_courts": &"lawyer", &"library": &"office", &"fire_station": &"firefighter"}
@@ -47,10 +51,11 @@ const DRESS := {&"garage": &"dockworker", &"landfall_garage": &"dockworker", &"s
 const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &"library": Vector2(9.0, 20.0), &"market_hall": Vector2(6.0, 14.5),
 	&"noodles": Vector2(11.0, 23.5), &"arcade": Vector2(12.0, 1.0), &"barber": Vector2(9.0, 21.0),
 	&"vesper": Vector2(9.0, 19.0), &"penrose": Vector2(10.0, 21.5),
-	&"dovecote": Vector2(9.0, 18.0), &"laundry": Vector2(7.0, 22.0), &"car_dealer": Vector2(9.0, 19.0)}
+	&"dovecote": Vector2(9.0, 18.0), &"laundry": Vector2(7.0, 22.0), &"car_dealer": Vector2(9.0, 19.0),
+	&"cinema": Vector2(13.0, 0.5), &"vinyl": Vector2(11.0, 20.0), &"books": Vector2(10.0, 19.0), &"basalt": Vector2(21.0, 4.0)}
 const FACES := {&"boatyard": &"teodor", &"hospital": &"imre", &"lighthouse": &"agda", &"bar": &"halina", &"noodles": &"suvi", &"arcade": &"pim", &"barber": &"cass",
 	&"vesper": &"vesper", &"penrose": &"penrose", &"police_station": &"tamm", &"dovecote": &"ansel", &"laundry": &"wenna",
-	&"cab_office": &"rafe", &"fire_house": &"coyle", &"car_dealer": &"lotte"}
+	&"cab_office": &"rafe", &"fire_house": &"coyle", &"car_dealer": &"lotte", &"cinema": &"nadia", &"vinyl": &"joss", &"books": &"maud", &"basalt": &"isaura"}
 ## People who are only there, in room space: [x, height, z, turn in degrees (0 looks out at the street), clip, role, seed].
 const COMPANY := {
 	&"hospital": [[5.3, 0.0, 2.5, 180.0, &"Sitting_Idle", &"civilian", 11], [-5.6, 0.0, 4.8, 180.0, &"Sitting_Talking", &"office", 23], [-6.2, 0.0, 4.8, 180.0, &"Sitting_Idle", &"civilian", 37],
@@ -69,6 +74,11 @@ const COMPANY := {
 	&"fire_house": [[6.6, 0.0, 14.1, 0.0, &"Sitting_Talking", &"firefighter", 141], [9.4, 0.0, 14.1, 0.0, &"Sitting_Idle", &"firefighter", 147], [-9.4, 0.0, 6.6, 90.0, &"Idle_FoldArms", &"firefighter", 152]],
 	&"dovecote": [[-4.2, 0.0, 3.8, 90.0, &"Idle_FoldArms", &"civilian", 121]],
 	&"laundry": [[-4.2, 0.0, 5.75, 90.0, &"Idle_FoldArms", &"dockworker", 133]],
+	&"basalt": [[1.15, 0.0, 8.9, 90.0, &"Sitting_Idle", &"civilian", 14], [0.0, 0.0, 10.05, 0.0, &"Sitting_Talking", &"lawyer", 9], [-1.15, 0.0, 8.9, 270.0, &"Sitting_Idle", &"civilian", 163],
+		[5.9, 0.0, 12.1, 90.0, &"Sitting_Idle", &"office", 169]],
+	&"cinema": [[-2.7, 0.0, 10.38, 180.0, &"Sitting_Idle", &"civilian", 181], [2.7, 0.0, 13.38, 180.0, &"Sitting_Idle", &"civilian", 186], [4.1, 0.0, 10.38, 180.0, &"Sitting_Idle", &"civilian", 189]],
+	&"vinyl": [[-3.55, 0.0, 4.75, 270.0, &"Idle_Rail", &"civilian", 174], [-5.4, 0.0, 8.6, 270.0, &"Sitting_Idle", &"civilian", 177]],
+	&"books": [[-3.3, 0.0, 3.55, 0.0, &"Idle_Rail", &"civilian", 141], [5.9, 0.0, 8.4, 200.0, &"Idle_FoldArms", &"office", 146]],
 	&"car_dealer": [[10.15, 0.0, 6.1, 0.0, &"Sitting_Idle", &"office", 141], [-3.9, 0.0, 8.0, 285.0, &"Idle_FoldArms", &"dockworker", 146]],
 	&"cab_office": [[7.5, 0.0, 3.62, 0.0, &"Sitting_Talking", &"dockworker", 141], [7.5, 0.0, 1.4, 180.0, &"Sitting_Idle", &"civilian", 146], [-5.0, 0.0, 3.4, 90.0, &"Idle_FoldArms", &"dockworker", 152]],
 }

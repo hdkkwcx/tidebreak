@@ -76,7 +76,8 @@ func damage_share() -> float:
 
 func repair_price() -> int:
 	var worth := car.spec.price if car.spec.price > 0 else SCRAP_VALUE
-	return maxi(int(snappedf(damage_share() * worth * REPAIR, 10.0)), 40) if damage_share() > 0.0 else 0
+	var share := damage_share() * (Books.REPAIRS if Books.knows(TownBook.of(profile), &"engines") else 1.0)
+	return maxi(int(snappedf(share * worth * REPAIR, 10.0)), 40) if share > 0.0 else 0
 
 
 ## The paints on offer to her.

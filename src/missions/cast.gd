@@ -30,6 +30,7 @@ const PEOPLE := {
 	&"mette": {"role": &"shopkeeper", "seed": 14},  # of the stilt houses
 	&"tomas": {"role": &"civilian", "seed": 21},
 	&"vail": {"role": &"lawyer", "seed": 11},  # keeps the register
+	&"bettine": {"role": &"shopkeeper", "seed": 10},  # the Round Cup in the Market Hall
 	&"lowe": {"role": &"office", "seed": 83},  # Harrier & Lowe, bankers
 	&"brack": {"role": &"mourner", "seed": 5},  # starts the races there
 }

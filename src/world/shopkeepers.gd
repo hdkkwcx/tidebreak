@@ -15,6 +15,7 @@ const GREETINGS := {
 	&"lighthouse": ["Agda", "Mind the lens. It is older than both of us and it has better manners."],
 	&"bar": ["Halina", "Sit where you like. The stove side is warmer, the other side has the gossip."],
 	&"garage": ["Coldwell", "If it still rolls, I can fix it. If it doesn't, I can fix it slower."],
+	&"ferry_terminal": ["Corin Bray", "Tickets are the left window. Freight is me. So is the left window."],
 }
 
 ## Those on Skelmar.
@@ -46,17 +47,17 @@ const EVENINGS := {
 	&"basalt": ["Isaura Quent", "Good evening. Somebody has spoken for you. Try not to embarrass them."],
 }
 ## How those behind a counter dress, unless they are shopkeepers.
-const DRESS := {&"garage": &"dockworker", &"landfall_garage": &"dockworker", &"skelmar_hospital": &"nurse", &"law_courts": &"lawyer", &"library": &"office", &"fire_station": &"firefighter"}
+const DRESS := {&"garage": &"dockworker", &"landfall_garage": &"dockworker", &"skelmar_hospital": &"nurse", &"law_courts": &"lawyer", &"library": &"office", &"ferry_terminal": &"dockworker", &"fire_station": &"firefighter"}
 
 ## Hours a place is served, from and to. The others never close.
-const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &"library": Vector2(9.0, 20.0), &"bank": Vector2(9.0, 16.5), &"market_hall": Vector2(6.0, 14.5),
+const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &"library": Vector2(9.0, 20.0), &"bank": Vector2(9.0, 16.5), &"market_hall": Vector2(6.0, 14.5), &"ferry_terminal": Vector2(6.0, 21.0),
 	&"noodles": Vector2(11.0, 23.5), &"arcade": Vector2(12.0, 1.0), &"barber": Vector2(9.0, 21.0),
 	&"vesper": Vector2(9.0, 19.0), &"penrose": Vector2(10.0, 21.5),
 	&"dovecote": Vector2(9.0, 18.0), &"laundry": Vector2(7.0, 22.0), &"car_dealer": Vector2(9.0, 19.0),
 	&"cinema": Vector2(13.0, 0.5), &"vinyl": Vector2(11.0, 20.0), &"books": Vector2(10.0, 19.0), &"basalt": Vector2(21.0, 4.0)}
 const FACES := {&"boatyard": &"teodor", &"hospital": &"imre", &"lighthouse": &"agda", &"bar": &"halina", &"noodles": &"suvi", &"arcade": &"pim", &"barber": &"cass",
 	&"vesper": &"vesper", &"penrose": &"penrose", &"police_station": &"tamm", &"dovecote": &"ansel", &"laundry": &"wenna",
-	&"cab_office": &"rafe", &"fire_house": &"coyle", &"car_dealer": &"lotte", &"cinema": &"nadia", &"vinyl": &"joss", &"books": &"maud", &"basalt": &"isaura", &"bank": &"lowe"}
+	&"cab_office": &"rafe", &"fire_house": &"coyle", &"car_dealer": &"lotte", &"cinema": &"nadia", &"vinyl": &"joss", &"books": &"maud", &"basalt": &"isaura", &"bank": &"lowe", &"market_hall": &"bettine"}
 ## People who are only there, in room space: [x, height, z, turn in degrees (0 looks out at the street), clip, role, seed].
 const COMPANY := {
 	&"hospital": [[5.3, 0.0, 2.5, 180.0, &"Sitting_Idle", &"civilian", 11], [-5.6, 0.0, 4.8, 180.0, &"Sitting_Talking", &"office", 23], [-6.2, 0.0, 4.8, 180.0, &"Sitting_Idle", &"civilian", 37],
@@ -90,7 +91,7 @@ var map: WorldMap
 var is_ready := func(_at: Vector3) -> bool: return true
 var is_closed := func(_place: StringName) -> bool: return false  # for a reason of its own, such as a break-in
 
-const NOT_IN := {&"boatyard": [&"ground_swell"], &"lighthouse": [&"lee_shore"]}  # jobs during which nobody stands there
+const NOT_IN := {&"boatyard": [&"ground_swell"], &"lighthouse": [&"lee_shore"], &"ferry_terminal": [&"shift_change", &"tidebreak"]}  # jobs during which nobody stands there
 
 var keepers: Dictionary[StringName, Pedestrian] = {}
 var company: Dictionary[StringName, Array] = {}  # place -> those who are only there

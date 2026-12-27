@@ -3,9 +3,9 @@ extends RefCounted
 ## What the constabulary has written down about Ines, kept in TownBook: what she owes, and what for.
 ## Only what was reported counts. An escape does not cross it out; paying at the desk or being booked does.
 
-const FINES := {&"vandalism": 60, &"gunfire": 90, &"assault": 140, &"car_theft": 180, &"burglary": 260, &"theft": 160, &"assaulting_constable": 320, &"killing": 700, &"escape": 400}
+const FINES := {&"vandalism": 60, &"gunfire": 90, &"assault": 140, &"car_theft": 180, &"burglary": 260, &"theft": 160, &"assaulting_constable": 320, &"killing": 700, &"escape": 400, &"contraband": 220}
 const WORDS := {&"vandalism": "Damage", &"gunfire": "Shots fired", &"assault": "Assault", &"car_theft": "Vehicles taken", &"burglary": "Burglary", &"theft": "Theft",
-	&"assaulting_constable": "Assault on a constable", &"killing": "Unlawful killing", &"escape": "Leaving a cell uninvited"}
+	&"assaulting_constable": "Assault on a constable", &"killing": "Unlawful killing", &"escape": "Leaving a cell uninvited", &"contraband": "Goods without a stamp"}
 const MOST := 6000
 const KNOWN := 1000  # owing this much, they know her face: searches last longer
 const HARDER := 0.75

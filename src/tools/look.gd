@@ -141,12 +141,17 @@ func _look_into_rooms(options: Dictionary) -> void:
 ## as for --show of the capture scene. A game for show, never the player's own.
 func _look_at_screens(options: Dictionary) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	PortMaren.alone = true
+	PortMaren.alone = options.skelmar == "0"
+	PortMaren.without_base = true
 	var world: PortMaren = load("res://scenes/port_maren.tscn").instantiate()
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	world.game.director.save_path = "user://look.save"
 	add_child(world)
 	var game := world.game
+	if not PortMaren.alone:
+		world._have_skelmar()
+		while not world.skelmar._opening.is_empty():
+			await get_tree().process_frame
 	game.profile.money = 6200
 	for i in 60:
 		await get_tree().physics_frame

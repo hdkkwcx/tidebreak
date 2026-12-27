@@ -227,6 +227,7 @@ def _(r, i):
     return fade(svf(noise(r, s), 1500 + 3200 * env, 1.4, "bp") * env * flutter, .002, .05)
 
 
+# Chosen by the user by ear on 26 Dec 2026, like the ten-cylinder engine: do not change them without asking.
 # ---- the truck's rocket ------------------------------------------------------------------------------------
 
 def _roar(r, n, ring=True):

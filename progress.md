@@ -79,7 +79,7 @@ Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire br
   get dull, raise the figure in `assets/vehicles/supercar.tres` or `rocket_truck.tres`.
 - Tests: `test_specials`, `test_steady`, `test_hire`, `test_tram_ram`, `test_armour`; `TramCase` holds what the two tram files share.
 
-### Places worth walking into (phases 0 to 5 of 7 built, 27 Dec 2026)
+### Places worth walking into (phases 0 to 6 of 7 built, 27 Dec 2026)
 **The whole plan, with phases 4 to 7, is in `docs/PLACES.md`. The user on phase 1, 27 Dec 2026: "Good, go on like this". Phases 2 and 3 are not judged yet.**
 
 Asked for on 26 Dec 2026: many more places to enter, each with something to do that lasts. The user chose both islands, Port Maren first, and phases of three or four places without a stop for approval.
@@ -95,6 +95,19 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 - **Frame time:** right in front of the window of a new room, at 20:00 with a crowd, at first 1.1 ms more than before. Mended in phase 2, see there.
 - Ines's other haircuts are borrowed from another body of the same set (`CharacterModel.LENDER`), as her own model has only the knot.
 - Phase 1 is in `main` (pull request 5, 377 tests on GitHub, no second try).
+
+**Phase 6, the rooms of Skelmar** (`src/places/skelmar/`):
+- **Bank, Harrier & Lowe** (Ottoline Lowe): an account that pays 1% a day on the first 10,000 marks, counted in waking hours; loans of 1,000 to 10,000 with letters and in the end the bailiffs; a box for 200 marks.
+  It can be robbed once, in four visits, for 14,000 marks.
+- **Law Courts:** a hearing with three ways to answer, and filing in the archive, which works off 95 to 144 marks of a fine a go, twice a day.
+- **Library** (Osmund): fourteen old papers, eight of which lead to the side stories of phase 7. Whoever is loud finds the desk shut.
+- **Trade over the bridge:** six goods between Bettine in the Market Hall and Corin Bray at the freight desk of the ferry terminal, price boards, a page on the phone. The load stays with the car. Lamp oil without a stamp may be found at the toll gate.
+  Stand-ins over 60 days, marks a minute: sports car 82, hatch 93, saloon 99, estate 106, pickup 118, van 127, lorry 133; careless trade about 1. The races bring about 215.
+- **Two guests,** Casimir Dole in the Grand Hotel and Philippa Renn in Meridian House: three visits each.
+- **Fire shifts from Skelmar's station:** sign the turnout sheet on the back wall (`Brigade`). The grade is the same as at the Ashworks.
+- The story comes first in all these rooms (`Town.is_story_room`): while a job plays there, the new things wait.
+- Tests: `test_skelmar_rooms`, `test_bank`, `test_bank_job`, `test_courts`, `test_library`, `test_market`, `test_guests`, `test_brigade`.
+- New sounds, not yet heard by the user: `vault_wheel`, `vault_door`.
 
 **Phase 5, nights and money** (`src/places/nights/`):
 - **Lamplight Cinema** (Nadia Ferrant): four films of our own, about two minutes each, painted by the game shot by shot (`FilmReel`). Six showings a day, 12 marks. Friends may enter the projection room; from there a ladder leads to the roof.
@@ -164,7 +177,7 @@ The rule: no room is only scenery. What is done there changes money, health, a f
   The rooms look nearly as before; by night their ceilings are a little warmer. **Whatever moves into such a room needs `Interiors.light_up(node)`,** or the lamps miss it.
 - **Nobody has played it by hand,** and nobody has heard the new sounds: `pin_`, `pick_snap`, `lock_opens`, `dial_`, `safe_opens`, `glass_cut`, `wire_snip`, `alarm_bell`, `cabinet_slide`, `cell_door`.
 - Phase 2 is in `main` (pull request 14, 393 tests on GitHub, no second try).
-- **Not built yet:** 6 rooms of Skelmar; 7 quests and balance. Details in `docs/PLACES.md`.
+- **Not built yet:** 7 quests and balance. Details in `docs/PLACES.md`.
 
 ### Two people and their AI (26 Dec 2026)
 - **The repository is public since 26 Dec 2026,** at github.com/hdkkwcx/tidebreak. The user's e-mail address was taken out of the history, so every commit has a new ID; the old one is `tidebreak-archive`, private.
@@ -291,10 +304,12 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 ### Next work list
 1. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
 2. More kinds of vehicles: the plan is above. Step 1 is done; it waits for the user's word on what comes next.
-3. Places worth walking into, phase 6 (the rooms of Skelmar) and on: `docs/PLACES.md`.
+3. Places worth walking into, phase 7 (tying it together): `docs/PLACES.md`.
 4. The road under the yard of the power station (see phase 4 of the places): say whether the road or the station may move.
 
 ### Waiting for the user
+- **Spend a day in the capital of Skelmar:** open an account at Harrier & Lowe, read old papers in the library, carry a boot full of goods over the bridge and back, visit the two guests, take a fire shift from the station. Then watch the bank and rob it.
+  Say whether the four visits are fun, and whether the porter is fair. **Listen to** the vault.
 - **Spend a night out:** see a film at the Lamplight Cinema and mend its sign, buy a record at Cinder Street Vinyl and play it at home, read a book from Tidewrack, play Slack Tide in the Basalt Room. Become a close friend of Wenna and buy the laundry.
   Say whether films, cards and the ledger are fun. **Listen to** the four records and the cards.
 - **Work a shift behind the wheel** (phone, "Work"): a cab shift in traffic (is the passenger's gauge fair?), a fire (aim low; put one out through the flames), a parcel round with a waypoint on the last door. Try out, buy and trade in a car at Copperline Motors,

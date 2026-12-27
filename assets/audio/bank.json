@@ -2254,6 +2254,36 @@
 				"signal/field_siren.wav"
 			]
 		},
+		"fire_burns": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 4.0,
+			"reach": 75,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": true,
+			"files": [
+				"foley/fire_burns.wav"
+			]
+		},
+		"fire_hose": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": 3,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": true,
+			"files": [
+				"foley/fire_hose.wav"
+			]
+		},
 		"frying": {
 			"level": -22,
 			"bus": "Effects",
@@ -3357,6 +3387,21 @@
 				"impact/splash_1.wav",
 				"impact/splash_2.wav",
 				"impact/splash_3.wav"
+			]
+		},
+		"station_bell": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": 8,
+			"unit": 4.0,
+			"reach": 120,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/station_bell.wav"
 			]
 		},
 		"steam_burst": {

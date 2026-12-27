@@ -212,31 +212,32 @@ static func engine_smoke(dark: bool) -> GPUParticles3D:
 	return fx
 
 
-static func fire() -> GPUParticles3D:
-	var fx := _cloud(60, 0.75, 0.62, _ramp([[0.0, Color(1.0, 0.85, 0.45, 0.0)], [0.12, Color(1.0, 0.62, 0.18, 0.75)],
+## `big` 1 is a burning engine; a doorway takes more.
+static func fire(big := 1.0) -> GPUParticles3D:
+	var fx := _cloud(60, 0.75, 0.62 * big, _ramp([[0.0, Color(1.0, 0.85, 0.45, 0.0)], [0.12, Color(1.0, 0.62, 0.18, 0.75)],
 			[0.55, Color(0.95, 0.22, 0.04, 0.45)], [1.0, Color(0.25, 0.02, 0.0, 0.0)]]), 1.9)
 	var process: ParticleProcessMaterial = fx.process_material
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	process.emission_box_extents = Vector3(0.62, 0.08, 0.45)
+	process.emission_box_extents = Vector3(0.62, 0.08, 0.45) * big
 	process.direction = Vector3.UP
 	process.spread = 10.0
-	process.initial_velocity_min = 1.2
-	process.initial_velocity_max = 2.6
+	process.initial_velocity_min = 1.2 * big
+	process.initial_velocity_max = 2.6 * big
 	process.gravity = Vector3(0, 2.2, 0)
 	_grow(process, 1.2, 0.35)
 	return fx
 
 
-## A jet of water along -Z that falls over its length: `far` metres in half a second or so.
-static func jet() -> GPUParticles3D:
+## A jet of water along -Z that falls over its length.
+static func jet(speed := 13.25, fall := 5.0, seconds := 0.62) -> GPUParticles3D:
 	var white := Color(0.88, 0.93, 0.95)
-	var fx := _cloud(220, 0.62, 0.34, _ramp([[0.0, Color(white, 0.75)], [0.5, Color(white, 0.5)], [1.0, Color(white, 0.0)]]))
+	var fx := _cloud(220, seconds, 0.34, _ramp([[0.0, Color(white, 0.75)], [0.5, Color(white, 0.5)], [1.0, Color(white, 0.0)]]))
 	var process: ParticleProcessMaterial = fx.process_material
 	process.direction = Vector3(0, 0, -1)
 	process.spread = 2.2
-	process.initial_velocity_min = 12.5
-	process.initial_velocity_max = 14.0
-	process.gravity = Vector3(0, -5.0, 0)
+	process.initial_velocity_min = speed - 0.75
+	process.initial_velocity_max = speed + 0.75
+	process.gravity = Vector3(0, -fall, 0)
 	process.scale_min = 0.5
 	_grow(process, 0.35, 2.4)
 	((fx.draw_pass_1 as QuadMesh).material as StandardMaterial3D).albedo_texture = drops()
@@ -256,6 +257,40 @@ static func steam() -> GPUParticles3D:
 	process.initial_velocity_max = 2.8
 	process.gravity = Vector3(0.4, 1.1, 0)
 	_grow(process, 0.6, 3.0)
+	return fx
+
+
+## Where a jet of water meets something that does not burn.
+static func splash() -> GPUParticles3D:
+	var white := Color(0.88, 0.93, 0.95)
+	var fx := _cloud(90, 0.5, 0.3, _ramp([[0.0, Color(white, 0.6)], [0.5, Color(white, 0.35)], [1.0, Color(white, 0.0)]]))
+	var process: ParticleProcessMaterial = fx.process_material
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	process.emission_sphere_radius = 0.12
+	process.direction = Vector3.UP
+	process.spread = 75.0
+	process.initial_velocity_min = 1.2
+	process.initial_velocity_max = 3.6
+	process.gravity = Vector3(0, -8.0, 0)
+	_grow(process, 0.5, 1.8)
+	((fx.draw_pass_1 as QuadMesh).material as StandardMaterial3D).albedo_texture = drops()
+	return fx
+
+
+## A column of smoke that shows from streets away where it burns.
+static func pall() -> GPUParticles3D:
+	var tone := Color(0.07, 0.07, 0.075)
+	var fx := _cloud(44, 9.0, 2.2, _ramp([[0.0, Color(tone, 0.0)], [0.08, Color(tone, 0.6)], [0.6, Color(tone.lightened(0.1), 0.35)], [1.0, Color(tone.lightened(0.2), 0.0)]]))
+	fx.visibility_aabb = AABB(Vector3(-25, -5, -25), Vector3(50, 70, 50))
+	var process: ParticleProcessMaterial = fx.process_material
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	process.emission_sphere_radius = 0.5
+	process.direction = Vector3.UP
+	process.spread = 6.0
+	process.initial_velocity_min = 3.2
+	process.initial_velocity_max = 4.6
+	process.gravity = Vector3(0.22, 0.0, 0.08)
+	_grow(process, 0.6, 3.6)
 	return fx
 
 

@@ -546,6 +546,9 @@ func _prompt(hud: Hud) -> void:
 		hud.prompts.append([&"enter_vehicle", "Get aboard" if _car_near is Boat or _car_near is Aircraft else "Get in"])
 	elif game.player.car and _radio_hint > 0.0:
 		hud.prompts.append([&"radio_next", "Radio"])
+	if game.player.nozzle:
+		hud.prompts.append([&"aim", "Aim"])
+		hud.prompts.append([&"fire", "Water"])
 	if not game.director.guards.is_empty() and game.player.car == null and game.player.weapon().is_melee():
 		hud.prompts.append([&"fire", "Swing"])
 

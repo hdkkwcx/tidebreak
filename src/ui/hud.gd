@@ -41,7 +41,7 @@ var hold := {}
 ## The race in hand: {place, of, time, best, lap, laps, big}. Empty when there is none.
 var race := {}
 ## The shift she is working: {title, left: seconds, earned, tray: names}, or anything else against the clock, with `right`
-## and `under` for its words. Empty when there is none.
+## and `under` for its words, and `share` for a line that runs down. Empty when there is none.
 var shift := {}
 ## Shown above the objective, such as the mission's title.
 var kicker := ""
@@ -346,7 +346,7 @@ func _draw_gauges() -> void:
 	_draw_purse()
 	if player and player.car:
 		_draw_speed()
-	elif weapon:
+	elif weapon and not (player and player.nozzle):
 		_draw_weapon()
 	_draw_centre()
 	_draw_race()
@@ -571,9 +571,9 @@ func _draw_height(craft: Aircraft, right: float, bottom: float) -> void:
 
 func _draw_centre() -> void:
 	var middle := _gauges.size * 0.5
-	if player and player.car == null and weapon and not weapon.is_melee():
+	if player and player.car == null and weapon and (player.nozzle or not weapon.is_melee()):
 		if player.aiming:
-			var gap := 6.0 + (weapon.spread + weapon.heat) * 420.0
+			var gap := 14.0 if player.nozzle else 6.0 + (weapon.spread + weapon.heat) * 420.0
 			for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 				_gauges.draw_line(middle + way * gap, middle + way * (gap + 9.0), Color(UiStyle.DEEP, 0.7), 4.0, true)
 				_gauges.draw_line(middle + way * gap, middle + way * (gap + 9.0), UiStyle.INK, 2.0, true)
@@ -662,6 +662,9 @@ func _draw_shift() -> void:
 	UiStyle.write(_gauges, UiStyle.label(), Vector2(middle, 64), shift.title, 20, UiStyle.TEAL, 0.5)
 	UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle - 20, 106), "%d:%02d" % [int(shift.left) / 60, int(shift.left) % 60], 40, UiStyle.INK if shift.left > 20.0 else UiStyle.RUST, 1.0)
 	UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle + 20, 106), shift.get("right", "%d marks" % shift.get("earned", 0)), 32, UiStyle.BUFF)
+	if shift.has("share"):  # of water left, a line along the foot of the plate
+		_gauges.draw_rect(Rect2(middle - 200, 143, 400, 5), Color(UiStyle.INK, 0.22))
+		_gauges.draw_rect(Rect2(middle - 200, 143, 400 * clampf(shift.share, 0.0, 1.0), 5), UiStyle.TEAL if shift.share > 0.25 else UiStyle.RUST)
 	if shift.has("under"):
 		UiStyle.write(_gauges, UiStyle.body(), Vector2(middle, 136), shift.under, 22, UiStyle.INK, 0.5)
 		return

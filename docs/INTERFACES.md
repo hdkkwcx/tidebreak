@@ -93,6 +93,8 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   is in `SollenMap.PAVED`, cut and drawn chunk by chunk. All its roads and the way there are barred (`RoadGraph.bar_road`), so no civil driver goes; `shut` is for roads that open again, `is_open()` asks for both. Tests leave it out unless they set `PortMaren.without_base = false`.
 - `Garrison` decides what the troops of the base make of her: `interest(away)` says how much anybody cares, `challenge()` warns, `sound_alarm()` and `call_off()` start and end the alarm, `changed` tells of it. A `Soldier` is a `Sentry` that asks it first.
   Another way of getting in belongs into `interest()`. New posts are a line in `_lay_out_posts()`.
+- `Game.field` is the air base, or null without its island. `StoryThree` lists the step keys `craft`, `needs_craft` and `plane`; `Stage` raises the flags `on_base`, `off_base`, `in_craft`, `down_safe` and `plane_stopped`.
+- A race entry may say `after` (the job that opens it), `closed` (what is said outside its `hours`) and `pace` (top speed of the rivals).
 - `FieldForces` sends what the garrison drives and flies. `ChasePilot` steers its helicopter through the same four controls as the player. `FieldTimetable.put(leg)` starts the cargo plane at any leg, `held` keeps the clock away from it.
 - `FieldBase` (`src/places/field/`) runs the air base once its island is there. `FlightLine` parks the helicopters and holds them still while there is no ground under them; `FieldDesks` is one of `Counters.others`. A new building is a row in
   `SollenSites.TABLE` and a builder; a room also needs an entry in that builder's `rooms()`.

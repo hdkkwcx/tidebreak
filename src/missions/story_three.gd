@@ -12,6 +12,7 @@ const ORDER: Array[StringName] = [&"empty_water", &"borrowed_wings", &"last_load
 const BOOKS := OldCitySites.BOOK_FLOOR
 const DESK := Vector3(-4.6, BOOKS, 13.0)  # Osmund's, in the library
 const IN := StoryTwo.IN
+const LOOKOUT := 120.0  # metres along the road to Sollen
 const HOLD := Vector3(0, 0, 9.6)  # behind the plane, at the foot of its ramp
 
 const MISSIONS: Dictionary[StringName, Dictionary] = {
@@ -69,7 +70,7 @@ const MISSIONS: Dictionary[StringName, Dictionary] = {
 				"after": [["Ines", "Sixty-four boxes. One for every house. Somebody has even kept the keys."],
 					["Ines", "I can't carry sixty-four boxes. I can carry the deeds."]]},
 			{"goal": "Get off the island with the deeds", "kind": "flag", "flag": &"off_base", "place": &"acre_end", "checkpoint": true},
-			{"goal": "Bring the deeds to the library", "kind": "use", "place": &"library", "offset": DESK, "radius": 3.0, "seconds": 1.0, "meets": &"mette", "stands": [Vector3(-2.6, BOOKS, 11.4), 200.0], "checkpoint": true,
+			{"goal": "Bring the deeds to the library", "kind": "use", "place": &"library", "offset": DESK, "radius": 3.0, "seconds": 1.0, "meets": &"mette", "stands": [Vector3(-2.6, BOOKS, 11.4), 100.0], "checkpoint": true,
 				"after": [["Mette", "That one is ours. The blue door. You could see it from the boat."],
 					["Osmund", "It is written, then. Sollen, parish. The chart will have to be drawn again, and I have told them who pays."],
 					["Mette", "And the soldiers?"],
@@ -86,10 +87,21 @@ static func mark(places: Dictionary[StringName, Transform3D], skelmar: WorldMap,
 	var gate := SollenWay.gate()
 	var out := (Vector3(gate.x, 0, gate.z) - Vector3(bend.x, 0, bend.z)).normalized()
 	var facing := Basis.looking_at(out, Vector3.UP)  # +Z back towards the land
-	var spot := bend + out * 12.0 + facing.x * 11.0
-	spot.y = skelmar.height(spot.x, spot.z)
-	places[&"acre_end"] = Transform3D(facing, spot)
+	var way := skelmar.graph.roads[skelmar.graph.road_joining(skelmar.names["A3"], _far_end(skelmar))]
+	var line := Array(way.points)
+	line.sort_custom(func(a: Vector3, b: Vector3) -> bool: return absf(a.distance_to(bend) - LOOKOUT) < absf(b.distance_to(bend) - LOOKOUT))
+	places[&"acre_end"] = Transform3D(facing, (line[0] as Vector3) + facing.x * 3.4)  # by the parapet, past the last house
 	places[&"field_gate"] = Transform3D(Basis(Vector3.UP, -PI * 0.5), gate + Vector3(24.0, 0, 0))
 	places[&"field_office"] = SollenSites.find(map, &"field_office").front
 	var pad := SollenMap.at(Airfield.pads()[0])
 	places[&"field_pads"] = Transform3D(Basis.IDENTITY, Vector3(pad.x + 9.0, SollenMap.LEVEL + 0.1, pad.y))
+
+
+## The junction at the gate, as Skelmar's own map has it.
+static func _far_end(skelmar: WorldMap) -> int:
+	var gate := SollenWay.gate()
+	var best := 0
+	for i in skelmar.graph.junctions.size():
+		if skelmar.graph.junctions[i].distance_to(gate) < skelmar.graph.junctions[best].distance_to(gate):
+			best = i
+	return best

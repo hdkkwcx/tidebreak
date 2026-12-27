@@ -45,7 +45,13 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
   The cargo plane lands at 5, 11, 17 and 23 o'clock, stands 2.6 hours on the apron with its ramp down and leaves. On the ground it brakes for what stands in its way and gives up if held long enough (`halted`). Nobody can fly it yet.
   Cost on the apron at 9:30, without garrison, with it, in an alarm: GPU median 15.2, 15.3, 15.3 ms; physics 1.5, 1.9, 3.1 ms. The display held the frames at 16.6 ms, so go by these.
   Tests: `test_field_forces`. New sounds, **not yet heard by the user**: `field_siren`, `propellers`.
-- [ ] 7. Missions.
+- [x] **7. Missions** (`src/missions/story_three.gd`, watched by `Stage`): chapter three, after chapter two. **Empty Water**: a parish struck out of the register, lights at sea, a drawer in the field office.
+  **Borrowed Wings**: take a helicopter, lose the one that follows, land on a pad of her own, which makes it hers. **Last Load**: stop the cargo plane before it takes off and get the deeds out of it.
+  Then the parish is in the register again: from 9 to 18 o'clock visitors may walk about (`Garrison.is_open_day()`; taking off in a machine still means an alarm), and Brack starts **Open Day** (`sollen_races.gd`),
+  two laps of 3.9 km up the runway and down the taxiway, from ten to five. Rivals go up to 60 m/s there (`pace`) instead of 34. A stand-in in a sports car came third in 3:44.
+  Checkpoints do not save aircraft: her own are kept by `Helipads`, and others go back to the base. Tests: `test_chapter_three`, `test_races_sollen`. **Not played through by a person yet.**
+
+What could come next on this base, prepared but not built: helicopters with weapons, planes to fly (the cargo plane has a full `AircraftSpec`), hangars of her own, looks to choose for aircraft (`Profile.hangar` keeps `fittings`).
 
 ### Two special cars by phone (built 26 Dec 2026, the user has not driven them yet)
 Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire brings it to the nearest road. Nobody else has one: not in traffic, at the kerb, in shops, side jobs or rivals' hands.

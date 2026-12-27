@@ -166,6 +166,7 @@ func test_all_three_jobs_play_through() -> void:
 		game.player.enter_car(craft)
 		await physics_frames(6)
 		_expect(3, "she sits in a helicopter")
+		check(director._note_car().is_empty(), "a borrowed helicopter is saved with the job")
 		garrison.sound_alarm()
 		var out := SollenMap.at(Vector2(-900, 200))
 		craft.global_position = Vector3(out.x, 40.0, out.y)
@@ -256,6 +257,8 @@ func test_an_open_day() -> void:
 	var garrison := game.field.garrison
 	var races := game.races
 	await _put(SollenWay.gate() + Vector3(24, 0, 0))
+	var way := Course.route_points(game.graph, game.places[&"library"].origin, game.field.spot(&"field_office", Vector3.ZERO))
+	check(way.size() > 20, "no course leads to the base")
 	check(garrison.interest(20.0) == 1.0 and not races.known().has(&"open_day"), "the base is open before the story says so")
 	game.profile.finished.assign(Story.whole)
 	await physics_frames(90)

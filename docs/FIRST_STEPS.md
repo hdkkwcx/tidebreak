@@ -36,7 +36,7 @@ The rules are in `AGENTS.md`. Codex reads them by itself. This page is for you.
 4. Try it in the game yourself.
 5. Ask Codex to run the tests, commit, push the branch and open the pull request.
 6. GitHub now runs the tests too, which takes a while. If they fail, give Codex the link to the failed run.
-7. Write "What I saw in the game" in the pull request yourself. Then tell the owner, who merges it.
+7. Write "What I saw in the game" in the pull request yourself. Once the tests have passed and you are happy with it, merge it, or ask Codex to. Not sure? Ask the owner first.
 
 ## Asking well
 - **Too vague:** "Make the boats better."

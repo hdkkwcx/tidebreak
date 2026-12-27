@@ -1118,10 +1118,11 @@ func _furnish(chunk: Chunk) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = hash([map.seed, chunk.key, "street"])
 	var add := func(prop: StringName, at: Transform3D) -> void: chunk.props.get_or_add(prop, []).append(at)
+	var doors := _doors_by(chunk)
 	# Places a group [[prop, transform], ...] beside a lamp if all of it keeps off the road; near a junction the pavement may end first.
 	var beside := func(group: Array[Array]) -> bool:
 		for thing in group:
-			if not _roads.is_off_road(thing[1], props.solid_size[thing[0]]):
+			if not _roads.is_off_road(thing[1], props.solid_size[thing[0]]) or _is_before_a_door(doors, thing[1].origin, props.solid_size[thing[0]].x * 0.5):
 				return false
 		for thing in group:
 			add.call(thing[0], thing[1])
@@ -1156,8 +1157,9 @@ func _furnish(chunk: Chunk) -> void:
 			elif random.randf() < 0.35:
 				add.call(&"bin", Transform3D(lamp.basis, lamp.origin + x * 1.2))
 			if road.district == &"ashworks" or (road.district in [&"harbour", &"cut", &"landfall"] and facts.kind == &"haul"):
-				if random.randf() < 0.5:
-					add.call(&"barrels", Transform3D(lamp.basis, lamp.origin - x * 6.0 + out * (wide + 1.4)))
+				var stack := Transform3D(lamp.basis, lamp.origin - x * 6.0 + out * (wide + 1.4))
+				if random.randf() < 0.5 and not _is_before_a_door(doors, stack.origin, 0.7):
+					add.call(&"barrels", stack)
 	for j in _roads.junctions_by_chunk.get(chunk.key, PackedInt32Array()):
 		# The regular lamps stop short of junctions, so each street mouth gets its own, set back where turning cars cannot clip it.
 		for arm: WorldMap.Arm in map.arms[j]:
@@ -1182,7 +1184,29 @@ func _furnish(chunk: Chunk) -> void:
 		if lot.style in [&"warehouse", &"shed"] and random.randf() < 0.6:
 			var at := lot.transform * Vector3((random.randf() - 0.5) * lot.width * 0.7, 0, -1.4)
 			if map.road_clearance(at.x, at.z) > 0.6:
-				add.call([&"crate", &"barrels"][random.randi_range(0, 1)], Transform3D(lot.transform.basis.rotated(Vector3.UP, random.randf_range(-0.2, 0.2)), map.position_on_ground(at.x, at.z)))
+				var goods: StringName = [&"crate", &"barrels"][random.randi_range(0, 1)]
+				var turned := lot.transform.basis.rotated(Vector3.UP, random.randf_range(-0.2, 0.2))
+				if not _is_before_a_door(doors, at, 0.7):
+					add.call(goods, Transform3D(turned, map.position_on_ground(at.x, at.z)))
+
+
+## Doorways into rooms in or close by a chunk: [the door, half the width to keep free].
+func _doors_by(chunk: Chunk) -> Array[Array]:
+	var out: Array[Array] = []
+	for place in map.interiors:
+		var door: Transform3D = map.interiors[place].door
+		if door.origin.distance_to(chunk.origin) < CHUNK * 1.5 + 20.0:
+			out.append([door, 3.6 if Interiors.has_gate(place) else 1.3])
+	return out
+
+
+## Whether something this wide would stand in the way of whoever goes in or out, between the door and the kerb.
+static func _is_before_a_door(doors: Array[Array], at: Vector3, half: float) -> bool:
+	for door in doors:
+		var local := (door[0] as Transform3D).affine_inverse() * at
+		if absf(local.x) < door[1] + half and local.z < 0.5 and local.z > -8.0:
+			return true
+	return false
 
 
 ## Low walls wherever a country road has a drop beside it.

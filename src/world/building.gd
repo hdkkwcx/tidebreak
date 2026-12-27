@@ -114,7 +114,7 @@ func _open_up() -> void:
 	body.bay = spec.bay
 	body.band = 0.0
 	body.back = [&"blank"]
-	body.sides = [] if lot.style != &"warehouse" else [&"clerestory", &"blank"]
+	body.sides = [] if not Interiors.has_gate(lot.place) else [&"clerestory", &"blank"]
 	if lot.style == &"civic":
 		body.ground = &"window_tall"
 		return  # its sign hangs from the portico
@@ -124,12 +124,13 @@ func _open_up() -> void:
 		return
 	if Interiors.SAME_AS.has(lot.place):
 		return
-	if CityMaterials.NAMED.has(lot.place):
+	var gate := Interiors.has_gate(lot.place)
+	if CityMaterials.NAMED.has(lot.place) and not gate:
 		body.ground = &"shop"
-	var shop := Interiors.kind(lot.place) in [&"gun_shop", &"clothes_shop", &"bar"] or CityMaterials.NAMED.has(lot.place)
+	var shop := Interiors.kind(lot.place) in [&"gun_shop", &"clothes_shop", &"bar"] or CityMaterials.NAMED.has(lot.place) and not gate
 	if shop:
 		signs.append([Transform3D(Basis(Vector3.UP, PI), Vector3(0, body.rise * 2.75 / FacadeKit.H + 0.36, -0.285)), 5.6, 0.52, _sign_index()])
-	elif lot.style == &"warehouse":
+	elif gate:
 		signs.append([Transform3D(Basis(Vector3.UP, PI), Vector3(0, body.rise * 2.56 / FacadeKit.H + 0.62, -0.17)), 8.0, 0.85, _sign_index()])
 
 
@@ -635,6 +636,12 @@ func draw(parts: CityParts) -> void:
 			fitter = LawRooms.new()
 		elif lot.place in HomeRooms.PLACES_OF:
 			fitter = HomeRooms.new()
+		elif lot.place == &"cab_office":
+			fitter = CabRoom.new()
+		elif lot.place == &"fire_house":
+			fitter = FireRoom.new()
+		elif lot.place == &"car_dealer":
+			fitter = DealerRoom.new()
 		elif lot.place in EveningRooms.EVENING:
 			fitter = EveningRooms.new()
 		fitter.furnish(parts, lot)
@@ -678,8 +685,8 @@ func _facade(parts: CityParts, xf: Transform3D, mass: Mass, side: Array) -> void
 					room = 0.66
 					if i == entrance:
 						name = &"door_double" if count > 3 else &"door"
-				elif mass.ground == &"roller" and i % 3 == 2:
-					name = &"door" if i == 2 else &"clerestory"
+				elif mass.ground == &"roller":
+					name = _roller_bay(i)
 				elif mass.ground == &"lobby" and i == entrance:
 					name = &"lobby_door"
 			elif ground and mass.ground == &"lobby" and count == 1 and turn.z.z < -0.6 and turn.z.z > -0.8:
@@ -715,6 +722,27 @@ func _facade(parts: CityParts, xf: Transform3D, mass: Mass, side: Array) -> void
 		_shopfronts(solid, wall_xf, mass, length, count, wide)
 
 
+## What the bays of a shed's or a warehouse's ground floor are, counted from the left as one faces it.
+static func _roller_bay(i: int) -> StringName:
+	return &"roller" if i % 3 != 2 else &"door" if i == 2 else &"clerestory"
+
+
+## The openings along the front of a shed or a warehouse as they are drawn: [name, transform in the world at the middle of the
+## opening's sill with -Z out into the street, its width]. Empty for any other house.
+func front_openings() -> Array[Array]:
+	var out: Array[Array] = []
+	var mass := masses[0]
+	if mass.ground != &"roller" or mass.room:
+		return out
+	var count := maxi(roundi((mass.x1 - mass.x0) / mass.bay), 1)
+	var wide := (mass.x1 - mass.x0) / count
+	for i in count:
+		var name := _roller_bay(i)
+		var sill := 1.9 * mass.rise / FacadeKit.H if name == &"clerestory" else 0.0
+		out.append([name, lot.transform * Transform3D(Basis.IDENTITY, Vector3(mass.x1 - (i + 0.5) * wide, mass.y + sill, mass.z0)), (1.1 if name == &"door" else 2.7) * wide / 3.0])
+	return out
+
+
 ## Half the width of the room behind the front.
 func _room_half() -> float:
 	return Interiors.spec_of(lot.place).get("wide", lot.width) * 0.5
@@ -722,10 +750,11 @@ func _room_half() -> float:
 
 func _open_bay(i: int, count: int) -> StringName:
 	if i == count / 2:
-		return &"gate" if lot.style == &"warehouse" else &"entry"
+		return &"gate" if Interiors.has_gate(lot.place) else &"entry"
 	match Interiors.kind(lot.place):
 		&"safehouse", &"flat", &"cottage": return &"window_clear"
-		&"garage", &"boatyard": return &"clerestory" if i % 2 else &"roller"
+		&"garage", &"boatyard", &"fire_house": return &"clerestory" if i % 2 else &"roller"
+		&"cab_office": return &"shop_clear" if i % 2 else &"clerestory"
 	return &"shop_clear"
 
 
@@ -772,7 +801,7 @@ func _doorway(parts: CityParts, front: Transform3D) -> void:
 	var solid := parts.solid
 	var count := maxi(roundi((mass.x1 - mass.x0) / mass.bay), 1)
 	var wide := (mass.x1 - mass.x0) / count
-	var gate := lot.style == &"warehouse"
+	var gate := Interiors.has_gate(lot.place)
 	var hole := _hole(mass, &"gate" if gate else &"entry", wide)
 	var half := hole.size.x * 0.5
 	var u := Vector2(3, 0.95)
@@ -786,6 +815,7 @@ func _doorway(parts: CityParts, front: Transform3D) -> void:
 		solid.box(xf, Vector3(half * 2.9 - 0.09, 0.98, z0 + 0.05), Vector3(half * 2.9 - 0.05, 1.2, z0 + 0.1), MeshBatch.tint(Color(0.7, 0.54, 0.26), 11), 63, 3.0)
 	# Pavement height across the opening, measured where the ramp starts.
 	const RUN := 0.8
+	const SMALL := 0.4  # metres between lot and pavement that nobody notices
 	var stone := MeshBatch.tint(Color(0.62, 0.62, 0.6) if not gate else Color(0.5, 0.5, 0.5), 11)
 	var steps := 8
 	var reach := half + (0.35 if gate else 0.12)
@@ -795,6 +825,11 @@ func _doorway(parts: CityParts, front: Transform3D) -> void:
 		parts.boxes.append([front * Transform3D(Basis.IDENTITY, Vector3(0, -0.494, set_back * 0.5)), Vector3(reach * 2.0, 1.012, set_back)])
 	var level := func(x: float, z: float) -> float:
 		return parts.land.pavement_level(lot.road, lot.transform * Vector3(x, 0, z)) - lot.transform.origin.y
+	var kerb := _to_kerb(parts.land)
+	var yard := maxf(kerb - parts.land.info[lot.road].pavement, 0.0) if gate else 0.0
+	var out := yard + 0.5 if yard >= SMALL else RUN
+	if yard > RUN:
+		_drive_up(parts, front, reach, yard + 0.15, level, stone)
 	for i in steps:
 		var x0 := lerpf(-reach, reach, float(i) / steps)
 		var x1 := lerpf(-reach, reach, (i + 1.0) / steps)
@@ -803,10 +838,10 @@ func _doorway(parts: CityParts, front: Transform3D) -> void:
 			var y: float = level.call(x, -0.05)
 			# Below the sill the ramp lies outside; above it, inside.
 			if y <= 0.0:
-				rows.append([Vector3(x, float(level.call(x, -RUN)) + 0.014, -RUN), Vector3(x, 0.012, 0.0), Vector3(x, 0.012, RUN)])
+				rows.append([Vector3(x, float(level.call(x, -out)) + 0.014, -out), Vector3(x, 0.012, 0.0), Vector3(x, 0.012, RUN)])
 			else:
-				rows.append([Vector3(x, float(level.call(x, -RUN)) + 0.014, -RUN), Vector3(x, y + 0.006, 0.0), Vector3(x, 0.012, RUN)])
-		for k in 2:
+				rows.append([Vector3(x, float(level.call(x, -out)) + 0.014, -out), Vector3(x, y + 0.006, 0.0), Vector3(x, 0.012, RUN)])
+		for k in range(1 if yard > RUN else 0, 2):
 			var a: Vector3 = rows[1][k]
 			var b: Vector3 = rows[0][k]
 			var c: Vector3 = rows[0][k + 1]
@@ -814,16 +849,55 @@ func _doorway(parts: CityParts, front: Transform3D) -> void:
 			solid.quad(front * a, front * b, front * c, front * d, stone, u, u, u, u)
 			parts.faces.append_array([front * a, front * c, front * b, front * a, front * d, front * c])
 	if gate:
-		_dropped_kerb(parts, xf, reach)
+		_dropped_kerb(parts, xf, reach + (FLARE if yard > RUN else 0.0), kerb if yard >= SMALL else parts.land.info[lot.road].pavement)
 	var lamp := Vector3(half + 0.55, hole.size.y * 0.92, -0.02)
 	solid.box(xf, lamp + Vector3(-0.05, -0.05, -0.12), lamp + Vector3(0.05, 0.05, 0.02), metal, 63, 3.0)
 	parts.light(xf, lamp + Vector3(-0.08, -0.26, -0.24), lamp + Vector3(0.08, -0.04, -0.08), Color(1.0, 0.78, 0.5), 0.6, 4.0)
 
 
+const FLARE := 1.6  # metres a drive is wider at the pavement than at the gate, on either side
+
+
+## Metres from the middle of the front to the edge of the carriageway.
+func _to_kerb(land: WorldMap) -> float:
+	var at := Vector2(lot.transform.origin.x, lot.transform.origin.z)
+	var points := land.graph.roads[lot.road].points
+	var best := INF
+	for i in range(1, points.size()):
+		best = minf(best, Geometry2D.get_closest_point_to_segment(at, Vector2(points[i - 1].x, points[i - 1].z), Vector2(points[i].x, points[i].z)).distance_to(at))
+	return best - land.info[lot.road].half_width
+
+
+## A concrete drive for a gate that stands back from the pavement. The floor inside is level and the street runs downhill, so it
+## leans over little by little on its way out, or a long vehicle would hang on two wheels.
+func _drive_up(parts: CityParts, front: Transform3D, reach: float, long: float, level: Callable, stone: Color) -> void:
+	const ACROSS := 8
+	const ALONG := 8
+	var u := Vector2(3, 0.95)
+	var at := func(i: int, k: int) -> Vector3:
+		var t := float(k) / ALONG
+		var x := lerpf(-1.0, 1.0, float(i) / ACROSS) * (reach + FLARE * smoothstep(0.35, 1.0, t))
+		var street := float(level.call(x, -long * t))
+		return Vector3(x, lerpf(maxf(street + 0.006, 0.012), street + 0.014, smoothstep(0.0, 1.0, t)), -long * t)
+	for k in ALONG:
+		for i in ACROSS:
+			var a: Vector3 = front * at.call(i + 1, k + 1)
+			var b: Vector3 = front * at.call(i, k + 1)
+			var c: Vector3 = front * at.call(i, k)
+			var d: Vector3 = front * at.call(i + 1, k)
+			parts.solid.quad(a, b, c, d, stone, u, u, u, u)
+			parts.faces.append_array([a, c, b, a, d, c])
+		for side: Array in [[0, 1], [ACROSS, 0]]:  # its edges, down into the yard
+			var a: Vector3 = front * at.call(side[0], k + int(side[1]))
+			var b: Vector3 = front * at.call(side[0], k + 1 - int(side[1]))
+			var down := Vector3.DOWN * 0.6
+			parts.solid.quad(a + down, b + down, b, a, stone, u, u, u, u)
+			parts.faces.append_array([a + down, b, b + down, a + down, a, b])
+
+
 ## Steel wedges in the gutter so that cars roll up onto the pavement.
-func _dropped_kerb(parts: CityParts, xf: Transform3D, reach: float) -> void:
-	var facts := parts.land.info[lot.road]
-	var kerb := -facts.pavement
+func _dropped_kerb(parts: CityParts, xf: Transform3D, reach: float, away: float) -> void:
+	var kerb := -away
 	var plate := MeshBatch.tint(Color(0.42, 0.43, 0.44), 11)
 	var u := Vector2(3, 1)
 	var steps := 6
@@ -1307,7 +1381,7 @@ func _room_solids(parts: CityParts, front: Transform3D, mass: Mass, low: float) 
 	add.call(Vector3(mass.x0, 0.0, 0.0), Vector3(-side, ceiling, deep))
 	add.call(Vector3(side, 0.0, 0.0), Vector3(mass.x1, ceiling, deep))
 	var count := maxi(roundi((mass.x1 - mass.x0) / mass.bay), 1)
-	var hole := _hole(mass, &"gate" if lot.style == &"warehouse" else &"entry", (mass.x1 - mass.x0) / count)
+	var hole := _hole(mass, &"gate" if Interiors.has_gate(lot.place) else &"entry", (mass.x1 - mass.x0) / count)
 	add.call(Vector3(mass.x0, 0.0, 0.0), Vector3(hole.position.x, ceiling, t))
 	add.call(Vector3(hole.end.x, 0.0, 0.0), Vector3(mass.x1, ceiling, t))
-	add.call(Vector3(hole.position.x, hole.end.y if lot.style == &"warehouse" else hole.end.y * 2.2 / 2.75, 0.0), Vector3(hole.end.x, ceiling, t))
+	add.call(Vector3(hole.position.x, hole.end.y if Interiors.has_gate(lot.place) else hole.end.y * 2.2 / 2.75, 0.0), Vector3(hole.end.x, ceiling, t))

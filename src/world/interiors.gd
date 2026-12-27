@@ -45,9 +45,19 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"wall": Color(0.78, 0.76, 0.70), "dado": Color(0.78, 0.76, 0.70), "dado_high": 0.0, "tint": Color(1.0, 0.82, 0.60), "dim": 0.9, "fill": 0.72, "reach": 8.4, "shadow_reach": 4.0},
 	&"cottage": {"floor": &"boards", "rise": 3.5, "ceiling": 3.15, "depth": 12.2, "bay": 4.4, "counter": [0.0, 3.0, 0.0], "clerk": [0.0, 5.0, 0.0],
 		"wall": Color(0.80, 0.79, 0.74), "dado": Color(0.80, 0.79, 0.74), "dado_high": 0.0, "tint": Color(1.0, 0.82, 0.60), "dim": 0.9, "fill": 0.72, "reach": 9.0, "shadow_reach": 4.0},
+	&"cab_office": {"floor": &"concrete", "rise": 5.4, "ceiling": 5.05, "depth": 14.0, "bay": 4.54, "counter": [6.4, 6.0, 180.0], "clerk": [6.4, 8.0, 0.0],
+		"wall": Color(0.70, 0.66, 0.52), "dado": Color(0.16, 0.24, 0.30), "dado_high": 1.4, "tint": Color(1.0, 0.88, 0.68), "dim": 0.62, "fill": 0.72, "reach": 12.0, "shadow_reach": 4.0},
+	&"fire_house": {"floor": &"concrete", "rise": 5.6, "ceiling": 5.2, "depth": 17.0, "bay": 5.98, "counter": [9.6, 5.4, 180.0], "clerk": [9.6, 7.4, 0.0],
+		"wall": Color(0.76, 0.74, 0.68), "dado": Color(0.46, 0.13, 0.09), "dado_high": 1.4, "tint": Color(1.0, 0.92, 0.78), "dim": 0.62, "fill": 0.74, "reach": 15.0, "shadow_reach": 4.0},
+	&"car_dealer": {"floor": &"tiles", "rise": 5.4, "ceiling": 5.05, "depth": 17.0, "bay": 4.78, "counter": [7.4, 12.0, 180.0], "clerk": [7.4, 14.0, 0.0],
+		"wall": Color(0.82, 0.80, 0.74), "dado": Color(0.55, 0.32, 0.18), "dado_high": 0.6, "tint": Color(1.0, 0.94, 0.84), "dim": 0.7, "fill": 0.8, "reach": 13.0, "shadow_reach": 4.0},
 }
 ## Homes to rent or buy. Nobody serves there, and their doors open only for her.
 const HOMES: Array[StringName] = [&"flat", &"cottage"]
+## Rooms whose real lamps are out until she is at the door, so that their windows cost the street next to nothing. Every new room belongs here.
+const THRIFTY: Array[StringName] = [&"dovecote", &"laundry", &"flat", &"cottage", &"cab_office", &"fire_house", &"car_dealer"]
+## Rooms a car can be driven into or out of.
+const GATES: Array[StringName] = [&"garage", &"boatyard", &"cab_office", &"fire_house", &"car_dealer"]
 ## tint, dim and fill, where given, are the colour and strength of its lamps and of the light its walls throw back.
 ## wide: how much of a broad front the room takes up, about its middle. set_back: how far behind the lot's front the wall stands.
 
@@ -58,6 +68,10 @@ const SAME_AS := {&"landfall_garage": &"garage", &"landfall_home": &"safehouse",
 
 static func kind(place: StringName) -> StringName:
 	return SAME_AS.get(place, place)
+
+
+static func has_gate(place: StringName) -> bool:
+	return kind(place) in GATES
 
 
 static func has(place: StringName) -> bool:
@@ -789,6 +803,32 @@ func _garage() -> void:
 		for z: float in [4.0, 10.8]:
 			_tube(x, z, 4.2 if absf(x) < 1.0 else 3.7, 2.2)
 	_tube(-4.4, back - 0.9, 3.1, 2.2)
+	_rounds(Vector3(-7.0, 0, 3.3))
+
+
+## What waits for a parcel round, on a rack that looks to the lane, with the list hanging from it. See ParcelDesk.
+func _rounds(at: Vector3) -> void:
+	_wall(at + Vector3(-0.35, 0, -1.2), at + Vector3(0.35, 1.7, 1.2))
+	for x: float in [-0.35, 0.31]:
+		for z: float in [-1.2, 1.16]:
+			_box(at + Vector3(x, 0, z), at + Vector3(x + 0.04, 2.25 if x < 0.0 else 1.7, z + 0.04), IRON)
+	for y: float in [0.25, 0.85, 1.42]:
+		_box(at + Vector3(-0.35, y - 0.04, -1.2), at + Vector3(0.35, y, 1.2), PINE)
+		var z := -1.12
+		while z < 0.85:
+			var size := Vector3(_random.randf_range(0.34, 0.6), _random.randf_range(0.16, 0.42), _random.randf_range(0.24, 0.48))
+			var from := at + Vector3(-size.x * 0.5, y, z)
+			var brown := Color(0.62, 0.48, 0.32) * _random.randf_range(0.85, 1.1)
+			_box(from, from + size, brown)
+			_box(from + Vector3(-0.003, 0, size.z * 0.5 - 0.015), from + size * Vector3(1, 1, 0.5) + Vector3(0.003, 0.004, 0.015), CREAM, 11, 63 - 8)
+			_box(from + Vector3(size.x, 0.05, 0.03), from + Vector3(size.x + 0.004, 0.13, size.z * 0.42), CREAM)
+			z += size.z + _random.randf_range(0.03, 0.12)
+	_box(at + Vector3(-0.33, 1.86, -1.16), at + Vector3(-0.27, 2.25, 1.2), TEAL)
+	_parts.words.append(["PARCEL ROUNDS", _xf * Transform3D(Basis(Vector3.UP, PI * 0.5), at + Vector3(-0.262, 2.055, 0.02)), 0.19, CREAM, 0.0, &"strong"])
+	_box(at + Vector3(0.36, 0.95, 0.5), at + Vector3(0.375, 1.32, 0.8), OAK)  # a board with five lines, none of them in order
+	_box(at + Vector3(0.375, 0.97, 0.52), at + Vector3(0.379, 1.28, 0.78), CREAM)
+	for i in 5:
+		_box(at + Vector3(0.379, 1.01 + i * 0.05, 0.55), at + Vector3(0.381, 1.02 + i * 0.05, 0.74 - 0.03 * (i * 2 % 3)), IRON)
 
 
 func _tyre(at: Vector3) -> void:

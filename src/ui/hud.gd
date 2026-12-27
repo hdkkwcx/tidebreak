@@ -40,8 +40,9 @@ var prompts: Array[Array] = []
 var hold := {}
 ## The race in hand: {place, of, time, best, lap, laps, big}. Empty when there is none.
 var race := {}
+var stops: Array[Vector3] = []  # further places a job can go on at, besides goal_at
 ## The shift she is working: {title, left: seconds, earned, tray: names}, or anything else against the clock, with `right`
-## and `under` for its words. Empty when there is none.
+## and `under` for its words, and `share` for a line that runs down. Empty when there is none.
 var shift := {}
 ## Shown above the objective, such as the mission's title.
 var kicker := ""
@@ -277,6 +278,8 @@ func _draw_chart() -> void:
 			var spot := _chart.to_view(car.global_position) - centre
 			if spot.length() < radius - 10.0:
 				_car_mark(on, centre + spot, car, UiStyle.BUFF)
+	for at in stops:
+		_stop_mark(on, centre + (_chart.to_view(at) - centre).limit_length(radius - 9.0), 7.0)
 	if is_instance_valid(delivery):
 		_car_mark(on, centre + (_chart.to_view(delivery.global_position) - centre).limit_length(radius - 10.0), delivery, UiStyle.BUFF)
 	if waypoint.is_finite():
@@ -289,6 +292,13 @@ func _draw_chart() -> void:
 		UiStyle.diamond(on, centre + spot, 9.0, UiStyle.TEAL)
 		UiStyle.diamond(on, centre + spot, 3.5, UiStyle.DEEP)
 	draw_boat(on, centre, _heading() + _chart.turn, 12.0)
+
+
+## A hollow diamond: a place that will do as well as the full one.
+static func _stop_mark(on: CanvasItem, at: Vector2, size: float) -> void:
+	UiStyle.diamond(on, at, size + 2.0, UiStyle.DEEP)
+	UiStyle.diamond(on, at, size, UiStyle.TEAL)
+	UiStyle.diamond(on, at, size - 3.0, UiStyle.DEEP)
 
 
 ## A short bar pointing the way the car faces.
@@ -346,7 +356,7 @@ func _draw_gauges() -> void:
 	_draw_purse()
 	if player and player.car:
 		_draw_speed()
-	elif weapon:
+	elif weapon and not (player and player.nozzle):
 		_draw_weapon()
 	_draw_centre()
 	_draw_race()
@@ -571,9 +581,9 @@ func _draw_height(craft: Aircraft, right: float, bottom: float) -> void:
 
 func _draw_centre() -> void:
 	var middle := _gauges.size * 0.5
-	if player and player.car == null and weapon and not weapon.is_melee():
+	if player and player.car == null and weapon and (player.nozzle or not weapon.is_melee()):
 		if player.aiming:
-			var gap := 6.0 + (weapon.spread + weapon.heat) * 420.0
+			var gap := 14.0 if player.nozzle else 6.0 + (weapon.spread + weapon.heat) * 420.0
 			for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 				_gauges.draw_line(middle + way * gap, middle + way * (gap + 9.0), Color(UiStyle.DEEP, 0.7), 4.0, true)
 				_gauges.draw_line(middle + way * gap, middle + way * (gap + 9.0), UiStyle.INK, 2.0, true)
@@ -660,8 +670,21 @@ func _draw_shift() -> void:
 	var middle := _gauges.size.x * 0.5
 	UiStyle.plate(_gauges, Rect2(middle - 330, 36, 660, 112), UiStyle.SHADE, 200, 200)
 	UiStyle.write(_gauges, UiStyle.label(), Vector2(middle, 64), shift.title, 20, UiStyle.TEAL, 0.5)
-	UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle - 20, 106), "%d:%02d" % [int(shift.left) / 60, int(shift.left) % 60], 40, UiStyle.INK if shift.left > 20.0 else UiStyle.RUST, 1.0)
-	UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle + 20, 106), shift.get("right", "%d marks" % shift.get("earned", 0)), 32, UiStyle.BUFF)
+	var timed: bool = shift.get("left", -1.0) >= 0.0
+	if timed:
+		UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle - 20, 106), "%d:%02d" % [int(shift.left) / 60, int(shift.left) % 60], 40, UiStyle.INK if shift.left > 20.0 else UiStyle.RUST, 1.0)
+	UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle + (20 if timed else 0), 106), shift.get("right", "%d marks" % shift.get("earned", 0)), 32, UiStyle.BUFF, 0.0 if timed else 0.5)
+	if shift.has("gauge"):  # how a passenger feels, or what is left of a load
+		var share := clampf(shift.gauge, 0.0, 1.0)
+		var bar := Rect2(middle - 90, 126, 180, 9)
+		UiStyle.write(_gauges, UiStyle.body(), Vector2(bar.position.x - 14, 137), shift.gauge_name, 22, UiStyle.INK, 1.0)
+		_gauges.draw_rect(bar, Color(UiStyle.INK, 0.2))
+		_gauges.draw_rect(Rect2(bar.position, Vector2(bar.size.x * share, bar.size.y)), UiStyle.TEAL if share > 0.65 else UiStyle.BUFF if share > 0.4 else UiStyle.RUST)
+		UiStyle.write(_gauges, UiStyle.body(), Vector2(bar.end.x + 14, 137), shift.gauge_words, 22, UiStyle.DIM)
+		return
+	if shift.has("share"):  # of water left, a line along the foot of the plate
+		_gauges.draw_rect(Rect2(middle - 200, 143, 400, 5), Color(UiStyle.INK, 0.22))
+		_gauges.draw_rect(Rect2(middle - 200, 143, 400 * clampf(shift.share, 0.0, 1.0), 5), UiStyle.TEAL if shift.share > 0.25 else UiStyle.RUST)
 	if shift.has("under"):
 		UiStyle.write(_gauges, UiStyle.body(), Vector2(middle, 136), shift.under, 22, UiStyle.INK, 0.5)
 		return

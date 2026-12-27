@@ -356,6 +356,9 @@ func show_cars() -> void:
 			row.entry = {"id": &"", "title": CarSpec.named(kept.type).display_name, "detail": CarShop.condition(kept), "price": CarDelivery.PRICE,
 				"state": &"buy" if why == "" and not away else &"none", "why": "Out" if away else ""}
 			row.pressed.connect(_order.bind(kept, row))
+			if kept.get("wreck", false):
+				row.entry.merge({"detail": "A write-off. They can build it up again.", "price": CarDelivery.rebuild_price(kept), "state": &"buy", "why": ""}, true)
+				row.affordable = row.entry.price <= game.profile.money
 			column.add_child(row)
 			first = first if first else row
 	gap(8)
@@ -366,6 +369,12 @@ func show_cars() -> void:
 func _order(kept: Dictionary, row: ShopRow) -> void:
 	if row.entry.state == &"none":
 		AudioDirector.play_ui(&"ui_error")
+		return
+	if kept.get("wreck", false):
+		var refused := game.delivery.have_rebuilt(kept)
+		AudioDirector.play_ui(&"ui_spend" if refused == "" else &"ui_error")
+		if refused == "":
+			show_cars()
 		return
 	await leave()
 	var why := game.delivery.order(kept)
@@ -487,7 +496,7 @@ func show_notes() -> void:
 			var done := i < mission.index
 			words(("Done   " if done else "Now   ") + mission.steps[i].goal, 23, UiStyle.DIM if done else UiStyle.INK)
 		gap(8)
-		words("Pays %s marks" % UiStyle.grouped(mission.reward), 23, UiStyle.BUFF)
+		words("Pays %s marks" % UiStyle.grouped(mission.reward) if game.town.drive == null else "%s marks earned so far" % UiStyle.grouped(game.town.drive.earned), 23, UiStyle.BUFF)
 	gap(8)
 	var back := button("Back", go_back, 25)
 	if mission:
@@ -497,7 +506,7 @@ func show_notes() -> void:
 
 func show_give_up() -> void:
 	page("Give it up?", game.director.mission.title, show_notes)
-	words("The job ends here and pays nothing. You can take it again from the start." if Story.jobs.has(game.director.mission.id) else "The job ends here and pays nothing.", 23)
+	words("The shift ends here. What you have earned so far is yours." if game.town.drive else "The job ends here and pays nothing. You can take it again from the start." if Story.jobs.has(game.director.mission.id) else "The job ends here and pays nothing.", 23)
 	gap(8)
 	var keep := button("Keep at it", show_notes, 25)
 	button("Give up", func() -> void:
@@ -529,6 +538,9 @@ func show_jobs() -> void:
 		var live: bool = game.director.mission == null and (not job.has("ready") or job.ready.call())
 		var row := _list_row(job.title, "Story" if job.get("story", false) else "Side job", UiStyle.grouped(job.pay), show_job.bind(job), live)
 		first = first if first else row
+	var known := Careers.KINDS.filter(func(kind: StringName) -> bool: return Careers.done(game.town.book, kind) > 0)
+	var trades := _list_row("Shifts and grades", "%d of %d kinds of work tried" % [known.size(), Careers.KINDS.size()], "", show_trades)
+	first = first if first else trades
 	if not game.profile.finished.is_empty():
 		var again := _list_row("Finished jobs", "Play one again for a quarter of the pay", str(game.profile.finished.size()), show_finished, game.director.mission == null)
 		first = first if first else again
@@ -536,6 +548,25 @@ func show_jobs() -> void:
 		words("Nothing going. Try again when the tide turns.", 23)
 		first = button("Back", go_back, 25)
 	first.grab_focus()
+
+
+## Work with grades, and where to ask for it. Choosing one sets a course there.
+func show_trades() -> void:
+	page("Shifts and grades", "", show_jobs)
+	var book := game.town.book
+	var first: Button
+	for kind in Careers.KINDS:
+		var trade: Dictionary = Careers.ALL[kind]
+		if not game.places.has(trade.place):
+			continue
+		var done := Careers.done(book, kind)
+		var next := Careers.to_next(book, kind)
+		var detail := "Ask at %s" % Places.title(trade.place) if done == 0 else "%s. %d done%s" % [Careers.title(book, kind), done, ", %d more to the next grade" % next if next > 0 else ""]
+		var row := _list_row(trade.title, detail, "x %.1f" % Careers.rate(book, kind), func() -> void:
+			game.interface.set_waypoint(game.places[trade.place].origin)
+			leave())
+		first = first if first else row
+	(first if first else button("Back", go_back, 25)).grab_focus()
 
 
 ## Story jobs already done, to play again. Her money, cars and place in the story stay as they are.

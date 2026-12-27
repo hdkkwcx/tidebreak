@@ -89,3 +89,74 @@ func work_a_shift(place: StringName) -> void:
 	check(game.profile.money == before + round_.earned, "%s: paid %d for %d" % [place, game.profile.money - before, round_.earned])
 	check(round_.earned >= 60 and round_.earned <= 400, "%s: a first shift pays %d" % [place, round_.earned])
 	check(game.town.book.count(StringName("shifts_" + place)) == worked + 1, "%s: the shift is forgotten" % place)
+
+
+## Walks a body as wide as hers in through each door and out again.
+func walk_the_doors(places: Array[StringName]) -> void:
+	var world := await _open()
+	var step := 1.0 / Engine.physics_ticks_per_second
+	for place in places:
+		var door := await _enter(place)
+		check(world.game.places.has(place), "%s is not on the map" % place)
+		var body := CharacterBody3D.new()
+		body.floor_snap_length = 0.35
+		body.floor_max_angle = deg_to_rad(48)
+		body.collision_layer = 0
+		body.collision_mask = 1
+		var shape := CapsuleShape3D.new()
+		shape.radius = 0.31
+		shape.height = 1.78
+		var collider := CollisionShape3D.new()
+		collider.shape = shape
+		collider.position.y = 0.89
+		body.add_child(collider)
+		add_child(body)
+		body.global_position = door * Vector3(0, 0.5, -3.0)
+		await physics_frames(1)
+		for to: Vector3 in [door * Vector3(0, 0, 1.6), door * Vector3(0, 0, -3.0)]:
+			for i in 420:
+				var away := to - body.global_position
+				away.y = 0.0
+				if away.length() < 0.12:
+					break
+				var flat := away.normalized() * 3.0
+				body.velocity = Vector3(flat.x, body.velocity.y - 18.0 * step, flat.z)
+				body.move_and_slide()
+				if body.is_on_floor():
+					body.velocity.y = 0.0
+			await physics_frames(1)
+			check(Vector2(to.x - body.global_position.x, to.z - body.global_position.z).length() < 0.15, "%s: stuck in the doorway" % place)
+		body.free()
+
+
+## Stands her at everything there is to use in each room: the spot is free, and that very thing gets the button.
+func try_the_fixtures(places: Array[StringName], least := 3) -> void:
+	var world := await _open()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.31
+	capsule.height = 1.78
+	for place in places:
+		await _enter(place)
+		check(world.keepers.is_open(place), "nobody serves in %s at 20:00" % place)
+		var count := 0
+		for fixture in world.game.town.fixtures.all:
+			if fixture.place != place:
+				continue
+			count += 1
+			var query := PhysicsShapeQueryParameters3D.new()
+			query.shape = capsule
+			query.transform.origin = fixture.at + Vector3.UP * 0.95
+			query.collision_mask = 1 | 2
+			query.exclude = [world.game.player.get_rid()]
+			var door: Transform3D = world.city.map.interiors[place].door
+			var at := door.affine_inverse() * fixture.at
+			for hit in world.get_world_3d().direct_space_state.intersect_shape(query, 3):
+				check(false, "%s: %s stands on the spot at %.1f, %.1f" % [place, hit.collider.name, at.x, at.z])
+			if (fixture.words.call() as Array).is_empty():
+				continue  # the machines that run today
+			_stand(fixture)
+			await physics_frames(2)
+			var found := world.game.town.fixtures.found()
+			check(found == fixture, "%s: at %.1f, %.1f she is offered %s" % [place, at.x, at.z, found.words.call() if found else "nothing"])
+			check(world.game.counters.offered() == &"town", "%s: another counter gets the button at %.1f, %.1f" % [place, at.x, at.z])
+		check(count >= least, "%s has only %d things to do" % [place, count])

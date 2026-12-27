@@ -3,7 +3,8 @@ extends Node
 ## The rooms of the town as places to spend time in: who is there to talk to, what can be used, and what it leaves behind.
 ## Rooms are described by Interiors, people by Townsfolk, memory by TownBook. This joins them to the game.
 
-const HOSTS := {&"suvi": &"noodles", &"pim": &"arcade", &"cass": &"barber", &"halina": &"bar", &"vesper": &"vesper", &"penrose": &"penrose", &"tamm": &"police_station", &"ansel": &"dovecote", &"wenna": &"laundry"}
+const HOSTS := {&"suvi": &"noodles", &"pim": &"arcade", &"cass": &"barber", &"halina": &"bar", &"vesper": &"vesper", &"penrose": &"penrose", &"tamm": &"police_station", &"ansel": &"dovecote", &"wenna": &"laundry",
+	&"rafe": &"cab_office", &"coyle": &"fire_house", &"lotte": &"car_dealer"}
 const PLAY := 2  # marks a go
 const MENDING := 45
 const PENNY := 5
@@ -35,6 +36,9 @@ var desks := Desks.new()
 var life := HomeLife.new()
 var laundry := Laundry.new()
 var shift: Shift
+var drive: DriveShift  # a shift behind the wheel, see begin_drive()
+## What each newer place does, by class. A part is reached with part(CabOffice).
+var parts: Array[TownPart] = [CabOffice.new(), FireHouse.new(), CarDealer.new(), ParcelDesk.new()]
 var book: TownBook:
 	get: return TownBook.of(game.profile)
 
@@ -70,7 +74,7 @@ func _ready() -> void:
 	desks.game = game
 	laundry.town = self
 	laundry.game = game
-	for part: Node in [burglary, curios, jail, life]:
+	for part: Node in [burglary, curios, jail, life] + parts:
 		part.town = self
 		part.game = game
 		add_child(part)
@@ -97,10 +101,19 @@ func _ready() -> void:
 
 ## True while a shift or a meal has her hands, so that nothing else is offered.
 func is_busy() -> bool:
-	return _busy or shift != null
+	return _busy or shift != null or parts.any(func(one: TownPart) -> bool: return one.is_busy())
+
+
+func part(which: Script) -> TownPart:
+	for one in parts:
+		if one.get_script() == which:
+			return one
+	return null
 
 
 func _save() -> void:
+	for one in parts:
+		one.note()
 	if game.director.mission == null and game.heat.level == 0:
 		game.interface.save_game()
 
@@ -115,15 +128,18 @@ func _fit(rooms: Dictionary) -> void:
 		if Shopkeepers.HOURS.has(place):
 			var spec := Interiors.spec_of(place)
 			var bays := maxi(roundi((rooms[place].size.x + Interiors.WALL * 2.0) / spec.bay), 1)
-			var wide: float = 1.2 * (rooms[place].size.x + Interiors.WALL * 2.0) / bays / 3.0
-			doors.hang(place, door * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.16)), wide, 2.75 * spec.rise / FacadeKit.H * 0.83, Building.DOORS[hash(place) % 5], Shopkeepers.HOURS[place])
+			var gate := Interiors.has_gate(place)
+			var wide: float = (2.6 if gate else 1.2) * (rooms[place].size.x + Interiors.WALL * 2.0) / bays / 3.0
+			doors.hang(place, door * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.16)), wide, (2.42 if gate else 2.75 * 0.83) * spec.rise / FacadeKit.H, Building.DOORS[hash(place) % 5], Shopkeepers.HOURS[place])
 			fixtures.add(&"", door * Vector3(0, 0, -0.7), door * Vector3(0, 0, 1.0), burglary.door_words.bind(place), burglary.pick_door.bind(place), 1.6)
 	burglary.fit(rooms)
 	curios.fit(rooms)
 	jail.fit(rooms)
 	life.fit(rooms)
 	laundry.fit(rooms)
-	for part: Node in [doors, burglary, curios, jail]:
+	for one in parts:
+		one.fit(rooms)
+	for part: Node in [doors, burglary, curios, jail] + parts:
 		Interiors.light_up(part)
 	for who: Array in [[&"vesper", [0.0, 6.35, 0.0, 8.3], "Talk to Odile Vesper"], [&"penrose", [-3.6, 6.2, -3.6, 8.2], "Talk to Penrose"]]:
 		if rooms.has(who[0]):
@@ -250,6 +266,8 @@ func _rows() -> Array:
 				var rival: Dictionary = Darts.RIVALS[id]
 				var beaten := book.times_today(StringName("beat_" + id)) >= Darts.MOST_WINS
 				out.append(_row("Darts against %s" % rival.name, rival.about, "Not again today" if beaten else "%d marks" % rival.stake, _start_darts.bind(id), not beaten and game.profile.money >= rival.stake))
+	for one in parts:
+		out.append_array(one.rows(who))
 	if ShiftRound.JOBS.has(place):
 		var worked := book.count(StringName("shifts_" + place))
 		var idle := game.director.mission == null
@@ -608,6 +626,30 @@ func _on_shift_over(place: StringName, round_: ShiftRound, finished: bool) -> vo
 	_save()
 
 
+## A shift behind the wheel. One at a time, and never beside another job.
+func begin_drive(next: DriveShift) -> void:
+	if drive or game.director.mission:
+		next.free()
+		return
+	drive = next
+	next.game = game
+	next.ended.connect(_on_drive_over)
+	add_child(next)
+
+
+func _on_drive_over(done: DriveShift, finished: bool) -> void:
+	drive = null
+	if finished:
+		var promoted := Careers.finish(book, done.kind)
+		game.hud.announce(Careers.ALL[done.kind].title, Careers.title(book, done.kind) if promoted else "Shift done", "%s marks" % UiStyle.grouped(done.earned))
+		AudioDirector.play_ui(&"ui_mission_complete")
+		sway_here(1)
+	else:
+		var words := [done.why + "." if done.why != "" else "", "Half a shift. %d marks are yours all the same." % done.earned if done.earned > 0 else ""]
+		Events.message.emit(" ".join(words).strip_edges(), 5.0)
+	_save()
+
+
 # ---- small helpers for the wrong side of the counter -----------------------------------------------------------------
 
 ## Opens fine work and waits until she is done with it. She stands or kneels there meanwhile, and the town goes on.
@@ -740,6 +782,8 @@ func _feel() -> void:
 	game.player.health.recovers_to = (0.8 if book.feels(&"warm") else 0.5) + (0.1 if book.feels(&"rested") else 0.0)
 	game.player.vigour = VIGOUR if book.feels(&"light") else 1.0
 	game.heat.ease = (EASE if book.feels(&"new_face") else 1.0) * (Record.HARDER if Record.is_known(book) else 1.0) * (Curios.HIDDEN if curios.is_hidden(game.player.global_position) or life.is_hidden(game.player.global_position) else 1.0) * (Laundry.KNOWN if _is_described() else 1.0)
+	for one in parts:
+		game.heat.ease *= one.ease_of_search()
 
 
 ## Dressed as the constables have it written down. In a job they have other things to go by.
@@ -773,19 +817,19 @@ func _tend_lamps() -> void:
 		var paint: ShaderMaterial = room.material_override
 		paint.set_shader_parameter("daylight", lerpf(MOONLIGHT, DAYLIGHT, day))
 		var place: StringName = room.get_meta(&"room")
-		var lit := _is_at(place, within) if place in HomeRooms.PLACES_OF else place == within or eye.distance_to(room.to_global(room.get_meta(&"lamp"))) <= ACROSS
+		var lit := _is_at(place, within) if place in Interiors.THRIFTY else place == within or eye.distance_to(room.to_global(room.get_meta(&"lamp"))) <= ACROSS
 		var shader := Interiors.ROOM_PAINT if lit or day >= 0.02 and shines_in.call(room.global_basis * (room.get_meta(&"out") as Vector3)) else Interiors.ROOM_FAR
 		if paint.shader != shader:
 			paint.shader = shader
-		if place in HomeRooms.PLACES_OF:
+		if place in Interiors.THRIFTY:
 			paint.set_shader_parameter("real_lamp", Interiors.REAL_LAMP if lit else NO_LAMP)
 	for spot: SpotLight3D in get_tree().get_nodes_in_group(&"room_spots"):
-		if spot.get_meta(&"room") in HomeRooms.PLACES_OF:
+		if spot.get_meta(&"room") in Interiors.THRIFTY:
 			spot.visible = _is_at(spot.get_meta(&"room"), within)
 	for fill: OmniLight3D in get_tree().get_nodes_in_group(&"room_fills"):  # seen from outside it stops at the front, or the street pays for it
 		var reach: Vector2 = fill.get_meta(&"reach")
 		fill.omni_range = reach.x if fill.get_meta(&"room") != within and eye.distance_to(fill.global_position) > ACROSS else reach.y
-		if fill.get_meta(&"room") in HomeRooms.PLACES_OF:  # it shines on people only, and at home there is only Ines
+		if fill.get_meta(&"room") in Interiors.THRIFTY:  # it shines on people only, and at home there is only Ines
 			fill.visible = _is_at(fill.get_meta(&"room"), within) or not Interiors.HOMES.has(fill.get_meta(&"room")) and not _is_dark(fill.get_meta(&"room"))
 	for probe: ReflectionProbe in get_tree().get_nodes_in_group(&"room_probes"):
 		probe.visible = probe.get_meta(&"room") == within or eye.distance_to(probe.global_position) < ACROSS

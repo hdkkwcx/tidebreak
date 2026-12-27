@@ -5,11 +5,15 @@ extends Node
 ## A delivered car keeps its entry in `Profile.garage`, with `out` set while it is on the streets and an `id` to tell it by.
 ## The car carries that same entry as its `bay` meta. Saves never keep `out`, so quitting puts every car back.
 ##
+## A car bought with papers (`papers`, and `paid` for what it cost her) keeps its entry in the garage always. Wrecked, it is
+## marked `wreck` and stays in its bay until she has it rebuilt or gives it away.
+##
 ## The hire firm sends its cars the same way. Those have an entry of their own with `hired` set, which is in no garage: once
 ## given back, left behind or wrecked it is gone, and the next call is paid for anew.
 
 const PRICE := 30
 const CALL_PRICE := 600  # for one of CarSpec.ON_CALL, every time
+const REBUILD := 0.1  # of what a bought car cost, to have it back from a wreck
 const ROAD_REACH := 60.0  # how far from a road she can be
 const WAY := Vector2(115.0, 230.0)  # length of the drive, nearest and furthest
 const WAY_AGAIN := Vector2(60.0, 160.0)  # when the first try was held up
@@ -71,6 +75,8 @@ func order(kept: Dictionary) -> String:
 	var why := refusal()
 	if why != "":
 		return why
+	if kept.get("wreck", false):
+		return "That one has to be built up again first."
 	if kept.get("out", false) or not game.profile.garage.any(func(entry: Dictionary) -> bool: return is_same(entry, kept)):
 		return "That car is not in its bay."
 	return _dispatch(kept, PRICE)
@@ -123,7 +129,29 @@ func _dispatch(kept: Dictionary, price: int) -> String:
 ## Ties a car on the streets to its place in the garage.
 static func link(car: Car, kept: Dictionary) -> void:
 	kept.out = true
+	kept.get_or_add("id", maxi(randi(), 1))
+	kept.erase("wreck")
 	car.set_meta(&"bay", kept)
+
+
+static func rebuild_price(kept: Dictionary) -> int:
+	return maxi(int(snappedf(kept.get("paid", 0) * REBUILD, 10.0)), 10)
+
+
+## A write-off with papers as good as new, but for what was worn before.
+static func rebuild(kept: Dictionary) -> void:
+	kept.erase("wreck")
+	kept.health = 1.0
+
+
+## Pays for that by telephone. Returns why not, or an empty text.
+func have_rebuilt(kept: Dictionary) -> String:
+	if not kept.get("wreck", false):
+		return "There is nothing the matter with it."
+	if not game.profile.spend(rebuild_price(kept)):
+		return "That costs %d marks." % rebuild_price(kept)
+	rebuild(kept)
+	return ""
 
 
 ## The garage's entry for a car that has a bay there, or an empty one.
@@ -307,7 +335,7 @@ func _put_back(car: Car) -> void:
 	car.queue_free()
 
 
-## A wreck is gone for good, unless it happened before the car ever reached her.
+## A wreck is gone for good, unless it happened before the car ever reached her, or it has papers.
 func _lose(car: Car) -> void:
 	var kept := bay_of(car)
 	var from := sender(car)
@@ -320,6 +348,10 @@ func _lose(car: Car) -> void:
 		car.engine_on = false
 		kept.out = false
 		_refund("There was a crash on the way. They will mend the car", from)
+	elif kept.get("papers", false):
+		kept.merge(CarShop.describe(car), true)
+		kept.merge({"out": false, "wreck": true, "health": 0.0}, true)
+		game.hud.note(from, "Your %s is a write-off. They can build it up again for %d marks: ring them" % [car.spec.display_name, rebuild_price(kept)])
 	else:
 		for i in game.profile.garage.size():
 			if is_same(game.profile.garage[i], kept):

@@ -152,6 +152,8 @@ func targets() -> Array[Array]:
 	var out: Array[Array] = []
 	if game.hud.goal_at.is_finite():
 		out.append([&"", game.hud.goal_at, _goal_title()])
+	for at in game.hud.stops:
+		out.append([&"", at, _goal_title()])
 	for id in game.places:
 		out.append([id, game.places[id].origin, Places.title(id)])
 	for mast in game.masts.found():
@@ -238,6 +240,8 @@ func _draw_marks() -> void:
 		var at := _chart.to_view(game.interface.waypoint)
 		UiStyle.diamond(on, at, 15.0, UiStyle.DEEP)
 		UiStyle.diamond(on, at, 12.0, UiStyle.BUFF)
+	for stop in game.hud.stops:
+		Hud._stop_mark(on, _chart.to_view(stop), 9.0)
 	if game.hud.goal_at.is_finite():
 		var at := _chart.to_view(game.hud.goal_at)
 		UiStyle.diamond(on, at, 18.0 + 3.0 * sin(_pulse * 3.0), Color(UiStyle.TEAL, 0.35))

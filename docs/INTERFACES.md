@@ -76,6 +76,11 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `CarSpec.random(rng, mix)` draws a type for a place: `town` (Port Maren, the default), `docks`, `farm` or `city`, listed in `CarSpec.MIXES`.
 - `TramService.derail(tram)` takes a tram off its line and leaves a `TramWreck` (a loose body) in its place; null while Ines is aboard. Only `Car._ram_tram` calls it,
   for vehicles whose spec has `rams`. Wrecks are cleared away once out of sight.
+- Tuning: `Tuning` (`src/economy/tuning.gd`) has steps, prices, lamp colours and wear. `Tuning.of(car)` reads them off a car, `CarShop.equip(car, kept)` puts them on together with the
+  tyres; `CarShop.describe` holds them, and what an old entry lacks means an untouched car. Tuning changes `engine_power`, `brake_force` and `bite` of the car, never its `spec`; what it adds to the engine fades in a bend.
+- Papers: a garage entry with `papers` and `paid` was bought at Copperline Motors (`CarDealer`, `CarStock`). It stays in `profile.garage` while the car is out, and after a wreck too, with `wreck` set, until
+  `delivery.have_rebuilt(kept)`. Only such a car can be traded in, for `CarStock.worth(kept)`. A car with the `on_duty` meta is a firm's (`CarShop.is_lent`): no garage, race or checkpoint keeps it.
+- The dealer's page in the TownBook is `profile.town.dealer`: `sold` and `seen` by week, `owes`, and `trial` while a car is out to be tried.
 - `CarSpec.ON_CALL` names the vehicles only the phone brings. They have no weight in any traffic mix, no shop sells them and no garage keeps them. `game.delivery.call_out(type)` pays 600
   and sends one, returning why not, or ""; `hired(type)` is the one she has out. Its `bay` meta is an entry with `hired`, which is in no garage.
 - A spec with `thrust` gets a `RocketMotor` (flame, light, smoke, sound), which follows `car.burn`; `car.boost` is the switch. `rams` lets a vehicle throw lighter ones aside.
@@ -194,6 +199,15 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `player.occupied` freezes her hands and feet, `player.disarmed` puts her weapons away. Both are set by the parts above only.
 - People: `Townsfolk.ALL` has their words, likes and what friendship brings; `Town._rows()` what they offer; `HostScreen` shows it.
 - Shifts: `ShiftRound` holds the rules without a room, `Shift` puts them on the floor. `Shift.FLOOR` guests stand in the order of `Shopkeepers.COMPANY`.
+- Shifts behind the wheel (`src/places/work/`): a `DriveShift` runs one `Mission`. `run(title, steps)`, `pay(marks)` for each piece of work, `bring(...)` for the firm's car, `_watch(delta)` every tick
+  (do not override `_physics_process`), `_on_step`, `_clear`. It is not saved: the game is saved at its start and the money stays. Afterwards the car has the meta `DriveShift.LENT`: taking it is theft, no garage keeps it.
+  `town.begin_drive(shift)` starts one, `Careers` counts them. `CabShift` has fares, `ParcelRound` five doors in any order (the nearest, or the one with the waypoint).
+- `RideFeel.watch(car)`, `step(delta)`: how a passenger or a load takes the driving, 1 to 0. `hud.shift` shows it with `gauge`, `gauge_name`, `gauge_words`; `hud.stops` are further goals, on the HUD and the chart.
+- Fires (`src/places/work/`): `FireShift.from(place, bay, engine)` is a shift with the Bellman from any station: `bay` is where it stands, nose out, and fires are looked for around it;
+  set `who` to its captain before `town.begin_drive(shift)`. `FireSpots.find()` answers with a place that may burn, `Blaze.light(spot, game)` burns there, `blaze.wet(path, seconds)`
+  counts only near a seat, `FireHose` is the hose in her hands and `HoseLine` the one on the ground (the crew of `FireCall` uses it too). `FireHouse` keeps an engine in the bay.
+- `player.nozzle` lets her aim with something that is no weapon. `game.hud.shift` takes `under`, `share` (a bar from 0 to 1) and no clock without `left` or with a negative one. `mission.skip_to(step)` leaves steps out.
+- `Building.front_openings()` lists the bays of a shed's front. A gated place that stands back from the street gets a drive to the kerb by itself (`_drive_up`).
 - Games: `Skerry`, `Deadweight` and `Darts` are rules only, so stand-ins can play them; the screens beside them draw.
 - `population.indoors` returns those in rooms, who count as witnesses.
 

@@ -36,6 +36,9 @@ const EVENINGS := {
 	&"police_station": ["Sergeant Tamm", "Constabulary. Lost, stolen, or yourself?"],
 	&"dovecote": ["Ansel Dovecote", "Every key on that wall is somebody's evening. Which one is yours?"],
 	&"laundry": ["Wenna Sorrel", "Pockets first. You would not believe what goes round with the shirts."],
+	&"cab_office": ["Rafe Tolliver", "Kestrel Cabs. Hold the line. No, not you, you can sit."],
+	&"fire_house": ["Captain Coyle", "Hands off the brass, please. We have only just finished it."],
+	&"car_dealer": ["Lotte Amsel", "Look as long as you like. They cannot drive off without you."],
 }
 ## How those behind a counter dress, unless they are shopkeepers.
 const DRESS := {&"garage": &"dockworker", &"landfall_garage": &"dockworker", &"skelmar_hospital": &"nurse", &"law_courts": &"lawyer", &"library": &"office", &"fire_station": &"firefighter"}
@@ -44,9 +47,10 @@ const DRESS := {&"garage": &"dockworker", &"landfall_garage": &"dockworker", &"s
 const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &"library": Vector2(9.0, 20.0), &"market_hall": Vector2(6.0, 14.5),
 	&"noodles": Vector2(11.0, 23.5), &"arcade": Vector2(12.0, 1.0), &"barber": Vector2(9.0, 21.0),
 	&"vesper": Vector2(9.0, 19.0), &"penrose": Vector2(10.0, 21.5),
-	&"dovecote": Vector2(9.0, 18.0), &"laundry": Vector2(7.0, 22.0)}
+	&"dovecote": Vector2(9.0, 18.0), &"laundry": Vector2(7.0, 22.0), &"car_dealer": Vector2(9.0, 19.0)}
 const FACES := {&"boatyard": &"teodor", &"hospital": &"imre", &"lighthouse": &"agda", &"bar": &"halina", &"noodles": &"suvi", &"arcade": &"pim", &"barber": &"cass",
-	&"vesper": &"vesper", &"penrose": &"penrose", &"police_station": &"tamm", &"dovecote": &"ansel", &"laundry": &"wenna"}
+	&"vesper": &"vesper", &"penrose": &"penrose", &"police_station": &"tamm", &"dovecote": &"ansel", &"laundry": &"wenna",
+	&"cab_office": &"rafe", &"fire_house": &"coyle", &"car_dealer": &"lotte"}
 ## People who are only there, in room space: [x, height, z, turn in degrees (0 looks out at the street), clip, role, seed].
 const COMPANY := {
 	&"hospital": [[5.3, 0.0, 2.5, 180.0, &"Sitting_Idle", &"civilian", 11], [-5.6, 0.0, 4.8, 180.0, &"Sitting_Talking", &"office", 23], [-6.2, 0.0, 4.8, 180.0, &"Sitting_Idle", &"civilian", 37],
@@ -62,8 +66,11 @@ const COMPANY := {
 	&"penrose": [[4.2, 0.0, 6.2, 265.0, &"Idle_FoldArms", &"civilian", 92], [-2.2, 0.0, 2.8, 90.0, &"Idle_Rail", &"office", 95]],
 	&"police_station": [[-5.9, 0.0, 2.14, 180.0, &"Sitting_Idle", &"civilian", 102], [4.7, 0.0, 4.14, 180.0, &"Sitting_Talking", &"dockworker", 107], [5.6, 0.0, 4.14, 180.0, &"Sitting_Idle", &"civilian", 111],
 		[9.36, 0.06, 13.6, 270.0, &"Sitting_Idle", &"dockworker", 118]],
+	&"fire_house": [[6.6, 0.0, 14.1, 0.0, &"Sitting_Talking", &"firefighter", 141], [9.4, 0.0, 14.1, 0.0, &"Sitting_Idle", &"firefighter", 147], [-9.4, 0.0, 6.6, 90.0, &"Idle_FoldArms", &"firefighter", 152]],
 	&"dovecote": [[-4.2, 0.0, 3.8, 90.0, &"Idle_FoldArms", &"civilian", 121]],
 	&"laundry": [[-4.2, 0.0, 5.75, 90.0, &"Idle_FoldArms", &"dockworker", 133]],
+	&"car_dealer": [[10.15, 0.0, 6.1, 0.0, &"Sitting_Idle", &"office", 141], [-3.9, 0.0, 8.0, 285.0, &"Idle_FoldArms", &"dockworker", 146]],
+	&"cab_office": [[7.5, 0.0, 3.62, 0.0, &"Sitting_Talking", &"dockworker", 141], [7.5, 0.0, 1.4, 180.0, &"Sitting_Idle", &"civilian", 146], [-5.0, 0.0, 3.4, 90.0, &"Idle_FoldArms", &"dockworker", 152]],
 }
 
 var game: Game
@@ -150,7 +157,7 @@ func _open(place: StringName, spot: Transform3D) -> void:
 	_rng.seed = hash(place)  # the same face every day
 	keeper.rng.seed = _rng.randi()
 	keeper.model = Cast.create(FACES[place]) if FACES.has(place) else CharacterModel.create(CharacterModel.random_look(_rng, DRESS.get(place, &"shopkeeper")))
-	if place in HomeRooms.PLACES_OF:
+	if place in Interiors.THRIFTY:
 		keeper.model.simple_from = ACROSS_THE_ROOM
 	keeper.transform = spot.translated(Vector3.UP * 0.05)
 	game.add_child(keeper)
@@ -170,7 +177,7 @@ func _open(place: StringName, spot: Transform3D) -> void:
 		person.pose = who[4]
 		person.model = CharacterModel.create(CharacterModel.random_look(_rng, who[5]))
 		if Interiors.spec_of(place).has("shadow_reach"):
-			person.model.simple_from = ACROSS_THE_ROOM if place in HomeRooms.PLACES_OF else BEHIND_GLASS
+			person.model.simple_from = ACROSS_THE_ROOM if place in Interiors.THRIFTY else BEHIND_GLASS
 		person.transform = room * Transform3D(Basis(Vector3.UP, deg_to_rad(who[3])), Vector3(who[0], who[1], who[2]))
 		game.add_child(person)
 		company.get_or_add(place, []).append(person)

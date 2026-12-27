@@ -25,7 +25,7 @@ func _draw_all() -> void:
 		return
 	var ahead := camera.global_position - camera.global_basis.z * 9.0
 	global_position = Vector3(ahead.x, camera.global_position.y - 6.0, ahead.z)
-	for effect: GPUParticles3D in [VehicleFx.fire(), VehicleFx.tyre_smoke(), VehicleFx.engine_smoke(false), VehicleFx.engine_smoke(true), VehicleFx.spray(), VehicleFx.jet(), VehicleFx.steam(), VehicleFx.rocket_smoke(), VehicleFx.downwash(5.0, false), VehicleFx.downwash(5.0, true)]:
+	for effect: GPUParticles3D in [VehicleFx.fire(), VehicleFx.tyre_smoke(), VehicleFx.engine_smoke(false), VehicleFx.engine_smoke(true), VehicleFx.spray(), VehicleFx.jet(), VehicleFx.steam(), VehicleFx.splash(), VehicleFx.pall(), VehicleFx.rocket_smoke(), VehicleFx.downwash(5.0, false), VehicleFx.downwash(5.0, true)]:
 		add_child(effect)
 	var foam := MeshInstance3D.new()
 	foam.mesh = PlaneMesh.new()
@@ -35,6 +35,11 @@ func _draw_all() -> void:
 	flame.mesh = BoxMesh.new()
 	flame.material_override = RocketMotor.look()
 	add_child(flame)
+	for look: Material in [FireHose.water(), Blaze.embers()]:
+		var lump := MeshInstance3D.new()
+		lump.mesh = BoxMesh.new()
+		lump.material_override = look
+		add_child(lump)
 	var disc := MeshInstance3D.new()
 	disc.mesh = PlaneMesh.new()
 	disc.material_override = Helicopter.disc_look(4)

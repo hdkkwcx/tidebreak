@@ -172,13 +172,15 @@ func _on_death(victim: Node3D, attacker: Node3D) -> void:
 
 
 func _on_entered(car: Car) -> void:
+	if car.has_meta(&"on_duty"):  # lent to her for a shift
+		return
 	if delivery.claim(car) or moorings.claim(car) or helipads.claim(car):
 		return
 	var driven := car.engine_on
 	var turned_out := Occupant.remove(car)
 	if turned_out:
 		population.turn_out(car, turned_out)
-	var public := car.spec.id in CarSpec.SERVICES
+	var public := car.spec.id in CarSpec.SERVICES or car.has_meta(DriveShift.LENT)  # a firm's own, once the shift is over
 	if driven or public:
 		Events.crime_committed.emit(&"car_theft", car.global_position, 3.0 if public else 2.0)
 

@@ -162,7 +162,24 @@ func test_nothing_stands_on_the_road() -> void:
 				seen += 1
 				check(city._roads.is_off_road(at, city.props.solid_size[prop]), "%s on the road at %s" % [prop, at.origin.snappedf(0.1)])
 	check(seen > 2000, "only %d things looked at" % seen)
+	_doors_are_free(city, keys)
 	city.free()
+
+
+## Whoever comes out of a room she can enter walks straight on to the kerb, and a car out of a gate does too.
+func _doors_are_free(city: City, keys: Array) -> void:
+	for place in city.map.interiors:
+		var door: Transform3D = city.map.interiors[place].door
+		var half := 2.2 if Interiors.has_gate(place) else 0.6
+		for key: Vector2i in keys:
+			var placed: Dictionary = city._chunks[key].props
+			for prop: StringName in placed:
+				if not city.props.solid_size.has(prop):
+					continue
+				for at: Transform3D in placed[prop]:
+					var local := door.affine_inverse() * at.origin
+					var wide: float = city.props.solid_size[prop].x * 0.5
+					check(absf(local.x) > half + wide or local.z > 0.0 or local.z < -4.5, "%s %.1f m before the door of %s" % [prop, -local.z, place])
 
 
 static func city_point(radius: float, bearing: float) -> Vector3:

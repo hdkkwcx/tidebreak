@@ -38,7 +38,7 @@ var laundry := Laundry.new()
 var shift: Shift
 var drive: DriveShift  # a shift behind the wheel, see begin_drive()
 ## What each newer place does, by class. A part is reached with part(CabOffice).
-var parts: Array[TownPart] = [CabOffice.new(), FireHouse.new(), CarDealer.new()]
+var parts: Array[TownPart] = [CabOffice.new(), FireHouse.new(), CarDealer.new(), ParcelDesk.new()]
 var book: TownBook:
 	get: return TownBook.of(game.profile)
 
@@ -644,8 +644,9 @@ func _on_drive_over(done: DriveShift, finished: bool) -> void:
 		game.hud.announce(Careers.ALL[done.kind].title, Careers.title(book, done.kind) if promoted else "Shift done", "%s marks" % UiStyle.grouped(done.earned))
 		AudioDirector.play_ui(&"ui_mission_complete")
 		sway_here(1)
-	elif done.earned > 0:
-		Events.message.emit("Half a shift. %d marks are yours all the same." % done.earned, 4.0)
+	else:
+		var words := [done.why + "." if done.why != "" else "", "Half a shift. %d marks are yours all the same." % done.earned if done.earned > 0 else ""]
+		Events.message.emit(" ".join(words).strip_edges(), 5.0)
 	_save()
 
 

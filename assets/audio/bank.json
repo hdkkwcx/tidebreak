@@ -429,6 +429,23 @@
 				"spot/buoy_bell_3.ogg"
 			]
 		},
+		"cab_radio": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": 1,
+			"unit": 4.0,
+			"reach": 18,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/cab_radio_1.wav",
+				"foley/cab_radio_2.wav",
+				"foley/cab_radio_3.wav"
+			]
+		},
 		"cabinet_slide": {
 			"level": -22,
 			"bus": "Effects",

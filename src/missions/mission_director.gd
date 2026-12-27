@@ -513,6 +513,7 @@ func _on_success(id: StringName, reward: int) -> void:
 	var error := game.profile.save(save_path)
 	if error != OK:
 		push_error("Could not save: %s" % error_string(error))
-	_lines.append(["Paid", "%d marks" % reward])
+	if reward > 0:  # a shift has paid for every piece of it already
+		_lines.append(["Paid", "%d marks" % reward])
 	mission.queue_free()
 	mission = null

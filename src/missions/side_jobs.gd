@@ -278,11 +278,15 @@ func _make_rider() -> void:
 func _seat_rider(car: Car) -> void:
 	if not is_instance_valid(_rider):
 		_make_rider()
-	_rider.reparent(car, false)
+	seat_beside(_rider, car)
+
+
+static func seat_beside(rider: CharacterModel, car: Car) -> void:
+	rider.reparent(car, false)
 	var seat := car.global_transform.affine_inverse() * car.seat_transform()
 	seat.origin.x = -seat.origin.x
-	_rider.transform = seat
-	_rider.play(&"Sitting_Idle" if _rider.has_clip(&"Sitting_Idle") else &"Driving", 0.0)
+	rider.transform = seat
+	rider.play(&"Sitting_Idle" if rider.has_clip(&"Sitting_Idle") else &"Driving", 0.0)
 	GameAudio.door(car, false)
 
 

@@ -487,7 +487,7 @@ func show_notes() -> void:
 			var done := i < mission.index
 			words(("Done   " if done else "Now   ") + mission.steps[i].goal, 23, UiStyle.DIM if done else UiStyle.INK)
 		gap(8)
-		words("Pays %s marks" % UiStyle.grouped(mission.reward), 23, UiStyle.BUFF)
+		words("Pays %s marks" % UiStyle.grouped(mission.reward) if game.town.drive == null else "%s marks earned so far" % UiStyle.grouped(game.town.drive.earned), 23, UiStyle.BUFF)
 	gap(8)
 	var back := button("Back", go_back, 25)
 	if mission:
@@ -497,7 +497,7 @@ func show_notes() -> void:
 
 func show_give_up() -> void:
 	page("Give it up?", game.director.mission.title, show_notes)
-	words("The job ends here and pays nothing. You can take it again from the start." if Story.jobs.has(game.director.mission.id) else "The job ends here and pays nothing.", 23)
+	words("The shift ends here. What you have earned so far is yours." if game.town.drive else "The job ends here and pays nothing. You can take it again from the start." if Story.jobs.has(game.director.mission.id) else "The job ends here and pays nothing.", 23)
 	gap(8)
 	var keep := button("Keep at it", show_notes, 25)
 	button("Give up", func() -> void:

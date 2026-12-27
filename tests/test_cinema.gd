@@ -113,7 +113,7 @@ func test_projection_room_roof_and_sign() -> void:
 			if (one.words.call() as Array).is_empty() and not game.town.is_busy():
 				break
 			await physics_frames(1)
-	check(book.count(&"sign") == 3, "%d letters mended" % book.count(&"sign"))
+	check(book.count(&"sign") == 3, "%d faults mended" % book.count(&"sign"))
 	check(cinema._letters.values().all(func(letter: Label3D) -> bool: return letter.modulate.r > 2.0), "a letter is dark at eight in the evening")
 	cinema._be_paid()
 	cinema._be_paid()

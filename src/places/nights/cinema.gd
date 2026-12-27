@@ -12,8 +12,8 @@ const ROOF := 20.9
 const HUT := Vector3(8.4, ROOF, 12.2)
 const CHAIR := Vector3(4.4, ROOF, 7.4)
 const LETTERS := "LAMPLIGHT"
-## Letters that are dark, and why.
-const DARK := {2: "The gulls have been at the wire", 5: "The tube has come out of its clip", 7: "A fuse, and a nest on top of it"}
+## What is wrong with the sign, and the letters it keeps dark. Until then it says LAMP.
+const FAULTS := [["The gulls have been at the wire", [4, 5]], ["The tube has come out of its clip", [6]], ["A fuse, and a nest on top of it", [7, 8]]]
 const SCREEN := Rect2(-3.0, 0.62, 6.0, 3.375)  # on the back wall
 const DOOR := Vector3(2.5, 0.0, 5.55)  # hinge of the projection room's door
 
@@ -56,8 +56,8 @@ func fit(rooms: Dictionary) -> void:
 	town._spot(&"cinema", [-1.6, 4.95, -2.4, 4.95], _ladder_words, _climb, 0.8).hunted = true
 	_up(HUT.x, HUT.z - 1.95, HUT.x, HUT.z, func() -> Array: return [] if town.is_busy() else [&"interact", "Go down"], func() -> void: town.go_below(&"cinema", Vector3(-1.4, 0, 4.95)), 0.9).hunted = true
 	_up(CHAIR.x + 0.95, CHAIR.z, CHAIR.x, CHAIR.z, _chair_words, _rest, 0.8).hunted = true
-	for i: int in DARK:
-		_up(_letter_x(i), 2.5, _letter_x(i), 1.3, _mend_words.bind(i), _mend.bind(i), 0.85)
+	for i in FAULTS.size():
+		_up(_fault_x(i), 2.5, _fault_x(i), 1.3, _mend_words.bind(i), _mend.bind(i), 0.85)
 
 
 func _up(x: float, z: float, to_x: float, to_z: float, words: Callable, use: Callable, reach: float) -> Fixtures.Fixture:
@@ -113,10 +113,10 @@ func rows(who: StringName) -> Array:
 	else:
 		var one: Dictionary = FilmReel.FILMS[next.film]
 		out.append(Town._row("A ticket: %s" % one.title, "%s %s" % ["At %s." % Doors.clock(next.start) if next.wait > 0.0 else "It has just begun.", one.detail], str(price()), _buy, game.profile.money >= price()))
-	if town.book.count(&"sign") == DARK.size() and town.book.count(&"sign_paid") == 0:
+	if town.book.count(&"sign") == FAULTS.size() and town.book.count(&"sign_paid") == 0:
 		out.append(Town._row("About the sign", "All nine letters.", "", _be_paid))
-	elif town.book.count(&"sign") < DARK.size():
-		out.append(Town._row("Ask about the sign", "Outside it says LA PL G T.", "", func() -> String: return "Six letters out of nine. I had a man look at it. He looked at it. There is a ladder in the projection room, if you are the sort who mends things."))
+	elif town.book.count(&"sign") < FAULTS.size():
+		out.append(Town._row("Ask about the sign", "Outside it says LAMP.", "", func() -> String: return "Four letters out of nine. I had a man look at it. He looked at it. There is a ladder in the projection room, if you are the sort who mends things."))
 	return out
 
 
@@ -248,11 +248,11 @@ func _rest() -> void:
 
 
 func _key(i: int) -> StringName:
-	return StringName("letter_%d" % i)
+	return StringName("sign_%d" % i)
 
 
 func _mend_words(i: int) -> Array:
-	return [] if town.is_busy() or town.book.count(_key(i)) > 0 else [&"interact", "%s. Mend the %s" % [DARK[i], LETTERS[i]]]
+	return [] if town.is_busy() or town.book.count(_key(i)) > 0 else [&"interact", "%s. Mend it" % FAULTS[i][0]]
 
 
 func _mend(i: int) -> void:
@@ -260,11 +260,11 @@ func _mend(i: int) -> void:
 		return
 	town.book.add(_key(i))
 	AudioDirector.play_ui(&"ui_notify")
-	if town.book.add(&"sign") == DARK.size():
+	if town.book.add(&"sign") == FAULTS.size():
 		town.warm(&"nadia", 4)
 		game.hud.announce("LAMPLIGHT", "All nine letters", "Nadia should see this")
 	else:
-		Events.message.emit("The %s buzzes, thinks about it, and stays on." % LETTERS[i], 3.0)
+		Events.message.emit("%s: it buzzes, thinks about it, and stays on." % " and ".join(FAULTS[i][1].map(func(k: int) -> String: return LETTERS[k])), 3.0)
 	_light_letters()
 	town._save()
 
@@ -276,7 +276,12 @@ func _be_paid() -> String:
 	game.profile.earn(PAID)
 	AudioDirector.play_ui(&"ui_spend")
 	town._save()
-	return "I went out to post a letter, and there it was, all of it. I had forgotten the M. Here, this is what the man would have cost me, had he done it."
+	return "I went out to post a letter, and there it was, all of it. I had forgotten the G. Here, this is what the man would have cost me, had he done it."
+
+
+## Where one kneels for it, in the middle of its letters.
+static func _fault_x(i: int) -> float:
+	return (_letter_x(FAULTS[i][1][0]) + _letter_x(FAULTS[i][1][-1])) * 0.5
 
 
 static func _letter_x(i: int) -> float:
@@ -285,8 +290,12 @@ static func _letter_x(i: int) -> float:
 
 func _light_letters() -> void:
 	var night := game.profile.hour > 18.4 or game.profile.hour < 6.2
+	var dark: Array = []
+	for i in FAULTS.size():
+		if town.book.count(_key(i)) == 0:
+			dark.append_array(FAULTS[i][1])
 	for i in _letters:
-		var works := not DARK.has(i) or town.book.count(_key(i)) > 0
+		var works := not i in dark
 		_letters[i].modulate = Color(2.6, 1.25, 0.38) if night and works else Color(0.62, 0.52, 0.38) if works else Color(0.20, 0.18, 0.17)
 
 
@@ -409,9 +418,9 @@ func _build_roof() -> void:
 		put.call(Vector3(x - 0.04, 0, 1.36), Vector3(x + 0.04, 3.7, 1.44), iron)
 		made.box(Transform3D(Basis(Vector3.RIGHT, -0.55), Vector3(x, 0, 2.02)), Vector3(-0.03, 0, -0.03), Vector3(0.03, 1.9, 0.03), MeshBatch.tint(iron, 11))
 	bar.call(Vector3(-8.2, 0, 1.2), Vector3(8.2, 3.7, 1.5))
-	for i: int in DARK:  # a grey box and a cable where something is wrong
-		put.call(Vector3(_letter_x(i) - 0.2, 0.75, 1.44), Vector3(_letter_x(i) + 0.2, 1.3, 1.6), Color(0.46, 0.48, 0.47))
-		put.call(Vector3(_letter_x(i) - 0.02, 1.3, 1.46), Vector3(_letter_x(i) + 0.02, 1.6, 1.5), Color(0.08, 0.08, 0.08))
+	for i in FAULTS.size():  # a grey box and a cable where something is wrong
+		put.call(Vector3(_fault_x(i) - 0.2, 0.75, 1.44), Vector3(_fault_x(i) + 0.2, 1.3, 1.6), Color(0.46, 0.48, 0.47))
+		put.call(Vector3(_fault_x(i) - 0.02, 1.3, 1.46), Vector3(_fault_x(i) + 0.02, 1.6, 1.5), Color(0.08, 0.08, 0.08))
 	# The hut over the ladder.
 	var hut := HUT - Vector3(0, ROOF, 0)
 	put.call(hut + Vector3(-1.0, 0, -1.0), hut + Vector3(1.0, 2.35, 1.0), Color(0.66, 0.60, 0.50))

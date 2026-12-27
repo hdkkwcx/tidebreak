@@ -46,7 +46,7 @@ const EVENINGS := {
 const DRESS := {&"garage": &"dockworker", &"landfall_garage": &"dockworker", &"skelmar_hospital": &"nurse", &"law_courts": &"lawyer", &"library": &"office", &"ferry_terminal": &"dockworker", &"fire_station": &"firefighter"}
 
 ## Hours a place is served, from and to. The others never close.
-const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &"library": Vector2(9.0, 20.0), &"bank": Vector2(9.0, 16.5), &"market_hall": Vector2(6.0, 14.5), &"ferry_terminal": Vector2(6.0, 20.0),
+const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &"library": Vector2(9.0, 20.0), &"bank": Vector2(9.0, 16.5), &"market_hall": Vector2(6.0, 14.5), &"ferry_terminal": Vector2(6.0, 21.0),
 	&"noodles": Vector2(11.0, 23.5), &"arcade": Vector2(12.0, 1.0), &"barber": Vector2(9.0, 21.0),
 	&"vesper": Vector2(9.0, 19.0), &"penrose": Vector2(10.0, 21.5),
 	&"dovecote": Vector2(9.0, 18.0), &"laundry": Vector2(7.0, 22.0), &"car_dealer": Vector2(9.0, 19.0)}

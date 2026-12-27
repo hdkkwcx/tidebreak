@@ -68,6 +68,10 @@ void fragment() {
 	foam = max(foam, smoothstep(0.3, 0.62, world.y - level - rest) * smoothstep(0.5, 0.72, grain) * 0.6);
 	float still = rest > 0.0 ? 1.0 : tide_reach(world.xz);  // creeks and flooded meadows have no surf
 	foam *= 1.0 - 0.93 * still;
+	float shelf = smoothstep(0.0, 1.8, shallow) * (1.0 - smoothstep(2.0, 15.0, shallow)) * (1.0 - still);
+	float coast = shelf * (1.0 - night);
+	deep = mix(deep, vec3(0.012, 0.135, 0.125), coast * mix(0.45, 1.0, patches));
+	foam = max(foam, shelf * 0.38 * smoothstep(0.58, 0.79, grain) * swash * (1.0 - smoothstep(40.0, 150.0, away)));
 
 	ALBEDO = mix(deep * 0.6, vec3(0.40, 0.43, 0.43), foam);
 	EMISSION = under * (1.0 - foam) * smoothstep(40.0, 0.0, through);
@@ -90,5 +94,5 @@ void fragment() {
 	SPECULAR = 0.5;
 	METALLIC = 0.0;
 	// Light entering wave crests from behind.
-	BACKLIGHT = vec3(0.01, 0.06, 0.055) * clamp(world.y - rest + 0.4, 0.0, 1.0);
+	BACKLIGHT = vec3(0.01, 0.06, 0.055) * clamp(world.y - level - rest + 0.4, 0.0, 1.0) * (1.0 + coast);
 }

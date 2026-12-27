@@ -31,9 +31,9 @@ func _ready() -> void:
 	for eye: String in options.eyes.split(";"):
 		var n := eye.split_floats(",")
 		camera.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(n[4]), deg_to_rad(n[3]), 0)), Vector3(n[0], n[1], n[2]))
-		game.player.place(Transform3D(Basis.IDENTITY, Vector3(n[0], n[1] - 1.5, n[2])))
+		# She stands ahead of the camera, as in play: skin in view costs a pass over the whole picture, and there always is some.
+		game.player.place(Transform3D(Basis(Vector3.UP, deg_to_rad(n[3])), Vector3(n[0], n[1] - 1.7, n[2]) + Basis(Vector3.UP, deg_to_rad(n[3])) * Vector3(-0.5, 0, -3.6)))
 		game.player.set_physics_process(false)
-		game.player.visible = false  # the camera stands where her head is
 		camera.make_current()
 		await get_tree().create_timer(2.2).timeout
 		var gpu: Array[float] = []

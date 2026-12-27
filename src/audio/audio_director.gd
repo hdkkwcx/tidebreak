@@ -582,7 +582,7 @@ func play_station(id: StringName, parent: Node3D, reach := 24.0) -> void:
 
 
 ## Plays a record once through, by the name of its piece, from a player somewhere in the world. Null if there is no such record.
-func play_record(id: StringName, parent: Node3D, reach := 20.0) -> AudioStreamPlayer3D:
+func play_record(id: StringName, parent: Node, reach := 20.0) -> AudioStreamPlayer3D:
 	var file := ""
 	for one: Dictionary in _records:
 		if StringName(one.id) == id:

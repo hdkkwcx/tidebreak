@@ -614,6 +614,8 @@ func draw(parts: CityParts) -> void:
 		var fitter := Interiors.new()
 		if Interiors.kind(lot.place) in PublicRooms.PLACES:
 			fitter = PublicRooms.new()
+		elif lot.place in LawRooms.LAW:
+			fitter = LawRooms.new()
 		elif lot.place in EveningRooms.EVENING:
 			fitter = EveningRooms.new()
 		fitter.furnish(parts, lot)

@@ -31,6 +31,12 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"wall": Color(0.17, 0.10, 0.22), "dado": Color(0.09, 0.06, 0.12), "dado_high": 0.9, "tint": Color(0.86, 0.66, 1.0), "dim": 0.34, "fill": 0.52, "reach": 11.5, "shadow_reach": 4.0},
 	&"barber": {"floor": &"checks", "rise": 3.6, "ceiling": 3.3, "depth": 8.4, "bay": 3.77, "counter": [0.0, 5.6, 180.0], "clerk": [0.0, 7.45, 0.0],
 		"wall": Color(0.80, 0.78, 0.68), "dado": Color(0.17, 0.31, 0.32), "dado_high": 0.95, "dim": 0.8, "fill": 0.95, "reach": 6.6, "shadow_reach": 4.0},
+	&"vesper": {"floor": &"boards", "rise": 4.4, "ceiling": 3.8, "depth": 11.0, "bay": 5.0, "wide": 15.0, "counter": [0.0, 6.3, 180.0], "clerk": [0.0, 8.3, 0.0],
+		"wall": Color(0.13, 0.24, 0.21), "dado": Color(0.20, 0.13, 0.09), "dado_high": 1.15, "tint": Color(1.0, 0.84, 0.62), "dim": 0.62, "fill": 0.62, "reach": 8.6, "shadow_reach": 4.0},
+	&"penrose": {"floor": &"boards", "rise": 4.0, "ceiling": 3.55, "depth": 14.2, "bay": 5.2, "counter": [-3.6, 6.2, 180.0], "clerk": [-3.6, 8.2, 0.0],
+		"wall": Color(0.44, 0.26, 0.20), "dado": Color(0.19, 0.12, 0.08), "dado_high": 1.0, "tint": Color(1.0, 0.76, 0.48), "dim": 0.5, "fill": 0.5, "reach": 9.0, "shadow_reach": 4.0},
+	&"police_station": {"floor": &"tiles", "rise": 4.4, "ceiling": 3.7, "depth": 15.0, "bay": 4.0, "wide": 24.0, "set_back": 3.4, "counter": [0.0, 6.4, 180.0], "clerk": [0.0, 8.6, 0.0],
+		"wall": Color(0.72, 0.74, 0.70), "dado": Color(0.16, 0.24, 0.32), "dado_high": 1.25, "tint": Color(1.0, 0.95, 0.84), "dim": 0.42, "fill": 0.7, "reach": 12.0, "shadow_reach": 4.0},
 }
 ## tint, dim and fill, where given, are the colour and strength of its lamps and of the light its walls throw back.
 ## wide: how much of a broad front the room takes up, about its middle. set_back: how far behind the lot's front the wall stands.

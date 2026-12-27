@@ -69,10 +69,10 @@ func greeting(owed: int) -> String:
 
 func who_sits() -> String:
 	if game.profile.finished.has(&"open_court"):
-		return "Magistrate Orrin sits. The Registrar's chair beside her is empty, and somebody has put a plant on it. She reads the page out herself."
+		return "Magistrate Orrin sits in the middle. The Registrar's place at the table below the bench is empty, so the bench has to read for itself."
 	if game.profile.finished.has(&"closed_session"):
-		return "Magistrate Orrin sits. Registrar Vail reads the page out, and says your name as one says the name of a stain."
-	return "Magistrate Orrin sits. Registrar Vail reads the page out in a dry voice and does not look up."
+		return "Magistrate Orrin sits in the middle. From the door behind the bench Registrar Vail reads the page out, and says your name as one says the name of a stain."
+	return "Magistrate Orrin sits in the middle. From the door behind the bench Registrar Vail reads the page out in a dry voice, and does not come in."
 
 
 # ---- the archive ----------------------------------------------------------------------------------------------------

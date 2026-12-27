@@ -167,9 +167,9 @@ func _last_words() -> Array[Array]:
 		[&"work_off", "'Let me work some of it off'", "The archive has forty years of papers and no one to file them.", true],
 	]
 	if _after(&"open_court"):
-		out.append([&"names", "'Ask the four hundred and twelve'", "The names that are back in the register. The chair beside the bench is empty.", true])
+		out.append([&"names", "'Ask the four hundred and twelve'", "The names that are back in the register. The table below the bench is empty.", true])
 	elif _after(&"closed_session"):
-		out.append([&"register", "'Shall we talk about the register?'", "Four hundred and twelve names, one hand. Registrar Vail has stopped writing.", true])
+		out.append([&"register", "'Shall we talk about the register?'", "Four hundred and twelve names, one hand. Behind the bench, Registrar Vail has stopped reading.", true])
 	out.append([&"silent", "Say no more", "Some have talked themselves into a cell.", true])
 	return out
 
@@ -186,7 +186,7 @@ func say(what: StringName) -> void:
 			match what:
 				&"tamm":
 					points = 2 if book.rank(&"tamm") >= TownBook.FRIEND else 1
-					said = "She holds the letter to the light. 'Tamm wrote two lines? For Tamm that is a speech.'"
+					said = "The magistrate holds the letter to the light. 'Tamm wrote two lines? For Tamm that is a speech.'"
 				&"clothes":
 					points = -1 if _is_described() else 2
 					said = "'That very coat, yes. Thank you. That was a help, though not to you.'" if _is_described() else "Everybody looks from the page to you, and back. Somebody coughs."
@@ -198,7 +198,7 @@ func say(what: StringName) -> void:
 			match what:
 				&"once":
 					points = 1 if book.count(StringName("crime_" + kind)) <= 1 else -2
-					said = "'So the book says. Let it stay at that.'" if points > 0 else "She turns the page, and the next. 'The once,' she says."
+					said = "'So the book says. Let it stay at that.'" if points > 0 else "The magistrate turns the page, and the next. 'The once.'"
 				&"work_off":
 					points = 1
 					said = "Somewhere below, an archivist looks up without knowing why."

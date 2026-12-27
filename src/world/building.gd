@@ -793,7 +793,7 @@ func _doorway(parts: CityParts, front: Transform3D) -> void:
 			solid.box(xf, Vector3(half + 0.14, high * float(panel[0]), z0 + 0.05), Vector3(half * 2.9 - 0.12, high * float(panel[1]), z0 + 0.065), accent, 63 - 32, 3.0, 0.8)
 		solid.box(xf, Vector3(half * 2.9 - 0.09, 0.98, z0 + 0.05), Vector3(half * 2.9 - 0.05, 1.2, z0 + 0.1), MeshBatch.tint(Color(0.7, 0.54, 0.26), 11), 63, 3.0)
 	# Pavement height across the opening, measured where the ramp starts.
-	const RUN := 0.8
+	var run := _way_to_pavement(parts.land)
 	var stone := MeshBatch.tint(Color(0.62, 0.62, 0.6) if not gate else Color(0.5, 0.5, 0.5), 11)
 	var steps := 8
 	var reach := half + (0.35 if gate else 0.12)
@@ -811,9 +811,9 @@ func _doorway(parts: CityParts, front: Transform3D) -> void:
 			var y: float = level.call(x, -0.05)
 			# Below the sill the ramp lies outside; above it, inside.
 			if y <= 0.0:
-				rows.append([Vector3(x, float(level.call(x, -RUN)) + 0.014, -RUN), Vector3(x, 0.012, 0.0), Vector3(x, 0.012, RUN)])
+				rows.append([Vector3(x, float(level.call(x, -run)) + 0.014, -run), Vector3(x, 0.012, 0.0), Vector3(x, 0.012, 0.8)])
 			else:
-				rows.append([Vector3(x, float(level.call(x, -RUN)) + 0.014, -RUN), Vector3(x, y + 0.006, 0.0), Vector3(x, 0.012, RUN)])
+				rows.append([Vector3(x, float(level.call(x, -run)) + 0.014, -run), Vector3(x, y + 0.006, 0.0), Vector3(x, 0.012, 0.8)])
 		for k in 2:
 			var a: Vector3 = rows[1][k]
 			var b: Vector3 = rows[0][k]
@@ -826,6 +826,18 @@ func _doorway(parts: CityParts, front: Transform3D) -> void:
 	var lamp := Vector3(half + 0.55, hole.size.y * 0.92, -0.02)
 	solid.box(xf, lamp + Vector3(-0.05, -0.05, -0.12), lamp + Vector3(0.05, 0.05, 0.02), metal, 63, 3.0)
 	parts.light(xf, lamp + Vector3(-0.08, -0.26, -0.24), lamp + Vector3(0.08, -0.04, -0.08), Color(1.0, 0.78, 0.5), 0.6, 4.0)
+
+
+## Length of the ramp outside. Some houses stand back from the paving, which would leave a trench before their gate.
+func _way_to_pavement(land: WorldMap) -> float:
+	var facts := land.info[lot.road]
+	var points := land.graph.roads[lot.road].points
+	var here := Vector2(lot.transform.origin.x, lot.transform.origin.z)
+	var away := INF
+	for i in range(1, points.size()):
+		away = minf(away, here.distance_to(Geometry2D.get_closest_point_to_segment(here, Vector2(points[i - 1].x, points[i - 1].z), Vector2(points[i].x, points[i].z))))
+	var gap := away - facts.half_width - facts.pavement
+	return gap + 0.1 if gap > 0.7 and gap < 2.5 else 0.8
 
 
 ## Steel wedges in the gutter so that cars roll up onto the pavement.

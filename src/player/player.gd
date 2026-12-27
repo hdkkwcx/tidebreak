@@ -12,6 +12,8 @@ const SPRINT := 6.9
 const CROUCH := 1.7
 const JUMP := 4.9
 const GRAVITY := 13.5
+const SAFE_FALL := 15.0  # metres per second, after a drop of 8 m
+const FALL_HURT := 7.5  # for each metre per second above that: 28 m, or a bit more with armour, is the end
 const STEEPEST := deg_to_rad(48)
 const REACH := 3.4
 const STAND_HEIGHT := 1.78
@@ -38,6 +40,8 @@ var _collider := CollisionShape3D.new()
 var _capsule := CapsuleShape3D.new()
 var _air_time := 0.0
 var _landing := 0.0
+var _falling := 0.0
+var _asked_to_jump := -10000
 var cover: Cover  # what she is sheltering behind, if anything
 var height := STAND_HEIGHT  # how tall she stands now; enemies look for and aim at what shows
 
@@ -90,11 +94,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("enter_vehicle"):
 		if car:
-			leave_car()
+			if not _would_fall():
+				leave_car()
 		else:
 			var nearest := nearest_car()
 			if nearest:
 				enter_car(nearest)
+	elif event.is_action_pressed("searchlight") and car is Aircraft:
+		(car as Aircraft).searchlight = not (car as Aircraft).searchlight
 	elif event.is_action_pressed("crouch") and car == null:
 		crouching = not crouching
 	elif event.is_action_pressed("cover") and car == null and not health.dead:
@@ -167,6 +174,7 @@ func _walk(delta: float) -> void:
 	if is_on_floor():
 		if _air_time > 0.45:
 			_landing = 0.28
+			_hit_the_ground()
 		_air_time = 0.0
 		if Input.is_action_just_pressed("jump"):
 			if _start_climb(0.45, 2.15):
@@ -176,6 +184,7 @@ func _walk(delta: float) -> void:
 	else:
 		_air_time += delta
 		velocity.y -= GRAVITY * delta
+		_falling = -velocity.y
 	_landing = maxf(_landing - delta, 0.0)
 
 	if aiming:
@@ -186,6 +195,15 @@ func _walk(delta: float) -> void:
 	move_and_slide()
 	_push_props()
 	_animate(Vector3(velocity.x, 0, velocity.z).length())
+
+
+## A jump off a wall is nothing, off a house it hurts, and nobody walks away from a fall out of the sky.
+func _hit_the_ground() -> void:
+	if _falling > SAFE_FALL:
+		var hurt := (_falling - SAFE_FALL) * FALL_HURT
+		take_damage(DamageInfo.make(hurt, &"fall", global_position, Vector3.UP, null))
+		AudioDirector.play_at(&"land", global_position, 6.0)
+	_falling = 0.0
 
 
 func _swim(delta: float) -> void:
@@ -632,8 +650,31 @@ func enter_car(next: Car) -> void:
 	entered_car.emit(car)
 
 
+## High up, the first press only asks. A second one within three seconds means it.
+func _would_fall() -> bool:
+	var craft := car as Aircraft
+	if craft == null or craft.clearance < Aircraft.JUMP_FROM or craft.wrecked:
+		return false
+	var now := Time.get_ticks_msec()
+	if now - _asked_to_jump < 3000:
+		return false
+	_asked_to_jump = now
+	Events.message.emit("You are %d m up. Press again to jump." % roundi(craft.clearance), 3.0)
+	return true
+
+
+## What lies under the middle of the view, for the searchlight.
+func _seen_from_above() -> Vector3:
+	var eye := rig.global_position
+	var far := eye - rig.global_basis.z * 260.0
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, far, 1, [car.get_rid()]))
+	return far if hit.is_empty() else hit.position
+
+
 func leave_car() -> void:
 	var old := car
+	if old is Aircraft:
+		(old as Aircraft).let_go()
 	var spot := _exit_spot(old)
 	old.throttle = 0.0
 	old.boost = false
@@ -645,7 +686,7 @@ func leave_car() -> void:
 	car = null
 	rig.car = null
 	place(Transform3D(Basis(Vector3.UP, old.global_rotation.y), spot))
-	velocity = old.linear_velocity * 0.4
+	velocity = old.linear_velocity * (0.8 if old is Aircraft else 0.4)
 	exited_car.emit(old)
 
 
@@ -687,7 +728,8 @@ func _exit_spot(from: Car) -> Vector3:
 	query.shape = _capsule
 	query.collision_mask = 0b101
 	query.exclude = [from.get_rid(), get_rid()]
-	for local: Vector3 in [Vector3(-side, 0.35, 0.1), Vector3(side, 0.35, 0.1)]:
+	var along := from.spec.seat.z if from is Aircraft else 0.1
+	for local: Vector3 in [Vector3(-side, 0.35, along), Vector3(side, 0.35, along)]:
 		var spot := from.global_transform * local
 		query.transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.92)
 		if get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
@@ -696,6 +738,12 @@ func _exit_spot(from: Car) -> Vector3:
 
 
 func _drive(delta: float) -> void:
+	if car is Aircraft:
+		var craft := car as Aircraft
+		craft.read_controls()
+		craft.look_at_point = _seen_from_above() if craft.searchlight else Vector3.INF
+		_sit()
+		return
 	car.throttle = Input.get_action_strength("accelerate")
 	car.brake = Input.get_action_strength("brake")
 	car.handbrake = Input.is_action_pressed("handbrake")

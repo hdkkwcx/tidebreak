@@ -256,6 +256,8 @@ func _steam() -> void:
 
 
 func _engine() -> Vector3:
+	if car is Aircraft:
+		return (car as Aircraft).flight().point(&"engine")
 	var front := car.spec.wheel_positions[0].z
 	var rear := car.spec.wheel_positions[2].z
 	return Vector3(0, minf(car.spec.body_size.y * 0.66, 1.5), rear * 0.8 if car.spec.id in REAR_ENGINES else front)

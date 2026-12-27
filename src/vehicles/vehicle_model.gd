@@ -4,7 +4,7 @@ extends Node3D
 
 const FULL_DETAIL := 70.0
 const PANELS: Array[StringName] = [&"Hood", &"Trunk", &"DoorL", &"DoorR", &"BumperF", &"BumperR"]
-const EXTRAS: Array[StringName] = [&"GateL", &"GateR", &"Ramp", &"Bed", &"BusDoor"]
+const EXTRAS: Array[StringName] = [&"GateL", &"GateR", &"Ramp", &"Bed", &"BusDoor", &"RotorMain", &"RotorTail"]
 const TOWN := &"Skelmar"  # Port Maren's lettering is the plain one
 const OTHER := "_Skelmar"
 const PAINT_SHADER := preload("res://src/vehicles/vehicle.gdshader")

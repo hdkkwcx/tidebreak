@@ -70,6 +70,9 @@ static func equip(car: Car) -> void:
 	if not is_instance_valid(car) or car.has_meta(&"has_engine_sound"):
 		return
 	car.set_meta(&"has_engine_sound", true)
+	if car is Aircraft:
+		car.add_child(RotorSound.new())
+		return
 	var engine := EngineSound.new()
 	var kind := car.spec.id if car.spec else &"saloon"
 	engine.character = ENGINES.get(kind, &"four")

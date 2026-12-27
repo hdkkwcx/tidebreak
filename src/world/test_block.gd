@@ -39,6 +39,11 @@ func _ready() -> void:
 	var car := Car.new()
 	car.position = Vector3(2.6, 0.25, -1.5)
 	add_child(car)
+	for kind: Array in [[&"dipper", Vector3(34, 0.1, -10)], [&"bustard", Vector3(62, 0.1, 14)]]:
+		var craft := Car.create(kind[0])
+		craft.position = kind[1]
+		add_child(craft)
+		GameAudio.equip(craft)
 	player = Player.new()
 	player.position = Vector3(0, 0.05, 2.5)
 	add_child(player)

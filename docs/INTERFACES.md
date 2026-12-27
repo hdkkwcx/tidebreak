@@ -85,6 +85,10 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - Also `health`, `wrecked`, `beacons`, `indicator`, `is_reversing()`, `wheel_slide(i)`; signals `impact`, `damaged`, `caught_fire`, `exploded`.
 - `Boat` extends `Car`: `Car.create(&"tern")` or `(&"warden")` makes one, and everything that takes a `Car` takes it. `wet`, `afloat()`, `way_ashore()`,
   `clear_way(wanted)` for steering round land and rocks. Test for `is Boat` where wheels matter, such as the garage. `CarSpec.BOATS` lists the types.
+- `Aircraft` extends `Car`, `Helicopter` extends `Aircraft`: `Car.create(&"dipper")` or `(&"bustard")` makes one, by `AircraftSpec.lift`. A pilot writes `lean`, `slip`, `rise` and `steer`
+  (-1 to 1). Also `clearance` (air below it), `spool` (rotor, 0 to 1), `is_airborne()`, `searchlight`, `look_at_point`, `fittings` (slot -> what is fitted). A wing would be a new `lift` and a
+  subclass with its own `_fly()`. `AircraftSpec.points` names places on the airframe (`engine`, `searchlight`, `door`, `hang_left`, `hang_right`). Test for `is Aircraft` where wheels matter.
+  The rotor is a solid disc in the collision shapes: blades that touch something cost health.
 - `VehicleModel.extras` holds the nodes only some vehicles have: `open_gates(0 to 1)`, `lower_ramp(0 to 1)`, `slide_door(0 to 1)`, and the `Bed` that can be taken out.
 - `RouteDriver` drives a car along roads to a goal; `PursuitDriver` (police), `GetawayDriver` (someone fleeing) and `ServiceDriver` (a set way to the kerb) build on it.
   `RouteDriver._sound(on)` is siren and beacons; `RouteDriver.sirens` lists every car that has one on, and traffic makes way for all of them. `LaunchDriver` steers police

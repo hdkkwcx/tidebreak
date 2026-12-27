@@ -531,7 +531,7 @@ func _draw_speed() -> void:
 	UiStyle.plate(_gauges, Rect2(right - 420, bottom - 122, 420 + MARGIN, 150), UiStyle.SHADE, 200, 0)
 	var number := UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle, bottom - 48), str(roundi(pace)), 66, UiStyle.INK, 0.5)
 	UiStyle.write(_gauges, UiStyle.body(), Vector2(middle + number * 0.5 + 10, bottom - 48), "km/h", 21, UiStyle.DIM)
-	UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle - number * 0.5 - 18, bottom - 48), "R" if car.is_reversing() else "" if car is Boat else str(car.gear), 27, UiStyle.TEAL, 1.0)
+	UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle - number * 0.5 - 18, bottom - 48), "R" if car.is_reversing() else "" if car is Boat or car is Aircraft else str(car.gear), 27, UiStyle.TEAL, 1.0)
 	var pixels := 3.4
 	for v in range(maxi(int((pace - 45.0) / 5.0) * 5, 0), int(pace + 45.0) + 1, 5):
 		var x := middle + (v - pace) * pixels
@@ -541,11 +541,31 @@ func _draw_speed() -> void:
 		if major:
 			UiStyle.write(_gauges, UiStyle.figures(), Vector2(x, bottom + 13), str(v), 20, Color(UiStyle.INK, fade * 0.9), 0.5)
 	_gauges.draw_colored_polygon(PackedVector2Array([Vector2(middle, bottom - 20), Vector2(middle - 8, bottom - 36), Vector2(middle + 8, bottom - 36)]), UiStyle.TEAL)
+	if car is Aircraft:
+		_draw_height(car, right, bottom)
 	var hull := clampf(car.health / car.spec.health, 0.0, 1.0)
 	if hull < 0.98:
 		var bar := Rect2(right - 300, bottom + 24, 300, 5)
 		_gauges.draw_rect(bar, Color(UiStyle.INK, 0.2))
 		_gauges.draw_rect(Rect2(bar.position, Vector2(300 * hull, 5)), UiStyle.RUST if hull < 0.38 else UiStyle.DIM)
+
+
+## A plumb line beside the speed: the weight sinks towards the ground as she does, and turns red near it when she drops fast.
+func _draw_height(craft: Aircraft, right: float, bottom: float) -> void:
+	var high := 210.0
+	var x := right - 6.0
+	var top := bottom - 150.0 - high
+	var shown := clampf(sqrt(craft.clearance / 400.0), 0.0, 1.0)
+	var y := top + high * (1.0 - shown)
+	var fast := craft.linear_velocity.y < -7.0 and craft.clearance < 45.0
+	UiStyle.plate(_gauges, Rect2(right - 150, top - 24, 150 + MARGIN, high + 44), UiStyle.SHADE, 90, 0)
+	for metres: int in [0, 10, 50, 100, 200, 400]:
+		var at := top + high * (1.0 - sqrt(metres / 400.0))
+		_gauges.draw_line(Vector2(x - 16, at), Vector2(x, at), Color(UiStyle.INK, 0.45), 2.0)
+	_gauges.draw_line(Vector2(x, y), Vector2(x, top + high), Color(UiStyle.INK, 0.25), 2.0)
+	_gauges.draw_line(Vector2(x, top), Vector2(x, y), UiStyle.DIM, 2.0)
+	_gauges.draw_colored_polygon(PackedVector2Array([Vector2(x - 8, y - 9), Vector2(x + 8, y - 9), Vector2(x, y + 9)]), UiStyle.RUST if fast else UiStyle.TEAL)
+	UiStyle.write(_gauges, UiStyle.figures(), Vector2(x - 26, clampf(y + 9.0, top + 14.0, top + high)), "%d m" % roundi(craft.clearance), 27, UiStyle.RUST if fast else UiStyle.INK, 1.0)
 
 
 func _draw_centre() -> void:

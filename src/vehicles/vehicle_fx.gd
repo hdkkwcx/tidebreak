@@ -169,6 +169,34 @@ static func rocket_smoke() -> GPUParticles3D:
 	return fx
 
 
+## What a rotor drives before it along the ground: dust, or spray off the sea. A ring that runs outward.
+static func downwash(radius: float, wet: bool) -> GPUParticles3D:
+	var tone := Color(0.90, 0.94, 0.96) if wet else Color(0.52, 0.48, 0.41)
+	var fx := _cloud(150, 1.5, 1.5, _ramp([[0.0, Color(tone, 0.0)], [0.16, Color(tone, 0.26 if wet else 0.17)], [1.0, Color(tone, 0.0)]]))
+	fx.visibility_aabb = AABB(Vector3(-30, -2, -30), Vector3(60, 12, 60))
+	var process: ParticleProcessMaterial = fx.process_material
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	process.emission_ring_axis = Vector3.UP
+	process.emission_ring_height = 0.2
+	process.emission_ring_radius = radius * 0.95
+	process.emission_ring_inner_radius = radius * 0.45
+	process.direction = Vector3.UP
+	process.spread = 60.0
+	process.initial_velocity_min = 0.2
+	process.initial_velocity_max = 0.9
+	process.radial_velocity_min = 7.0
+	process.radial_velocity_max = 13.0
+	process.damping_min = 3.0
+	process.damping_max = 6.0
+	process.gravity = Vector3(0, 0.5, 0)
+	_grow(process, 0.5, 2.6)
+	var material := (fx.draw_pass_1 as QuadMesh).material as StandardMaterial3D
+	material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	material.distance_fade_min_distance = 2.0
+	material.distance_fade_max_distance = 8.0
+	return fx
+
+
 static func engine_smoke(dark: bool) -> GPUParticles3D:
 	var tone := Color(0.05, 0.05, 0.055) if dark else Color(0.72, 0.73, 0.75)
 	var fx := _cloud(40, 2.6, 0.8, _ramp([[0.0, Color(tone, 0.0)], [0.15, Color(tone, 0.62 if dark else 0.30)], [1.0, Color(tone, 0.0)]]))

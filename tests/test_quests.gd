@@ -23,7 +23,8 @@ func test_everything_to_look_at_can_be_reached() -> void:
 	capsule.height = 1.78
 	world.day.hour = 22.0
 	var spots: Array = game.town.fixtures.all.filter(func(one: Fixtures.Fixture) -> bool: return one.use.get_object() == stories)
-	var wanted := Pasts.ALL.values().filter(func(one: Dictionary) -> bool: return one.at != [0.0, 0.0, 0.0, 0.0]).size()
+	var wanted := Pasts.ALL.keys().filter(func(place: StringName) -> bool: return world.city.map.interiors.has(place)).size()
+	check(wanted == Pasts.ALL.size() - 1, "only the bank stands on the other island, not %d houses" % (Pasts.ALL.size() - wanted))
 	for id: StringName in Quests.ALL:
 		wanted += Quests.ALL[id].steps.filter(func(step: Dictionary) -> bool: return step.has("place")).size()
 	check(spots.size() == wanted, "%d of %d spots stand" % [spots.size(), wanted])

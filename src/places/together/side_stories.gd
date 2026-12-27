@@ -5,6 +5,8 @@ extends TownPart
 
 const WARMTH := 5
 
+var _fitted: Array[StringName] = []  # houses whose past has its place already
+
 
 func fit(rooms: Dictionary) -> void:
 	for id: StringName in Quests.ALL:
@@ -12,10 +14,19 @@ func fit(rooms: Dictionary) -> void:
 		for i in steps.size():
 			if steps[i].has("place") and rooms.has(steps[i].place):
 				town._spot(steps[i].place, steps[i].at, _look_words.bind(id, i), _look.bind(id, i), 0.75)
+	_fit_pasts(rooms)
+
+
+## The rooms of the other island come later, or all at once if the game was saved over there.
+func fit_later(rooms: Dictionary) -> void:
+	_fit_pasts(rooms)
+
+
+func _fit_pasts(rooms: Dictionary) -> void:
 	for place: StringName in Pasts.ALL:
-		var one: Dictionary = Pasts.ALL[place]
-		if rooms.has(place) and one.at != [0.0, 0.0, 0.0, 0.0]:
-			town._spot(place, one.at, _past_words.bind(place), _find.bind(place), 0.7)
+		if rooms.has(place) and not _fitted.has(place):
+			_fitted.append(place)
+			town._spot(place, Pasts.ALL[place].at, _past_words.bind(place), _find.bind(place), 0.7)
 
 
 # ---- talks ---------------------------------------------------------------------------------------------------------------

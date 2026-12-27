@@ -7,13 +7,19 @@ const PARKED_RANGE := 130.0
 const MAX_PARKED := 14
 
 const FAR_SIDE := 1650.0  # x east of which Skelmar has to be there before anyone stands
+const EAST_SIDE := 6144.0  # and Sollen
+const SIGHTED := 260.0  # metres off its shore from where she can draw Sollen into her chart
 
 static var alone := false  ## Tests set this to leave out the second island, which takes seconds to plan.
+static var without_base := false  ## The same for the third.
 
 var city := City.new()
 var skelmar: SkelmarCity  # null until it is ready
+var sollen: SollenCity  # the third island, null until it is ready
+var way_out: SollenWay  # the road there, with the second island
 var trams: TramService  # with the second island
 var school_bus: SchoolBus  # the same
+var lights: FieldLights  # of its runway
 var bridge: GreatBridge
 var gates: BridgeGates
 var atlas: Atlas  # both islands and the bridge as one map
@@ -38,7 +44,7 @@ class CitySignals extends TrafficSignals:
 		if road < 0 or not graph.signalled.get(junction, false):
 			return true
 		var region := world.atlas.region_of_junction(junction)
-		var there := world.city if region.map == world.city.map else world.skelmar
+		var there: City = world.city if region.map == world.city.map else world.sollen if world.sollen and region.map == world.sollen.map else world.skelmar
 		return there == null or there.signal_state(junction - region.first_junction, road - region.first_road) == 2
 
 
@@ -159,27 +165,49 @@ func _exit_tree() -> void:
 
 ## Which island's city a place belongs to.
 func city_at(at: Vector3) -> City:
+	if sollen and at.x > EAST_SIDE:
+		return sollen
 	return skelmar if skelmar and at.x > FAR_SIDE else city
 
 
 ## Whether there is solid ground at a place: a detailed chunk, or the bridge.
 func is_loaded(at: Vector3) -> bool:
-	return bridge != null and bridge.is_on(at) or city_at(at).is_loaded(at)
+	return bridge != null and bridge.is_on(at) or way_out != null and way_out.is_on(at) or city_at(at).is_loaded(at)
 
 
 ## Makes the ground near a point solid before returning, and the second island with it if that is where it lies.
 func load_around(at: Vector3) -> void:
 	if at.x > FAR_SIDE:
 		_have_skelmar()
+	if at.x > EAST_SIDE - 100.0:
+		_have_sollen()
 	city_at(at).load_around(at)
 
 
 ## Waits until the second island is there, if it is on its way.
 func _have_skelmar() -> void:
-	if _planning.is_started():
+	if skelmar == null and _planning.is_started():
 		_welcome(_planning.wait_to_finish())
+	_let_arrive()
+
+
+func _let_arrive() -> void:
 	while not _arriving.is_empty():
 		(_arriving.pop_front() as Callable).call()
+
+
+## The same for the third.
+func _have_sollen() -> void:
+	_let_arrive()
+	if sollen or without_base or skelmar == null:
+		return
+	_welcome_sollen(_planning.wait_to_finish())
+	_let_arrive()
+
+
+func _plan_sollen() -> void:
+	if not without_base:
+		_planning.start(SollenCity.plan.bind(skelmar, city.city_seed), Thread.PRIORITY_LOW)
 
 
 ## Boats and swimmers may cross once the bridge is open. Until then the current brings them back, as it always has.
@@ -190,6 +218,14 @@ func _open_waters() -> void:
 		if open:
 			Sea.waters.append([Vector2(700, -40), Vector2(2500, -40), 600.0])
 			Sea.waters.append([SkelmarMap.MIDDLE - Vector2(300, 0), SkelmarMap.MIDDLE + Vector2(300, 0), 1900.0])
+			Sea.waters.append([SollenMap.MIDDLE - Vector2(0, 750), SollenMap.MIDDLE + Vector2(0, 750), 1000.0])
+
+
+func _arrive(island: City) -> void:
+	if island is SollenCity:
+		_welcome_sollen(island)
+	else:
+		_welcome(island)
 
 
 ## The second island joins the scene and the map, in steps, because all of them together hold up a frame. `skelmar` is
@@ -224,6 +260,35 @@ func _welcome(island: SkelmarCity) -> void:
 		add_child(bus)
 		skelmar = island)
 	_arriving.append(func() -> void: add_child(Causeways.create(island, game)))
+	_arriving.append(func() -> void:
+		way_out = SollenWay.of(island)
+		add_child(way_out)
+		game.graph.shut_road(atlas.regions[-1].first_road + way_out.road, true)  # no driver has any business there
+		_plan_sollen())
+
+
+## And the third, in the same way. No chart shows it until she has come close.
+func _welcome_sollen(island: SollenCity) -> void:
+	_arriving.append(func() -> void:
+		island.night = day.night
+		island.focus = city.focus
+		add_child(island))
+	_arriving.append(func() -> void:
+		var region := atlas.add(island.map, true, "B.", not game.profile.found.has(&"sollen"))
+		for r in island.map.graph.roads.size() - 1:
+			game.graph.shut_road(region.first_road + r, true)  # its roads are the garrison's
+		lights = FieldLights.new()
+		add_child(lights)
+		sollen = island)
+
+
+## Draws the third island into her chart as soon as she has seen it from close by.
+func _look_out() -> void:
+	if sollen == null or game.profile.found.has(&"sollen") or SollenMap.off_shore(game.player.global_position) > SIGHTED:
+		return
+	game.profile.found.append(&"sollen")
+	atlas.chart()
+	game.hud.note("Sollen Field", "On no chart but yours")
 
 
 ## Puts Ines where a saved game left her, or outside the boatyard for a new one, and hands the view back to her.
@@ -242,6 +307,8 @@ func enter(profile: Profile) -> void:
 	city.focus = game.player
 	if skelmar:
 		skelmar.focus = game.player
+	if sollen:
+		sollen.focus = game.player
 	game.population.focus = game.player
 	_park_near(start)
 	_resume()
@@ -271,6 +338,10 @@ func _restore_weather(profile: Profile) -> void:
 
 func _process(delta: float) -> void:
 	city.night = day.night
+	if sollen:
+		sollen.night = day.night
+		sollen.focus = city.focus
+		FieldLights.look.set_shader_parameter("night", day.night)
 	if skelmar:
 		skelmar.night = day.night
 		MastLamp.night = day.night
@@ -278,7 +349,7 @@ func _process(delta: float) -> void:
 	if not _arriving.is_empty():
 		(_arriving.pop_front() as Callable).call()
 	elif _planning.is_started() and not _planning.is_alive():
-		_welcome(_planning.wait_to_finish())
+		_arrive(_planning.wait_to_finish())
 	if SchoolRule.site and SchoolRule.rings(game.profile.hour, day.hour, game.profile.day) and SchoolRule.covers(game.player.global_position, 150.0):
 		AudioDirector.play_at(&"cable_car_bell", SchoolRule.site.front * Vector3(0, 9.0, 30.0), 3.0, 0.8)
 	if day.hour < game.profile.hour - 12.0:
@@ -293,6 +364,7 @@ func _process(delta: float) -> void:
 		return
 	_wait = 0.5
 	_open_waters()
+	_look_out()
 	var here := game.player.global_position
 	AudioDirector.sheltered = atlas.interior_at(here) != &"" or Tunnel.holds(atlas, here) or game.player.aboard != null
 	day.rain.covered = Tunnel.holds(atlas, here, 14.0)

@@ -53,6 +53,7 @@ static func plan(with_seed: int) -> SkelmarMap:
 	map.settle(SkelmarLots.new(map))
 	Gardens.park(map)
 	map.trams = TramLines.new(map)
+	SollenWay.join_west(map)
 	Crossing.join_east(map)
 	return map
 

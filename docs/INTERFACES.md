@@ -88,6 +88,9 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `Aircraft` extends `Car`, `Helicopter` extends `Aircraft`: `Car.create(&"dipper")` or `(&"bustard")` makes one, by `AircraftSpec.lift`. A pilot writes `lean`, `slip`, `rise` and `steer`
   (-1 to 1). Also `clearance` (air below it), `spool` (rotor, 0 to 1), `is_airborne()`, `searchlight`, `look_at_point`, `fittings` (slot -> what is fitted). A wing would be a new `lift` and a
   subclass with its own `_fly()`. `AircraftSpec.points` names places on the airframe (`engine`, `searchlight`, `door`, `hang_left`, `hang_right`). Test for `is Aircraft` where wheels matter.
+- **The third island** (`SollenMap`, `SollenCity`, `SollenWay`, `Airfield`, `FieldLights`) is planned in a thread after Skelmar has arrived, and joins the `Atlas` with the prefix `B.`. `Atlas.uncharted`
+  is that region until `Profile.found` holds `sollen`: charts ask `charted()` and `charted_roads()`, everything else sees it as it is. Its plan is in metres from `SollenMap.MIDDLE`; what aircraft roll on
+  is in `SollenMap.PAVED`, cut and drawn chunk by chunk. All its roads and the way there are shut (`RoadGraph.shut_road`), so no civil driver goes. Tests leave it out unless they set `PortMaren.without_base = false`.
 - `Helipads` keeps what she owns that flies, as `Moorings` keeps boats: an entry in `Profile.hangar`, and the machine carries it as its `berth` meta. A new pad needs a price in `PRICES`, a title in `Places` and a call of `open()`.
 - `Aircraft.below(who)` is where somebody is for all that lives on the ground. Use it, not her position, for whatever fills or loads the streets around her.
   The rotor is a solid disc in the collision shapes: blades that touch something cost health.

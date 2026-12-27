@@ -3,7 +3,7 @@ extends WorldMap
 ## The whole world as one map: Port Maren, and from the moment they are ready the bridge and the second island. Whoever
 ## asks for the height of the ground, a road or a place asks here, and the region it lies in answers. Roads and junctions of
 ## Port Maren keep their numbers; those of the regions after it are moved up by what `first_road` and `first_junction` say.
-## `names` holds the junctions of Port Maren as they are, and those of Skelmar with "S." before the name.
+## `names` holds the junctions of Port Maren as they are, those of Skelmar with "S." before the name and those of Sollen with "B.".
 ## Both islands hold the great bridge (see Crossing); here it is one road, and its far end is the second island's first junction.
 
 class Region:
@@ -11,9 +11,10 @@ class Region:
 	var first_road := 0
 	var first_junction := 0
 
-signal grown  ## another region has joined
+signal grown  ## another region has joined, or has come onto the chart
 
 var regions: Array[Region] = []
+var uncharted: Region  ## An island no chart shows until she has found it.
 
 
 ## Starts with one region. Its roads are shared, not copied.
@@ -29,7 +30,7 @@ static func over(first: WorldMap) -> Atlas:
 
 ## `over_bridge`: the map's first junction is the far end of the bridge, which is the last junction here, and its last junction and road
 ## are its own copy of the bridge.
-func add(map: WorldMap, over_bridge := false) -> Region:
+func add(map: WorldMap, over_bridge := false, prefix := "S.", secret := false) -> Region:
 	var region := Region.new()
 	var shared := int(over_bridge)
 	region.map = map
@@ -49,7 +50,7 @@ func add(map: WorldMap, over_bridge := false) -> Region:
 		graph.add_road(map.graph.roads[r] if region.first_road == 0 else _moved_road(map.graph.roads[r], region.first_junction))
 	if region.first_road > 0:
 		for name: String in map.names:
-			names["S." + name] = region.first_junction + int(map.names[name])
+			names[prefix + name] = region.first_junction + int(map.names[name])
 	info.append_array(map.info.slice(0, map.info.size() - shared))
 	footpaths.append_array(map.footpaths)
 	stairs.append_array(map.stairs)
@@ -62,8 +63,27 @@ func add(map: WorldMap, over_bridge := false) -> Region:
 	interiors.merge(map.interiors)
 	mouths.append_array(map.mouths)
 	regions.append(region)
-	grown.emit()
+	if secret:
+		uncharted = region
+	else:
+		grown.emit()
 	return region
+
+
+## Puts the uncharted island onto every chart.
+func chart() -> void:
+	uncharted = null
+	grown.emit()
+
+
+## The regions a chart shows.
+func charted() -> Array[Region]:
+	return regions.filter(func(region: Region) -> bool: return region != uncharted)
+
+
+## How many roads a chart shows: without those of the uncharted island and the road that leads there, which is the last before them.
+func charted_roads() -> int:
+	return uncharted.first_road - 1 if uncharted else graph.roads.size()
 
 
 static func _moved_road(road: RoadGraph.Road, by: int) -> RoadGraph.Road:

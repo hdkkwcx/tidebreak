@@ -26,6 +26,7 @@ var finished: Array[StringName] = []
 var outfit := {}
 var wardrobe: Array[StringName] = []  # outfits bought
 var armour := 0.0
+var found: Array[StringName] = []  # places no chart showed until she had been there
 var read: Array[StringName] = []  # messages already opened on the phone
 var position := Vector3.ZERO
 var hour := 8.0
@@ -66,7 +67,7 @@ func save(path: String) -> Error:
 	var data := {
 		"version": VERSION, "money": money, "weapons": weapons, "cars": [], "finished": finished, "outfit": outfit,
 		"position": position, "hour": hour, "day": day, "weather": weather, "seconds_played": seconds_played,
-		"garage": garage, "boats": boats, "hangar": hangar, "pads": pads, "races": races, "letters": letters, "letter_gifts": letter_gifts, "masts": masts, "masts_found": masts_found, "mast_gifts": mast_gifts, "wardrobe": wardrobe, "armour": armour, "read": read, "job": job, "town": town,
+		"garage": garage, "boats": boats, "hangar": hangar, "pads": pads, "found": found, "races": races, "letters": letters, "letter_gifts": letter_gifts, "masts": masts, "masts_found": masts_found, "mast_gifts": mast_gifts, "wardrobe": wardrobe, "armour": armour, "read": read, "job": job, "town": town,
 	}
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
@@ -101,6 +102,7 @@ static func restore(path: String) -> Profile:
 		profile.boats.assign(data.get("boats", []))
 		profile.hangar.assign(data.get("hangar", []))
 		profile.pads.assign(data.get("pads", []))
+		profile.found.assign(data.get("found", []))
 		profile.races.assign(data.get("races", {}))
 		profile.letters.assign(data.get("letters", []))
 		profile.letter_gifts = data.get("letter_gifts", 0)

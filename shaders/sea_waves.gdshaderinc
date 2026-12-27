@@ -5,6 +5,9 @@ uniform float half_size = 1026.0;
 uniform sampler2D ground_two : filter_linear, repeat_disable;  // the second island, once it is there
 uniform vec2 middle_two = vec2(0.0);
 uniform float half_two = 0.0;
+uniform sampler2D ground_three : filter_linear, repeat_disable;  // and the third
+uniform vec2 middle_three = vec2(0.0);
+uniform float half_three = 0.0;
 uniform float tide = 0.0;  // how high the water stands in Saltmarsh, as Sea.tide
 uniform float clock = 0.0;  // seconds, the same as Sea.clock
 
@@ -16,7 +19,11 @@ float ground_at(vec2 p) {
 	vec2 uv = p / (half_size * 2.0) + 0.5;
 	if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) {
 		uv = (p - middle_two) / (max(half_two, 1.0) * 2.0) + 0.5;
-		if (half_two < 1.0 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return -34.0; }
+		if (half_two < 1.0 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) {
+			uv = (p - middle_three) / (max(half_three, 1.0) * 2.0) + 0.5;
+			if (half_three < 1.0 || uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) { return -34.0; }
+			return textureLod(ground_three, uv, 0.0).r;
+		}
 		return textureLod(ground_two, uv, 0.0).r;
 	}
 	return textureLod(ground, uv, 0.0).r;

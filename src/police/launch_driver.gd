@@ -160,7 +160,7 @@ func _watch(delta: float) -> void:
 func _goal() -> Vector3:
 	var at := _boat.global_position
 	if _done:
-		var island := Vector3(WorldMap.BAY.x, 0, 300.0) if at.x < 1700.0 else Vector3(SkelmarMap.MIDDLE.x, 0, SkelmarMap.MIDDLE.y)
+		var island := Vector3(WorldMap.BAY.x, 0, 300.0) if at.x < 1700.0 else Vector3(SkelmarMap.MIDDLE.x, 0, SkelmarMap.MIDDLE.y) if at.x < 5950.0 else Vector3(SollenMap.MIDDLE.x, 0, clampf(at.z, SollenMap.MIDDLE.y - 1000.0, SollenMap.MIDDLE.y + 1000.0))
 		return at + (at - island).normalized() * 200.0
 	if sees:
 		var apart := at.distance_to(suspect.global_position)

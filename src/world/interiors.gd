@@ -84,7 +84,7 @@ static func plan(map: WorldMap) -> Dictionary[StringName, Dictionary]:
 		out[FerryHall.PLACE] = FerryHall.hall(map)
 	if map.places.has(KeeperRoom.PLACE):
 		out[KeeperRoom.PLACE] = KeeperRoom.room(map)
-	out.merge(SkelmarSites.rooms(map))
+	out.merge(SollenSites.rooms(map) if map is SollenMap else SkelmarSites.rooms(map))
 	return out
 
 

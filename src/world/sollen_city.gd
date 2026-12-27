@@ -46,6 +46,9 @@ func _far_data(chunk: Chunk) -> ArrayMesh:
 	var mesh := super(chunk)
 	var far := MeshBatch.new()
 	Airfield.draw_far(far, chunk.origin)
+	for site in map.sites:
+		if not site.far.is_empty() and map.chunk_of(site.middle()) == chunk.key:
+			far.merge(site.far, Transform3D(site.front.basis, site.front.origin - chunk.origin))
 	far.add_to(mesh, materials.skyline)
 	return mesh
 
@@ -56,3 +59,7 @@ func _street_tree(_district: StringName, _kind: StringName) -> StringName:
 
 func _build_more(chunk: Chunk, parts: CityParts, _solid: MeshBatch) -> void:
 	Airfield.draw(parts)
+	FieldFence.draw(parts, map as SollenMap, chunk.origin)
+	for site in map.sites:
+		if map.chunk_of(site.middle()) == chunk.key:
+			SollenSites.draw(parts, site)

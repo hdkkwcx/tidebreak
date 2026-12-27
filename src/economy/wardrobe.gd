@@ -23,6 +23,8 @@ const OUTFITS := {
 		"pieces": {"ines_jacket": [Color("22344a"), Color("c2a05a"), Color("d9d2bd")], "worktrousers_tucked": [Color("3a3f45")], "boots_tall": [Color("3a271c")], "hat_cap": [Color("22344a")]}},
 	&"sundry": {"title": "The Sundry jacket", "detail": "From the arcade's first year, in plum and teal. Four hundred tickets, and worth every evening.", "price": 0, "pattern": 1.0, "gift": true,
 		"pieces": {"ines_jacket": [Color("4a2350"), Color("2f9a94"), Color("e0b24a")], "jeans": [Color("17181b")], "trainers": [Color("d6d3cc"), Color("c4452f")]}},
+	&"field": {"title": "Field uniform", "detail": "From a rail on an island that is on no chart. It fits, which is a worry.", "price": 0, "pattern": 0.0, "gift": true,
+		"pieces": {"workshirt": [Color("4c5238"), Color("3c422c"), Color("8a8460")], "worktrousers_tucked": [Color("42472f")], "boots_tall": [Color("1f1a15")], "hat_cap": [Color("454a31"), Color("2c301f")]}},
 	&"rigger": {"title": "The rigger's things", "detail": "Isa Moss climbed twelve masts in these. Red, so that they could see from below where she was.", "price": 0, "pattern": 0.0, "gift": true,
 		"pieces": {"ines_jacket": [Color("9c2f1e"), Color("d8cfb8"), Color("2a2c2e")], "worktrousers_tucked": [Color("34373a")], "boots_tall": [Color("2a1d14")], "hat_beanie": [Color("d8cfb8")]}},
 }

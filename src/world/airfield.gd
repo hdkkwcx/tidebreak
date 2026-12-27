@@ -7,6 +7,7 @@ const TOP := 0.05  # over the ground
 const WHITE := Color(0.86, 0.86, 0.82)
 const YELLOW := Color(0.86, 0.62, 0.14)
 const RUBBER := Color(0.16, 0.16, 0.165)
+const APRON_EDGE := -78.6  # x of the row of floodlights
 const SLAB := 26.0  # metres of runway laid in one go
 ## Seven strokes of a numeral: which ones each figure has. Top, upper left, upper right, middle, lower left, lower right, bottom.
 const FIGURES := {"1": [2, 5], "3": [0, 2, 3, 5, 6], "6": [0, 1, 3, 4, 5, 6], "8": [0, 1, 2, 3, 4, 5, 6]}
@@ -98,14 +99,55 @@ static func draw(parts: CityParts) -> void:
 				if not slab.has_area():
 					continue
 				var tone := 0.94 + 0.12 * fposmod(sin(ix * 12.9 + iz * 78.2) * 437.5, 1.0)
-				var colour := (Color(0.36, 0.37, 0.38) if n == 0 else Color(0.44, 0.45, 0.45)) if tarmac else Color(0.52, 0.52, 0.50)
+				var colour := (Color(0.50, 0.51, 0.52) if n == 0 else Color(0.58, 0.59, 0.59)) if tarmac else Color(0.40, 0.40, 0.385)
 				var gap := 0.0 if tarmac else 0.03
-				parts.solid.box(own, Vector3(slab.position.x + gap, -0.8, slab.position.y + gap), Vector3(slab.end.x - gap, TOP, slab.end.y - gap), SiteKit.paint(colour * tone, 12 if tarmac else 11), 63 - 8, 3.0)
+				parts.solid.box(own, Vector3(slab.position.x + gap, -0.8, slab.position.y + gap), Vector3(slab.end.x - gap, TOP, slab.end.y - gap), SiteKit.paint(colour * tone, 17 if tarmac else 11), 63 - 8, 3.0)
 		parts.boxes.append([own * Transform3D(Basis.IDENTITY, Vector3(area.get_center().x, TOP - 0.6, area.get_center().y)), Vector3(area.size.x, 1.2, area.size.y), &"stone"])
 	for mark in _painted:
 		var area: Rect2 = (mark[0] as Rect2).intersection(here)
 		if area.has_area():
 			parts.solid.box(own, Vector3(area.position.x, TOP, area.position.y), Vector3(area.end.x, TOP + mark[2], area.end.y), SiteKit.paint(mark[1]), 4)
+
+
+	_dress(parts, here, own)
+
+
+## Stands along the apron: floodlights, and what is wheeled about between machines.
+static func _dress(parts: CityParts, here: Rect2, own: Transform3D) -> void:
+	var steel := SiteKit.paint(Color(0.46, 0.48, 0.46))
+	var yellow := SiteKit.paint(YELLOW)
+	var dark := SiteKit.paint(SiteKit.DARK)
+	for i in 7:
+		var p := Vector2(APRON_EDGE, -374.0 + i * 108.0)
+		if not here.has_point(p):
+			continue
+		var foot := own * Transform3D(Basis.IDENTITY, Vector3(p.x, 0, p.y))
+		parts.solid.box(foot, Vector3(-0.6, -0.4, -0.6), Vector3(0.6, 0.5, 0.6), SiteKit.paint(SiteKit.CONCRETE))
+		parts.solid.column(foot, 0.22, 0.12, 0.0, 17.0, 8, steel, true)
+		parts.solid.box(foot, Vector3(-0.3, 16.4, -1.9), Vector3(0.3, 17.6, 1.9), dark)
+		for k in 4:
+			parts.light(foot, Vector3(0.3, 16.6, -1.75 + k * 0.92), Vector3(0.36, 17.4, -1.0 + k * 0.92), Color(1.0, 0.95, 0.84), 0.15, 9.0)
+		parts.boxes.append([foot * Transform3D(Basis.IDENTITY, Vector3(0, 3.0, 0)), Vector3(1.1, 6.0, 1.1), &"metal"])
+		var lamp := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(p.x + 1.0, SollenMap.LEVEL + TOP, p.y + 6.0) + Vector3(SollenMap.MIDDLE.x, 0, SollenMap.MIDDLE.y))
+		parts.lamps.append(lamp)
+		parts.place(&"lamp", lamp)
+	for row: Array in [[-62.0, -318.0, 0.3], [-58.0, -236.0, 1.9], [-66.0, -150.0, 0.0], [-52.0, 300.0, 0.6], [-60.0, 474.0, 2.4], [-30.0, -60.0, 1.2]]:
+		if not here.has_point(Vector2(row[0], row[1])):
+			continue
+		var cart := own * Transform3D(Basis(Vector3.UP, row[2]), Vector3(row[0], TOP, row[1]))
+		# A tug with two trailers of boxes behind it.
+		parts.solid.box(cart, Vector3(-0.8, 0.3, -1.4), Vector3(0.8, 0.95, 1.4), yellow)
+		parts.solid.box(cart, Vector3(-0.75, 0.95, 0.3), Vector3(0.75, 1.5, 1.35), dark)
+		for t in 3:
+			for side: float in [-0.85, 0.65]:
+				for z: float in [-0.9, 0.7]:
+					parts.solid.column(cart * Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(side, 0.3, z + t * 3.6)), 0.3, 0.3, 0.0, 0.2, 9, dark, true)
+			if t > 0:
+				parts.solid.box(cart, Vector3(-0.85, 0.5, -1.4 + t * 3.6), Vector3(0.85, 0.62, 1.4 + t * 3.6), steel)
+				parts.solid.rod(cart * Vector3(0, 0.5, -2.2 + t * 3.6), cart * Vector3(0, 0.5, -1.4 + t * 3.6), 0.05, dark, 4)
+				for b in 2:
+					parts.solid.box(cart, Vector3(-0.7, 0.62, -1.25 + t * 3.6 + b * 1.3), Vector3(0.7, 1.3 + 0.3 * ((t + b) % 2), -0.1 + t * 3.6 + b * 1.3), SiteKit.paint([Color(0.36, 0.38, 0.25), Color(0.48, 0.42, 0.28)][(t + b) % 2]))
+		parts.boxes.append([cart * Transform3D(Basis.IDENTITY, Vector3(0, 0.75, 3.6)), Vector3(1.8, 1.5, 10.2), &"metal"])
 
 
 ## The same from afar: bare areas, and paint wide enough to be seen.
@@ -115,7 +157,7 @@ static func draw_far(far: MeshBatch, origin: Vector3) -> void:
 	for n in SollenMap.PAVED.size():
 		var area := SollenMap.PAVED[n].intersection(here)
 		if area.has_area():
-			far.box(own, Vector3(area.position.x, -0.5, area.position.y), Vector3(area.end.x, TOP, area.end.y), (Color(0.30, 0.31, 0.31) if n in [0, 1] or n > 3 else Color(0.43, 0.43, 0.41)).srgb_to_linear(), 4)
+			far.box(own, Vector3(area.position.x, -0.5, area.position.y), Vector3(area.end.x, TOP, area.end.y), (Color(0.30, 0.31, 0.31) if n in [0, 1] or n > 3 else Color(0.35, 0.35, 0.34)).srgb_to_linear(), 4)
 	for mark in _painted:
 		var area: Rect2 = (mark[0] as Rect2).intersection(here)
 		if area.has_area() and area.size.x > 0.8 and area.size.y > 0.8:

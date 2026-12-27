@@ -1,6 +1,6 @@
 class_name FieldLights
 extends MultiMeshInstance3D
-## The lamps along Sollen's runway and taxiways, all in one draw. They burn every night, whoever says the place does not exist.
+## The lamps along Sollen's runway and taxiways, all in one draw. They burn every night, whoever says the place does not exist, unless somebody finds the switch.
 
 const CLEAR := Color(1.0, 0.93, 0.78)
 const GREEN := Color(0.25, 1.0, 0.5)
@@ -8,6 +8,11 @@ const RED := Color(1.0, 0.18, 0.10)
 const BLUE := Color(0.25, 0.45, 1.0)
 
 static var look := ShaderMaterial.new()
+
+var burning := true:  ## The switch is in the tower.
+	set(value):
+		burning = value
+		visible = value
 
 
 static func places() -> Array[Array]:

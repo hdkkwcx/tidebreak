@@ -42,6 +42,7 @@ const SCHOOL := Color("234a3e")
 const SCHOOL_TRIM := Color("d39a34")
 ## What children wear out of school: brighter than any grown-up's.
 const BRIGHT: Array[Color] = [Color("c4452f"), Color("d99a2b"), Color("3f8a5a"), Color("3a78a8"), Color("8a5a9a"), Color("d8d2c0"), Color("2f9a94")]
+const KHAKI := Color("4c5238")
 const UNIFORM := Color("2a3a44")
 const SCRUBS: Array[Color] = [Color("3f7f86"), Color("5b86a8"), Color("dfe4e2"), Color("4a6f8f")]
 const FIRE := Color("4a4238")
@@ -238,6 +239,12 @@ static func _outfit(rng: RandomNumberGenerator, role: StringName, man: bool) -> 
 			out.dutybelt = [Color("17181a"), Color.BLACK, Color("8d9194")]
 			out.boots = [Color("161514")]
 			out.hat_constable_cap = [UNIFORM, UNIFORM.darkened(0.45), UNIFORM_TRIM]
+		&"soldier":
+			out.workshirt = [KHAKI, KHAKI.darkened(0.2), Color("8a8460")]
+			out.worktrousers = [KHAKI.darkened(0.12)]
+			out.boots = [Color("1f1a15")]
+			out.dutybelt = [Color("2b2a20"), Color.BLACK, Color("6d6a55")]
+			out[_pick(rng, ["hat_cap", "hat_cap", "hat_beanie"])] = [KHAKI.darkened(0.08), KHAKI.darkened(0.4)]
 		&"gang":
 			var mark: Color = _pick(rng, CREW)
 			if rng.randf() < 0.6:

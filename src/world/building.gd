@@ -604,7 +604,7 @@ func draw(parts: CityParts) -> void:
 		_roof(solid, glass, xf, mass, true)
 	Tower.new(self).draw(parts, xf)
 	_ground_works(solid, glass, xf, parts.land)
-	_extras(solid, glass, xf)
+	_extras(parts, xf)
 	for mark: Array in signs:
 		_sign(parts.signs, xf * (mark[0] as Transform3D), mark[1], mark[2], mark[3])
 	Dressing.new(parts, hash([lot.id, "dressing"])).building(self, _drawn)
@@ -1057,7 +1057,8 @@ func _cellar_door(solid: MeshBatch, wall_xf: Transform3D, x: float, y: float, ha
 	solid.box(wall_xf, Vector3(x - half - 0.22, high, 0), Vector3(x + half + 0.22, high + 0.2, 0.2), trim, 63 - 32, 3.0)
 
 
-func _extras(solid: MeshBatch, glass: MeshBatch, xf: Transform3D) -> void:
+func _extras(parts: CityParts, xf: Transform3D) -> void:
+	var solid := parts.solid
 	var top := masses[masses.size() - 1]
 	var body := masses[1] if lot.style == &"arcade" else masses[0]
 	var stone := MeshBatch.tint(Color(0.55, 0.55, 0.55), 11)
@@ -1103,7 +1104,7 @@ func _extras(solid: MeshBatch, glass: MeshBatch, xf: Transform3D) -> void:
 			"portico":
 				_portico(solid, xf, body)
 			"garden":
-				_garden(solid, xf)
+				_garden(parts, xf)
 
 
 func _plant(solid: MeshBatch, xf: Transform3D, top: Mass, stone: Color) -> void:
@@ -1141,15 +1142,26 @@ func _portico(solid: MeshBatch, xf: Transform3D, body: Mass) -> void:
 	solid.box(xf, Vector3(-half - 1.1, 8.3, -0.15), Vector3(half + 1.1, 8.5, body.z0), trim, 63 - 16)
 
 
-func _garden(solid: MeshBatch, xf: Transform3D) -> void:
+func _garden(parts: CityParts, xf: Transform3D) -> void:
 	# Low basalt wall between the garden and the pavement, open in front of the door and the garage.
 	var stone := MeshBatch.tint(Color(0.8, 0.92, 1.15) * 1.7, 16)
 	var edge := -5.2
 	var w := lot.width * 0.5 + 2.4
-	for span: Vector2 in [Vector2(-w, masses[0].x0 * 0.35 - 0.9), Vector2(masses[0].x0 * 0.35 + 0.9, masses[1].x0 - 0.2)]:
-		if span.y - span.x > 0.8:
-			solid.box(xf, Vector3(span.x, -1.5, edge), Vector3(span.y, 0.75, edge + 0.35), stone, 63 - 8, 1.0)
-			solid.box(xf, Vector3(span.x - 0.05, 0.75, edge - 0.05), Vector3(span.y + 0.05, 0.83, edge + 0.4), trim, 63, 1.0)
+	var mirrored := masses[1].x1 <= masses[0].x0
+	var gate := (-masses[0].x1 if mirrored else masses[0].x0) * 0.35
+	var garage := -masses[1].x1 if mirrored else masses[1].x0
+	for span: Vector2 in [Vector2(-w, gate - 0.9), Vector2(gate + 0.9, garage - 0.2)]:
+		if span.y - span.x <= 0.8:
+			continue
+		if mirrored:
+			span = Vector2(-span.y, -span.x)
+		_garden_block(parts, xf, Vector3(span.x, -1.5, edge), Vector3(span.y, 0.75, edge + 0.35), stone, 63 - 8)
+		_garden_block(parts, xf, Vector3(span.x - 0.05, 0.75, edge - 0.05), Vector3(span.y + 0.05, 0.83, edge + 0.4), trim, 63)
+
+
+func _garden_block(parts: CityParts, xf: Transform3D, low: Vector3, high: Vector3, colour: Color, faces: int) -> void:
+	parts.solid.box(xf, low, high, colour, faces, 1.0)
+	parts.boxes.append([xf.translated_local((low + high) * 0.5), high - low, &"stone"])
 
 
 func _sign(batch: MeshBatch, xf: Transform3D, width: float, height: float, index: int) -> void:

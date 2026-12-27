@@ -7,7 +7,9 @@ Skelmar), lead (Ines Varga), story, look and music.
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
 - **The Mac app in `build/` was made on 26 Dec 2026 at 23:40 from `main` at b60eeca.** New in it: armour for the two special cars, the twilight sky and coastal water, and a map that redraws less.
   Checked: it starts to the title without errors, and pictures from its own files (title, a street at dusk, the battered supercar). Not played.
-  Not in it: the jeweller, the antiques shop and the constabulary, unfinished then. Builds before: `Tidebreak-26-dec-evening.app` (20:57), `Tidebreak-previous.app` (09:13). `saved-games-2026-12-26-late` is a copy of the saves.
+  Not in it: the jeweller, the antiques shop and the constabulary, unfinished then (they are in the builds of the next line). Builds before: `Tidebreak-26-dec-evening.app` (20:57), `Tidebreak-previous.app` (09:13). `saved-games-2026-12-26-late` is a copy of the saves.
+- **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
+  Mac was busy; Windows stays frozen, and the zip of 25 Dec in `build/` is unchanged. Its data was run on the Mac without a picture; the `.exe` has never been started, and the new light of the rooms was never seen on Windows.
 - **Tests that fail now and then** (causes not looked for): `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
   `test_delivery_to_places_3` (stopped 7 m short). The last two failed once each on GitHub on 26 Dec 2026 and passed on the second try.
 - **The first start of a new Mac build is slow:** Metal prepares the shaders, and the window stands still meanwhile. Two tries were cut off at 60 and 25 s before one got through; later starts are quick.
@@ -15,7 +17,7 @@ Skelmar), lead (Ines Varga), story, look and music.
 - Parts 2, 3 and 5 of the older work list are done. So is part 4 (sound): the user chose the car sounds by ear on 25 Dec 2026.
 - The bridge to Skelmar opens when the first story is finished. Chapter two starts from there.
 - Fixed on 25 Dec 2026: opening the phone started a looping ring that nothing stopped. It opens with the usual interface sound now, and ringing somebody
-  rings once. `test_game_audio` fails if any interface sound loops. The Windows zip was made before this and still has the fault, and the old slippery cars.
+  rings once. `test_game_audio` fails if any interface sound loops. The Windows zip of 25 Dec was made before this and still has the fault, and the old slippery cars.
 
 ### The air base, Sollen Field (begun 27 Dec 2026)
 The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built without stopping between them. The user approved all of it on 26 Dec 2026.
@@ -34,7 +36,11 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
   three barracks, fuel store, motor pool, radar, quay with a floating stage, four lookouts, floodlights, and a fence with two holes in it. To use: the switch of the field lights at the top of the tower (stairs outside),
   a drawer in the registry, a rifle rack that fills up again, a rail of uniforms. Five helicopters stand on the pads and in two hangars (`FlightLine`); one she takes is replaced once she has been away.
   `Profile.field` keeps what the base remembers of her.
-- [ ] 5. Troops and alarm. [ ] 6. Vehicles, chase, cargo plane. [ ] 7. Missions.
+- [x] **5. Troops and alarm** (`src/places/field/garrison.gd`, `soldier.gd`, `field_gate.gd`): posts, rounds, lookouts and a drill party in the mornings and afternoons, at most 36 men, filled around her and emptied behind her.
+  Seen, she is told to leave and has 14 seconds; whoever stays, shoots, strikes a man or takes off in a machine sets off the alarm. They fight on the base only, give up when she is 160 m off the shore or unseen for 45 seconds, and the constabulary has no part in it.
+  Ways in: a uniform (they look twice only within a few metres), a lorry (the boom goes up), a boat at night, the holes in the fence, or straight through the boom. With the field lights out they see 14 m instead of 25.
+  Cost on the apron, measured with `bench.tscn -- --on=field`: median 15.5 ms without troops, 15.7 with them, 15.6 in an alarm.
+- [ ] [ ] 6. Vehicles, chase, cargo plane. [ ] 7. Missions.
 
 ### Two special cars by phone (built 26 Dec 2026, the user has not driven them yet)
 Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire brings it to the nearest road. Nobody else has one: not in traffic, at the kerb, in shops, side jobs or rivals' hands.
@@ -53,7 +59,9 @@ Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire br
   get dull, raise the figure in `assets/vehicles/supercar.tres` or `rocket_truck.tres`.
 - Tests: `test_specials`, `test_hire`, `test_tram_ram`, `test_armour`; `TramCase` holds what the two tram files share.
 
-### Places worth walking into (phases 0 to 2 built 26 Dec 2026, the user has not seen them yet)
+### Places worth walking into (phases 0 to 2 of 7 built 26 Dec 2026, the user has not judged them yet)
+**The whole plan, with phases 3 to 7, is in `docs/PLACES.md`. Phase 3 waits for the user's feedback on phase 1.**
+
 Asked for on 26 Dec 2026: many more places to enter, each with something to do that lasts. The user chose both islands, Port Maren first, and phases of three or four places without a stop for approval.
 The rule: no room is only scenery. What is done there changes money, health, a friendship, a belonging, the police or the save. **Phase 1, an evening out:**
 - **Third Bell Noodles** (up from the ferry, 11:00 to 23:30): sit at the bar and eat. A meal heals and helps for eight hours: small wounds close further, or she runs a little faster. Buns go in the bag.
@@ -87,7 +95,8 @@ The rule: no room is only scenery. What is done there changes money, health, a f
   From across the street a simpler paint takes over (`Town._tend_lamps`), and guests get their simple mesh from 13 m. Old against new by turns, with a crowd: 0.1 ms more or less by night, up to 0.3 by day, 0.2 at quality "High".
   The rooms look nearly as before; by night their ceilings are a little warmer. **Whatever moves into such a room needs `Interiors.light_up(node)`,** or the lamps miss it.
 - **Nobody has played it by hand,** and nobody has heard the new sounds: `pin_`, `pick_snap`, `lock_opens`, `dial_`, `safe_opens`, `glass_cut`, `wire_snip`, `alarm_bell`, `cabinet_slide`, `cell_door`.
-- Next phases: 3 homes and laundry; 4 cab office, fire house, car showroom; 5 cinema, records, books, card club, businesses; 6 rooms of Skelmar; 7 quests and balance.
+- Phase 2 is in `main` (pull request 14, 393 tests on GitHub, no second try).
+- **Not built yet:** 3 homes and laundry; 4 cab office, fire house, car showroom; 5 cinema, records, books, card club, businesses; 6 rooms of Skelmar; 7 quests and balance. Details in `docs/PLACES.md`.
 
 ### Two people and their AI (26 Dec 2026)
 - **The repository is public since 26 Dec 2026,** at github.com/hdkkwcx/tidebreak. The user's e-mail address was taken out of the history, so every commit has a new ID; the old one is `tidebreak-archive`, private.
@@ -214,6 +223,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 ### Next work list
 1. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
 2. More kinds of vehicles: the plan is above. Step 1 is done; it waits for the user's word on what comes next.
+3. Places worth walking into, phase 3 (somewhere to live) and on: `docs/PLACES.md`. Waits for the user's feedback on phase 1.
 
 ### Waiting for the user
 - **Break into Vesper's** after 19:00: buy bent wires at Penrose's first. Then sell the loot to him, or hand it in to Sergeant Tamm. Get arrested at level 3 and find a way out of the cell.
@@ -445,7 +455,7 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 
 ## Known weak points
 - The user has judged the footsteps, the guns, two radio stations and the car sounds (25 Dec 2026) by ear, and no other sounds. Driving and shooting have only been measured, not felt by a player.
-- Twelve buildings of Port Maren can be entered (three shops, boatyard, safehouse, ferry hall, hospital, bar, keeper's room, noodle bar, arcade, barber), and 19 rooms on Skelmar.
+- Fifteen buildings of Port Maren can be entered (three shops, boatyard, safehouse, ferry hall, hospital, bar, keeper's room, noodle bar, arcade, barber, jeweller, antiques shop, constabulary), and 19 rooms on Skelmar.
 - The user has finished the story (about 1 h 45 min played).
 - One slow launch (about 6 minutes) was seen once during development and never explained.
 

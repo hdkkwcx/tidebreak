@@ -957,10 +957,8 @@ func _build_near(chunk: Chunk) -> void:
 	for prop: StringName in chunk.props:
 		chunk.placed[prop] = _buffer(chunk.props[prop], chunk.origin, 0.25 if prop in [&"fig", &"parasol", &"palm", &"fir", &"shrub", &"tuft"] else 0.0, prop in StreetKit.PAINTED)
 		if props.solid_size.has(prop):
-			var size: Vector3 = props.solid_size[prop]
 			for at: Transform3D in chunk.props[prop]:
-				var local := Transform3D(at.basis.orthonormalized(), at.origin - chunk.origin)
-				chunk.boxes.append([local * Transform3D(Basis.IDENTITY, Vector3(0, size.y * 0.5, 0)), size, PropKit.MADE_OF.get(prop, &"metal")])
+				props.add_boxes(chunk.boxes, prop, Transform3D(at.basis, at.origin - chunk.origin))
 
 
 ## What else a child class has in a chunk. Runs on a worker thread.

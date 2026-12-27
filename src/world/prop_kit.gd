@@ -7,6 +7,7 @@ extends RefCounted
 var meshes: Dictionary[StringName, ArrayMesh] = {}
 ## Box size used for collision, by prop. Props without an entry are walked through.
 var solid_size: Dictionary[StringName, Vector3] = {
+	&"cafe": Vector3(0.74, 0.75, 0.74), &"sunshade": Vector3(0.08, 2.05, 0.08),
 	&"lamp": Vector3(0.22, 5.0, 0.22), &"bench": Vector3(1.8, 0.85, 0.6), &"bin": Vector3(0.5, 1.0, 0.5), &"bollard": Vector3(0.36, 0.7, 0.36),
 	&"planter": Vector3(1.6, 0.7, 0.9), &"signal": Vector3(0.25, 4.0, 0.25), &"crate": Vector3(1.2, 1.1, 1.2), &"container": Vector3(2.44, 2.6, 6.1),
 	&"kiosk": Vector3(2.6, 2.7, 1.3), &"barrels": Vector3(1.3, 0.95, 1.3), &"fig": Vector3(0.6, 4.0, 0.6), &"parasol": Vector3(0.5, 6.0, 0.5), &"fir": Vector3(0.5, 7.0, 0.5),
@@ -62,6 +63,23 @@ func _init(materials: CityMaterials) -> void:
 	_wheat()
 	_reed()
 	_tuft()
+
+
+func add_boxes(boxes: Array[Array], prop: StringName, at: Transform3D) -> void:
+	var size := solid_size[prop] * at.basis.get_scale().abs()
+	var frame := at.orthonormalized()
+	boxes.append([frame.translated_local(Vector3.UP * size.y * 0.5), size, MADE_OF.get(prop, &"metal")])
+	if prop == &"cafe":
+		for i in 3:
+			var turn := Basis(Vector3.UP, TAU * i / 3.0 + 0.4)
+			var seat := at * Transform3D(turn, turn * Vector3(0, 0.235, 0.765))
+			boxes.append([seat.orthonormalized(), Vector3(0.4, 0.47, 0.43) * seat.basis.get_scale().abs(), &"wood"])
+	elif prop == &"sunshade":
+		for x: float in [-0.75, 0.75]:
+			var chair := at.translated_local(Vector3(x, 0.14, -0.125))
+			boxes.append([chair.orthonormalized(), Vector3(0.56, 0.28, 0.95) * at.basis.get_scale().abs(), &"wood"])
+			var back := at * Transform3D(Basis(Vector3.RIGHT, 0.6), Vector3(x, 0.26, 0.35))
+			boxes.append([back.translated_local(Vector3.UP * 0.35).orthonormalized(), Vector3(0.56, 0.7, 0.06) * back.basis.get_scale().abs(), &"wood"])
 
 
 func _start() -> void:

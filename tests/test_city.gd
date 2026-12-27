@@ -189,3 +189,32 @@ func _ground_hit(city: City, at: Vector3) -> bool:
 
 static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+func test_scaled_barriers_and_beach_furniture() -> void:
+	var kit := PropKit.new(CityMaterials.new())
+	var boxes: Array[Array] = []
+	kit.add_boxes(boxes, &"barrier", Transform3D(Basis(Vector3.UP, PI / 2).scaled_local(Vector3(2, 1, 1)), Vector3.ZERO))
+	kit.add_boxes(boxes, &"sunshade", Transform3D(Basis.IDENTITY, Vector3(8, 0, 0)))
+	kit.add_boxes(boxes, &"cafe", Transform3D(Basis.IDENTITY, Vector3(16, 0, 0)))
+	var body := StaticBody3D.new()
+	for box in boxes:
+		var shape := BoxShape3D.new()
+		shape.size = box[1]
+		City._shape(body, shape, box[0])
+	add_child(body)
+	await get_tree().physics_frame
+	var space := body.get_world_3d().direct_space_state
+	for size: Vector3 in [Vector3(0.5, 1.7, 0.5), Vector3(2, 1, 1.6)]:
+		var query := PhysicsShapeQueryParameters3D.new()
+		var hull := BoxShape3D.new()
+		hull.size = size
+		query.shape = hull
+		query.transform = Transform3D(Basis.IDENTITY, Vector3(-3, 0.9, 3.5))
+		query.motion = Vector3(6, 0, 0)
+		check(space.cast_motion(query)[0] < 1.0, "passed through extended barrier")
+		query.transform.origin.z = 5.2
+		check(space.cast_motion(query)[0] == 1.0, "blocked beyond barrier end")
+	for x: float in [7.25, 8.0, 8.75, 16.0]:
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(x, 3, 0), Vector3(x, -1, 0))
+		check(not space.intersect_ray(ray).is_empty(), "missing furniture collision at %s" % x)

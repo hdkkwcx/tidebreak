@@ -120,6 +120,7 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 - New sounds, not yet heard by the user: `vault_wheel`, `vault_door`.
 
 **Phase 5, nights and money** (`src/places/nights/`):
+- In `main` since 27 Dec (pull request 31). Frame times against phase 4, by turns, before six houses by day and by night: from 0.51 ms less to 0.25 ms more (the record shop in the morning, a plain house before).
 - **Lamplight Cinema** (Nadia Ferrant): four films of our own, about two minutes each, painted by the game shot by shot (`FilmReel`). Six showings a day, 12 marks. Friends may enter the projection room; from there a ladder leads to the roof.
   The sign reads LAMP until three faults behind it are mended (150 marks).
 - **Cinder Street Vinyl** (Joss Arkwell): records to hear in the shop, to buy, and to play at home. **Tidewrack Books** (Maud Ellery): books that teach something once read, such as cheaper repairs.

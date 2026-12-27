@@ -69,6 +69,7 @@ const COMPANY := {
 	&"dovecote": [[-4.2, 0.0, 3.8, 90.0, &"Idle_FoldArms", &"civilian", 121]],
 	&"laundry": [[-4.2, 0.0, 5.75, 90.0, &"Idle_FoldArms", &"dockworker", 133]],
 	&"car_dealer": [[10.15, 0.0, 6.1, 0.0, &"Sitting_Idle", &"office", 141], [-3.9, 0.0, 8.0, 285.0, &"Idle_FoldArms", &"dockworker", 146]],
+	&"cab_office": [[7.5, 0.0, 3.62, 0.0, &"Sitting_Talking", &"dockworker", 141], [7.5, 0.0, 1.4, 180.0, &"Sitting_Idle", &"civilian", 146], [-5.0, 0.0, 3.4, 90.0, &"Idle_FoldArms", &"dockworker", 152]],
 }
 
 var game: Game

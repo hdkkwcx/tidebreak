@@ -299,3 +299,26 @@ def _(r, i):
         at += r.uniform(0.03, 0.085)
     add(out, bp(noise(r, 0.09), 500, 2600, 1) * decay(0.09, 0.03), 0.43, 0.35)
     return fade(out, 0.0004, 0.08)
+
+
+@sound("cab_radio", "foley", 3, volume=1, reach=18)
+def _(r, i):
+    """Rafe on the radio: the key goes down, a narrow voice nobody could write down, a squelch tail."""
+    seconds = [1.25, 1.6, 1.0][i]
+    out = silence(seconds + 0.35)
+    add(out, modes(0.05, [1700, 2900], [.010, .006], [1, .6], r, 0.0004), 0.0, 0.5)
+    add(out, bp(noise(r, seconds + 0.2), 700, 3200, 1) * curve(seconds + 0.2, [(0, 0.0), (0.03, 0.5), (0.1, 0.16), (seconds, 0.16), (seconds + 0.05, 0.7), (seconds + 0.2, 0.0)]), 0.02, 0.35)
+    at = 0.14
+    while at < seconds - 0.15:  # syllables: a buzz through two formants that move
+        long = r.uniform(0.07, 0.17)
+        n = int(long * SR)
+        t = np.arange(n) / SR
+        f = r.uniform(98, 138) * (1 - 0.12 * t / long)
+        buzz = np.sign(np.sin(2 * np.pi * np.cumsum(np.full(n, 1.0) * f) / SR)) * 0.5 + noise(r, long)[:n] * 0.12
+        low, high = r.uniform(420, 760), r.uniform(1100, 2100)
+        voice = bp(buzz, low * 0.8, low * 1.25, 1) + bp(buzz, high * 0.85, high * 1.18, 1) * 0.8
+        add(out, voice * np.sin(np.pi * t / long) ** 0.6, at, r.uniform(0.7, 1.0))
+        at += long + (r.uniform(0.09, 0.16) if r.random() < 0.25 else r.uniform(0.0, 0.035))
+    out = np.tanh(bp(out, 450, 2900, 1) * 2.2) * 0.5
+    add(out, modes(0.05, [1500, 2500], [.012, .006], [1, .5], r, 0.0004), seconds + 0.16, 0.5)
+    return fade(out, 0.0006, 0.05)

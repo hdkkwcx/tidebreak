@@ -199,6 +199,10 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `player.occupied` freezes her hands and feet, `player.disarmed` puts her weapons away. Both are set by the parts above only.
 - People: `Townsfolk.ALL` has their words, likes and what friendship brings; `Town._rows()` what they offer; `HostScreen` shows it.
 - Shifts: `ShiftRound` holds the rules without a room, `Shift` puts them on the floor. `Shift.FLOOR` guests stand in the order of `Shopkeepers.COMPANY`.
+- Shifts behind the wheel (`src/places/work/`): a `DriveShift` runs one `Mission`. `run(title, steps)`, `pay(marks)` for each piece of work, `bring(...)` for the firm's car, `_watch(delta)` every tick
+  (do not override `_physics_process`), `_on_step`, `_clear`. It is not saved: the game is saved at its start and the money stays. Afterwards the car has the meta `DriveShift.LENT`: taking it is theft, no garage keeps it.
+  `town.begin_drive(shift)` starts one, `Careers` counts them. `CabShift` has fares, `ParcelRound` five doors in any order (the nearest, or the one with the waypoint).
+- `RideFeel.watch(car)`, `step(delta)`: how a passenger or a load takes the driving, 1 to 0. `hud.shift` shows it with `gauge`, `gauge_name`, `gauge_words`; `hud.stops` are further goals, on the HUD and the chart.
 - Games: `Skerry`, `Deadweight` and `Darts` are rules only, so stand-ins can play them; the screens beside them draw.
 - `population.indoors` returns those in rooms, who count as witnesses.
 

@@ -235,10 +235,10 @@ func _check_stuck(delta: float) -> void:
 		_tries = 0
 
 
-## Backs out, turning the nose toward the goal.
+## Backs out, turning the nose to where the way goes on.
 func _reverse(delta: float) -> void:
 	_back -= delta
-	var local := _car.global_transform.affine_inverse() * _goal()
+	var local := _car.global_transform.affine_inverse() * _ahead(12.0)
 	_car.throttle = 0.0
 	_car.brake = 0.75
 	_car.handbrake = false
@@ -253,9 +253,9 @@ func _reverse(delta: float) -> void:
 ## Repeated knocks mean something wide is in the way: go well out to one side, then past it. Sides alternate, wider each time.
 func _go_round() -> void:
 	var at := _car.global_position
-	var way := _goal() - at
+	var way := _ahead(18.0) - at  # along the street: straight for the goal there are houses in the way
 	way.y = 0.0
 	way = way.normalized()
-	var out := way.cross(Vector3.UP) * (1.0 if _tries % 2 == 0 else -1.0) * (5.0 + 1.5 * _tries)
+	var out := way.cross(Vector3.UP) * (1.0 if _tries % 2 == 0 else -1.0) * (5.0 + 1.5 * mini(_tries, 4))
 	_detour = PackedVector3Array([at + out + way * 3.0, at + out + way * 16.0])
 	_detour_left = 9.0

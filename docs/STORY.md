@@ -60,3 +60,7 @@ their island to the marsh in one afternoon, struck out the place, and let the ga
 3. **Last Load** - the deeds of the sixty-four houses leave by cargo plane, unless something stands on the taxiway. Then Sollen is written down again, and the soldiers hold an open day.
 
 The bridge opens after chapter one (`Story.ORDER[-1]`); the three chapters together are `Story.whole`.
+
+## Side stories of Port Maren
+Eight small ones, never needed for the main story, all in `src/places/together/quests.gd`: Edo Ostler's chair at the barber's, the bell of the Low Marrick, who beat Pim's score, the key that Ansel does not have, the song of Wenna's neighbour,
+the drawings in Tamm's margins, a stone that is a shade too green, and where the keeper before Agda went.

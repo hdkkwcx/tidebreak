@@ -14,7 +14,7 @@ Skelmar), lead (Ines Varga), story, look and music.
   Checked: it starts and runs for 75 s without errors. Not played.
 - **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak-places-phase-2.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
   Mac was busy; Windows stays frozen, and the zip of 25 Dec in `build/` is unchanged. Its data was run on the Mac without a picture; the `.exe` has never been started, and the new light of the rooms was never seen on Windows.
-- **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off; on `main` 2 runs in 18, 27 Dec 2026), `test_field_forces` (the patrol got only 9 to 15 m;
+- **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off, 2 runs in 18; since the drivers were mended on 27 Dec 1 in 18, somebody 4.9 m from the fire), `test_field_forces` (the patrol got only 9 to 15 m;
   mended 27 Dec: it set out towards a stop behind it and backed off the ground that was there; 6 of 6 since),
   `test_races_skelmar_drives` (Low Water: Pelle held up; once, with the Mac very busy, then 4 of 4 passed), `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
   `test_delivery_to_places_3` (stopped 7 m short). The last two failed once each on GitHub on 26 Dec 2026 and passed on the second try.
@@ -80,7 +80,7 @@ Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire br
   get dull, raise the figure in `assets/vehicles/supercar.tres` or `rocket_truck.tres`.
 - Tests: `test_specials`, `test_steady`, `test_hire`, `test_tram_ram`, `test_armour`; `TramCase` holds what the two tram files share.
 
-### Places worth walking into (phases 0 to 6 of 7 built, 27 Dec 2026)
+### Places worth walking into (all phases built, 27 Dec 2026)
 **The whole plan, with phases 4 to 7, is in `docs/PLACES.md`. The user on phase 1, 27 Dec 2026: "Good, go on like this". Phases 2 and 3 are not judged yet.**
 
 Asked for on 26 Dec 2026: many more places to enter, each with something to do that lasts. The user chose both islands, Port Maren first, and phases of three or four places without a stop for approval.
@@ -97,7 +97,21 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 - Ines's other haircuts are borrowed from another body of the same set (`CharacterModel.LENDER`), as her own model has only the knot.
 - Phase 1 is in `main` (pull request 5, 377 tests on GitHub, no second try).
 
+**Phase 7, tying it together** (`src/places/together/`):
+- **Eight side stories** (`Quests`), each through at least three places. A friend speaks of one, or an old paper in the library of Skelmar leads to it. The phone lists them under "Side stories", with what comes next.
+- **What the houses were** (`Pasts`): one thing to find in each of seventeen houses, the bank of Skelmar among them. Whoever has found all gets a picture for her home and 500 marks.
+- **Happenings** (`Happenings`): the lamps go out, two people fight, an inspector writes, a child is lost, a gentleman makes an offer. One a day at most, on a little more than half of the days, never while she has something else in hand.
+- **Closer than friends** (`Closeness`) with Cass or Nadia, five evenings each, told in talk alone. She has to say yes each time, she can remain friends, and nothing asks for it.
+- **Balance:** `test_balance` lives twenty days by the real rules of every source. Marks a minute: races 241, cab 117, trade 104, parcels 83, noodle bar 81, four businesses 81 (over the whole day, their price not counted), Pilot's Rest 74, fire engine 76,
+  burglary 62, Slack Tide 9, darts 8. Drives and driving are reckoned, not driven. Nothing comes near twice the races. The bank robbery pays 14,000 marks once, as much as the last job of the story.
+- Left as it is: takings do not depend on opening hours, and a friend does not come in while Ines is in the room already (somebody would have to appear before her eyes).
+- Tests: `test_quests`, `test_happenings`, `test_far_past`, `test_balance`, and `test_old_saves` for a save from before.
+- Frame times against phase 6, by turns, before six houses by day and by night: 0.02 ms less to 0.05 ms more.
+- **Drivers of the constabulary, the ambulance, the fire engine and the cab** (`RouteDriver`), held up twice, now go round the obstacle along their street. Before, they swung out beside the straight line to their goal, wider each time, and could end
+  against house walls until the car was scrap (seen in about 1 cab shift of 12 driven by the stand-in; none in 24 since).
+
 **Phase 6, the rooms of Skelmar** (`src/places/skelmar/`):
+- In `main` since 27 Dec (pull request 32, 603 tests on GitHub, no second try after the last repairs).
 - **Bank, Harrier & Lowe** (Ottoline Lowe): an account that pays 1% a day on the first 10,000 marks, counted in waking hours; loans of 1,000 to 10,000 with letters and in the end the bailiffs; a box for 200 marks.
   It can be robbed once, in four visits, for 14,000 marks.
 - **Law Courts:** a hearing with three ways to answer, and filing in the archive, which works off 95 to 144 marks of a fine a go, twice a day.
@@ -186,7 +200,7 @@ The rule: no room is only scenery. What is done there changes money, health, a f
   The rooms look nearly as before; by night their ceilings are a little warmer. **Whatever moves into such a room needs `Interiors.light_up(node)`,** or the lamps miss it.
 - **Nobody has played it by hand,** and nobody has heard the new sounds: `pin_`, `pick_snap`, `lock_opens`, `dial_`, `safe_opens`, `glass_cut`, `wire_snip`, `alarm_bell`, `cabinet_slide`, `cell_door`.
 - Phase 2 is in `main` (pull request 14, 393 tests on GitHub, no second try).
-- **Not built yet:** 7 quests and balance. Details in `docs/PLACES.md`.
+- Everything that was planned is built. Details in `docs/PLACES.md`.
 
 ### Two people and their AI (26 Dec 2026)
 - **The repository is public since 26 Dec 2026,** at github.com/hdkkwcx/tidebreak. The user's e-mail address was taken out of the history, so every commit has a new ID; the old one is `tidebreak-archive`, private.
@@ -313,10 +327,12 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 ### Next work list
 1. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
 2. More kinds of vehicles: the plan is above. Step 1 is done; it waits for the user's word on what comes next.
-3. Places worth walking into, phase 7 (tying it together): `docs/PLACES.md`.
+3. Places worth walking into: all phases of `docs/PLACES.md` are built. Next is what the user says after playing them.
 4. The road under the yard of the power station (see phase 4 of the places): say whether the road or the station may move.
 
 ### Waiting for the user
+- **Follow a side story** (phone, "Side stories"): ask Cass about the third chair, Suvi about her bells, or Pim about the nine-year score once they are friends. Look at the walls: every house remembers something. Say whether the hints are enough,
+  and whether happenings come too often.
 - **Spend a day in the capital of Skelmar:** open an account at Harrier & Lowe, read old papers in the library, carry a boot full of goods over the bridge and back, visit the two guests, take a fire shift from the station. Then watch the bank and rob it.
   Say whether the four visits are fun, and whether the porter is fair. **Listen to** the vault.
 - **Spend a night out:** see a film at the Lamplight Cinema and mend its sign, buy a record at Cinder Street Vinyl and play it at home, read a book from Tidewrack, play Slack Tide in the Basalt Room. Become a close friend of Wenna and buy the laundry.

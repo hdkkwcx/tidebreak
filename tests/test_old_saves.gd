@@ -38,6 +38,7 @@ func test_a_save_from_phase_three() -> void:
 		check(Tuning.read(kept) == Tuning.read({}), "the %s has something fitted" % types[i])
 	check(Trade.hers(game.profile).is_empty() and not Books.knows(book, &"engines"), "she owns a business, or has read a book")
 	check(BankBook.of(game.profile).owed() == 0 and Freight.of(game.profile).loads().is_empty(), "she owes the bank something, or has crates somewhere")
+	check(Pasts.known(book) == 0 and Quests.ALL.keys().all(func(id: StringName) -> bool: return Quests.step_of(book, id) == 0), "she knows stories nobody has told her")
 	check(game.profile.money == 4321, "her money changed")
 	check(game.profile.save(path) == OK, "it cannot be saved again")
 	var again := Profile.restore(path)

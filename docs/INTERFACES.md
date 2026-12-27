@@ -226,6 +226,10 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `Building.front_openings()` lists the bays of a shed's front. A gated place that stands back from the street gets a drive to the kerb by itself (`_drive_up`).
 - Games: `Skerry`, `Deadweight` and `Darts` are rules only, so stand-ins can play them; the screens beside them draw.
 - `population.indoors` returns those in rooms, who count as witnesses.
+- Side stories (`src/places/together/`): `Quests.ALL` holds the steps, a talk (`who`, `row`, `says`) or a look (`place`, `at`, `prompt`, `finds`); `SideStories` puts them into talks and rooms. `Quests.lead(book, id)` opens one to a stranger.
+  `Pasts.ALL` needs a row for every place in `Town.HOSTS`, with a free spot at a wall; `test_quests` (Port Maren) and `test_far_past` (Skelmar) stand on each.
+- `Happenings.SPOTS` says where each kind can happen. `AskScreen.put_to_her(title, over, text, answers)` puts a question with answers on the screen. `town.unlit` is a room whose lamps are out.
+- `test_balance` holds one stand-in for each source of money. A new source needs one too.
 - Businesses (`src/places/nights/`): `Trades.ALL` holds prices, staff and decisions, `Trade.of(profile, place)` the rules (`work(hours)`, `collect()`, `order(days)`, `hire(who)`, `answer(i)`), kept in `book.business(place)`.
   `town.part(Businesses)` counts waking hours: the clock moving by more than `LEAP` at one look is sleep or waiting and earns nothing, so skip time with `set_hour` or `pass_time` only.
   `is_hers(place)`, and `lend_a_hand(place)` after work she has done there herself. In her own shop the till and the locked door are no crime.

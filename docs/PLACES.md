@@ -19,7 +19,7 @@ The plan for new places to enter, approved by the user on 26 Dec 2026. What is b
 - [x] **4. Work and wheels:** Kestrel Cabs, Ashworks Fire House, Copperline Motors, tuning and parcel rounds.
 - [x] **5. Nights and money:** Lamplight Cinema, Cinder Street Vinyl, Tidewrack Books, the Basalt Room, businesses, evenings of the friends.
 - [x] **6. The rooms of Skelmar:** bank and robbery, courts, library, trade over the bridge, two guests, fire shifts.
-- [ ] **7. Tying it together**
+- [x] **7. Tying it together:** eight side stories, the past of each house, happenings, closer friends, balance.
 
 House numbers are lots of the map. All seven of phases 4 and 5 were checked on 27 Dec 2026: empty, and of the right kind. The final choice is made by looking at pictures.
 

@@ -6,9 +6,9 @@ extends DriveShift
 const CALLS := 2
 const STEPS := 5  # of the mission to a call
 const KINDS: Array[StringName] = [&"car", &"heap", &"shed"]
-const BASE := {&"car": 120.0, &"heap": 125.0, &"shed": 160.0}  # marks for a fire put out in good time, before her grade
-const A_METRE := 0.17
-const HOME_PAY := 35.0
+const BASE := {&"car": 92.0, &"heap": 95.0, &"shed": 134.0}  # marks for a fire put out in good time, before her grade
+const A_METRE := 0.12
+const HOME_PAY := 25.0
 const LOST_SHARE := 0.15  # of the pay for a fire that burnt itself out
 const TANKS: Array[float] = [40.0, 50.0, 55.0, 65.0]  # seconds of water by grade
 const HELPER_FROM := 2
@@ -16,7 +16,7 @@ const THRIFT := 0.8  # what a steady hand at the pump saves
 const SWAY: Array[float] = [0.05, 0.042, 0.036, 0.03]
 const FRIENDLY := 0.5  # of the sway, once Coyle has shown her how to stand
 const FRIENDS_WATER := 10.0
-const STOPS_WITHIN := 25.0  # metres from the fire, which leaves some hose to walk with
+const STOPS_WITHIN := 21.0  # metres from the fire, which leaves some hose to walk with
 const SLOW := 1.5
 const DRIVES := 7.0  # metres a second, in the time a fire gives her
 const TO_WORK := 105.0
@@ -38,6 +38,7 @@ var _siren: AudioStreamPlayer3D
 var _loud := false
 var _mate: CrewMember  # while on foot
 var _way: FootWay
+var _other_side := false
 var _seconds := 0.0
 
 
@@ -149,9 +150,9 @@ func _physics_process(delta: float) -> void:
 			if aboard:
 				mission.raise_flag(&"aboard")
 		&"drive":
-			step.at = blaze.global_position
+			step.at = blaze.middle()
 			step.goal = "Drive to the fire" if aboard else "Back to the engine"
-			if not aboard and car.global_position.distance_to(blaze.global_position) >= STOPS_WITHIN:
+			if not aboard and car.global_position.distance_to(blaze.middle()) >= STOPS_WITHIN:
 				step.at = car.global_position
 			if absf(car.speed) < SLOW and _is_near_enough():
 				mission.raise_flag(&"there")
@@ -178,9 +179,11 @@ func _physics_process(delta: float) -> void:
 
 ## The hose has to reach it, and goes round no blocks of houses.
 func _is_near_enough() -> bool:
-	var away := car.global_position.distance_to(blaze.global_position)
+	var away := car.global_position.distance_to(blaze.middle())
 	if away < 13.0 or away > STOPS_WITHIN:
 		return away < 13.0
+	if game.graph.nearest_road(car.global_position).road == _spots[turn].road:
+		return true
 	var out := blaze.middle() - blaze.global_basis.z * 0.6 + Vector3.UP * 0.6
 	return car.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(car.global_position + Vector3.UP * 2.6, out, 1)).is_empty()
 
@@ -235,7 +238,7 @@ func _leave_fire() -> void:
 
 
 func _show() -> void:
-	var out := {"title": Blaze.TITLES[blaze.kind] if blaze else "All out", "left": 0.0, "earned": earned}
+	var out := {"title": Blaze.TITLES[blaze.kind] if blaze else "All out", "left": -1.0, "earned": earned}
 	if blaze and not blaze.is_over():
 		out.left = blaze.lasts * (1.0 - blaze.burnt)
 		if hose:
@@ -275,15 +278,21 @@ func _send_mate() -> void:
 	_mate.model = model
 	_mate.ride = car
 	model.transform = Transform3D.IDENTITY
-	_mate.position = car.to_global(Vector3(car.body_size.x * 0.5 + 0.62, 0.2, car.spec.seat.z + 0.1))
+	_mate.position = _beside(1.0)
 	_mate.rotation.y = car.global_rotation.y - PI * 0.5
 	game.add_child(_mate)
 	_mate.reset_physics_interpolation()
 	CallOut._swing_door(car, 1.0)
-	_walk_mate(car.to_global(Vector3(-0.35, 0.05, car.body_size.z * 0.5 + 0.95)))
+	_other_side = false
+	_walk_mate()
 
 
-func _walk_mate(to: Vector3) -> void:
+func _beside(side: float) -> Vector3:
+	return car.to_global(Vector3(side * (car.body_size.x * 0.5 + 0.62), 0.05, car.spec.seat.z + 0.1))
+
+
+func _walk_mate() -> void:
+	var to := car.to_global(Vector3(-0.35, 0.05, car.body_size.z * 0.5 + 0.95))
 	_way = FootWay.between(_mate.get_world_3d().direct_space_state, _mate.global_position, to, 0.34, 0.45)
 
 
@@ -295,11 +304,17 @@ func _tend_mate(_delta: float) -> void:
 		return
 	if _way and _way.advance():
 		_mate.way = _way.points
+		if _way.points.is_empty() and not _other_side:  # a wall there, or somebody's car: out on the driver's side, then
+			_other_side = true
+			_mate.position = _beside(-1.0)
+			_mate.reset_physics_interpolation()
+			_walk_mate()
+			return
 		_way = null
 	var pump := car.to_global(HoseLine.OUTLET * Vector3(0, 0.8, 1))
 	_mate.facing = pump
-	_mate.doing = &"Interact" if tag() == &"fight" and _mate.is_there() else &"Stand"
-	if tag() in [&"take", &"fight", &"stow"]:
+	_mate.doing = &"Interact" if tag() == &"fight" and _mate.is_there() and _mate.global_position.distance_to(pump) < 1.7 else &"Stand"
+	if tag() not in [&"aboard", &"home"]:
 		return
 	# Everybody in: nobody waits for one who is still walking round the back.
 	var model := _mate.model

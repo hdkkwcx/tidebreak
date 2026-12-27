@@ -194,6 +194,11 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `player.occupied` freezes her hands and feet, `player.disarmed` puts her weapons away. Both are set by the parts above only.
 - People: `Townsfolk.ALL` has their words, likes and what friendship brings; `Town._rows()` what they offer; `HostScreen` shows it.
 - Shifts: `ShiftRound` holds the rules without a room, `Shift` puts them on the floor. `Shift.FLOOR` guests stand in the order of `Shopkeepers.COMPANY`.
+- Fires (`src/places/work/`): `FireShift.from(place, bay, engine)` is a shift with the Bellman from any station: `bay` is where it stands, nose out, and fires are looked for around it;
+  set `who` to its captain before `town.begin_drive(shift)`. `FireSpots.find()` answers with a place that may burn, `Blaze.light(spot, game)` burns there, `blaze.wet(path, seconds)`
+  counts only near a seat, `FireHose` is the hose in her hands and `HoseLine` the one on the ground (the crew of `FireCall` uses it too). `FireHouse` keeps an engine in the bay.
+- `player.nozzle` lets her aim with something that is no weapon. `game.hud.shift` takes `under`, `share` (a bar from 0 to 1) and a negative `left` for no clock. `mission.skip_to(step)` leaves steps out.
+- `Building.front_openings()` lists the bays of a shed's front. A gated place that stands back from the street gets a drive to the kerb by itself (`_drive_up`).
 - Games: `Skerry`, `Deadweight` and `Darts` are rules only, so stand-ins can play them; the screens beside them draw.
 - `population.indoors` returns those in rooms, who count as witnesses.
 

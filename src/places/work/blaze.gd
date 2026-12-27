@@ -43,6 +43,7 @@ var _smoke: GPUParticles3D
 var _steam: GPUParticles3D
 var _noise: AudioStreamPlayer3D
 var _loudness := 0.0
+var _marked: Seat
 var _singe := 0.0
 var _drawn := 0.0
 
@@ -75,7 +76,6 @@ func _ready() -> void:
 	for seat in seats:
 		seat.fire = VehicleFx.fire(SIZE[kind])
 		add_child(seat.fire)
-		seat.fire.global_position = seat.at
 		seat.lamp = OmniLight3D.new()
 		seat.lamp.light_color = Color(1.0, 0.5, 0.18)
 		seat.lamp.omni_range = 7.0 * SIZE[kind]
@@ -83,7 +83,6 @@ func _ready() -> void:
 		seat.lamp.distance_fade_begin = 90.0
 		seat.lamp.distance_fade_length = 20.0
 		add_child(seat.lamp)
-		seat.lamp.global_position = seat.at + global_basis.z * -0.5 + Vector3.UP * 0.7
 		if kind != &"car":
 			seat.glow = MeshInstance3D.new()
 			var lump := BoxMesh.new()
@@ -92,7 +91,7 @@ func _ready() -> void:
 			seat.glow.material_override = embers()
 			seat.glow.visibility_range_end = 120.0
 			add_child(seat.glow)
-			seat.glow.global_transform = Transform3D(global_basis, seat.at)
+		_put(seat)
 	_smoke = VehicleFx.pall()
 	add_child(_smoke)
 	_smoke.global_position = middle() + Vector3.UP * 1.2
@@ -102,6 +101,30 @@ func _ready() -> void:
 	_noise = AudioDirector.play_on(&"fire_burns", self)
 	_loudness = _noise.volume_db
 	_show()
+
+
+func _put(seat: Seat) -> void:
+	seat.fire.global_position = seat.at
+	seat.lamp.global_position = seat.at + global_basis.z * -0.5 + Vector3.UP * 0.7
+	if seat.glow:
+		seat.glow.global_transform = Transform3D(global_basis, seat.at)
+
+
+## Crates or a bush stand before some walls. There it burns above them, where water can get at it.
+func _raise_hidden() -> void:
+	var space := get_world_3d().direct_space_state
+	for seat in seats:
+		for i in 6:
+			var hidden := 0
+			for aside: float in [-2.2, 0.0, 2.2]:
+				var from := seat.at + global_basis * Vector3(aside, 0, -5.0)
+				from.y = maxf(global_position.y + 1.3, seat.at.y)
+				if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, seat.at - global_basis.z * 0.12, 0b1101)).is_empty():
+					hidden += 1
+			if hidden == 0:
+				break
+			seat.at.y += 0.35
+		_put(seat)
 
 
 func middle() -> Vector3:
@@ -127,13 +150,15 @@ func is_over() -> bool:
 	return lost or not is_burning()
 
 
-## The hottest seat, which is where to begin.
+## The seat to go for: the hottest, and that one until it is out. A mark that jumped about would have her put out none of them.
 func worst() -> Seat:
-	var out: Seat
+	if _marked and _marked.heat > 0.0:
+		return _marked
+	_marked = null
 	for seat in seats:
-		if out == null or seat.heat > out.heat:
-			out = seat
-	return out
+		if _marked == null or seat.heat > _marked.heat:
+			_marked = seat
+	return _marked
 
 
 func _physics_process(delta: float) -> void:
@@ -143,6 +168,8 @@ func _physics_process(delta: float) -> void:
 	if not _solid and game.player.global_position.distance_to(global_position) < REALISED and game.dispatch.is_ready.call(global_position):
 		_solid = true
 		_realise()
+		if kind == &"shed":
+			_raise_hidden()
 	if _fades:
 		for seat in seats:
 			seat.heat = maxf(seat.heat - delta / 4.0, 0.0)

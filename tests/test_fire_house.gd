@@ -218,14 +218,14 @@ func _work(aims := 0.0, begin := 0, faster := 1.0) -> Dictionary:
 			seat.heat = minf(seat.heat + Blaze.GROWS * shift._spots[turn].length / 9.0, 1.0)
 		check(shift.tag() == &"take", "%s: beside the fire she is told to %s" % [shift.blaze.kind, shift.tag()])
 		game.player.leave_car()
-		seconds += await _hold_at_the_back(shift) + 4.0
+		seconds += await _hold_at_the_back(shift) + 5.0  # out and round to the back
 		check(shift.tag() == &"fight" and game.player.nozzle and shift.hose != null, "%s: no hose in her hands" % shift.blaze.kind)
 		if shift.hose == null:
 			break
-		seconds += await _fight(shift, aims, faster) + 3.0
+		seconds += await _fight(shift, aims, faster) + 14.0  # there and back on foot with it
 		over.called = over.called or game.rescue.calls.has(&"fire_engine")
 		check(shift.tag() == &"stow", "afterwards she is told to %s" % shift.tag())
-		seconds += await _hold_at_the_back(shift) + 4.0
+		seconds += await _hold_at_the_back(shift) + 5.0  # round to the door and in
 		check(not game.player.nozzle and not RouteDriver.sirens.has(engine), "she still holds the hose, or the siren is on")
 	# Home.
 	check(shift.tag() == &"home", "at the end she is told to %s" % shift.tag())
@@ -249,23 +249,47 @@ func _work(aims := 0.0, begin := 0, faster := 1.0) -> Dictionary:
 func _bring_engine(shift: FireShift) -> void:
 	var game := _world.game
 	var blaze := shift.blaze
-	var here := game.graph.nearest_road(blaze.global_position)
-	var road := game.graph.roads[here.road]
-	var from_a: bool = here.along > road.length * 0.5
-	var along: float = (here.along if from_a else road.length - here.along) - 15.0
-	var spot := game.graph.lane_transform(here.road, from_a, road.lanes - 1, clampf(along, 3.0, road.length))
-	_world.city.load_around(spot.origin)
+	game.player.global_position = blaze.global_position
+	_world.city.load_around(blaze.global_position)
+	await _until(func() -> bool: return game.dispatch.is_ready.call(blaze.global_position), 4.0)
+	await physics_frames(5)
+	var spot := _where_to_stop(blaze)
 	game.player.global_position = spot.origin
-	shift.car.transform = spot.translated(Vector3.UP * 0.4)
-	shift.car.linear_velocity = Vector3.ZERO
-	shift.car.angular_velocity = Vector3.ZERO
 	shift.car.handbrake = true
-	for i in 60:  # the ground first
+	for i in 400:  # held there until there is ground for certain
+		shift.car.transform = spot.translated(Vector3.UP * 0.4)
 		shift.car.linear_velocity = Vector3.ZERO
+		shift.car.angular_velocity = Vector3.ZERO
 		await physics_frames(1)
+		if i > 20 and game.dispatch.is_ready.call(spot.origin) and game.dispatch.is_ready.call(blaze.global_position):
+			break
 	await _until(func() -> bool: return shift.tag() != &"drive", 5.0)
 	if shift.tag() == &"drive":
-		check(false, "%s at %s: the engine stands %.0f m away and nobody notices" % [blaze.kind, blaze.global_position, shift.car.global_position.distance_to(blaze.global_position)])
+		check(false, "%s at %s: the engine stands %.0f m away and nobody notices" % [blaze.kind, blaze.global_position, shift.car.global_position.distance_to(blaze.middle())])
+
+
+## A place in the lane that is free, some 14 m from the fire, as a driver would choose it.
+func _where_to_stop(blaze: Blaze) -> Transform3D:
+	var graph := _world.game.graph
+	var here := graph.nearest_road(blaze.middle())
+	var road := graph.roads[here.road]
+	var query := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.6, 2.2, 8.4)
+	query.shape = box
+	query.collision_mask = 0b1101
+	var best := Transform3D.IDENTITY
+	var off := INF
+	for from_a: bool in [true, false]:
+		for along in range(5, int(road.length) - 4, 3):
+			var spot := graph.lane_transform(here.road, from_a, road.lanes - 1, along)
+			var wrong := absf(spot.origin.distance_to(blaze.middle()) - 14.0)
+			query.transform = spot.translated_local(Vector3.UP * 1.7)
+			if wrong < off and blaze.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+				best = spot
+				off = wrong
+	check(off < 6.0, "%s at %s: nowhere to stop" % [blaze.kind, blaze.global_position])
+	return best
 
 
 func _hold_at_the_back(shift: FireShift) -> float:
@@ -278,6 +302,9 @@ func _hold_at_the_back(shift: FireShift) -> float:
 	Input.action_press("interact")
 	var took := await _until(func() -> bool: return shift.tag() != tag, 4.0)
 	Input.action_release("interact")
+	if took == INF:
+		var player := game.player
+		check(false, "nothing happens at the back of the engine: she is at %s, the spot at %s, in a car %s, %s, health %.0f" % [shift.car.to_local(player.global_position).snappedf(0.1), shift.car.to_local(shift.mission.current().at).snappedf(0.1), player.car != null, game.director._state_of_play() if game.director.has_method("_state_of_play") else {}, player.health.current])
 	await physics_frames(2)
 	return took
 
@@ -287,34 +314,62 @@ func _fight(shift: FireShift, aims: float, faster: float) -> float:
 	var game := _world.game
 	var blaze := shift.blaze
 	var hose := shift.hose
-	var space := game.get_world_3d().direct_space_state
-	var best := Vector3.INF
-	for away: float in [7.5, 6.5, 8.5, 5.5]:
-		for turn: float in [0.0, 0.3, -0.3, 0.6, -0.6]:
-			var at := blaze.middle() + (-blaze.global_basis.z).rotated(Vector3.UP, turn) * away
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x, blaze.global_position.y + 3.0, at.z), Vector3(at.x, blaze.global_position.y - 5.0, at.z), 1))
-			if best == Vector3.INF and not hit.is_empty() and hit.position.distance_to(shift.car.global_position) > 4.6 and hit.position.distance_to(shift.car.to_global(HoseLine.OUTLET)) < 28.0:
-				var clear := PhysicsRayQueryParameters3D.create(hit.position + Vector3.UP * 1.4, blaze.middle() - blaze.global_basis.z * 1.3, 0b1101)
-				if space.intersect_ray(clear).is_empty():
-					best = hit.position
-	check(best.is_finite(), "%s: nowhere to stand before it" % blaze.kind)
-	if not best.is_finite():
+	var stands := _where_to_stand(shift)
+	check(not stands.is_empty(), "%s: nowhere to stand before it" % blaze.kind)
+	if stands.is_empty():
 		return 0.0
-	game.player.place(Transform3D(Basis.IDENTITY, best + Vector3.UP * 0.1))
-	game.player.rig.yaw = atan2(-(blaze.middle() - best).x, -(blaze.middle() - best).z)
-	game.player.rig.pitch = 0.0
+	_step_to(stands[0])
 	await physics_frames(6)
 	Input.action_press("aim")
 	Input.action_press("fire")
+	var dry := [0.0, 0]  # seconds in which nothing was met, and how often she has moved on for it
 	var took := await _until(func() -> bool:
 		if shift.tag() != &"fight" or not is_instance_valid(hose):
 			return true
 		_steer_water(hose, blaze.worst().at + Vector3.UP * aims, faster)
+		dry[0] = dry[0] + 1.0 / 120.0 if hose.met == &"" else 0.0
+		if dry[0] > 2.5 and dry[1] < stands.size() - 1:  # a tree or a car in the way: anybody would step aside
+			dry[0] = 0.0
+			dry[1] += 1
+			_step_to(stands[dry[1]])
 		return false, 90.0)
 	Input.action_release("fire")
 	Input.action_release("aim")
 	await physics_frames(3)
-	return took
+	return took + dry[1] * 1.5
+
+
+## Places before the fire from which its seats can be seen, the best first.
+func _where_to_stand(shift: FireShift) -> PackedVector3Array:
+	var blaze := shift.blaze
+	var space := blaze.get_world_3d().direct_space_state
+	var found: Array[Array] = []
+	var out := PackedVector3Array()
+	for away: float in [7.5, 6.5, 8.5, 5.5]:
+		for turn: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.2, -1.2, 1.45, -1.45]:  # and along the pavement, past what is parked there
+			var at := blaze.middle() + (-blaze.global_basis.z).rotated(Vector3.UP, turn) * away
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x, blaze.global_position.y + 3.0, at.z), Vector3(at.x, blaze.global_position.y - 5.0, at.z), 1))
+			if hit.is_empty() or hit.position.distance_to(shift.car.global_position) < 4.6 or hit.position.distance_to(shift.car.to_global(HoseLine.OUTLET)) > 28.0:
+				continue
+			var seen := blaze.seats.filter(func(seat: Blaze.Seat) -> bool: return space.intersect_ray(PhysicsRayQueryParameters3D.create(hit.position + Vector3.UP * 1.4, seat.at - blaze.global_basis.z * (0.5 if blaze.kind != &"car" else 1.3), 0b1101)).is_empty()).size()
+			if seen > 0:
+				found.append([seen, hit.position])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for one: Array in found:
+		out.append(one[1])
+	return out
+
+
+func _step_to(at: Vector3) -> void:
+	var player := _world.game.player
+	var way := _shift_blaze().middle() - at
+	player.place(Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.1))
+	player.rig.yaw = atan2(-way.x, -way.z)
+	player.rig.pitch = 0.0
+
+
+func _shift_blaze() -> Blaze:
+	return (_world.game.town.drive as FireShift).blaze
 
 
 func _steer_water(hose: FireHose, to: Vector3, faster: float) -> void:

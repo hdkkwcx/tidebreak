@@ -79,7 +79,7 @@ Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire br
   get dull, raise the figure in `assets/vehicles/supercar.tres` or `rocket_truck.tres`.
 - Tests: `test_specials`, `test_steady`, `test_hire`, `test_tram_ram`, `test_armour`; `TramCase` holds what the two tram files share.
 
-### Places worth walking into (phases 0 to 4 of 7 built, 27 Dec 2026)
+### Places worth walking into (phases 0 to 5 of 7 built, 27 Dec 2026)
 **The whole plan, with phases 4 to 7, is in `docs/PLACES.md`. The user on phase 1, 27 Dec 2026: "Good, go on like this". Phases 2 and 3 are not judged yet.**
 
 Asked for on 26 Dec 2026: many more places to enter, each with something to do that lasts. The user chose both islands, Port Maren first, and phases of three or four places without a stop for approval.
@@ -96,7 +96,20 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 - Ines's other haircuts are borrowed from another body of the same set (`CharacterModel.LENDER`), as her own model has only the knot.
 - Phase 1 is in `main` (pull request 5, 377 tests on GitHub, no second try).
 
+**Phase 5, nights and money** (`src/places/nights/`):
+- **Lamplight Cinema** (Nadia Ferrant): four films of our own, about two minutes each, painted by the game shot by shot (`FilmReel`). Six showings a day, 12 marks. Friends may enter the projection room; from there a ladder leads to the roof.
+  The sign reads LAMP until three faults behind it are mended (150 marks).
+- **Cinder Street Vinyl** (Joss Arkwell): records to hear in the shop, to buy, and to play at home. **Tidewrack Books** (Maud Ellery): books that teach something once read, such as cheaper repairs.
+- **The Basalt Room** (Isaura Quent): Slack Tide, a card game of our own for several stakes, once Halina or Penrose has spoken for her. Stand-ins: a careless hand loses 9.5% of its stakes, a fair one wins 2.7%, a good one 8.6%.
+- **Businesses:** laundry 14,000, noodle bar 18,000, arcade 26,000, cinema 40,000 marks, sold only to a close friend. A ledger with stock, three helpers to choose from and decisions. A till fills only while Ines is up, sixteen hours a day at most, and stops after three days
+  without a visit. Sleeping and waiting earn nothing. Stand-ins over 60 days: careful play pays a shop back in 29 to 31 days, plain play in 33 to 35, careless play brings about 1.2% of the price a day.
+- **Evenings:** nine friends go out twice a week after work, to the Pilot's Rest, the cinema or the Basalt Room. An hour together adds friendship, once a day. The phone says where they are.
+- Weak points: takings do not depend on a shop's opening hours; a shop's decisions repeat after five; a friend does not come in while Ines is already in the room.
+- Tests: `test_cinema`, `test_records`, `test_books`, `test_slack_tide`, `test_businesses`, `test_evenings`, `test_old_saves`.
+- New sounds, not yet heard by the user: `card_deal`, `chips_down` and the four records.
+
 **Phase 4, work and wheels** (`src/places/work/`):
+- In `main` since 27 Dec (pull request 30). Frame times against the version before, by turns, at the three houses by day and by night: from 1.2 ms less to 0.14 ms more.
 - **Kestrel Cabs** (Rafe Tolliver, never closes): a shift is four fares. The HUD shows how the passenger feels: hard braking, fast bends, knocks and lateness cost the tip. One fare in three is odd (in a hurry, asleep, leaves something behind, runs without paying).
   Better cars by grade; at the top also fares to Skelmar and back, once the bridge is open.
 - **Ashworks Fire House** (Idris Coyle, never closes): two calls. She drives the Bellman, takes the hose at the back and aims the water herself, for 40 to 65 s. A car, crates and bins, or a shed burn; only water near the glowing seats counts.
@@ -151,7 +164,7 @@ The rule: no room is only scenery. What is done there changes money, health, a f
   The rooms look nearly as before; by night their ceilings are a little warmer. **Whatever moves into such a room needs `Interiors.light_up(node)`,** or the lamps miss it.
 - **Nobody has played it by hand,** and nobody has heard the new sounds: `pin_`, `pick_snap`, `lock_opens`, `dial_`, `safe_opens`, `glass_cut`, `wire_snip`, `alarm_bell`, `cabinet_slide`, `cell_door`.
 - Phase 2 is in `main` (pull request 14, 393 tests on GitHub, no second try).
-- **Not built yet:** 5 cinema, records, books, card club, businesses; 6 rooms of Skelmar; 7 quests and balance. Details in `docs/PLACES.md`.
+- **Not built yet:** 6 rooms of Skelmar; 7 quests and balance. Details in `docs/PLACES.md`.
 
 ### Two people and their AI (26 Dec 2026)
 - **The repository is public since 26 Dec 2026,** at github.com/hdkkwcx/tidebreak. The user's e-mail address was taken out of the history, so every commit has a new ID; the old one is `tidebreak-archive`, private.
@@ -278,10 +291,12 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 ### Next work list
 1. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
 2. More kinds of vehicles: the plan is above. Step 1 is done; it waits for the user's word on what comes next.
-3. Places worth walking into, phase 5 (nights and money) and on: `docs/PLACES.md`.
+3. Places worth walking into, phase 6 (the rooms of Skelmar) and on: `docs/PLACES.md`.
 4. The road under the yard of the power station (see phase 4 of the places): say whether the road or the station may move.
 
 ### Waiting for the user
+- **Spend a night out:** see a film at the Lamplight Cinema and mend its sign, buy a record at Cinder Street Vinyl and play it at home, read a book from Tidewrack, play Slack Tide in the Basalt Room. Become a close friend of Wenna and buy the laundry.
+  Say whether films, cards and the ledger are fun. **Listen to** the four records and the cards.
 - **Work a shift behind the wheel** (phone, "Work"): a cab shift in traffic (is the passenger's gauge fair?), a fire (aim low; put one out through the flames), a parcel round with a waypoint on the last door. Try out, buy and trade in a car at Copperline Motors,
   and have one tuned at Coldwell's. **Listen to** the cab radio, the car keys, the station bell, the hose and the fire.
 - **Break into Vesper's** after 19:00: buy bent wires at Penrose's first. Then sell the loot to him, or hand it in to Sergeant Tamm. Get arrested at level 3 and find a way out of the cell.

@@ -36,6 +36,7 @@ func test_a_save_from_phase_three() -> void:
 		var kept: Dictionary = game.profile.garage[i]
 		check(kept.type == types[i] and not kept.get("papers", false), "the %s changed" % types[i])
 		check(Tuning.read(kept) == Tuning.read({}), "the %s has something fitted" % types[i])
+	check(Trade.hers(game.profile).is_empty() and not Books.knows(book, &"engines"), "she owns a business, or has read a book")
 	check(game.profile.money == 4321, "her money changed")
 	check(game.profile.save(path) == OK, "it cannot be saved again")
 	var again := Profile.restore(path)

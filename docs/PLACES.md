@@ -17,7 +17,7 @@ The plan for new places to enter, approved by the user on 26 Dec 2026. What is b
 - [x] **2. The wrong side of the counter:** Vesper Jewellers, Penrose Antiques, the constabulary hall.
 - [x] **3. Somewhere to live:** Dovecote Rentals, a flat, a cottage with a cellar, Greywater Laundry.
 - [x] **4. Work and wheels:** Kestrel Cabs, Ashworks Fire House, Copperline Motors, tuning and parcel rounds.
-- [ ] **5. Nights and money**
+- [x] **5. Nights and money:** Lamplight Cinema, Cinder Street Vinyl, Tidewrack Books, the Basalt Room, businesses, evenings of the friends.
 - [ ] **6. The rooms of Skelmar**
 - [ ] **7. Tying it together**
 

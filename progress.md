@@ -109,6 +109,7 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 - **Weak points:** nobody has driven a shift by hand. A car that is not brought back from trying out can be kept, without papers. The camera is cramped when she gets into the engine in its bay. The stand-ins' figures vary from run to run.
 - **Found, not mended, older than this phase: the yard of the power station lies over the road beside it** (road 101, from about (-722, 401) to (-698, 333)). Its slab hides about 75 m of the road, and what drives there disappears under it. Mending it means moving the road
   or the station, where a story job happens. No fire breaks out there.
+- **Mended before the merge:** fires in bends on a slope lay up to 0.4 m under the pavement, where no water reached them; the helper at the hose gave up if the way was blocked once. 144 fires were measured afterwards: all within 2 cm of the ground.
 - Tests: `test_cabs`, `test_parcel_rounds`, `test_shifts_over_the_bridge`, `test_fire_house`, `test_car_dealer`, `test_car_dealer_2`, `test_tuning`, `test_tuning_handling`, `test_tuning_handling_2`, `test_old_saves` (a save as of phase 3 loads and loses nothing).
 - New sounds, not yet heard by the user: `cab_radio`, `car_keys`, `station_bell`, `fire_hose`, `fire_burns`.
 

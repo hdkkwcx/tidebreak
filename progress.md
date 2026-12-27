@@ -10,9 +10,12 @@ Skelmar), lead (Ines Varga), story, look and music.
 - **The build of 26 Dec 2026 at 23:40** came from `main` at b60eeca. New in it: armour for the two special cars, the twilight sky and coastal water, and a map that redraws less.
   Checked: it starts to the title without errors, and pictures from its own files (title, a street at dusk, the battered supercar). Not played.
   Not in it: the jeweller, the antiques shop and the constabulary, unfinished then (they are in the builds of the next line). Builds before: `Tidebreak-26-dec-evening.app` (20:57), `Tidebreak-previous.app` (09:13). `saved-games-2026-12-26-late` is a copy of the saves.
-- **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
+- **The Mac app with phase 3 of the places** was made on 27 Dec 2026 from `main` at 5699517: `Tidebreak.app` in `.claude/worktrees/places/build/`. It has all that `main` had then, the air base and the heavier Hammerman too.
+  Checked: it starts and runs for 75 s without errors. Not played.
+- **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak-places-phase-2.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
   Mac was busy; Windows stays frozen, and the zip of 25 Dec in `build/` is unchanged. Its data was run on the Mac without a picture; the `.exe` has never been started, and the new light of the rooms was never seen on Windows.
-- **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off; on `main` 2 runs in 18, 27 Dec 2026), `test_field_forces` (the patrol gets only 9 to 15 m; 1 in 6), `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
+- **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off; on `main` 2 runs in 18, 27 Dec 2026), `test_field_forces` (the patrol gets only 9 to 15 m; 1 in 6),
+  `test_races_skelmar_drives` (Low Water: Pelle held up; once, with the Mac very busy, then 4 of 4 passed), `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
   `test_delivery_to_places_3` (stopped 7 m short). The last two failed once each on GitHub on 26 Dec 2026 and passed on the second try.
 - **The first start of a new Mac build is slow:** Metal prepares the shaders, and the window stands still meanwhile. Two tries were cut off at 60 and 25 s before one got through; later starts are quick.
   To check a build, let the first start run to its end. A cure would be to show the cover first and prepare the shaders behind it; not looked into.
@@ -107,6 +110,7 @@ The rule: no room is only scenery. What is done there changes money, health, a f
   (`Town._is_at`), and the room's own paint shows their light instead; they come on as Ines reaches the door. People there get the simple mesh from 8 m. **The older rooms could have the same.**
 - The floor pattern of every room now ends at the front wall (`Interiors.FLOOR_FROM`); it used to show below the shop windows. At some doorsteps a small patch of floor still lies over the stone.
 - Not built: washing never fails to turn out the next note, although the plan said "sometimes". The notes come with four separate washes, each once the last is settled.
+- Phase 3 is in `main` (pull request 28, all tests passed on GitHub, no second try).
 - Phone: "Homes" shows rent and sets a course. New sounds, not yet heard by the user: `shower`, `frying`, `washing_drum`, `trunk_lid`.
 - Tests: `test_homes`, `test_laundry`. Pictures: `look.tscn` with `--home=0` to `4` (which piece of every kind) or `--home=bare`.
 

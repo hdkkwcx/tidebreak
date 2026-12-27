@@ -263,7 +263,7 @@ func _welcome(island: SkelmarCity) -> void:
 	_arriving.append(func() -> void:
 		way_out = SollenWay.of(island)
 		add_child(way_out)
-		game.graph.shut_road(atlas.regions[-1].first_road + way_out.road, true)  # no driver has any business there
+		game.graph.bar_road(atlas.regions[-1].first_road + way_out.road)  # no driver has any business there
 		_plan_sollen())
 
 
@@ -276,7 +276,7 @@ func _welcome_sollen(island: SollenCity) -> void:
 	_arriving.append(func() -> void:
 		var region := atlas.add(island.map, true, "B.", not game.profile.found.has(&"sollen"))
 		for r in island.map.graph.roads.size() - 1:
-			game.graph.shut_road(region.first_road + r, true)  # its roads are the garrison's
+			game.graph.bar_road(region.first_road + r)  # its roads are the garrison's
 		lights = FieldLights.new()
 		add_child(lights)
 		sollen = island)

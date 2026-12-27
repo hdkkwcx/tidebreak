@@ -212,7 +212,7 @@ func _drive(delta: float) -> void:
 		speed = maxf(speed - (BRAKING if speed > TAXI + 1.0 or goal < 0.1 else 1.4) * delta, goal)
 	var wanted := 0.0 if leg == Leg.STAND or is_halted else 0.55 if speed < TAXI + 1.0 and leg != Leg.ROLL else 1.0
 	_power = move_toward(_power, wanted, delta * (0.25 if wanted > _power else 0.12))
-	_ramp = move_toward(_ramp, 1.0 if leg == Leg.STAND and _power < 0.1 else 0.0, delta * 0.2)
+	_ramp = move_toward(_ramp, 1.0 if (leg == Leg.STAND or is_halted and speed < 0.1) and _power < 0.1 else 0.0, delta * 0.2)
 
 
 ## Is anything in the way, as far as it needs to stop?

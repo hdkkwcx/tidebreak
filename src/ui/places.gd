@@ -79,6 +79,7 @@ const TITLES := {
 	&"race_night_timetable": ["The Night Timetable", &"flag", "Race"],
 	&"race_both_shores": ["Both Shores", &"flag", "Race"],
 	&"race_cold_side": ["The Cold Side", &"flag", "Race"],
+	&"race_open_day": ["Open Day", &"flag", "Race"],
 }
 
 

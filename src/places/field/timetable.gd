@@ -24,6 +24,11 @@ func _physics_process(_delta: float) -> void:
 		plane = null
 	if last < 0.0 or held:
 		return
+	if base.game.races.running in SollenRaces.RACES:  # the runway is taken
+		if plane and plane.leg != CargoPlane.Leg.STAND and base.game.races.line_is_set():
+			plane.queue_free()
+			plane = null
+		return
 	if plane:
 		if away > FAR and plane.is_on_ground() or away > FAR * 1.6:
 			plane.queue_free()

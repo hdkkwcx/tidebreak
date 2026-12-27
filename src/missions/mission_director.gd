@@ -137,9 +137,9 @@ func own_car(within: float) -> Car:
 	return null
 
 
-## The car she is in or has just left.
+## The car she is in or has just left. No aircraft: hers are kept by Helipads, and others go back to where they came from.
 func _note_car() -> Dictionary:
-	if not is_instance_valid(_ride) or _ride.wrecked or _ride.global_position.distance_to(game.player.global_position) > CAR_NEAR:
+	if not is_instance_valid(_ride) or _ride is Aircraft or _ride.wrecked or _ride.global_position.distance_to(game.player.global_position) > CAR_NEAR:
 		return {}
 	if _ride.driver != null and _ride.driver != game.player:
 		return {}
@@ -258,7 +258,7 @@ func _on_step(index: int, step: Dictionary) -> void:
 	if index > 0 and mission.steps[index - 1].has("gives"):  # before the checkpoint is saved
 		_hand_over(mission.steps[index - 1].gives)
 	if step.get("checkpoint", false):
-		_checkpoint_at = Transform3D(Basis(Vector3.UP, game.player.global_rotation.y), game.player.global_position)
+		_checkpoint_at = Transform3D(Basis(Vector3.UP, game.player.global_rotation.y), game.interface._where_to_wake() if game.player.car is Aircraft else game.player.global_position)
 		_checkpoint_boat = _note_car() if game.player.car is Boat else {}
 		_keep_job()
 	if step.get("clears_heat", false):
@@ -486,6 +486,8 @@ func _retry() -> void:
 	if player.car:
 		player.leave_car()
 	game.heat.clear()
+	if game.field:
+		game.field.garrison.call_off("")
 	player.health.revive()
 	game.prepare_ground.call(_checkpoint_at.origin)
 	player.wake()

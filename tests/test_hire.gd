@@ -155,11 +155,11 @@ func test_nobody_else_drives_one() -> void:
 			if CarSpec.ON_CALL.has(drawn):
 				check(false, "%s drawn in the %s" % [drawn, mix])
 				break
-	for races: Dictionary in [Races.RACES, SkelmarRaces.RACES]:
+	for races: Dictionary in [Races.RACES, SkelmarRaces.RACES, SollenRaces.RACES]:
 		for id: StringName in races:
 			for rival: StringName in races[id].rivals:
 				check(not CarSpec.ON_CALL.has(rival), "%s drives in %s" % [rival, id])
-	for file: String in ["res://src/missions/side_jobs.gd", "res://src/missions/story.gd", "res://src/missions/story_two.gd", "res://src/world/landfall_sites.gd", "res://src/world/port_maren.gd"]:
+	for file: String in ["res://src/missions/side_jobs.gd", "res://src/missions/story.gd", "res://src/missions/story_two.gd", "res://src/missions/story_three.gd", "res://src/world/landfall_sites.gd", "res://src/world/port_maren.gd"]:
 		var text := FileAccess.get_file_as_string(file)
 		for type in CarSpec.ON_CALL:
 			check(not text.contains(type), "%s puts a %s on the road" % [file, type])

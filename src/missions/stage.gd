@@ -1,7 +1,7 @@
 class_name Stage
 extends Node
 ## What the jobs of chapter two put into the world besides guards: a passenger, a car or lorry left ready, a boat in the canal,
-## the court's barge, and the waiting for an hour or a tide.
+## the court's barge, and the waiting for an hour or a tide. For chapter three it watches the garrison's helicopters and the cargo plane.
 
 const READY_WITHIN := 40.0  # a car of hers this near is good enough
 const WALKED_OFF := 60.0  # metres on foot before Tomas counts as left behind
@@ -11,17 +11,20 @@ const HOURS: Dictionary[StringName, Vector3] = {
 }
 const EBB_NEEDED := 1.5  # hours of dry road still to come, or it is better to wait for the next low water
 const HOUR := 120.0  # seconds
+const OFF_BASE := 40.0  # metres off Sollen's shore
 
 var game: Game
 var wheels: Car
 var companion: CharacterModel
 var barge: Barge
+var craft: Aircraft  # taken from the garrison for a job
 var material: Material  # what boats and buildings are painted with
 
 var _boat: Boat
 var _who := &""
 var _together := false  # she has been with her passenger since this step began, so that walking off means something
 var _spare: Car  # left ready for her
+var _rests := 0.0  # seconds the craft has stood on a pad of hers
 
 
 ## Sets the scene for a step, and clears away what it no longer needs.
@@ -40,12 +43,16 @@ func set_up(step: Dictionary) -> void:
 		_launch(step.has("keeps_barge"))
 	else:
 		_scrap_barge()
+	_hold_plane(step.get("plane", &""))
+	_rests = 0.0
 
 
 ## All of it goes, except what she is sitting in.
 func clear() -> void:
 	_dismiss()
 	_scrap_barge()
+	_hold_plane(&"")
+	craft = null  # hers, if she has landed it; otherwise the field sees to it
 	for car: Car in [wheels, _spare, _boat]:
 		if is_instance_valid(car) and car.driver == null:
 			car.queue_free()
@@ -67,6 +74,10 @@ func _physics_process(_delta: float) -> void:
 			mission.raise_flag(&"in_wheels")
 		if step.has("wheels"):
 			step.at = wheels.global_position
+	if game.field:
+		_watch_field(mission, step)
+		if not mission.running:
+			return
 	if step.has("with") and is_instance_valid(companion):
 		var car := game.player.car
 		if car and companion.get_parent() != car:
@@ -216,3 +227,75 @@ func _scrap_barge() -> void:
 	if is_instance_valid(barge):
 		barge.queue_free()
 	barge = null
+
+
+# ---- Sollen Field ----------------------------------------------------------------------------------------------------
+
+## Raises the flags of chapter three.
+func _watch_field(mission: Mission, step: Dictionary) -> void:
+	var player := game.player
+	var garrison := game.field.garrison
+	var here := player.global_position
+	if garrison.is_on_base(here):
+		mission.raise_flag(&"on_base")
+	elif SollenMap.off_shore(here) > OFF_BASE and garrison.state == Garrison.State.CALM:
+		mission.raise_flag(&"off_base")
+	if step.has("craft") or step.has("needs_craft"):
+		var flown := player.car as Aircraft
+		if flown and flown.has_meta(&"field") and not game.helipads.claim(flown):
+			craft = flown
+			mission.raise_flag(&"in_craft")
+		if step.has("needs_craft"):
+			if not is_instance_valid(craft) or craft.wrecked:
+				mission.fail("The helicopter is lost")
+				return
+			_watch_landing(mission)
+	if step.has("plane"):
+		_watch_plane(mission, step)
+
+
+## Down on a pad of hers, whether or not there is room to keep it there.
+func _watch_landing(mission: Mission) -> void:
+	var pads := game.helipads
+	var pad := pads.pad_at(craft.global_position)
+	var down := pad != &"" and pads.is_hers(pad) and craft.grounded_wheels > 0 and craft.linear_velocity.length() < 0.6
+	_rests = _rests + get_physics_process_delta_time() if down else 0.0
+	if _rests > Helipads.SETTLED + 0.8:  # after Helipads has had its say
+		mission.raise_flag(&"down_safe")
+
+
+func _watch_plane(mission: Mission, step: Dictionary) -> void:
+	var plane := game.field.timetable.plane
+	if step.plane != &"leaves" and step.plane != &"stopped":
+		return
+	if not is_instance_valid(plane) or plane.leg == CargoPlane.Leg.CLIMB:
+		mission.fail("The plane is gone, and the parish with it")
+		return
+	step.at = plane.global_position
+	if step.plane == &"stopped":
+		step.at = plane.global_transform * StoryThree.HOLD
+		step.at.y = SollenMap.LEVEL
+	elif plane.is_halted and plane.speed < 0.2:
+		mission.raise_flag(&"plane_stopped")
+
+
+## Takes the cargo plane out of the timetable for a step, or gives it back.
+func _hold_plane(what: StringName) -> void:
+	if game.field == null:
+		return
+	var timetable := game.field.timetable
+	timetable.held = what != &""
+	var plane: CargoPlane = timetable.plane if is_instance_valid(timetable.plane) else null
+	var stopped := plane != null and plane.is_halted
+	match what:
+		&"stands":
+			if plane == null or stopped or plane.leg != CargoPlane.Leg.STAND:
+				timetable.put(CargoPlane.Leg.STAND)
+		&"leaves":
+			if plane and plane.leg == CargoPlane.Leg.STAND and not stopped:
+				plane.begin(CargoPlane.Leg.TAXI_OUT)
+			elif not stopped:
+				timetable.put(CargoPlane.Leg.TAXI_OUT)
+		&"stopped":  # after a pause in the game it is where it was going from
+			if not stopped:
+				timetable.put(CargoPlane.Leg.STAND).give_up()

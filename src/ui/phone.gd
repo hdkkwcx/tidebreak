@@ -334,7 +334,7 @@ func _order(kept: Dictionary, row: ShopRow) -> void:
 
 const SPECIALS := {
 	&"supercar": "Nothing on wheels is quicker.",
-	&"rocket_truck": "Thirty tonnes and a rocket.",
+	&"rocket_truck": "Sixty tonnes and a rocket.",
 }
 
 

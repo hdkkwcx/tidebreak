@@ -46,6 +46,7 @@ static var _kept: Dictionary[StringName, CarSpec] = {}  # held on to, or every d
 @export var mass := 1420.0
 @export var centre_of_mass := Vector3(0, 0.34, 0.05)
 @export var drag_area := 0.72
+@export var steady := 0.0  ## How hard it pulls itself level after a knock. 0 leaves that to the springs, 1 is firm.
 @export var downforce := 0.0  ## Newtons per (m/s)^2 that press it on the road.
 @export_group("Drivetrain")
 @export var engine_power := 165000.0

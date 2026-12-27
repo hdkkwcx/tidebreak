@@ -106,6 +106,7 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   says in `_pack_up()` how to stop half way. `CrewMember` is a `Pedestrian` on duty: `way`, `doing`, `facing`, `pushes`, `ducks`. `FootWay.between(...)` finds a way on foot, a
   few squares a tick: call `advance()` until it says true.
 - Whoever they come for carries the meta `Population.AWAITED` and is not recycled. `TrafficDriver.kept_clear` lists vehicles whose crew is out: traffic stops well behind them.
+- `CarSpec.frailty`: share of every knock, bullet and blast that a vehicle feels, 1 without armour. `VehicleDamage` applies it, so pass the full amount.
 - `VehicleDamage`: a wreck burns for `BURNS` seconds, or up to `BURNS_AWAITED` while `awaited` is set. `douse(share)` brings `heat` down from 1 to 0.
 - `CharacterModel.lay_out(seconds)` straightens a limp body that `is_still()`, bone by bone, on to its back.
 - `PortMaren.school_bus` (`SchoolBus`): `TIMES` of the day, the shelter in the space of the site. Its riders are in the group `SchoolBus.BY_BUS` and are pupils like the rest.

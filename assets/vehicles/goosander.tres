@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="AircraftSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/aircraft_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/goosander.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"goosander"
+display_name = "Tarnmoor Goosander"
+model = ExtResource("2")
+price = 1200000
+traffic_weight = 0.0
+health = 3000.0
+paints = Array[Color]([Color(0.18, 0.21, 0.17, 0.05)])
+body_size = Vector3(3.8, 4.4, 22.8)
+wheel_positions = Array[Vector3]([Vector3(-0.2, 0.0, -7.75), Vector3(0.2, 0.0, -7.75), Vector3(-1.92, 0.0, 0.78), Vector3(1.92, 0.0, 0.78)])
+wheel_radius = 0.0
+seat = Vector3(-0.62, 2.18, -8.05)
+recline = 8.0
+steering = Vector3(-0.62, 2.58, -8.55)
+column = -24.0
+pedals = Vector2(1.25, -4.83)
+headlamp = Vector3(0.55, 0.92, -5.7)
+mass = 16500.0
+centre_of_mass = Vector3(0, 2.6, -0.3)
+drag_area = 0.0
+idle_rpm = 0.0
+redline_rpm = 6000.0
+ride_frequency = 1.9
+damping = 0.6
+travel = 0.34
+anti_roll = 0.0
+turn_rate = 0.85
+lift = &"wing"
+top_speed = 118.0
+climb = 8.5
+sink = 7.5
+lean_limit = 22.0
+agility = 0.55
+ceiling = 520.0
+spool_time = 7.0
+rolls = true
+rotor_radius = 8.3
+rotor_hub = Vector3(0, 4.72, -0.1)
+rotor_blades = 5
+rotor_turns = 3.7
+points = Dictionary[StringName, Vector3]({
+&"engine": Vector3(0, 3.9, 0.8),
+&"searchlight": Vector3(0.55, 0.88, -5.72),
+&"door": Vector3(-1.5, 1.6, -2.5),
+&"hang_left": Vector3(-2.05, 1.5, 0.6),
+&"hang_right": Vector3(2.05, 1.5, 0.6)
+})

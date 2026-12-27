@@ -309,7 +309,8 @@ func test_cars_sound_as_chosen() -> void:
 	var engines := {&"hatch": &"four_real", &"saloon": &"four_real", &"van": &"diesel", &"pickup": &"diesel", &"taxi": &"diesel", &"lorry": &"truck_real",
 		&"farm_truck": &"truck_real", &"coupe": &"six", &"sports": &"six", &"patrol": &"six",
 		&"ambulance": &"diesel", &"fire_engine": &"truck_real", &"school_bus": &"truck_real", &"estate": &"four_real",  # not asked about: they have the van's, the lorry's and the saloon's
-		&"supercar": &"ten", &"rocket_truck": &"truck_real"}  # the ten: chosen by ear on 26 Dec 2026; the truck was not asked about
+		&"supercar": &"ten", &"rocket_truck": &"truck_real",
+		&"field_car": &"diesel", &"troop_lorry": &"truck_real", &"armoured_car": &"truck_real"}  # the ten: chosen by ear on 26 Dec 2026; the truck was not asked about
 	var starts := {&"hatch": &"engine_four_real_start", &"saloon": &"engine_quiet_real_start", &"van": &"engine_diesel_real_start", &"lorry": &"engine_truck_real_start",
 		&"coupe": &"engine_six_start"}
 	for id: StringName in CarSpec.IDS:

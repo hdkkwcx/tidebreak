@@ -4,8 +4,8 @@ extends TestCase
 
 const TICKS := 120
 const HASTE := 20  ## Runs the same 1/120 s steps this many times faster than real time.
-const SLOW: Array[StringName] = [&"lorry", &"farm_truck", &"fire_engine", &"school_bus", &"rocket_truck"]  # these never reach 140 km/h
-const HEAVY: Array[StringName] = [&"lorry", &"fire_engine", &"school_bus", &"rocket_truck"]  # their tails come round less
+const SLOW: Array[StringName] = [&"lorry", &"farm_truck", &"fire_engine", &"school_bus", &"rocket_truck", &"troop_lorry", &"armoured_car"]  # these never reach 140 km/h
+const HEAVY: Array[StringName] = [&"lorry", &"fire_engine", &"school_bus", &"rocket_truck", &"troop_lorry", &"armoured_car"]  # their tails come round less
 const REAR_DRIVE: Array[StringName] = [&"saloon", &"coupe", &"sports", &"farm_truck", &"tourer"]
 ## Seconds to 100 km/h and top speed in km/h, before the cars were taught to hold the road (25 Dec 2026). The last line: as built the day after.
 const PACE := {
@@ -14,6 +14,7 @@ const PACE := {
 	&"lorry": [24.82, 132.9], &"farm_truck": [20.92, 130.4], &"tourer": [5.29, 321.9],
 	&"ambulance": [11.89, 167.1], &"fire_engine": [18.47, 138.6], &"school_bus": [24.10, 138.6], &"estate": [9.49, 203.3],
 	&"supercar": [1.91, 361.8], &"rocket_truck": [12.06, 150.6],
+	&"field_car": [11.25, 152.1], &"troop_lorry": [24.41, 136.0], &"armoured_car": [27.19, 138.7],
 }
 ## Metres from 100 km/h to a stop, dry and soaked, at the same time.
 const STOPS := {
@@ -22,6 +23,7 @@ const STOPS := {
 	&"lorry": [52.0, 57.7], &"farm_truck": [49.3, 58.5], &"tourer": [34.0, 42.0],
 	&"ambulance": [43.3, 52.6], &"fire_engine": [50.5, 58.4], &"school_bus": [51.9, 59.2], &"estate": [39.0, 47.3],
 	&"supercar": [25.4, 28.9], &"rocket_truck": [42.2, 50.6],
+	&"field_car": [41.8, 51.5], &"troop_lorry": [52.1, 57.8], &"armoured_car": [52.9, 56.4],
 }
 
 
@@ -68,7 +70,7 @@ func _line_up(speeds: Array, wet: float) -> Array[Trial]:
 	var ground := StaticBody3D.new()
 	var collider := CollisionShape3D.new()
 	var slab := BoxShape3D.new()
-	slab.size = Vector3(40000, 2, 40000)
+	slab.size = Vector3(80000, 2, 40000)
 	collider.shape = slab
 	ground.add_child(collider)
 	ground.position.y = 4.0  # above the sea

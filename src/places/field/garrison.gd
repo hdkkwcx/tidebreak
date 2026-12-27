@@ -15,14 +15,14 @@ const POPS := 45.0  # nobody appears in plain view closer than this
 const GRACE := 14.0  # seconds to turn round after the warning
 const FORGET := 12.0
 const LOST := 45.0  # unseen for so long, she has got away
-const AWAY := 160.0  # metres off the shore at which they give up
+const AWAY := 160.0  # metres off the shore at which they give up, unless the helicopter still sees her
 const BACKUP := 10  # who come running in an alarm
 const REFILL := 420.0  # seconds until a fallen man is replaced
 const LIE := 60.0
 const DAY_SIGHT := 42.0
 const NIGHT_SIGHT := 25.0
 const DARK_SIGHT := 14.0  # with the field lights out
-const LORRIES: Array[StringName] = [&"truck", &"lorry", &"troop_lorry", &"jeep"]
+const LORRIES: Array[StringName] = [&"lorry", &"troop_lorry", &"field_car"]
 
 var base: FieldBase
 var state := State.CALM
@@ -32,6 +32,8 @@ var sight := DAY_SIGHT
 var exposed := false  ## Uniform or not, they know her face now.
 var posts: Array[Dictionary] = []  # {at: points, stays, drill, hours, inside}
 var siren: Node3D
+var forces := FieldForces.new()
+var last_seen := Vector3.ZERO
 
 var _rng := RandomNumberGenerator.new()
 var _wait := 0.0
@@ -52,6 +54,8 @@ func _ready() -> void:
 	add_child(siren)
 	siren.global_position = base.spot(&"field_tower", Vector3(0, FieldSites.CAB + 5.0, 16))
 	base.game.player.entered_car.connect(_on_entered)
+	forces.garrison = self
+	add_child(forces)
 
 
 # --- Who stands where -----------------------------------------------------------------------------------------------
@@ -182,9 +186,15 @@ func _make(at: Vector3) -> Soldier:
 	add_child(soldier)
 	soldiers.append(soldier)
 	if state == State.ALARM:
-		soldier.heat.last_seen = base.game.player.global_position
+		soldier.heat.last_seen = last_seen
 		soldier.raise_alarm()
 	return soldier
+
+
+## One of the men a car has brought.
+func step_out(at: Vector3) -> void:
+	if soldiers.size() < MOST:
+		_make(at)
 
 
 ## They come out of the barracks, or from behind the nearest corner she cannot see.
@@ -241,6 +251,7 @@ func is_expected() -> bool:
 
 
 ## Someone has made her out.
+## `by` is null when it was somebody in a car.
 func challenge(by: Soldier) -> void:
 	_unseen = 0.0
 	if state != State.CALM:
@@ -251,7 +262,8 @@ func challenge(by: Soldier) -> void:
 	AudioDirector.play_ui(&"ui_heat_up")
 	Events.message.emit("Sentry: Halt! This field is closed. Turn round and go the way you came.", 5.0)
 	base.game.hud.note("Sollen Field", "Leave, or they sound the alarm")
-	by.notice = 1.0
+	if by:
+		by.notice = 1.0
 
 
 func sound_alarm() -> void:
@@ -261,12 +273,13 @@ func sound_alarm() -> void:
 	_unseen = 0.0
 	_off = 0.0
 	_backup = 0
+	last_seen = base.game.player.global_position
 	_set_state(State.ALARM)
 	for soldier in soldiers:
-		soldier.heat.last_seen = base.game.player.global_position
+		soldier.heat.last_seen = last_seen
 		soldier.raise_alarm()
 	AudioDirector.play_ui(&"ui_heat_up")
-	_howl = AudioDirector.play_on(&"field_siren" if AudioDirector.has_sound(&"field_siren") else &"alarm_bell", siren)
+	_howl = AudioDirector.play_on(&"field_siren", siren)
 	base.game.hud.note("Alarm on Sollen Field", "Get off the island, or out of sight")
 
 
@@ -309,6 +322,11 @@ func _watch_over(delta: float) -> void:
 		if is_instance_valid(soldier) and soldier.sees_her():
 			seen = true
 			break
+	var chased := state == State.ALARM and is_instance_valid(forces.pilot) and forces.pilot.sees
+	for car in forces.cars:
+		if is_instance_valid(car) and car.get_children().any(func(child: Node) -> bool: return child is FieldDriver and child.sees):
+			seen = true
+	seen = seen or chased
 	_unseen = 0.0 if seen else _unseen + delta
 	var here := player.global_position
 	if state == State.WARNING:
@@ -319,15 +337,19 @@ func _watch_over(delta: float) -> void:
 			sound_alarm()
 		return
 	if seen:
+		last_seen = here
 		for soldier in soldiers:
 			soldier.heat.last_seen = here
-	_off = _off + delta if SollenMap.off_shore(here) > AWAY else 0.0
+	_off = _off + delta if SollenMap.off_shore(here) > AWAY and not chased else 0.0
 	if _off > 6.0 or _unseen > LOST:
 		call_off("They have lost you")
 
 
 func _on_entered(car: Car) -> void:
 	if not car.has_meta(&"field") or state == State.ALARM or base.game.helipads.claim(car):
+		return
+	if car == forces.patrol or car in forces.cars:  # somebody was sitting in it
+		sound_alarm()
 		return
 	_taken = car as Aircraft
 	if not base.desks.in_uniform():

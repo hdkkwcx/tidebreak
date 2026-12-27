@@ -57,7 +57,7 @@ def draw_stevedore(v):
     line(v, "LightsFront", [(0.68, 0.692), (1.02, 0.700)], "front", 0.016, WHITE_LAMP, -0.012)
     line(v, "LightsFront", [(1.10, 0.735), (1.11, 0.835)], "front", 0.045, AMBER, -0.014)
     b.recess(rounded([(-3.52, 0.58, 0.02), (-3.32, 0.58, 0.02), (-3.32, 0.72, 0.02), (-3.52, 0.72, 0.02)], 0.06), "side", 0.10, BLACK, TRIM)
-    v.plate("BumperF", 0.745, "DSV 8015", "front")
+    v.plate("BumperF", 0.745, v.s.get("number", "DSV 8015"), "front")
     v.handles([("DoorL", -2.42, 1.40)])
     v.mirror(-3.28, v.y(-3.28, 0.42), (0.18, 0.44, 0.12), TRIM, 0.14)
     v.wipers()
@@ -72,7 +72,7 @@ def draw_stevedore(v):
             for side in ((-1, 1) if x else (1,)):
                 box(v.w("LightsFront"), (at[0] * side, at[1] + 0.012, at[2] - 0.005), (0.085, 0.032, 0.05), lamp(RUNNING, "ffab3d"), 0.012, 2)
         tube(v.h("Body"), [(1.125, 1.22, -2.12), (1.165, 1.25, -2.12), (1.165, 1.80, -2.12), (1.125, 1.83, -2.12)], 0.012, TRIM, 7)
-    _box_body(v)
+    v.s.get("load", _box_body)(v)
     _lorry_chassis(v)
 
 
@@ -162,7 +162,7 @@ def _lorry_chassis(v):
     box(whole, (0, 0.80, z - 0.10), (2.24, 0.20, 0.08), BOX_DARK, 0.015)
     lamp_block(v, 0.90, 0.80, z - 0.05, [(0.055, AMBER), (0.060, STOP), (0.055, RED)], 0.26)
     box(v.h("LightsRear"), (0.68, 0.80, z - 0.05), (0.13, 0.10, 0.025), BACKUP, 0.01, 1)
-    v.plate("Body", 0.80, "DSV 8015", "rear", z=z - 0.055)
+    v.plate("Body", 0.80, s.get("number", "DSV 8015"), "rear", z=z - 0.055)
     bar = v.w("BumperR")
     box(bar, (0, 0.52, z - 0.16), (2.20, 0.13, 0.07), ALLOY, 0.02, 1)
     if not v.far:

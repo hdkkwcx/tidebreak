@@ -4,7 +4,8 @@ extends Resource
 
 const FOLDER := "res://assets/vehicles/"
 const IDS: Array[StringName] = [&"hatch", &"saloon", &"coupe", &"sports", &"pickup", &"van", &"taxi", &"patrol",
-	&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine", &"school_bus", &"estate", &"supercar", &"rocket_truck"]
+	&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine", &"school_bus", &"estate", &"supercar", &"rocket_truck",
+	&"field_car", &"troop_lorry", &"armoured_car"]
 ## Only the phone brings these, for a fee each time. They belong in nobody's traffic and in no garage.
 const ON_CALL: Array[StringName] = [&"supercar", &"rocket_truck"]
 ## Traffic by the kind of place, as relative chances. "town" is Port Maren's and uses each type's own traffic_weight.

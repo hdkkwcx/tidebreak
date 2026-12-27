@@ -3,7 +3,7 @@
 blender -b --python-exit-code 1 -P tools/blender/build_aircraft.py -- [id ...]
 
 Aircraft space is car space: x right, y up from the ground it stands on, forward -Z, metres.
-Output: assets/vehicles/<id>.glb with nodes Body, Glass, Interior, Steering, RotorMain and RotorTail (origins on their axes),
+Output: assets/vehicles/<id>.glb with nodes Body, Glass, Interior, Steering, RotorMain and RotorTail or PropL and PropR (origins on their axes), perhaps Gear,
 LightsFront, LightsRear, perhaps Ramp, a one-mesh Far version without rotors, and Hull* collision points.
 A fuselage is lofted through sections along z. Windows are whole cells of that loft, so their edges are lines of the grid.
 All names, liveries and shapes are invented for this game.
@@ -188,9 +188,9 @@ class Craft:
         """Blades round a hub. The node turns about its origin, so everything is drawn about `centre`."""
         part = self.part(node)
         c = np.asarray(centre, float)
-        lie = np.eye(3) if axis == "y" else euler(z=90)
+        lie = {"x": euler(z=90), "y": np.eye(3), "z": euler(x=90)}[axis]
         big = axis == "y"
-        revolve(part, [(0.0, 0.16 if big else 0.07), (0.10 if big else 0.05, 0.13 if big else 0.06), (0.17 if big else 0.07, 0.02), (0.17 if big else 0.07, -0.05), (0.07 if big else 0.03, -0.10)], DARK, "y" if big else "x", c, 18)
+        revolve(part, [(0.0, 0.16 if big else 0.07), (0.10 if big else 0.05, 0.13 if big else 0.06), (0.17 if big else 0.07, 0.02), (0.17 if big else 0.07, -0.05), (0.07 if big else 0.03, -0.10)], DARK, axis, c, 18)
         for k in range(blades):
             m = lie @ euler(y=360.0 * k / blades)
             span = np.linspace(root, radius, 7 if big else 4)
@@ -414,7 +414,90 @@ BUSTARD = dict(id="bustard", floor=0.96, cabin=4.2, seat=(-0.56, 1.42, -4.05), s
                       "HullFin": [(x, y, z) for x in (-0.1, 0.1) for y, z in ((3.1, 9.2), (3.1, 10.4), (5.1, 10.4), (5.1, 11.1))],
                       "HullSponsons": [(x, y, z) for x in (-1.95, 1.95) for y in (0.66, 1.36) for z in (-0.4, 2.7)]})
 
-DESIGNS = [DIPPER, BUSTARD]
+# ================================================================= Tarnmoor Goosander: a cargo plane for short fields
+
+PROPS = [("PropL", -4.6), ("PropR", 4.6)]
+
+
+def draw_goosander(b):
+    s = b.s
+    sections = [(-10.4, 0.06, 2.00, 2.12, 2.0), (-10.0, 0.62, 1.60, 2.62, 2.2), (-9.0, 1.18, 1.22, 3.35, 2.4), (-7.6, 1.55, 0.98, 4.02, 2.7), (-5.8, 1.70, 0.90, 4.28, 3.0),
+                (3.6, 1.70, 0.90, 4.28, 3.0), (5.6, 1.52, 1.55, 4.30, 2.8), (8.0, 0.98, 2.75, 4.30, 2.4), (10.6, 0.36, 3.72, 4.28, 2.1), (11.4, 0.10, 4.00, 4.22, 2.0)]
+    band = Look("d9d6c8", 0.0, 0.5)
+    windows = [(-9.35, -8.15, 22.0, 90.0), (-8.0, -7.3, 16.0, 46.0)] + [(z, z + 0.45, 14.0, 34.0) for z in (-5.2, -3.4, 1.0, 2.8)]
+    loft = b.fuselage(sections, windows, [(7.0, 7.4, -90, 90, band), (9.6, 9.9, -90, 90, band)], step=0.32)
+    body, inner = b.part("Body"), b.part("Interior")
+    seg = 7 if b.far else 18
+    # The wing lies on top, with its hump and the two engines under it.
+    b.fuselage([(-3.2, 0.10, 4.10, 4.24, 2.2), (-2.4, 0.90, 4.05, 4.62, 2.6), (0.2, 1.10, 4.05, 4.70, 2.8), (2.0, 0.60, 4.10, 4.42, 2.4), (2.9, 0.08, 4.16, 4.26, 2.0)], frames=False, step=0.32)
+    b.wing(0.0, 5.4, 4.50, (-1.95, 1.35), (-1.90, 1.25), 0.46)
+    b.wing(5.4, 13.6, 4.50, (-1.90, 1.25), (-1.05, 0.65), 0.34, rise=0.18)
+    b.wing(1.2, 12.9, 4.44, (1.22, 1.72), (0.62, 0.98), 0.09, rise=0.17)  # flaps and ailerons
+    for side in (-1, 1):
+        x = side * 4.6
+        tube(body, [(x, 4.02, -3.95), (x, 4.02, -3.5), (x, 4.08, -1.6), (x, 4.18, 0.8), (x, 4.30, 2.0)], [0.36, 0.52, 0.60, 0.48, 0.16], PAINT_LOOK, seg)
+        tube(body, [(x, 3.62, -3.72), (x, 3.62, -2.6)], [0.22, 0.30], GLOSS, seg)  # intake
+        tube(body, [(x + side * 0.46, 4.16, 0.2), (x + side * 0.56, 4.14, 0.95)], [0.17, 0.19], STEEL, seg)
+        tube(body, [(x + side * 0.555, 4.14, 0.90), (x + side * 0.565, 4.14, 0.99)], 0.15, GLOSS, seg)
+        b.lamp("LightsFront", (side * 13.62, 4.70, -0.45), (0.10, 0.08, 0.26), RED_LAMP if side < 0 else GREEN_LAMP)
+        c = np.array([side * 1.35, 1.36, -7.70])
+        revolve(body, [(0.0, 0.18), (0.13, 0.14), (0.16, 0.02), (0.165, -0.07)], DARK, "z", c, 10 if b.far else 18)
+        revolve(b.part("LightsFront"), [(0.15, -0.055), (0.09, -0.09), (0.0, -0.095)], WHITE_LAMP, "z", c, 10 if b.far else 18)
+        # Blisters on the flanks take the main wheels, two behind each other.
+        box(body, (side * 1.86, 1.36, 0.75), (0.86, 1.05, 4.4), PAINT_LOOK, 0.34, 1 if b.far else 4)
+        gear = b.part("Gear")
+        for z in (0.1, 1.45):
+            r = 0.52
+            revolve(gear, [(0.0, -0.17), (r * 0.62, -0.17), (r * 0.94, -0.15), (r, -0.08), (r, 0.08), (r * 0.94, 0.15), (r * 0.62, 0.17), (0.0, 0.17)], RUBBER, "x", (side * 1.92, r, z), 12 if b.far else 26)
+            revolve(gear, [(0.0, 0.185), (r * 0.5, 0.18), (r * 0.55, 0.15)], STEEL, "x", (side * 1.92, r, z), 14)
+            tube(gear, [(side * 1.70, r, z), (side * 1.70, 1.2, z - 0.1)], 0.08, STEEL, 8)
+        r = 0.36
+        revolve(gear, [(0.0, -0.10), (r * 0.62, -0.10), (r, -0.05), (r, 0.05), (r * 0.62, 0.10), (0.0, 0.10)], RUBBER, "x", (side * 0.20, r, -7.75), 12 if b.far else 22)
+    tube(b.part("Gear"), [(0, 0.36, -7.75), (0, 1.35, -7.60)], 0.085, STEEL, 9)
+    tube(b.part("Gear"), [(-0.24, 0.36, -7.75), (0.24, 0.36, -7.75)], 0.05, STEEL, 8)
+    # Tail: one tall fin with a fillet before it, the plane set on top.
+    b.fin(4.10, 8.55, (8.2, 11.35), (10.55, 12.15), 0.0, 0.0, 0.32)
+    b.fin(4.15, 5.30, (5.9, 9.4), (8.75, 9.4), 0.0, 0.0, 0.16)
+    b.wing(0.0, 4.7, 8.50, (10.45, 12.35), (11.20, 12.45), 0.20, rise=0.04)
+    b.lamp("LightsRear", (0, 8.66, 12.32), (0.12, 0.12, 0.22), STERN_LAMP)
+    b.words("TRANSPORT 11", 0.46, (1.715, 2.42, -1.9))
+    ramp = b.part("Body" if b.far else "Ramp")
+    foot, top = np.array([0, 0.98, 3.65]), np.array([0, 2.62, 7.75])
+    along = top - foot
+    normal = np.cross(along, [1, 0, 0])
+    normal = normal / np.linalg.norm(normal)
+    normal = -normal if normal[1] > 0 else normal
+    for z_off, n in ((0.0, normal), (0.08, -normal)):
+        quad = np.array([[foot + [-1.30, 0, 0], foot + [1.30, 0, 0]], [top + [-0.86, 0, 0], top + [0.86, 0, 0]]]) - normal * z_off + normal * 0.06
+        flat(ramp, quad, n, PAINT_LOOK if z_off == 0.0 else FLOOR)
+    if b.far:
+        return
+    box(inner, (0, s["floor"] - 0.04, -2.0), (3.0, 0.07, 11.2), FLOOR, 0.01)
+    for side in (-1, 1):
+        for z in np.linspace(-6.6, 3.2, 8):
+            tube(inner, loft.at(z, np.linspace(-52, 85, 12)) * [side, 1, 1] - np.array([side * 0.07, 0.04, 0]), 0.04, LINER, 5)
+        line = [loft.at(z, a) * [side, 1, 1] for z, a in ((-6.9, -46), (-6.9, 30), (-6.05, 30), (-6.05, -46), (-6.9, -46))]
+        tube(body, line, 0.010, RUBBER, 4)
+    x, y, z = s["seat"]
+    b.seat(x, y, z)
+    b.seat(-x, y, z)
+    box(inner, (0, 2.66, -9.0), (1.90, 0.42, 0.20), DARK, 0.05, 3, euler(x=-16))
+    b.yoke(*s["steering"])
+    tube(body, [(0.0, 4.30, -6.2), (0.0, 4.72, -6.0)], 0.018, DARK, 5)
+
+
+GOOSANDER = dict(id="goosander", floor=1.36, cabin=7.4, seat=(-0.62, 2.18, -8.05), steering=(-0.62, 2.58, -8.55), column=-24.0, draw=draw_goosander, ramp=(0.0, 0.98, 3.65),
+                 rotors=[(name, (x, 4.02, -4.08), 5, 1.95, 0.30) for name, x in PROPS],
+                 hulls={"HullCabin": [(x, y, z) for x in (-1.66, 1.66) for y in (0.96, 4.24) for z in (-7.4, 3.6)],
+                        "HullNose": [(x, y, -7.4) for x in (-1.5, 1.5) for y in (1.0, 4.0)] + [(x, y, -10.1) for x in (-0.4, 0.4) for y in (1.7, 2.5)],
+                        "HullTail": [(x, y, 3.6) for x in (-1.5, 1.5) for y in (1.0, 4.25)] + [(x, y, 11.0) for x in (-0.25, 0.25) for y in (3.8, 4.25)],
+                        "HullWing": [(x, y, z) for x, y0, y1, za, zb in ((-13.6, 4.5, 4.85, -1.0, 0.9), (13.6, 4.5, 4.85, -1.0, 0.9), (-5.0, 4.2, 4.75, -1.9, 1.7), (5.0, 4.2, 4.75, -1.9, 1.7)) for y in (y0, y1) for z in (za, zb)],
+                        "HullEngineL": [(x, y, z) for x in (-5.15, -4.05) for y in (3.4, 4.5) for z in (-3.9, 1.2)],
+                        "HullEngineR": [(x, y, z) for x in (4.05, 5.15) for y in (3.4, 4.5) for z in (-3.9, 1.2)],
+                        "HullFin": [(x, y, z) for x in (-0.16, 0.16) for y, z in ((4.1, 8.4), (4.1, 11.3), (8.5, 10.5), (8.5, 12.2))],
+                        "HullGear": [(x, y, z) for x in (-2.28, 2.28) for y in (0.05, 1.8) for z in (-0.6, 2.2)]})
+
+DESIGNS = [DIPPER, BUSTARD, GOOSANDER]
 
 
 def write_hull(name, points):
@@ -434,9 +517,16 @@ def build(spec):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     craft = Craft(spec)
     spec["draw"](craft)
-    (at, blades, radius, chord, droop), tail = spec["main"], spec["tail"]
-    craft.rotor("RotorMain", at, blades, radius, chord, droop=droop)
-    craft.rotor("RotorTail", *tail, axis="x", root=0.12, twist=4.0)
+    turning = {}
+    if "main" in spec:
+        (at, blades, radius, chord, droop), tail = spec["main"], spec["tail"]
+        craft.rotor("RotorMain", at, blades, radius, chord, droop=droop)
+        craft.rotor("RotorTail", *tail, axis="x", root=0.12, twist=4.0)
+        turning = {"RotorMain": at, "RotorTail": tail[0]}
+    for name, at, blades, radius, chord in spec.get("rotors", []):  # propellers
+        craft.rotor(name, at, blades, radius, chord, axis="z", root=0.18, twist=34.0)
+        revolve(craft.part(name), [(0.0, -0.46), (0.12, -0.40), (0.24, -0.20), (0.30, 0.04), (0.30, 0.10)], DARK, "z", at, 18)
+        turning[name] = at
     far = Craft(spec, far=True)
     spec["draw"](far)
     whole = Part()
@@ -445,7 +535,7 @@ def build(spec):
     for slot in whole.slot:
         slot[slot == GLASS] = DETAIL
     parts = {**craft.parts, "Far": whole}
-    origins = {"Steering": spec["steering"], "RotorMain": at, "RotorTail": tail[0], "Ramp": spec.get("ramp", (0, 0, 0))}
+    origins = {"Steering": spec["steering"], **turning, "Ramp": spec.get("ramp", (0, 0, 0))}
     report = []
     for name, part in parts.items():
         if part.count():

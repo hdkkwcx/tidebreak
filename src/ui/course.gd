@@ -96,12 +96,13 @@ static func route_points(graph: RoadGraph, from: Vector3, to: Vector3) -> Packed
 	if start.road == end.road:
 		middle = _slice(graph.roads[start.road].points, start.along, end.along)
 	else:
+		var beyond := graph.barred.has(start.road) or graph.barred.has(end.road)  # only the garrison's roads lead to or from its base
 		var least := INF
 		var a := graph.roads[start.road]
 		var b := graph.roads[end.road]
 		for first: int in [a.a, a.b]:
 			for last: int in [b.a, b.b]:
-				var way := graph.route(first, last)
+				var way := graph.route(first, last, beyond)
 				if way.is_empty():
 					continue
 				var line := _slice(a.points, start.along, 0.0 if first == a.a else INF)

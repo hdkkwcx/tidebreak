@@ -23,6 +23,7 @@ extends Node
 ## that stands at the place to be taken, and needs_wheels on the steps that need it whole. with: StringName, who rides beside her, and
 ## leaves: StringName, a car put ready if she has none. room and floor: which room the sentries watch, and how high it lies.
 ## Guards on a step with a place come out around that place instead of around her. lies: a place in the water where the step's boat waits. barge: the court's barge sets off, keeps_barge: and stays.
+## Chapter three adds craft, needs_craft and plane, see StoryThree.
 ## A step with where: &"berth" is at that jetty. A step with where: &"quarry" instead of a place happens at the car that was chased.
 
 signal step_started(index: int, step: Dictionary)

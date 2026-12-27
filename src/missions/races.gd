@@ -100,7 +100,10 @@ func _has_courses() -> bool:
 
 ## What is written down about a race of either island.
 static func course(id: StringName) -> Dictionary:
-	return RACES[id] if RACES.has(id) else SkelmarRaces.RACES[id]
+	for races: Dictionary in [RACES, SkelmarRaces.RACES, SollenRaces.RACES]:
+		if races.has(id):
+			return races[id]
+	return {}
 
 
 static func lay(map: WorldMap, race: Dictionary) -> RaceLine:
@@ -113,10 +116,15 @@ static func lay(map: WorldMap, race: Dictionary) -> RaceLine:
 ## The races there are now: Skelmar's follow Port Maren's once their courses are laid.
 func known() -> Array[StringName]:
 	var out: Array[StringName] = RACES.keys()
-	for id in SkelmarRaces.RACES:
+	for id: StringName in SkelmarRaces.RACES.keys() + SollenRaces.RACES.keys():
 		if _lines.has(id):
 			out.append(id)
 	return out
+
+
+## Everybody stands on the grid, behind the curtain or in front of it.
+func line_is_set() -> bool:
+	return _marks != null
 
 
 func line_of(id: StringName) -> RaceLine:
@@ -127,8 +135,10 @@ func line_of(id: StringName) -> RaceLine:
 
 ## Races won on the island a race belongs to: each starter counts only their own.
 func wins(like: StringName = &"quay_dash") -> int:
-	var own: Array[StringName] = RACES.keys() if RACES.has(like) else SkelmarRaces.RACES.keys()
-	return own.filter(is_won).size()
+	for races: Dictionary in [RACES, SkelmarRaces.RACES, SollenRaces.RACES]:
+		if races.has(like):
+			return races.keys().filter(is_won).size()
+	return 0
 
 
 func is_won(id: StringName) -> bool:
@@ -192,7 +202,7 @@ func closed_now(id: StringName) -> String:
 	var race := course(id)
 	var hour := game.profile.hour
 	if race.has("hours") and fposmod(hour - race.hours.x, 24.0) >= fposmod(race.hours.y - race.hours.x, 24.0):
-		return "The trams are running. Come back between %s and %s" % [UiStyle.clock(race.hours.x), UiStyle.clock(race.hours.y)]
+		return race.closed if race.has("closed") else "The trams are running. Come back between %s and %s" % [UiStyle.clock(race.hours.x), UiStyle.clock(race.hours.y)]
 	if race.has("dry"):
 		var opens := Causeways.dry_from(hour, race.dry)
 		if opens != hour:
@@ -297,6 +307,7 @@ func _line_up() -> void:
 		driver.lane = [0.5, -0.7, 0.0, 0.9, -0.3][i] * (race.get("spread", 5.0) as float if rival is Boat else 1.0)
 		driver.her_progress = func() -> float: return _progress
 		if driver is RaceDriver:
+			driver.top = race.get("pace", RaceDriver.STREET)
 			driver.graph = game.graph
 			driver.tidy = not RACES.has(running)
 			if race.get("narrow", false):
@@ -563,6 +574,9 @@ func _tend_starter(delta: float) -> void:
 	if _wait > 0.0 or not _has_courses():
 		return
 	_wait = 0.5
+	for id in SollenRaces.RACES:
+		if game.field and not _lines.has(id) and game.profile.finished.has(SollenRaces.RACES[id].after):
+			game.places[place_of(id)] = line_of(id).start
 	var here := game.player.global_position
 	if is_instance_valid(_starter):
 		var spot := line_of(_starter_at).start.origin

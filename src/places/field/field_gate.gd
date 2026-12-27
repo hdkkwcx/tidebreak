@@ -1,6 +1,6 @@
 class_name FieldGate
 extends Node3D
-## The boom across the way onto Sollen Field. It goes up for a lorry or for somebody in uniform at the wheel, holds up everybody else, and
+## The boom across the way onto Sollen Field. It goes up for a lorry, for somebody in uniform at the wheel and on open days, holds up everybody else, and
 ## breaks if it is driven through.
 
 const AT := Vector2(-414, -20)
@@ -68,7 +68,7 @@ func _physics_process(delta: float) -> void:
 	var car := base.game.player.car
 	var middle := global_position + Vector3(0, 0, LONG * 0.5)
 	var near := car != null and car.global_position.distance_to(middle) < COMES
-	var lets := near and base.garrison.state == Garrison.State.CALM and (base.garrison.is_expected() or base.desks.in_uniform())
+	var lets := near and base.garrison.state == Garrison.State.CALM and (base.garrison.is_expected() or base.desks.in_uniform() or base.garrison.is_open_day())
 	_open = move_toward(_open, 1.0 if lets else 0.0, delta * 0.8)
 	_arm.rotation.x = -_open * 1.35
 	if near and not lets and absf(car.linear_velocity.x) > BREAKS and absf(car.global_position.x - middle.x) < car.spec.body_size.z * 0.5 + 0.6 + absf(car.linear_velocity.x) * delta * 3.0 \

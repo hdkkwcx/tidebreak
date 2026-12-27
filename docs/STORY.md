@@ -51,4 +51,12 @@ down. "No such person" is the usual answer at a counter. Tomas Reil's report on 
 7. **Under Way** - down The Cut after a barge without a name.
 8. **Open Court** - the oldest rule of the court: whoever stands up and says his name must be written down. Then home, to the lamp.
 
-The bridge opens after chapter one (`Story.ORDER[-1]`); the two chapters together are `Story.whole`.
+## Chapter three: a parish
+The register of Skelmar had four hundred and twelve lines. All were people but one: "Sollen. Parish. Sixty-four households." The court moved 212 people from
+their island to the marsh in one afternoon, struck out the place, and let the garrison build a runway on it. Mette was born there.
+
+1. **Empty Water** - Osmund's odd line, lights where the chart has water, and the parish roll in a drawer of the field office.
+2. **Borrowed Wings** - road and water are watched, so Ines takes a helicopter.
+3. **Last Load** - the deeds of the sixty-four houses leave by cargo plane, unless something stands on the taxiway. Then Sollen is written down again, and the soldiers hold an open day.
+
+The bridge opens after chapter one (`Story.ORDER[-1]`); the three chapters together are `Story.whole`.

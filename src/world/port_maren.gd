@@ -277,6 +277,7 @@ func _welcome_sollen(island: SollenCity) -> void:
 		var region := atlas.add(island.map, true, "B.", not game.profile.found.has(&"sollen"))
 		for r in island.map.graph.roads.size() - 1:
 			game.graph.bar_road(region.first_road + r)  # its roads are the garrison's
+		StoryThree.mark(game.director.spots, skelmar.map, island.map)
 		sollen = island)
 	_arriving.append(func() -> void:
 		base = FieldBase.open(game, island, is_loaded)
@@ -326,9 +327,12 @@ func _place_of(profile: Profile) -> Vector3:
 func _resume() -> void:
 	for i in 3:
 		await get_tree().physics_frame
-	# A job of the second chapter cannot go on before its island is there.
+	# A job of the later chapters cannot go on before its island is there.
 	if skelmar == null and StoryTwo.ORDER.has(game.profile.job.get("id", &"")):
 		_have_skelmar()
+	if StoryThree.ORDER.has(game.profile.job.get("id", &"")):
+		_have_skelmar()
+		_have_sollen()
 	game.director.resume()
 
 

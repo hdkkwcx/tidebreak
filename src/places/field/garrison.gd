@@ -19,6 +19,7 @@ const AWAY := 160.0  # metres off the shore at which they give up, unless the he
 const BACKUP := 10  # who come running in an alarm
 const REFILL := 420.0  # seconds until a fallen man is replaced
 const LIE := 60.0
+const OPEN := Vector2(9.0, 18.0)  # hours of the open day
 const DAY_SIGHT := 42.0
 const NIGHT_SIGHT := 25.0
 const DARK_SIGHT := 14.0  # with the field lights out
@@ -237,11 +238,20 @@ func interest(away: float) -> float:
 		return 0.0
 	if exposed:
 		return 1.0
+	if is_open_day():
+		return 0.0
 	if is_expected():
 		return 0.35 if away < 5.0 else 0.0
 	if base.desks.in_uniform() and (player.car == null or craft == _taken):
 		return 0.0 if away > 3.5 or player.velocity.length() < 0.3 and away > 1.6 else 0.4
 	return 1.0
+
+
+## Once the parish is back in the register, visitors may look round by day. Not while she is here on a job.
+func is_open_day() -> bool:
+	var profile := base.game.profile
+	var job := base.game.director.mission
+	return profile.finished.has(StoryThree.ORDER[-1]) and profile.hour > OPEN.x and profile.hour < OPEN.y and not (job and StoryThree.ORDER.has(job.id))
 
 
 ## At the wheel of a lorry she brings the kerosene, or whatever it is today.

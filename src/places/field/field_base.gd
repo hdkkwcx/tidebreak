@@ -22,6 +22,7 @@ static func open(game_: Game, island_: SollenCity, solid: Callable) -> FieldBase
 
 
 func _ready() -> void:
+	game.field = self
 	lights = FieldLights.new()
 	add_child(lights)
 	line.game = game
@@ -42,6 +43,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	game.field = null
 	game.counters.others.erase(&"field")
 
 

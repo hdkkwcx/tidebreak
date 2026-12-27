@@ -85,6 +85,7 @@ func _drive(id: StringName, kind: StringName, skill := 0.92) -> void:
 	driver.waiting = false
 	driver.process_physics_priority = 10  # after Player, whose controls it replaces
 	if driver is RaceDriver:
+		driver.top = Races.course(id).get("pace", RaceDriver.STREET)
 		driver.graph = _world.game.graph
 		driver.tidy = true
 	car.add_child(driver)

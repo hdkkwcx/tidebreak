@@ -12,9 +12,9 @@ const ORDER: Array[StringName] = [
 ## middle of an older version starts again from its beginning. 0 where the number stayed the same but the steps did not.
 const OLD_STEPS: Dictionary[StringName, int] = {&"high_line": 4, &"shift_change": 0, &"lee_shore": 5}
 
-## Both chapters: every job by name, and the order they come in. The bridge opens after the last of ORDER, the first chapter.
-static var jobs: Dictionary[StringName, Dictionary] = _both()
-static var whole: Array[StringName] = ORDER + StoryTwo.ORDER
+## All chapters: every job by name, and the order they come in. The bridge opens after the last of ORDER, the first chapter.
+static var jobs: Dictionary[StringName, Dictionary] = _all()
+static var whole: Array[StringName] = ORDER + StoryTwo.ORDER + StoryThree.ORDER
 
 ## Places are marked at a building's front door, facing the road. People stand on the pavement in front of it.
 const STAND := Vector3(0, 0, -1.3)
@@ -144,10 +144,11 @@ static func next(finished: Array[StringName]) -> StringName:
 	return &""
 
 
-static func _both() -> Dictionary[StringName, Dictionary]:
+static func _all() -> Dictionary[StringName, Dictionary]:
 	var out: Dictionary[StringName, Dictionary] = {}
 	out.merge(MISSIONS)
 	out.merge(StoryTwo.MISSIONS)
+	out.merge(StoryThree.MISSIONS)
 	return out
 
 

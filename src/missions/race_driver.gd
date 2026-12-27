@@ -8,10 +8,12 @@ const PUSH := 1.04  # and far behind
 const TOUGH := 2.0  # he takes this many times the usual knocks
 const GLIDE := 0.72  # share of his best pace he makes good where nobody is there to see it
 const GROUND_AHEAD := 22.0
+const STREET := 34.0  # metres per second at most between houses
 const OUT := 1.7  # metres the line runs to the right of the middle of the road
 
 var line: RaceLine
 var skill := 1.0
+var top := STREET
 var lane := 0.0  # metres to the right of the lane's middle he likes to drive
 var waiting := true
 var progress := 0.0
@@ -36,8 +38,8 @@ func _ready() -> void:
 	_car = get_parent() as Car
 	_car.engine_on = true
 	_car.health = _car.spec.health * TOUGH
-	look_ahead = 30
-	top_speed = 34.0 * skill
+	look_ahead = 30 if top <= STREET else 70  # from there he has to brake for a corner
+	top_speed = top * skill
 	corner_grip = 7.6 * skill * minf(_car.spec.grip, 1.12)
 	for i in line.points.size():
 		var way := line.points[mini(i + 1, line.points.size() - 1)] - line.points[maxi(i - 1, 0)]

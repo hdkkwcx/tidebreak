@@ -24,6 +24,12 @@ var _casing := MeshInstance2D.new()
 var _roads := MeshInstance2D.new()
 var _course_edge := MeshInstance2D.new()
 var _course := MeshInstance2D.new()
+var _last_size := Vector2.INF
+var _last_canvas_middle := Vector2.INF
+var _last_centre := Vector2.INF
+var _last_turn := INF
+var _last_zoom := INF
+var _last_radius := INF
 var _drawn_course := -1
 var _redrawing := -1  # the task that draws the grown chart
 
@@ -100,15 +106,35 @@ func _exit_tree() -> void:
 
 func refresh() -> void:
 	var middle := size * 0.5
-	var placed := Transform2D(turn, Vector2.ONE * zoom, 0.0, middle) * Transform2D(0.0, -middle_at)
 	var on_canvas := get_global_transform() * middle
-	for layer: MeshInstance2D in [_blocks, _casing, _roads, _course_edge, _course]:
-		layer.transform = placed
-		layer.material.set_shader_parameter("scale", zoom)
-		layer.material.set_shader_parameter("middle", on_canvas)
-		layer.material.set_shader_parameter("radius", radius)
-	for pair: Array in [["centre", middle_at], ["extent", size], ["turn", turn], ["scale", zoom], ["radius", radius]]:
-		_ground.material.set_shader_parameter(pair[0], pair[1])
+	var moved := middle_at != _last_centre or turn != _last_turn or size != _last_size or zoom != _last_zoom
+	if moved or on_canvas != _last_canvas_middle or radius != _last_radius:
+		var placed := Transform2D(turn, Vector2.ONE * zoom, 0.0, middle) * Transform2D(0.0, -middle_at)
+		for layer: MeshInstance2D in [_blocks, _casing, _roads, _course_edge, _course]:
+			if moved:
+				layer.transform = placed
+			if layer != _blocks and zoom != _last_zoom:
+				layer.material.set_shader_parameter("scale", zoom)
+			if on_canvas != _last_canvas_middle:
+				layer.material.set_shader_parameter("middle", on_canvas)
+			if radius != _last_radius:
+				layer.material.set_shader_parameter("radius", radius)
+		if middle_at != _last_centre:
+			_ground.material.set_shader_parameter("centre", middle_at)
+		if size != _last_size:
+			_ground.material.set_shader_parameter("extent", size)
+		if turn != _last_turn:
+			_ground.material.set_shader_parameter("turn", turn)
+		if zoom != _last_zoom:
+			_ground.material.set_shader_parameter("scale", zoom)
+		if radius != _last_radius:
+			_ground.material.set_shader_parameter("radius", radius)
+		_last_centre = middle_at
+		_last_size = size
+		_last_canvas_middle = on_canvas
+		_last_turn = turn
+		_last_zoom = zoom
+		_last_radius = radius
 	_course.visible = course != null and course.is_set()
 	_course_edge.visible = _course.visible
 	if _course.visible:

@@ -4154,6 +4154,36 @@
 				"interface/ui_waypoint.wav"
 			]
 		},
+		"vault_door": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 4.0,
+			"reach": 30,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/vault_door.wav"
+			]
+		},
+		"vault_wheel": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": 2,
+			"unit": 4.0,
+			"reach": 18,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/vault_wheel.wav"
+			]
+		},
 		"washing_drum": {
 			"level": -22,
 			"bus": "Effects",

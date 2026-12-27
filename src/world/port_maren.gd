@@ -86,6 +86,7 @@ func _ready() -> void:
 	var life := game.population.life
 	life.district_at = atlas.district_at
 	life.spots_near = func(at: Vector3, reach: float) -> Array: return skelmar.spots_near(at, reach) if skelmar else []
+	life.is_deserted = game.town.is_deserted
 	life.doors_near = func(at: Vector3, reach: float) -> Array: return skelmar.doors_near(at, reach) if skelmar else []
 
 	var home := city.map.places[&"boatyard"]
@@ -259,6 +260,7 @@ func _welcome(island: SkelmarCity) -> void:
 		school_bus = bus
 		add_child(bus)
 		skelmar = island)
+	_arriving.append(func() -> void: game.town.welcome(map.interiors))
 	_arriving.append(func() -> void: add_child(Causeways.create(island, game)))
 	_arriving.append(func() -> void:
 		way_out = SollenWay.of(island)

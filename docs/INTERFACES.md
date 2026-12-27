@@ -193,6 +193,14 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `Heat.report()` needs no witness, for alarms. `Heat.reported` is written down by `Record` (outside jobs) and moves `TownBook.standing(district)`. `Game._on_arrested` asks `town.jail.takes(level)` where an arrest ends.
 - `player.occupied` freezes her hands and feet, `player.disarmed` puts her weapons away. Both are set by the parts above only.
 - People: `Townsfolk.ALL` has their words, likes and what friendship brings; `Town._rows()` what they offer; `HostScreen` shows it.
+- Rooms on Skelmar: the island joins after `town` is there, or before it if the game was saved over there. A `TownPart` that wants its rooms has `fit_later(rooms)`, which comes once
+  in either case (`Town.welcome`, called by `PortMaren._welcome`), with `game.map.interiors` complete, so `town._spot()` works as in Port Maren. `fit()` knows the rooms of Port Maren only.
+  `Town.STORY_ROOMS` lists the rooms chapters two and three play in: while the job in hand names one in any step, every fixture there is quiet (`town.is_story_room(place)`). Add new ones there.
+  Room space starts at the door: a point (x, z) of the plot is (x, z - the door's z), and floors above the door need `Fixtures` within 1.2 m of its height. Tests extend `SkelmarCase`.
+  `Shopkeepers.HOURS` shuts a room; a room that lets its lamps burn low at night is named in `Interiors._can_be_turned_down`. `life.is_deserted` keeps `DailyLife` people out of a shut one.
+- `SwingDoor.hang(frame, mesh, low, high)` is a door that moves by a rule of its own: set `wanted` to 0 or 1.
+- Harrier & Lowe (`src/places/skelmar/`): `BankBook.of(profile)` has the rules of account, loan and box, `Bank` the counter, `BankJob` the robbery (`bank_plan`, 0 to 3, then `bank_robbed`).
+  Law Courts: `Hearing` (an entry of `Record` contested in three rounds, no luck in it) and `Filing` (papers against the clock), both without a room; `Courts` and its screens put them on the floor.
 - Shifts: `ShiftRound` holds the rules without a room, `Shift` puts them on the floor. `Shift.FLOOR` guests stand in the order of `Shopkeepers.COMPANY`.
 - Games: `Skerry`, `Deadweight` and `Darts` are rules only, so stand-ins can play them; the screens beside them draw.
 - `population.indoors` returns those in rooms, who count as witnesses.

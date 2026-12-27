@@ -285,3 +285,37 @@ def _(r, i):
     add(out, creak, 0.26, 0.5)
     add(out, modes(0.3, [95, 170, 260], [.08, .05, .04], [1, .7, .4], r, 0.002), 0.62, 0.9)
     return fade(out, 0.0004, 0.1)
+
+
+@sound("vault_wheel", "foley", 1, volume=2, reach=18)
+def _(r, i):
+    """A spoked wheel spun by hand, slowing, and twelve bolts coming home into the door one after another."""
+    seconds = 2.6
+    out = silence(seconds)
+    at, step = 0.02, 0.055
+    while at < 1.5:
+        add(out, modes(0.09, [r.uniform(720, 780), 1430, 2650], [.022, .014, .008], [1, .5, .3], r, 0.0004), at, 0.34)
+        at += step
+        step *= 1.06
+    whirr = svf(noise(r, 1.6), curve(1.6, [(0, 520), (0.5, 640), (1.6, 260)]), 7.0, "bp") * curve(1.6, [(0, 0.0), (0.12, 1.0), (1.0, 0.6), (1.6, 0.0)])
+    add(out, whirr, 0.0, 1.1)
+    for k in range(4):
+        f = 118 - 5 * k
+        add(out, modes(0.6, [f, f * 1.9, f * 3.3, f * 6.1], [.17, .11, .06, .02], [1, .7, .4, .2], r, 0.0008), 1.45 + k * 0.13, 0.42)
+        add(out, lp(noise(r, 0.05), 900) * decay(0.05, 0.02), 1.45 + k * 0.13, 0.2)
+    return fade(out, 0.0005, 0.4)
+
+
+@sound("vault_door", "foley", 1, volume=4, reach=30)
+def _(r, i):
+    """Six tons on a pin: air drawn past the rim, a low groan, and the stop."""
+    seconds = 5.6
+    out = silence(seconds)
+    add(out, modes(0.7, [64, 121, 207, 390], [.30, .2, .1, .04], [1, .7, .4, .2], r, 0.002), 0.01, 0.9)
+    body = curve(4.6, [(0, 0.0), (0.7, 1.0), (3.6, 0.8), (4.6, 0.0)])
+    add(out, lp(noise(r, 4.6), 150) * body, 0.1, 1.2)
+    add(out, bp(noise(r, 1.4), 500, 1900, 1) * np.sin(np.linspace(0, np.pi, count(1.4))) ** 2, 0.12, 0.22)
+    groan = svf(noise(r, 3.4), curve(3.4, [(0, 92), (1.1, 128), (2.4, 104), (3.4, 84)]), 26.0, "bp") * np.sin(np.linspace(0, np.pi, count(3.4))) ** 2
+    add(out, groan, 0.7, 0.8)
+    add(out, modes(0.9, [52, 99, 178, 330], [.34, .22, .1, .05], [1, .7, .4, .2], r, 0.002), 4.62, 1.0)
+    return fade(out, 0.002, 0.3)

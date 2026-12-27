@@ -275,6 +275,15 @@ func show_screen(what: String) -> void:
 			game.player.rig.yaw = game.player.rotation.y
 		"host":
 			game.town._talk(StringName(parts[1]))
+		"bank": game.town.part(Bank).screen.show_page(StringName(parts[1]))  # bank:account, bank:loan or bank:box
+		"court":  # court:counter, court:theft for a hearing, court:filing
+			var courts := game.town.part(Courts) as Courts
+			for kind: StringName in [&"theft", &"assault"]:
+				Record.add(game.town.book, kind)
+			match parts[1]:
+				"counter": courts.screen.show_counter()
+				"filing": courts.table.begin(Filing.make(courts.rng))
+				_: courts.screen.hear(StringName(parts[1]))
 		"arcade": game.town.arcade.play(StringName(parts[1]), 640)
 		"darts": game.town.darts.play(StringName(parts[1]), 30, 0.1)
 		"piano": game.town.piano.play(false)

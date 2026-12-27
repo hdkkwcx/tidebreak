@@ -24,6 +24,7 @@ const OVER_THERE := {
 	&"law_courts": ["Clerk of the court", "Hats off, voices down. What is your business with the court?"],
 	&"library": ["Osmund", "Whisper, please. The books are used to it."],
 	&"market_hall": ["Bettine", "Coffee, or advice? The coffee is better."],
+	&"bank": ["Ottoline Lowe", "Harrier & Lowe. There has been no Harrier since my grandfather's day. We keep him on the door."],
 	&"fire_station": ["Watch officer", "Mind the yellow lines. When that bell goes, nobody brakes for visitors."],
 }
 ## Those in rooms to spend an evening in. Townsfolk knows them better.
@@ -44,13 +45,13 @@ const EVENINGS := {
 const DRESS := {&"garage": &"dockworker", &"landfall_garage": &"dockworker", &"skelmar_hospital": &"nurse", &"law_courts": &"lawyer", &"library": &"office", &"fire_station": &"firefighter"}
 
 ## Hours a place is served, from and to. The others never close.
-const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &"library": Vector2(9.0, 20.0), &"market_hall": Vector2(6.0, 14.5),
+const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &"library": Vector2(9.0, 20.0), &"bank": Vector2(9.0, 16.5), &"market_hall": Vector2(6.0, 14.5),
 	&"noodles": Vector2(11.0, 23.5), &"arcade": Vector2(12.0, 1.0), &"barber": Vector2(9.0, 21.0),
 	&"vesper": Vector2(9.0, 19.0), &"penrose": Vector2(10.0, 21.5),
 	&"dovecote": Vector2(9.0, 18.0), &"laundry": Vector2(7.0, 22.0), &"car_dealer": Vector2(9.0, 19.0)}
 const FACES := {&"boatyard": &"teodor", &"hospital": &"imre", &"lighthouse": &"agda", &"bar": &"halina", &"noodles": &"suvi", &"arcade": &"pim", &"barber": &"cass",
 	&"vesper": &"vesper", &"penrose": &"penrose", &"police_station": &"tamm", &"dovecote": &"ansel", &"laundry": &"wenna",
-	&"cab_office": &"rafe", &"fire_house": &"coyle", &"car_dealer": &"lotte"}
+	&"cab_office": &"rafe", &"fire_house": &"coyle", &"car_dealer": &"lotte", &"bank": &"lowe"}
 ## People who are only there, in room space: [x, height, z, turn in degrees (0 looks out at the street), clip, role, seed].
 const COMPANY := {
 	&"hospital": [[5.3, 0.0, 2.5, 180.0, &"Sitting_Idle", &"civilian", 11], [-5.6, 0.0, 4.8, 180.0, &"Sitting_Talking", &"office", 23], [-6.2, 0.0, 4.8, 180.0, &"Sitting_Idle", &"civilian", 37],

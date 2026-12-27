@@ -12,6 +12,11 @@ func fit(_rooms: Dictionary) -> void:
 	pass
 
 
+## The same with the rooms of an island that has joined later, such as Skelmar's. Each room is offered once, on Town's word that it is there.
+func fit_later(_rooms: Dictionary) -> void:
+	pass
+
+
 ## Rows for the talk with somebody, made with Town._row(). They stand before gifts.
 func rows(_who: StringName) -> Array:
 	return []

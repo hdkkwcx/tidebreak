@@ -5,7 +5,8 @@ extends Node
 
 const HOSTS := {&"suvi": &"noodles", &"pim": &"arcade", &"cass": &"barber", &"halina": &"bar", &"vesper": &"vesper", &"penrose": &"penrose", &"tamm": &"police_station", &"ansel": &"dovecote", &"wenna": &"laundry",
 	&"rafe": &"cab_office", &"coyle": &"fire_house", &"lotte": &"car_dealer",
-	&"nadia": &"cinema", &"joss": &"vinyl", &"maud": &"books", &"isaura": &"basalt"}
+	&"nadia": &"cinema", &"joss": &"vinyl", &"maud": &"books", &"isaura": &"basalt",
+	&"lowe": &"bank"}
 const PLAY := 2  # marks a go
 const MENDING := 45
 const PENNY := 5
@@ -38,9 +39,13 @@ var life := HomeLife.new()
 var laundry := Laundry.new()
 var shift: Shift
 var drive: DriveShift  # a shift behind the wheel, see begin_drive()
+## Rooms the jobs of chapters two and three play in. As long as a job names one of them, nothing of the town's can be used there.
+const STORY_ROOMS: Array[StringName] = [&"law_courts", &"library", &"grand_hotel", &"market_hall", &"meridian_house", &"fire_station", &"bank"]
+
 ## What each newer place does, by class. A part is reached with part(CabOffice).
 var parts: Array[TownPart] = [CabOffice.new(), FireHouse.new(), CarDealer.new(), ParcelDesk.new(),
-	Cinema.new(), RecordShop.new(), BookShop.new(), BasaltRoom.new(), Businesses.new(), Evenings.new()]
+	Cinema.new(), RecordShop.new(), BookShop.new(), BasaltRoom.new(), Businesses.new(), Evenings.new(),
+	Bank.new(), BankJob.new(), Courts.new()]
 var book: TownBook:
 	get: return TownBook.of(game.profile)
 
@@ -61,6 +66,7 @@ var _bowl: MeshInstance3D
 var _notice: Label3D  # on the machine out of order
 var _news := 0
 var _startled := false
+var _late: Array[Dictionary] = []  # rooms of an island that was there before the town was
 
 
 func _ready() -> void:
@@ -99,6 +105,9 @@ func _ready() -> void:
 	var rooms: Variant = game.map.get("interiors") if game.map else null
 	if rooms is Dictionary:
 		_fit(rooms)
+	for island in _late:
+		welcome(island)
+	_late.clear()
 
 
 ## True while a shift or a meal has her hands, so that nothing else is offered.
@@ -172,6 +181,22 @@ func _fit(rooms: Dictionary) -> void:
 			_spot(&"bar", [x, 5.8, x, 7.0], _always.bind("Take a stool"), _sit.bind(&"bar", Vector3(x, 0.33, 6.45), 180.0, _served.bind(&"bar", "Talk to Halina"), _talk.bind(&"halina")), 0.5)
 		_spot(&"bar", [-5.0, 8.85, -4.2, 9.9], _always.bind("Sit down at the piano"), _sit_at_piano)
 		_spot(&"bar", [-2.2, 7.3, -2.7, 10.5], _served.bind(&"bar", "Throw a game of darts"), _talk.bind(&"halina", true))
+
+
+## An island has joined, and its rooms with it. The world says so once for each; parts that want them have fit_later().
+func welcome(rooms: Dictionary) -> void:
+	if not fixtures.is_inside_tree():
+		_late.append(rooms)
+		return
+	for one in parts:
+		one.fit_later(rooms)
+		Interiors.light_up(one)
+
+
+## Whether a job in hand plays in this room, in whichever of its steps. The story comes first there, with its own button, guards and people.
+func is_story_room(place: StringName) -> bool:
+	var job := game.director.mission
+	return place in STORY_ROOMS and job != null and job.steps.any(func(step: Dictionary) -> bool: return step.get("place", &"") == place or step.get("room", &"") == place)
 
 
 ## at: [x, z, looking at x, z] in the room's own space.
@@ -525,6 +550,11 @@ func _headline() -> String:
 		out.append("Night burglary: 'They came in by the door and left by the door,' says the owner. 'It is the politeness that upsets me.'")
 	if book.count(&"escapes") > 0:
 		out.append("Constabulary denies that anybody has ever walked out of cell one. The cell, it adds, was being aired.")
+	if book.count(&"bank_robbed") > 0:
+		out.append("SKELMAR. Harrier & Lowe short by fourteen thousand. The door weighs six tons and was found politely shut. 'Whoever it was,' says Miss Lowe, 'wiped their feet.'" if book.count(&"bank_seen") == 0 else
+			"SKELMAR. Woman sought after night at Harrier & Lowe. The night man describes her as 'quick'. Asked for more, he says 'very'.")
+	if is_closed(&"bank") and book.count(&"bank_robbed") > 0:
+		return out[-1]  # nobody talks of anything else that week
 	_news += 1
 	return out[(out.size() - _news) if _news <= out.size() else _news % out.size()]
 
@@ -737,6 +767,11 @@ func host_of(place: StringName) -> StringName:
 ## Shut for a reason of its own. The world asks this before it puts anyone behind the counter.
 func is_closed(place: StringName) -> bool:
 	return book.feels(StringName("shut_" + place))
+
+
+## A room on Skelmar that is shut like that: those whose day is laid out there stay at home as well.
+func is_deserted(at: Vector3) -> bool:
+	return is_closed(&"bank") and game.map.interior_at(at) == &"bank"
 
 
 func _district(at: Vector3) -> StringName:

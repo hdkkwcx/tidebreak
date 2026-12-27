@@ -186,6 +186,18 @@ const ALL := {
 			[2, "A gentleman of the Trust sat in that chair and lost a warehouse. He won it back. I have never been so disappointed."],
 			[3, "When I was twenty I lost everything I had in here, and they gave me a coat and a job. I have been careful who I lend a coat to."],
 		]},
+	&"lowe": {"name": "Ottoline Lowe", "place": &"bank", "about": "The last Lowe at Harrier & Lowe, bankers on Skelmar. Counts notes without looking at them.", "likes": [&"signet", &"barometer", &"token"],
+		"thanks": "A bank is given calendars, Miss Varga. Never this. I shall enter it under 'other'.",
+		"perk": ["A smaller fee for a loan", "The smallest fee there is"],
+		"lines": [
+			[0, "We keep money the way other people keep geese. One counts them in the evening, and one shuts the door."],
+			[0, "The round door was made for a bigger bank. It came by barge, and they built the house round it."],
+			[1, "People whisper in here. The money does not mind. I think they do it for the ceiling."],
+			[1, "A constable may open a great many things. Not a box in this house. My grandmother saw to that, with an umbrella."],
+			[2, "The registrar used to bring us envelopes to keep and never say what was in them. I weighed one. It weighed a name."],
+			[2, "The night man thinks I do not know about the tea. I buy the tea."],
+			[3, "I have signed for ferries, streets and one hospital. I should have liked to be asked, once, whether I wanted to come along."],
+		]},
 }
 
 

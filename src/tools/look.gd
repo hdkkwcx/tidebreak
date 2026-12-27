@@ -4,12 +4,12 @@ extends Node
 ## y counts from the ground, or from the sea if a sixth value 1 follows; yaw 0 looks north and grows to the left; frames between pictures with --wait=240; --weather=rain.
 ## --alone=1 leaves the other islands out, which is much sooner there.
 ## Rooms of Port Maren, without the second island and so much sooner: "--rooms=noodles,x,y,z,yaw,pitch;..." in the room's
-## own space, yaw 0 looking in from the door. Whoever works or sits there has arrived by then. --home=0 furnishes her homes
+## own space, yaw 0 looking in from the door. Whoever works or sits there has arrived by then. --skelmar=1 for rooms over there. --home=0 furnishes her homes
 ## with the first piece of every kind, --home=bare gives them to her empty. "--shows=evening:wenna;..." does something first in
 ## each picture, as --show of the capture scene does, a few things joined by +, and leaves Ines in it.
 
 func _ready() -> void:
-	var options := {"out": "captures/look", "eyes": "", "wait": "240", "alone": "0", "weather": "", "rooms": "", "screens": "", "home": "", "shows": ""}
+	var options := {"out": "captures/look", "eyes": "", "wait": "240", "alone": "0", "weather": "", "rooms": "", "screens": "", "home": "", "shows": "", "skelmar": "0"}
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		if pair.size() == 2:
@@ -80,10 +80,15 @@ func _ready() -> void:
 
 
 func _look_into_rooms(options: Dictionary) -> void:
-	PortMaren.alone = true
+	PortMaren.alone = options.skelmar == "0"
+	PortMaren.without_base = true
 	var world: PortMaren = load("res://scenes/port_maren.tscn").instantiate()
 	world.game.director.save_path = "user://look.save"
 	add_child(world)
+	if not PortMaren.alone:
+		world._have_skelmar()
+		while not world.skelmar._opening.is_empty():
+			await get_tree().process_frame
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	world.game.interface._hud_wanted = false
 	world.game.player.visible = false

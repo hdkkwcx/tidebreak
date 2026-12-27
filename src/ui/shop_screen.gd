@@ -8,7 +8,7 @@ var shop: Shop
 
 var _show := Showcase.new()
 var _foot := Control.new()
-var _group := &""  # the garage page being shown: "", paint, tyres or kept
+var _group := &""  # the garage page being shown: "", paint, tyres, tuning or kept
 var _shown_weapon: Weapon
 var _notice := ""
 var _notice_left := 0.0
@@ -62,13 +62,15 @@ static func _group_of(id: StringName) -> StringName:
 		return &"paint"
 	if CarShop.TYRES.has(id):
 		return &"tyres"
+	if Tuning.has(id):
+		return &"tuning"
 	return &"kept" if id.begins_with("take_") else &""
 
 
 func _list(focus := &"") -> void:
 	var garage := shop as CarShop
 	var yard := shop as BoatShop
-	var over := {&"": "Boatyard" if yard else "Garage", &"paint": "Respray", &"tyres": "Tyres", &"kept": "Your boats" if yard else "Your cars", &"new": "Boats for sale", &"sell": "Sell this boat?"}
+	var over := {&"": "Boatyard" if yard else "Garage", &"paint": "Respray", &"tyres": "Tyres", &"tuning": "Engine, brakes, lamps", &"kept": "Your boats" if yard else "Your cars", &"new": "Boats for sale", &"sell": "Sell this boat?"}
 	page(shop.title(), over[_group] if garage or yard else ("Arms and ammunition" if shop is ArmsShop else shop.over()), _to_group.bind(&"") if _group != &"" else Callable())
 	var first: Button
 	if yard and _group == &"" and not yard.has_boat():
@@ -81,6 +83,8 @@ func _list(focus := &"") -> void:
 		row.affordable = entry.price <= shop.profile.money
 		if CarShop.PAINTS.has(entry.id):
 			row.swatch = CarShop.PAINTS[entry.id][1]
+		elif Tuning.has(entry.id):
+			row.swatch = Tuning.swatch(entry.id)
 		elif shop is BarberShop:
 			row.swatch = BarberShop.swatch(entry.id)
 		row.focus_entered.connect(_preview.bind(entry.id))
@@ -89,8 +93,11 @@ func _list(focus := &"") -> void:
 		if first == null or entry.id == focus:
 			first = row
 	if garage and _group == &"":
-		if garage.car:
-			_door(&"tyres", "Tyres", CarShop.TYRES[CarShop.tyres_of(garage.car)][0] + " fitted")
+		if garage.car and not CarShop.is_lent(garage.car):
+			if not CarSpec.ON_CALL.has(garage.car.spec.id):
+				var done := Tuning.words(Tuning.of(garage.car))
+				_door(&"tuning", "Engine, brakes and lamps", "As the works made it." if done == "" else done.left(1).to_upper() + done.substr(1) + ".")
+			_door(&"tyres", "Tyres", CarShop.TYRES[CarShop.tyres_of(garage.car)][0] + (" worn smooth" if Tuning.is_worn(Tuning.of(garage.car), &"tyres") else " fitted"))
 			_door(&"paint", "Respray", "Eight colours, any car.")
 		if not garage.profile.garage.is_empty():
 			_door(&"kept", "Your cars", "%d in the bays." % garage.profile.garage.filter(func(kept: Dictionary) -> bool: return not kept.get("out", false)).size())

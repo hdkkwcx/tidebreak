@@ -79,7 +79,7 @@ Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire br
   get dull, raise the figure in `assets/vehicles/supercar.tres` or `rocket_truck.tres`.
 - Tests: `test_specials`, `test_steady`, `test_hire`, `test_tram_ram`, `test_armour`; `TramCase` holds what the two tram files share.
 
-### Places worth walking into (phases 0 to 3 of 7 built, 27 Dec 2026)
+### Places worth walking into (phases 0 to 4 of 7 built, 27 Dec 2026)
 **The whole plan, with phases 4 to 7, is in `docs/PLACES.md`. The user on phase 1, 27 Dec 2026: "Good, go on like this". Phases 2 and 3 are not judged yet.**
 
 Asked for on 26 Dec 2026: many more places to enter, each with something to do that lasts. The user chose both islands, Port Maren first, and phases of three or four places without a stop for approval.
@@ -95,6 +95,22 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 - **Frame time:** right in front of the window of a new room, at 20:00 with a crowd, at first 1.1 ms more than before. Mended in phase 2, see there.
 - Ines's other haircuts are borrowed from another body of the same set (`CharacterModel.LENDER`), as her own model has only the knot.
 - Phase 1 is in `main` (pull request 5, 377 tests on GitHub, no second try).
+
+**Phase 4, work and wheels** (`src/places/work/`):
+- **Kestrel Cabs** (Rafe Tolliver, never closes): a shift is four fares. The HUD shows how the passenger feels: hard braking, fast bends, knocks and lateness cost the tip. One fare in three is odd (in a hurry, asleep, leaves something behind, runs without paying).
+  Better cars by grade; at the top also fares to Skelmar and back, once the bridge is open.
+- **Ashworks Fire House** (Idris Coyle, never closes): two calls. She drives the Bellman, takes the hose at the back and aims the water herself, for 40 to 65 s. A car, crates and bins, or a shed burn; only water near the glowing seats counts.
+  From the third grade a helper stands at the pump. Polishing the brass (20 marks, once a day) and a dressing (30).
+- **Copperline Motors** (Lotte Amsel, 9:00 to 19:00): four cars a week, two new and two used with faults under the bonnet, three minutes to try one out. Bought cars have papers: they can be traded in for half, and a write-off is rebuilt for a tenth.
+- **Coldwell and Dray:** engine and brakes in two steps, five lamp colours, wear. The extra power fades out in bends, so the cars hold the road as before; a tuned car gains at most 8 s in a race. **Parcel rounds** from a rack: five doors in any order, knocks cost pay.
+- **Every piece of work is paid at once.** Quitting, a wreck, an arrest or death keep what was earned. Grades are on the phone under "Work".
+- **Gates** that stand back from the pavement get a concrete drive or a longer ramp and a dropped kerb (`Building._doorway`, `_drive_up`).
+- **Tried by stand-ins, in empty streets:** cab 100 to 130 marks a minute at the first grade, fire 100 (173 at the last), parcels 72 to 105, a planned Skelmar run 176. The aim was 100, and 160 at the top. A player in traffic will be slower; nobody has measured that.
+- **Weak points:** nobody has driven a shift by hand. A car that is not brought back from trying out can be kept, without papers. The camera is cramped when she gets into the engine in its bay. The stand-ins' figures vary from run to run.
+- **Found, not mended, older than this phase: the yard of the power station lies over the road beside it** (road 101, from about (-722, 401) to (-698, 333)). Its slab hides about 75 m of the road, and what drives there disappears under it. Mending it means moving the road
+  or the station, where a story job happens. No fire breaks out there.
+- Tests: `test_cabs`, `test_parcel_rounds`, `test_shifts_over_the_bridge`, `test_fire_house`, `test_car_dealer`, `test_car_dealer_2`, `test_tuning`, `test_tuning_handling`, `test_tuning_handling_2`, `test_old_saves` (a save as of phase 3 loads and loses nothing).
+- New sounds, not yet heard by the user: `cab_radio`, `car_keys`, `station_bell`, `fire_hose`, `fire_burns`.
 
 **Phase 3, somewhere to live** (`src/places/home/`, `src/world/home_rooms.gd`):
 - **Dovecote Rentals** (up from the ferry, 9:00 to 18:00, Ansel Dovecote): a flat on the Terraces for 150 marks a week or 6,000 for good, Quayle Cottage by the lighthouse for 28,000. What she owns sells for four fifths.
@@ -134,7 +150,7 @@ The rule: no room is only scenery. What is done there changes money, health, a f
   The rooms look nearly as before; by night their ceilings are a little warmer. **Whatever moves into such a room needs `Interiors.light_up(node)`,** or the lamps miss it.
 - **Nobody has played it by hand,** and nobody has heard the new sounds: `pin_`, `pick_snap`, `lock_opens`, `dial_`, `safe_opens`, `glass_cut`, `wire_snip`, `alarm_bell`, `cabinet_slide`, `cell_door`.
 - Phase 2 is in `main` (pull request 14, 393 tests on GitHub, no second try).
-- **Not built yet:** 3 homes and laundry; 4 cab office, fire house, car showroom; 5 cinema, records, books, card club, businesses; 6 rooms of Skelmar; 7 quests and balance. Details in `docs/PLACES.md`.
+- **Not built yet:** 5 cinema, records, books, card club, businesses; 6 rooms of Skelmar; 7 quests and balance. Details in `docs/PLACES.md`.
 
 ### Two people and their AI (26 Dec 2026)
 - **The repository is public since 26 Dec 2026,** at github.com/hdkkwcx/tidebreak. The user's e-mail address was taken out of the history, so every commit has a new ID; the old one is `tidebreak-archive`, private.
@@ -261,9 +277,12 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 ### Next work list
 1. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
 2. More kinds of vehicles: the plan is above. Step 1 is done; it waits for the user's word on what comes next.
-3. Places worth walking into, phase 4 (work and wheels) and on: `docs/PLACES.md`.
+3. Places worth walking into, phase 5 (nights and money) and on: `docs/PLACES.md`.
+4. The road under the yard of the power station (see phase 4 of the places): say whether the road or the station may move.
 
 ### Waiting for the user
+- **Work a shift behind the wheel** (phone, "Work"): a cab shift in traffic (is the passenger's gauge fair?), a fire (aim low; put one out through the flames), a parcel round with a waypoint on the last door. Try out, buy and trade in a car at Copperline Motors,
+  and have one tuned at Coldwell's. **Listen to** the cab radio, the car keys, the station bell, the hose and the fire.
 - **Break into Vesper's** after 19:00: buy bent wires at Penrose's first. Then sell the loot to him, or hand it in to Sergeant Tamm. Get arrested at level 3 and find a way out of the cell.
 - **Move in somewhere** (phone, "Homes", sets a course): rent the flat at Dovecote Rentals, furnish it, sleep, cook and shower there. Say whether prices, rent and the number of pieces are right. Commit a small crime, look at "Bag" on the
   phone, and have the outfit washed at Greywater's. With 28,000 marks: Quayle Cottage and its hatch. Listen to the shower, the pan, the washing drum and the lid of the trunk.

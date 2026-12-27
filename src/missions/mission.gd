@@ -72,6 +72,12 @@ func raise_flag(flag: StringName) -> void:
 		_flags[flag] = _flags.get(flag, 0) + 1
 
 
+## Goes on with a later step at once, because those before it have nothing left to do.
+func skip_to(next: int) -> void:
+	if running and next > index and next < steps.size():
+		_enter(next)
+
+
 ## Ines rings someone. Returns "" if the job was not waiting for that call, "done" if it was, or else what they answer.
 func ring(contact: StringName) -> String:
 	var step := current()

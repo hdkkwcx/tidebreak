@@ -107,6 +107,10 @@ func _room_at_kerb(way: Dictionary) -> float:
 
 
 func _seat_mate(person: CharacterModel) -> void:
+	seat_mate(car, person)
+
+
+static func seat_mate(car: Car, person: CharacterModel) -> void:
 	person.name = MATE
 	car.add_child(person)
 	var seat := car.global_transform.affine_inverse() * car.seat_transform()

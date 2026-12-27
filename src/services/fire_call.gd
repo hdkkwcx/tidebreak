@@ -4,18 +4,13 @@ extends CallOut
 
 const AWAY := 6.6  # metres between the nozzle and the fire
 const SECONDS := 9.0  # of water until it is out
-const OUTLET := Vector3(0.44, 1.16, 3.86)  # on the pump panel
-const LINK := 0.45  # metres of hose between two bends
-const THICK := 0.035
-const HOSE := Color(0.62, 0.57, 0.43)
+const OUTLET := HoseLine.OUTLET
 
-var hose := MeshInstance3D.new()
+var hose := HoseLine.new()
 var nozzle: Node3D
 var jet: GPUParticles3D
 var steam: GPUParticles3D
 
-var _line := PackedVector3Array()  # where the hose lies on the ground, from the engine on
-var _drawn := 0.0
 var _runs_out := false
 
 
@@ -103,67 +98,27 @@ func _places_to_stand() -> Array:
 
 func _take_hose() -> void:
 	var hand := crew[1]
-	nozzle = _make_nozzle()
+	nozzle = HoseLine.make_nozzle()
 	if hand.model:
 		hand.model.hand_attachment().add_child(nozzle)
 	else:
 		hand.add_child(nozzle)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = HOSE
-	material.roughness = 0.95
-	hose.material_override = material
-	hose.visibility_range_end = 90.0
-	hose.top_level = true
 	add_child(hose)
-	hose.global_transform = Transform3D.IDENTITY
-	_line = PackedVector3Array([_on_ground(car.to_global(OUTLET + Vector3(0.05, 0, 0.45)))])
+	hose.start_from(car)
 	_runs_out = true
-	_draw_hose()
+	hose.draw_now(hand, nozzle)
 
 
-static func _make_nozzle() -> Node3D:
-	var root := Node3D.new()
-	for part: Array in [[0.030, 0.24, 0.02, Color(0.45, 0.07, 0.05)], [0.022, 0.16, -0.17, Color(0.62, 0.47, 0.18)]]:
-		var pipe := MeshInstance3D.new()
-		var shape := CylinderMesh.new()
-		shape.top_radius = part[0]
-		shape.bottom_radius = part[0]
-		shape.height = part[1]
-		shape.radial_segments = 10
-		shape.rings = 1
-		var look := StandardMaterial3D.new()
-		look.albedo_color = part[3]
-		look.roughness = 0.4
-		shape.material = look
-		pipe.mesh = shape
-		pipe.rotation.x = PI * 0.5
-		pipe.position.z = part[2]
-		pipe.visibility_range_end = 60.0
-		root.add_child(pipe)
-	return root
-
-
-func _on_ground(at: Vector3) -> Vector3:
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * 2.0, 1))
-	return (hit.position if not hit.is_empty() else at) + Vector3.UP * THICK
-
-
-## The hose lies where he has walked.
 func _pay_out() -> void:
-	var at := crew[1].global_position
-	if (at - _line[-1]).slide(Vector3.UP).length() > LINK:
-		_line.append(_on_ground(at + crew[1].global_basis.z * 0.25))
-	_redraw()
+	hose.pay_out(crew[1])
+	hose.draw(crew[1], nozzle)
 
 
-## Rolled up again on the way back: the end is always near his feet.
 func _take_in() -> void:
-	if _line.is_empty() or crew.size() < 2:
+	if not hose.is_out() or crew.size() < 2:
 		return
-	var at := crew[1].global_position
-	while _line.size() > 1 and _line[-1].distance_to(car.to_global(OUTLET)) > at.distance_to(car.to_global(OUTLET)) - 0.3:
-		_line.remove_at(_line.size() - 1)
-	_redraw()
+	hose.take_in(crew[1])
+	hose.draw(crew[1], nozzle)
 
 
 func _stow_hose() -> void:
@@ -171,56 +126,6 @@ func _stow_hose() -> void:
 	hose.hide()
 	if is_instance_valid(nozzle):
 		nozzle.queue_free()
-
-
-func _redraw() -> void:
-	var now := Time.get_ticks_msec() * 0.001
-	if absf(now - _drawn) > 0.05:
-		_drawn = now
-		_draw_hose()
-
-
-## A tube from the outlet over the ground to the hand, built from its bends.
-func _draw_hose() -> void:
-	var points := PackedVector3Array([car.to_global(OUTLET), car.to_global(OUTLET + Vector3(0, -0.04, 0.22)), car.to_global(OUTLET + Vector3(0, -0.45, 0.38))])
-	points.append_array(_line)
-	if crew.size() > 1 and is_instance_valid(nozzle):
-		var hand := crew[1].global_position + crew[1].global_basis * Vector3(0.24, 0.0, 0.0)
-		points.append(_on_ground(hand + crew[1].global_basis.z * 0.1))
-		points.append(hand + Vector3.UP * 0.7)
-		points.append(nozzle.global_transform * Vector3(0, 0, 0.12))
-	hose.mesh = _tube(points)
-
-
-static func _tube(points: PackedVector3Array, sides := 7) -> ArrayMesh:
-	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var index := PackedInt32Array()
-	var up := Vector3.RIGHT
-	for i in points.size():
-		var along := points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]
-		along = along.normalized() if along.length() > 0.001 else Vector3.FORWARD
-		var side := along.cross(up)
-		side = side.normalized() if side.length() > 0.05 else along.cross(Vector3.UP).normalized()
-		up = side.cross(along).normalized()
-		for k in sides:
-			var a := TAU * k / sides
-			var out := side * cos(a) + up * sin(a)
-			verts.append(points[i] + out * THICK)
-			normals.append(out)
-		if i > 0:
-			for k in sides:
-				var a := (i - 1) * sides + k
-				var b := (i - 1) * sides + (k + 1) % sides
-				index.append_array([a, b, a + sides, b, b + sides, a + sides])
-	var arrays: Array = []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_INDEX] = index
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
 
 
 # ---- water ------------------------------------------------------------------------------------------------------------------

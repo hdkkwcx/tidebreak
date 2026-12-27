@@ -16,7 +16,7 @@ The plan for new places to enter, approved by the user on 26 Dec 2026. What is b
 - [x] **1. An evening out:** Third Bell Noodles, Sundry Arcade, Ostler Barbers, more at the Pilot's Rest.
 - [x] **2. The wrong side of the counter:** Vesper Jewellers, Penrose Antiques, the constabulary hall.
 - [x] **3. Somewhere to live:** Dovecote Rentals, a flat, a cottage with a cellar, Greywater Laundry.
-- [ ] **4. Work and wheels**
+- [x] **4. Work and wheels:** Kestrel Cabs, Ashworks Fire House, Copperline Motors, tuning and parcel rounds.
 - [ ] **5. Nights and money**
 - [ ] **6. The rooms of Skelmar**
 - [ ] **7. Tying it together**

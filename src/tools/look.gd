@@ -5,10 +5,11 @@ extends Node
 ## --alone=1 leaves the other islands out, which is much sooner there.
 ## Rooms of Port Maren, without the second island and so much sooner: "--rooms=noodles,x,y,z,yaw,pitch;..." in the room's
 ## own space, yaw 0 looking in from the door. Whoever works or sits there has arrived by then. --home=0 furnishes her homes
-## with the first piece of every kind, --home=bare gives them to her empty.
+## with the first piece of every kind, --home=bare gives them to her empty. "--shows=evening:wenna;..." does something first in
+## each picture, as --show of the capture scene does, a few things joined by +, and leaves Ines in it.
 
 func _ready() -> void:
-	var options := {"out": "captures/look", "eyes": "", "wait": "240", "alone": "0", "weather": "", "rooms": "", "screens": "", "home": ""}
+	var options := {"out": "captures/look", "eyes": "", "wait": "240", "alone": "0", "weather": "", "rooms": "", "screens": "", "home": "", "shows": ""}
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		if pair.size() == 2:
@@ -110,6 +111,14 @@ func _look_into_rooms(options: Dictionary) -> void:
 				await get_tree().physics_frame
 			world.game.player.global_position = door * Vector3(0, 0.1, 1.2)
 			last = place
+		var shows: PackedStringArray = options.shows.split(";")
+		if number < shows.size() and shows[number] != "":
+			world.game.player.visible = true
+			world.game.player.set_physics_process(true)
+			for show in shows[number].split("+"):
+				world.game.interface.show_screen(show)
+				for i in 50:
+					await get_tree().physics_frame
 		camera.global_transform = door * Transform3D(Basis.from_euler(Vector3(deg_to_rad(n[4]), PI + deg_to_rad(n[3]), 0)), Vector3(n[0], n[1], n[2]))
 		camera.make_current()
 		for i in 45:
@@ -145,7 +154,7 @@ func _look_at_screens(options: Dictionary) -> void:
 			game.player.leave_seat()
 		for step in shown.split("+"):
 			game.interface.show_screen(step)
-			for i in (70 if step.begins_with("room") or step.begins_with("shift") or step.begins_with("cabinet") or step.begins_with("jail") or step.begins_with("hour") else 12):
+			for i in (70 if step.begins_with("room") or step.begins_with("shift") or step.begins_with("cabinet") or step.begins_with("jail") or step.begins_with("hour") or step.begins_with("evening:") else 12):
 				await get_tree().physics_frame
 		for i in 50:
 			await get_tree().process_frame

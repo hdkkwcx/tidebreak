@@ -129,6 +129,7 @@ func _fold() -> void:
 	game.profile.earn(FOLDING)
 	AudioDirector.play_ui(&"ui_money")
 	town.warm(&"wenna", 2)
+	(town.part(Businesses) as Businesses).lend_a_hand(&"laundry")
 	Events.message.emit(["Wenna: Sleeves in. Yes! Somebody has taught you.", "Wenna: Twelve shirts and not one of them angry with you.", "Wenna: You fold like a sailor. That is the best I can say of anybody."][town.book.add(&"baskets") % 3], 4.0)
 
 

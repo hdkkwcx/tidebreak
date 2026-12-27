@@ -1,9 +1,10 @@
 class_name CarShop
 extends Shop
-## Coldwell Motor Works: repairs, paint, tyres, and room for four cars.
+## Coldwell Motor Works: repairs, paint, tyres, tuning, and room for four cars.
 
 const ROOM := 4
 const RESPRAY_PRICE := 300
+const REPAIR := 0.12  # of what a car costs new, to mend one that is all but gone
 const SCRAP_VALUE := 20000  # used for cars that are never sold, such as patrol cars
 const PAINTS := {
 	&"shoal": ["Shoal green", Color(0.09, 0.27, 0.29, 0.5)], &"signal": ["Signal red", Color(0.62, 0.07, 0.05, 0.25)],
@@ -32,15 +33,19 @@ func title() -> String:
 
 func items() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if is_instance_valid(car) and not car.wrecked:
+	if is_instance_valid(car) and is_lent(car):
+		out.append(_row(&"store", "Leave it here", "It is only lent to you. They want it back as it is.", 0, &"none", "Not yours"))
+	elif is_instance_valid(car) and not car.wrecked:
 		var hurt := damage_share()
 		out.append(_row(&"repair", "Repair", "Panels, glass and engine, back to new." if hurt > 0.0 else "Nothing to put right.", repair_price(), &"buy" if hurt > 0.0 else &"none", "Sound"))
 		for id: StringName in TYRES:
-			var fitted := tyres_of(car) == id
+			var fitted := tyres_of(car) == id and not Tuning.is_worn(Tuning.of(car), &"tyres")
 			out.append(_row(id, TYRES[id][0], TYRES[id][1], TYRES[id][2], &"using" if fitted else &"buy", "Fitted" if fitted else ""))
 		for id in paints(profile):
 			var same: bool = car.paint.is_equal_approx(PAINTS[id][1])
 			out.append(_row(id, PAINTS[id][0], "", RESPRAY_PRICE, &"using" if same else &"buy", "Now" if same else ""))
+		if not CarSpec.ON_CALL.has(car.spec.id):  # nobody tunes what goes back to the hire firm
+			out.append_array(Tuning.rows(car))
 		var full := profile.garage.size() >= ROOM and CarDelivery.bay_of(car).is_empty()  # a car that was brought to her still has its bay
 		if CarSpec.ON_CALL.has(car.spec.id):  # else one call would buy it
 			out.append(_row(&"store", "Leave it here", "It belongs to %s. Leave it anywhere, they will fetch it." % CarDelivery.HIRE, 0, &"none", "Hired"))
@@ -49,8 +54,16 @@ func items() -> Array[Dictionary]:
 	for i in profile.garage.size():
 		var kept := profile.garage[i]
 		var away: bool = kept.get("out", false)
+		if kept.get("wreck", false):
+			out.append(_row(StringName("take_%d" % i), CarSpec.named(kept.type).display_name, "A write-off. They can build it up again.", CarDelivery.rebuild_price(kept)))
+			continue
 		out.append(_row(StringName("take_%d" % i), CarSpec.named(kept.type).display_name, condition(kept), 0, &"none" if away else &"owned", "Out" if away else "Take out"))
 	return out
+
+
+## A car of a firm's, out for a shift or to be tried.
+static func is_lent(which: Car) -> bool:
+	return which.has_meta(&"on_duty")
 
 
 ## 0 for a sound car, 1 for one about to burn. Dents alone count a little.
@@ -64,7 +77,7 @@ func damage_share() -> float:
 func repair_price() -> int:
 	var worth := car.spec.price if car.spec.price > 0 else SCRAP_VALUE
 	var share := damage_share() * (Books.REPAIRS if Books.knows(TownBook.of(profile), &"engines") else 1.0)
-	return maxi(int(snappedf(share * worth * 0.12, 10.0)), 40) if share > 0.0 else 0
+	return maxi(int(snappedf(share * worth * REPAIR, 10.0)), 40) if share > 0.0 else 0
 
 
 ## The paints on offer to her.
@@ -79,13 +92,17 @@ static func paints(for_whom: Profile) -> Array[StringName]:
 ## What the garage writes down about a car.
 static func describe(which: Car) -> Dictionary:
 	var kept := {"type": which.spec.id, "paint": which.paint, "health": which.health / which.spec.health, "tyres": tyres_of(which)}
+	kept.merge(Tuning.of(which).duplicate(true))
 	if which.town != &"":
 		kept.town = which.town
 	return kept
 
 
 static func condition(kept: Dictionary) -> String:
-	return "%d%% sound, %s" % [roundi(kept.health * 100.0), TYRES[kept.tyres][0].to_lower()]
+	if kept.get("wreck", false):
+		return "A write-off"
+	var more := Tuning.words(kept)
+	return "%d%% sound, %s%s" % [roundi(kept.health * 100.0), TYRES[kept.tyres][0].to_lower(), ", " + more if more != "" else ""]
 
 
 ## Puts a car on the streets as it was written down.
@@ -98,7 +115,7 @@ static func bring_out(kept: Dictionary, at: Transform3D, parent: Node) -> Car:
 	next.handbrake = true
 	parent.add_child(next)
 	next.health = maxf(kept.health, 0.05) * next.spec.health
-	fit(next, kept.tyres)
+	equip(next, kept)
 	return next
 
 
@@ -108,14 +125,23 @@ static func tyres_of(which: Car) -> StringName:
 
 static func fit(which: Car, tyres: StringName) -> void:
 	which.set_meta(&"tyres", tyres)
-	which.grip = which.spec.grip * float(TYRES[tyres][3])
+	which.grip = which.spec.grip * float(TYRES[tyres][3]) * Tuning.share(Tuning.of(which), &"tyres")
+
+
+## Tyres, tuning and wear as they were written down.
+static func equip(which: Car, kept: Dictionary) -> void:
+	Tuning.fit(which, kept)
+	fit(which, kept.tyres)
 
 
 func _hand_over(id: StringName, _entry: Dictionary) -> void:
 	if id == &"repair":
 		_renew()
 	elif TYRES.has(id):
+		Tuning.mend(car, &"tyres")
 		fit(car, id)
+	elif Tuning.has(id):
+		Tuning.work(car, id)
 	elif PAINTS.has(id):
 		car.paint = PAINTS[id][1]
 	elif id == &"store":
@@ -136,7 +162,7 @@ func _renew() -> void:
 	if inside:
 		player.leave_car()
 	var parent := old.get_parent()
-	fit(next, tyres_of(old))
+	equip(next, describe(old))
 	var bay := CarDelivery.bay_of(old)
 	if not bay.is_empty():
 		old.remove_meta(&"bay")
@@ -166,8 +192,15 @@ func _store() -> void:
 
 
 func _take_out(index: int) -> void:
-	var kept: Dictionary = profile.garage.pop_at(index)
+	var kept := profile.garage[index]
+	if kept.get("wreck", false):  # paid for just now
+		CarDelivery.rebuild(kept)
+		return
 	car = bring_out(kept, _bay().translated(Vector3.UP * 0.3), player.get_parent())
+	if kept.get("papers", false):  # it is hers wherever it stands, and its bay stays its own
+		CarDelivery.link(car, kept)
+	else:
+		profile.garage.remove_at(index)
 
 
 ## A free stretch of kerb in front of the garage.

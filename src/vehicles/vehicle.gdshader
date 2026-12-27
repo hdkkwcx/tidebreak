@@ -12,6 +12,7 @@ instance uniform vec4 paint : source_color, instance_index(9) = vec4(0.5, 0.5, 0
 instance uniform vec4 lamps_a : instance_index(10) = vec4(0.0);  // head, running, tail, brake
 instance uniform vec4 lamps_b : instance_index(11) = vec4(0.0);  // reverse, left, right, sign
 instance uniform vec4 wear : instance_index(12) = vec4(0.0);     // beacon a, beacon b, soot, dirt
+instance uniform vec4 lamp_tint : instance_index(13) = vec4(1.0);  // of the headlamps, compared with plain ones
 
 varying vec3 local;
 varying flat int channel;
@@ -76,10 +77,11 @@ void fragment() {
 				lamps_b.y * 5.0, lamps_b.z * 5.0, wear.x * 14.0, wear.y * 14.0, lamps_b.w * 0.9);
 		glow = level[channel];
 	}
+	vec3 shine = channel == 1 || channel == 2 ? lamp_tint.rgb : vec3(1.0);
 	ALBEDO = colour;
 	METALLIC = metal;
 	ROUGHNESS = rough;
 	SPECULAR = 0.5;
-	EMISSION = colour * glow * (1.0 - soot);
+	EMISSION = colour * shine * glow * (1.0 - soot);
 	AO = 1.0 - 0.35 * smoothstep(0.35, 0.1, local.y);
 }

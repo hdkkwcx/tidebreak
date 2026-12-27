@@ -278,6 +278,13 @@ func show_screen(what: String) -> void:
 		"arcade": game.town.arcade.play(StringName(parts[1]), 640)
 		"darts": game.town.darts.play(StringName(parts[1]), 30, 0.1)
 		"piano": game.town.piano.play(false)
+		"tide":  # the card table: dealt, after the change, or at the end of a hand
+			var cards := (game.town.part(BasaltRoom) as BasaltRoom).screen
+			cards.play(60)
+			cards.table.rng.seed = 5
+			cards.table.deal(60)
+			for i in ["dealt", "change", "show"].find(parts[1]) if parts.size() > 1 else 0:
+				cards.choose([3, 1][i])
 		"barber":
 			var barber := BarberShop.new()
 			barber.profile = game.profile

@@ -68,7 +68,7 @@ func _ready() -> void:
 	fixtures.game = game
 	add_child(fixtures)
 	doors.game = game
-	doors.is_shut = func(place: StringName) -> bool: return life.homes.is_locked(place) if Interiors.HOMES.has(place) else is_shut.call(place)
+	doors.is_shut = func(place: StringName) -> bool: return life.homes.is_locked(place) if Interiors.HOMES.has(place) else is_shut.call(place) or place == &"basalt" and not (part(BasaltRoom) as BasaltRoom).is_welcome()
 	add_child(doors)
 	for screen: Screen in [host, arcade, darts, piano, work]:
 		add_child(screen)

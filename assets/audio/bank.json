@@ -575,6 +575,23 @@
 				"engine/car_wind.wav"
 			]
 		},
+		"card_deal": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -2,
+			"unit": 4.0,
+			"reach": 10,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/card_deal_1.wav",
+				"foley/card_deal_2.wav",
+				"foley/card_deal_3.wav"
+			]
+		},
 		"cell_door": {
 			"level": -22,
 			"bus": "Effects",
@@ -589,6 +606,22 @@
 			"files": [
 				"foley/cell_door_1.wav",
 				"foley/cell_door_2.wav"
+			]
+		},
+		"chips_down": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 12,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/chips_down_1.wav",
+				"foley/chips_down_2.wav"
 			]
 		},
 		"cloth": {

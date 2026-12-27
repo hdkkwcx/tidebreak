@@ -285,3 +285,24 @@ def _(r, i):
     add(out, creak, 0.26, 0.5)
     add(out, modes(0.3, [95, 170, 260], [.08, .05, .04], [1, .7, .4], r, 0.002), 0.62, 0.9)
     return fade(out, 0.0004, 0.1)
+
+
+@sound("card_deal", "foley", 3, volume=-2, reach=10)
+def _(r, i):
+    """One card off the pack, over cloth."""
+    out = silence(0.24)
+    add(out, bp(noise(r, 0.11), 1800, 7500, 1) * curve(0.11, [(0, 0.0), (0.03, 1.0), (0.11, 0.0)]), 0.002, 0.5)
+    add(out, hp(noise(r, 0.02), 2600, 1) * decay(0.02, 0.004), r.uniform(0.085, 0.1), 0.7)
+    add(out, lp(noise(r, 0.05), 500) * decay(0.05, 0.012), 0.1, 0.6)
+    return fade(out, 0.0006, 0.05)
+
+
+@sound("chips_down", "foley", 2, volume=-1, reach=12)
+def _(r, i):
+    """Marks pushed into the middle: a few coins, not quite together."""
+    out = silence(0.6)
+    for k in range(5):
+        f = r.uniform(3100, 4300)
+        add(out, modes(0.22, [f, f * 1.47, f * 2.2], [.05, .03, .02], [1, .6, .3], r, 0.0004), 0.01 + k * r.uniform(0.03, 0.055), r.uniform(0.25, 0.5))
+    add(out, lp(noise(r, 0.06), 700) * decay(0.06, 0.015), 0.012, 0.5)
+    return fade(out, 0.0004, 0.12)

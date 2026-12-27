@@ -73,6 +73,8 @@ const COMPANY := {
 		[9.36, 0.06, 13.6, 270.0, &"Sitting_Idle", &"dockworker", 118]],
 	&"dovecote": [[-4.2, 0.0, 3.8, 90.0, &"Idle_FoldArms", &"civilian", 121]],
 	&"laundry": [[-4.2, 0.0, 5.75, 90.0, &"Idle_FoldArms", &"dockworker", 133]],
+	&"basalt": [[1.15, 0.0, 8.9, 90.0, &"Sitting_Idle", &"civilian", 14], [0.0, 0.0, 10.05, 0.0, &"Sitting_Talking", &"lawyer", 9], [-1.15, 0.0, 8.9, 270.0, &"Sitting_Idle", &"civilian", 163],
+		[5.9, 0.0, 12.1, 90.0, &"Sitting_Idle", &"office", 169]],
 	&"books": [[-3.3, 0.0, 3.55, 0.0, &"Idle_Rail", &"civilian", 141], [5.9, 0.0, 8.4, 200.0, &"Idle_FoldArms", &"office", 146]],
 }
 

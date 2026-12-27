@@ -10,15 +10,16 @@ const PLACES := {SKELMAR: &"market_hall", MAREN: &"ferry_terminal"}
 
 ## home: where it is made and sold. near, far: what a crate costs there and over the water in an ordinary week.
 const GOODS := {
-	&"eels": {"title": "Smoked eels", "home": SKELMAR, "near": 110, "far": 174, "detail": "Saltmarsh, over alder. They look at you until noon."},
-	&"honey": {"title": "Heather honey", "home": SKELMAR, "near": 150, "far": 228, "detail": "From under the Glassback. Sets hard enough to stand on."},
-	&"oilcloth": {"title": "Oilcloth", "home": SKELMAR, "near": 130, "far": 200, "detail": "Green or black, by the bolt. The black is also green."},
-	&"oranges": {"title": "Steam oranges", "home": MAREN, "near": 95, "far": 157, "detail": "Grown over the pipes at Ashworks. Small, cross and very good."},
-	&"brass": {"title": "Ship's brass", "home": MAREN, "near": 170, "far": 256, "detail": "Hinges, cleats and hooks, polished by somebody with time."},
-	&"lamp_oil": {"title": "Lamp oil, so labelled", "home": MAREN, "near": 170, "far": 290, "detail": "Has never been near a lamp. No duty stamp either.", "unstamped": true},
+	&"eels": {"title": "Smoked eels", "home": SKELMAR, "near": 155, "far": 290, "detail": "Saltmarsh, over alder. They look at you until noon."},
+	&"honey": {"title": "Heather honey", "home": SKELMAR, "near": 190, "far": 345, "detail": "From under the Glassback. Sets hard enough to stand on."},
+	&"oilcloth": {"title": "Oilcloth", "home": SKELMAR, "near": 175, "far": 320, "detail": "Green or black, by the bolt. The black is also green."},
+	&"oranges": {"title": "Steam oranges", "home": MAREN, "near": 140, "far": 275, "detail": "Grown over the pipes at Ashworks. Small, cross and very good."},
+	&"brass": {"title": "Ship's brass", "home": MAREN, "near": 210, "far": 380, "detail": "Hinges, cleats and hooks, polished by somebody with time."},
+	&"lamp_oil": {"title": "Lamp oil, so labelled", "home": MAREN, "near": 210, "far": 420, "detail": "Has never been near a lamp. No duty stamp either.", "unstamped": true},
 }
 const SHARE := 0.9  # of the list price that a buyer pays her
-const PRESS := 0.04  # by how much each crate sold lowers the next, until midnight
+const PRESS := 0.13  # by how much each crate sold lowers the next, until midnight
+const GLUT := 0.5  # but somebody always takes it for this share
 const FADES := 0.12  # of the worth, for every day a crate has been on the road
 const LEAST := 0.4
 const SWING := Vector2(0.16, 9.0)  # share of the price, and days
@@ -42,12 +43,12 @@ const NEWS := {
 }
 const QUIET := "Nothing is dear and nothing is cheap. The clerk at the scales has done the crossword."
 
-## Crates that go into each kind of car. A lorry has room for more than a market will pay for in a day.
+## Crates that go into each kind of car. A small one earns nearly as much with the best of the day, as the first crates of a good bring the most.
 const BOOTS := {
-	&"hatch": 5, &"saloon": 7, &"coupe": 4, &"sports": 2, &"pickup": 12, &"van": 16, &"taxi": 7, &"patrol": 5, &"lorry": 24, &"farm_truck": 11,
-	&"tourer": 4, &"ambulance": 6, &"fire_engine": 3, &"school_bus": 14, &"estate": 9, &"supercar": 2, &"rocket_truck": 3, &"field_car": 6, &"troop_lorry": 22, &"armoured_car": 6,
+	&"hatch": 8, &"saloon": 9, &"coupe": 7, &"sports": 6, &"pickup": 12, &"van": 14, &"taxi": 9, &"patrol": 8, &"lorry": 16, &"farm_truck": 11,
+	&"tourer": 7, &"ambulance": 8, &"fire_engine": 7, &"school_bus": 13, &"estate": 10, &"supercar": 6, &"rocket_truck": 6, &"field_car": 8, &"troop_lorry": 16, &"armoured_car": 7,
 }
-const SOME_BOOT := 5
+const SOME_BOOT := 7
 
 const CHECKED_FROM: Array[float] = [9.0, 8.0, 10.0]
 const CHECKED_FOR := 3.0  # hours
@@ -81,7 +82,7 @@ static func price(good: StringName, side: StringName, day: int) -> int:
 
 ## What she is paid for one: less than the list says, less for every one she has sold there today, less for every day on the road.
 static func pays(good: StringName, side: StringName, day: int, packed: int, sold_today: int) -> int:
-	return floori(price(good, side, day) * SHARE * maxf(1.0 - FADES * maxi(day - packed, 0), LEAST) * pow(1.0 - PRESS, sold_today))
+	return floori(price(good, side, day) * SHARE * maxf(1.0 - FADES * maxi(day - packed, 0), LEAST) * maxf(pow(1.0 - PRESS, sold_today), GLUT))
 
 
 ## What people talk about: the widest swing of the day, or more than one of them. [good, side, whether it is dear, words]

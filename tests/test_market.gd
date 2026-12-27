@@ -97,6 +97,7 @@ func test_a_stand_in_trades_for_sixty_days() -> void:
 	for type: StringName in [&"van", &"lorry"]:
 		check(got[[type, true]] >= 100.0 and got[[type, true]] <= 160.0, "sensible trade with a %s brings %.0f a minute" % [type, got[[type, true]]])
 	for type in kinds:
+		check(got[[type, true]] >= 80.0 and got[[type, true]] <= 160.0, "sensible trade with a %s brings %.0f a minute" % [type, got[[type, true]]])
 		check(got[[type, true]] <= races * 2.0, "%s: %.0f a minute against %.0f for the races" % [type, got[[type, true]], races])
 		check(got[[type, true]] > got[[type, false]], "%s: care does not pay" % type)
 
@@ -127,7 +128,7 @@ func test_what_a_crate_brings() -> void:
 	profile.day = 4
 	var rules := Freight.of(profile)
 	check(rules.buy(0, &"hatch", &"brass", Market.SKELMAR, 1) == 0, "Skelmar sells brass")
-	check(rules.buy(0, &"hatch", &"eels", Market.SKELMAR, 6) == 0, "six crates in a hatch")
+	check(Freight.of(_profile()).buy(0, &"hatch", &"eels", Market.SKELMAR, Market.boot(&"hatch") + 1) == 0, "a hatch takes more than its boot holds")
 	var many := rules.can_buy(0, &"lorry", &"eels", Market.SKELMAR)
 	check(many * Market.price(&"eels", Market.SKELMAR, 4) <= 1000, "more than she can pay")
 	var load_id := rules.buy(0, &"hatch", &"eels", Market.SKELMAR, 4)

@@ -66,7 +66,7 @@ func _counter(at := 0) -> void:
 	if car:
 		words("%s outside: %d of %d crates in the boot." % [car.spec.display_name, rules.count(load_id), Market.boot(car.spec.id)], 23, UiStyle.TEAL)
 	else:
-		words("Crates go into a car, and there is none of yours outside. Come with one. A van holds most of what a market wants in a day.", 23, UiStyle.RUST)
+		words("Crates go into a car, and there is none of yours outside. Come with one. Any car will do, a van does better.", 23, UiStyle.RUST)
 	var rows: Array[Button] = []
 	section("To buy")
 	for good in Market.sold_at(_side):
@@ -110,7 +110,7 @@ func _how_many(good: StringName, buying: bool, at: int) -> void:
 		if Market.GOODS[good].has("unstamped"):
 			words(Market.check_words(_day()) + " This would interest them.", 23, UiStyle.RUST if Market.checks(_day()) != Vector2.ZERO else UiStyle.DIM)
 	else:
-		words("The first brings %d. Each one after it brings a little less, until tomorrow." % rules.worth(load_id, good, _side, 1), 24, UiStyle.INK)
+		words("The first brings %d. Each one after it brings less, until tomorrow." % rules.worth(load_id, good, _side, 1), 24, UiStyle.INK)
 	gap(6)
 	var first: Button
 	for count: int in LOTS.filter(func(one: int) -> bool: return one < most) + [most]:

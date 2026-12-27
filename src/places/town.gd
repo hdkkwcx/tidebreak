@@ -4,7 +4,8 @@ extends Node
 ## Rooms are described by Interiors, people by Townsfolk, memory by TownBook. This joins them to the game.
 
 const HOSTS := {&"suvi": &"noodles", &"pim": &"arcade", &"cass": &"barber", &"halina": &"bar", &"vesper": &"vesper", &"penrose": &"penrose", &"tamm": &"police_station", &"ansel": &"dovecote", &"wenna": &"laundry",
-	&"rafe": &"cab_office", &"coyle": &"fire_house", &"lotte": &"car_dealer"}
+	&"rafe": &"cab_office", &"coyle": &"fire_house", &"lotte": &"car_dealer",
+	&"nadia": &"cinema", &"joss": &"vinyl", &"maud": &"books", &"isaura": &"basalt"}
 const PLAY := 2  # marks a go
 const MENDING := 45
 const PENNY := 5
@@ -38,7 +39,8 @@ var laundry := Laundry.new()
 var shift: Shift
 var drive: DriveShift  # a shift behind the wheel, see begin_drive()
 ## What each newer place does, by class. A part is reached with part(CabOffice).
-var parts: Array[TownPart] = [CabOffice.new(), FireHouse.new(), CarDealer.new()]
+var parts: Array[TownPart] = [CabOffice.new(), FireHouse.new(), CarDealer.new(),
+	Cinema.new(), RecordShop.new(), BookShop.new(), BasaltRoom.new()]
 var book: TownBook:
 	get: return TownBook.of(game.profile)
 

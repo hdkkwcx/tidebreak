@@ -14,7 +14,8 @@ const SHOP_NAMES := ["Brine & Copper", "Halloran Chandlery", "The Slate Kettle",
 ## Places one can walk into that have their name from that list. No other house in either town bears it.
 const NAMED: Dictionary[StringName, String] = {&"noodles": "Third Bell Noodles", &"arcade": "Sundry Arcade", &"barber": "Ostler Barbers",
 	&"vesper": "Vesper Jewellers", &"penrose": "Penrose Antiques", &"dovecote": "Dovecote Rentals", &"laundry": "Greywater Laundry",
-	&"cab_office": "Kestrel Cabs", &"fire_house": "Ashworks Fire House", &"car_dealer": "Copperline Motors"}
+	&"cab_office": "Kestrel Cabs", &"fire_house": "Ashworks Fire House", &"car_dealer": "Copperline Motors",
+	&"cinema": "Lamplight Cinema", &"vinyl": "Cinder Street Vinyl", &"books": "Tidewrack Books", &"basalt": "The Basalt Room"}
 ## Cells after the shop names, addressed as -1, -2 and so on.
 const PLACE_NAMES := ["PORT MAREN CONSTABULARY", "ST. ELMO HOSPITAL", "TIDEBREAK BOATYARD", "COLDWELL MOTOR WORKS", "KEEL STREET ARMS", "MIRA VOSS CLOTHING",
 	"FERRY TERMINAL", "STEPS CABLE CAR", "ASHWORKS GEOTHERMAL", "SUMMIT STATION"]

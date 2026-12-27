@@ -51,11 +51,20 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"wall": Color(0.76, 0.74, 0.68), "dado": Color(0.46, 0.13, 0.09), "dado_high": 1.4, "tint": Color(1.0, 0.92, 0.78), "dim": 0.62, "fill": 0.74, "reach": 15.0, "shadow_reach": 4.0},
 	&"car_dealer": {"floor": &"tiles", "rise": 5.4, "ceiling": 5.05, "depth": 17.0, "bay": 4.78, "counter": [7.4, 12.0, 180.0], "clerk": [7.4, 14.0, 0.0],
 		"wall": Color(0.82, 0.80, 0.74), "dado": Color(0.55, 0.32, 0.18), "dado_high": 0.6, "tint": Color(1.0, 0.94, 0.84), "dim": 0.7, "fill": 0.8, "reach": 13.0, "shadow_reach": 4.0},
+	&"cinema": {"floor": &"carpet", "rise": 4.8, "ceiling": 4.3, "depth": 17.0, "bay": 4.92, "counter": [-6.4, 3.2, 90.0], "clerk": [-8.4, 3.2, 270.0],
+		"wall": Color(0.36, 0.12, 0.13), "dado": Color(0.14, 0.07, 0.07), "dado_high": 1.2, "tint": Color(1.0, 0.76, 0.48), "dim": 0.5, "fill": 0.5, "reach": 12.0, "shadow_reach": 4.0},
+	&"vinyl": {"floor": &"boards", "rise": 3.8, "ceiling": 3.4, "depth": 9.8, "bay": 4.13, "counter": [2.8, 6.2, 180.0], "clerk": [2.8, 8.0, 0.0],
+		"wall": Color(0.24, 0.32, 0.34), "dado": Color(0.42, 0.22, 0.12), "dado_high": 0.95, "tint": Color(1.0, 0.80, 0.56), "dim": 0.8, "fill": 0.7, "reach": 8.4, "shadow_reach": 4.0},
+	&"books": {"floor": &"boards", "rise": 4.0, "ceiling": 3.6, "depth": 12.2, "bay": 5.27, "counter": [3.4, 5.2, 180.0], "clerk": [3.4, 7.0, 0.0],
+		"wall": Color(0.62, 0.58, 0.44), "dado": Color(0.20, 0.15, 0.10), "dado_high": 1.0, "tint": Color(1.0, 0.82, 0.58), "dim": 0.85, "fill": 0.68, "reach": 9.4, "shadow_reach": 4.0},
+	&"basalt": {"floor": &"boards", "rise": 4.4, "ceiling": 3.8, "depth": 16.0, "bay": 4.5, "wide": 15.0, "counter": [-4.4, 5.4, 180.0], "clerk": [-4.4, 7.4, 0.0],
+		"wall": Color(0.13, 0.14, 0.17), "dado": Color(0.08, 0.07, 0.07), "dado_high": 1.3, "tint": Color(1.0, 0.72, 0.42), "dim": 0.6, "fill": 0.46, "reach": 10.0, "shadow_reach": 4.0},
 }
 ## Homes to rent or buy. Nobody serves there, and their doors open only for her.
 const HOMES: Array[StringName] = [&"flat", &"cottage"]
 ## Rooms whose real lamps are out until she is at the door, so that their windows cost the street next to nothing. Every new room belongs here.
-const THRIFTY: Array[StringName] = [&"dovecote", &"laundry", &"flat", &"cottage", &"cab_office", &"fire_house", &"car_dealer"]
+const THRIFTY: Array[StringName] = [&"dovecote", &"laundry", &"flat", &"cottage", &"cab_office", &"fire_house", &"car_dealer",
+	&"cinema", &"vinyl", &"books", &"basalt"]
 ## Rooms a car can be driven into or out of.
 const GATES: Array[StringName] = [&"garage", &"boatyard", &"cab_office", &"fire_house", &"car_dealer"]
 ## tint, dim and fill, where given, are the colour and strength of its lamps and of the light its walls throw back.

@@ -39,6 +39,7 @@ var _loud := false
 var _mate: CrewMember  # while on foot
 var _way: FootWay
 var _other_side := false
+var _look_again := 0.0  # seconds until the helper tries once more to find a way
 var _seconds := 0.0
 
 
@@ -280,6 +281,7 @@ func _send_mate() -> void:
 	_mate.reset_physics_interpolation()
 	CallOut._swing_door(car, 1.0)
 	_other_side = false
+	_look_again = 0.0
 	_walk_mate()
 
 
@@ -292,7 +294,7 @@ func _walk_mate() -> void:
 	_way = FootWay.between(_mate.get_world_3d().direct_space_state, _mate.global_position, to, 0.34, 0.45)
 
 
-func _tend_mate(_delta: float) -> void:
+func _tend_mate(delta: float) -> void:
 	if _mate == null:
 		return
 	if not is_instance_valid(_mate) or not _mate.on_duty or _mate.mood == Pedestrian.Mood.DOWN:
@@ -306,7 +308,12 @@ func _tend_mate(_delta: float) -> void:
 			_mate.reset_physics_interpolation()
 			_walk_mate()
 			return
+		_look_again = 2.0 if _way.points.is_empty() else 0.0
 		_way = null
+	elif _way == null and _look_again > 0.0:  # whatever stood in the way may have driven on
+		_look_again -= delta
+		if _look_again <= 0.0:
+			_walk_mate()
 	var pump := car.to_global(HoseLine.OUTLET * Vector3(0, 0.8, 1))
 	_mate.facing = pump
 	_mate.doing = &"Interact" if tag() == &"fight" and _mate.is_there() and _mate.global_position.distance_to(pump) < 1.7 else &"Stand"

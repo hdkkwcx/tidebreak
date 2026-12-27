@@ -18,7 +18,7 @@ const PEOPLE := {
 	&"wenna": {"role": &"shopkeeper", "seed": 70},  # Greywater Laundry
 	&"rafe": {"role": &"dockworker", "seed": 57},  # Kestrel Cabs
 	&"coyle": {"role": &"firefighter", "seed": 12},  # Ashworks Fire House
-	&"lotte": {"role": &"office", "seed": 77},  # Copperline Motors
+	&"lotte": {"role": &"office", "seed": 112},  # Copperline Motors
 	&"quill": {"role": &"gang", "seed": 48},  # starts the races
 	# On Skelmar.
 	&"tove": {"role": &"dockworker", "seed": 34},  # Dray & Daughter, motors

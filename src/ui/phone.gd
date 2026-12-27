@@ -356,6 +356,9 @@ func show_cars() -> void:
 			row.entry = {"id": &"", "title": CarSpec.named(kept.type).display_name, "detail": CarShop.condition(kept), "price": CarDelivery.PRICE,
 				"state": &"buy" if why == "" and not away else &"none", "why": "Out" if away else ""}
 			row.pressed.connect(_order.bind(kept, row))
+			if kept.get("wreck", false):
+				row.entry.merge({"detail": "A write-off. They can build it up again.", "price": CarDelivery.rebuild_price(kept), "state": &"buy", "why": ""}, true)
+				row.affordable = row.entry.price <= game.profile.money
 			column.add_child(row)
 			first = first if first else row
 	gap(8)
@@ -366,6 +369,12 @@ func show_cars() -> void:
 func _order(kept: Dictionary, row: ShopRow) -> void:
 	if row.entry.state == &"none":
 		AudioDirector.play_ui(&"ui_error")
+		return
+	if kept.get("wreck", false):
+		var refused := game.delivery.have_rebuilt(kept)
+		AudioDirector.play_ui(&"ui_spend" if refused == "" else &"ui_error")
+		if refused == "":
+			show_cars()
 		return
 	await leave()
 	var why := game.delivery.order(kept)

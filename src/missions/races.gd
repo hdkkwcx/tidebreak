@@ -184,6 +184,8 @@ func refusal(id: StringName) -> String:
 		return "Come back in a boat"
 	if not race.get("boat", false) and (car == null or car is Boat):
 		return "Come back in a car"
+	if not lent and CarShop.is_lent(car):
+		return "That one is not yours to race"
 	if not lent and (car.wrecked or car.health < car.spec.health * 0.3):
 		return "Not in that. It is half a wreck"
 	if game.heat.level > 0:
@@ -344,7 +346,7 @@ func _her_car() -> Car:
 		car.transform = line.start  # she is where it is, and must not be thought to have fallen out of the world
 		game.add_child(car)
 		if not car is Boat:
-			CarShop.fit(car, _ride.tyres)
+			CarShop.equip(car, _ride)
 		if not _ride.bay.is_empty():
 			CarDelivery.link(car, _ride.bay)
 		if not _ride.slip.is_empty():

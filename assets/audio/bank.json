@@ -560,6 +560,22 @@
 				"foley/car_enter_2.wav"
 			]
 		},
+		"car_keys": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/car_keys_1.wav",
+				"foley/car_keys_2.wav"
+			]
+		},
 		"car_wind": {
 			"level": -18,
 			"bus": "Effects",

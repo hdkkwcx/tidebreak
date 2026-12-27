@@ -285,3 +285,17 @@ def _(r, i):
     add(out, creak, 0.26, 0.5)
     add(out, modes(0.3, [95, 170, 260], [.08, .05, .04], [1, .7, .4], r, 0.002), 0.62, 0.9)
     return fade(out, 0.0004, 0.1)
+
+
+@sound("car_keys", "foley", 2)
+def _(r, i):
+    """Two keys and a tag on a ring, picked up and closed in a hand."""
+    out = silence(0.62)
+    at = 0.004
+    while at < 0.40:
+        f = r.uniform(3600, 6400)
+        gain = r.uniform(0.18, 0.42) * (1.0 - at * 1.6)
+        add(out, modes(0.16, [f, f * 1.37, f * 1.93], [.05, .032, .018], [1, .55, .3], r, 0.0003), at, gain)
+        at += r.uniform(0.03, 0.085)
+    add(out, bp(noise(r, 0.09), 500, 2600, 1) * decay(0.09, 0.03), 0.43, 0.35)
+    return fade(out, 0.0004, 0.08)

@@ -275,6 +275,7 @@ func show_screen(what: String) -> void:
 			game.player.rig.yaw = game.player.rotation.y
 		"host":
 			game.town._talk(StringName(parts[1]))
+		"dealer": (game.town.part(CarDealer) as CarDealer).show_for_picture(parts[1])  # dealer:2 or dealer:next
 		"arcade": game.town.arcade.play(StringName(parts[1]), 640)
 		"darts": game.town.darts.play(StringName(parts[1]), 30, 0.1)
 		"piano": game.town.piano.play(false)
@@ -377,6 +378,8 @@ func show_screen(what: String) -> void:
 			open_shop(StringName(parts[1]))
 			if parts.size() > 2:
 				shop_screen._list(StringName(parts[2]))
+			if parts.size() > 2 and parts[2] == "tuning":  # a page, not a row
+				shop_screen._to_group(&"tuning")
 		_: push_error("No screen called " + what)
 
 

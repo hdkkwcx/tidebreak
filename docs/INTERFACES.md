@@ -76,6 +76,11 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `CarSpec.random(rng, mix)` draws a type for a place: `town` (Port Maren, the default), `docks`, `farm` or `city`, listed in `CarSpec.MIXES`.
 - `TramService.derail(tram)` takes a tram off its line and leaves a `TramWreck` (a loose body) in its place; null while Ines is aboard. Only `Car._ram_tram` calls it,
   for vehicles whose spec has `rams`. Wrecks are cleared away once out of sight.
+- Tuning: `Tuning` (`src/economy/tuning.gd`) has steps, prices, lamp colours and wear. `Tuning.of(car)` reads them off a car, `CarShop.equip(car, kept)` puts them on together with the
+  tyres; `CarShop.describe` holds them, and what an old entry lacks means an untouched car. Tuning changes `engine_power`, `brake_force` and `bite` of the car, never its `spec`; what it adds to the engine fades in a bend.
+- Papers: a garage entry with `papers` and `paid` was bought at Copperline Motors (`CarDealer`, `CarStock`). It stays in `profile.garage` while the car is out, and after a wreck too, with `wreck` set, until
+  `delivery.have_rebuilt(kept)`. Only such a car can be traded in, for `CarStock.worth(kept)`. A car with the `on_duty` meta is a firm's (`CarShop.is_lent`): no garage, race or checkpoint keeps it.
+- The dealer's page in the TownBook is `profile.town.dealer`: `sold` and `seen` by week, `owes`, and `trial` while a car is out to be tried.
 - `CarSpec.ON_CALL` names the vehicles only the phone brings. They have no weight in any traffic mix, no shop sells them and no garage keeps them. `game.delivery.call_out(type)` pays 600
   and sends one, returning why not, or ""; `hired(type)` is the one she has out. Its `bay` meta is an entry with `hired`, which is in no garage.
 - A spec with `thrust` gets a `RocketMotor` (flame, light, smoke, sound), which follows `car.burn`; `car.boost` is the switch. `rams` lets a vehicle throw lighter ones aside.

@@ -14,7 +14,7 @@ Skelmar), lead (Ines Varga), story, look and music.
   Checked: it starts and runs for 75 s without errors. Not played.
 - **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak-places-phase-2.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
   Mac was busy; Windows stays frozen, and the zip of 25 Dec in `build/` is unchanged. Its data was run on the Mac without a picture; the `.exe` has never been started, and the new light of the rooms was never seen on Windows.
-- **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off; on `main` 2 runs in 18, 27 Dec 2026), `test_field_forces` (the patrol got only 9 to 15 m;
+- **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off, 2 runs in 18; since the drivers were mended on 27 Dec 1 in 18, somebody 4.9 m from the fire), `test_field_forces` (the patrol got only 9 to 15 m;
   mended 27 Dec: it set out towards a stop behind it and backed off the ground that was there; 6 of 6 since),
   `test_races_skelmar_drives` (Low Water: Pelle held up; once, with the Mac very busy, then 4 of 4 passed), `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
   `test_delivery_to_places_3` (stopped 7 m short). The last two failed once each on GitHub on 26 Dec 2026 and passed on the second try.
@@ -102,12 +102,16 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 - **What the houses were** (`Pasts`): one thing to find in each of seventeen houses, the bank of Skelmar among them. Whoever has found all gets a picture for her home and 500 marks.
 - **Happenings** (`Happenings`): the lamps go out, two people fight, an inspector writes, a child is lost, a gentleman makes an offer. One a day at most, on a little more than half of the days, never while she has something else in hand.
 - **Closer than friends** (`Closeness`) with Cass or Nadia, five evenings each, told in talk alone. She has to say yes each time, she can remain friends, and nothing asks for it.
-- **Balance:** `test_balance` lives twenty days by the real rules of every source. Marks a minute: races 241, cab 117, trade 104, parcels 83, noodle bar 81, four businesses 81 (over the whole day, their price not counted), Pilot's Rest 74, fire engine 70,
+- **Balance:** `test_balance` lives twenty days by the real rules of every source. Marks a minute: races 241, cab 117, trade 104, parcels 83, noodle bar 81, four businesses 81 (over the whole day, their price not counted), Pilot's Rest 74, fire engine 76,
   burglary 62, Slack Tide 9, darts 8. Drives and driving are reckoned, not driven. Nothing comes near twice the races. The bank robbery pays 14,000 marks once, as much as the last job of the story.
 - Left as it is: takings do not depend on opening hours, and a friend does not come in while Ines is in the room already (somebody would have to appear before her eyes).
 - Tests: `test_quests`, `test_happenings`, `test_far_past`, `test_balance`, and `test_old_saves` for a save from before.
+- Frame times against phase 6, by turns, before six houses by day and by night: 0.02 ms less to 0.05 ms more.
+- **Drivers of the constabulary, the ambulance, the fire engine and the cab** (`RouteDriver`), held up twice, now go round the obstacle along their street. Before, they swung out beside the straight line to their goal, wider each time, and could end
+  against house walls until the car was scrap (seen in about 1 cab shift of 12 driven by the stand-in; none in 24 since).
 
 **Phase 6, the rooms of Skelmar** (`src/places/skelmar/`):
+- In `main` since 27 Dec (pull request 32, 603 tests on GitHub, no second try after the last repairs).
 - **Bank, Harrier & Lowe** (Ottoline Lowe): an account that pays 1% a day on the first 10,000 marks, counted in waking hours; loans of 1,000 to 10,000 with letters and in the end the bailiffs; a box for 200 marks.
   It can be robbed once, in four visits, for 14,000 marks.
 - **Law Courts:** a hearing with three ways to answer, and filing in the archive, which works off 95 to 144 marks of a fine a go, twice a day.

@@ -109,6 +109,7 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 - New sounds, not yet heard by the user: `card_deal`, `chips_down` and the four records.
 
 **Phase 4, work and wheels** (`src/places/work/`):
+- In `main` since 27 Dec (pull request 30). Frame times against the version before, by turns, at the three houses by day and by night: from 1.2 ms less to 0.14 ms more.
 - **Kestrel Cabs** (Rafe Tolliver, never closes): a shift is four fares. The HUD shows how the passenger feels: hard braking, fast bends, knocks and lateness cost the tip. One fare in three is odd (in a hurry, asleep, leaves something behind, runs without paying).
   Better cars by grade; at the top also fares to Skelmar and back, once the bridge is open.
 - **Ashworks Fire House** (Idris Coyle, never closes): two calls. She drives the Bellman, takes the hose at the back and aims the water herself, for 40 to 65 s. A car, crates and bins, or a shed burn; only water near the glowing seats counts.

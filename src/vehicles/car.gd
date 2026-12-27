@@ -19,6 +19,9 @@ const DRIFT_SECONDS := 3.5  ## The same for a driver who keeps a drift going.
 const DRIVE_LEAST := 0.35  ## Share of a rear tyre's grip the engine may always use, however hard the car corners.
 const RAM_LEAST := 4.0  ## Metres per second at which a ramming vehicle begins to throw others out of its way. Slower, it pushes them.
 const RAM_APART := 0.8  ## Seconds until the two can touch again.
+const LEAN_FREE := deg_to_rad(3.5)  ## A `steady` vehicle leans this far before it is pulled back.
+const LEAN_PULL := 12.0  ## Turning back, in radians per second squared for each radian beyond that.
+const LEAN_DAMP := 4.0  ## Share of its rolling and pitching taken away each second meanwhile.
 const ROLLING := 0.013  ## Rolling resistance, as a share of the load.
 const DEFAULT_SPEC := preload("res://assets/vehicles/saloon.tres")
 
@@ -276,6 +279,8 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		state.apply_central_force(-xf.basis.y * spec.downforce * speed * speed)
 	if spec.thrust > 0.0:
 		_fire_rocket(state, forward, dt)
+	if spec.steady > 0.0 and not wrecked:
+		_stay_upright(state, hits, dt)
 	_float(state, dt)
 	_report_impacts(state)
 
@@ -285,6 +290,24 @@ func _fire_rocket(state: PhysicsDirectBodyState3D, forward: Vector3, dt: float) 
 	var lit := boost and not wrecked and flooded < 1.0
 	burn = move_toward(burn, 1.0 if lit else 0.0, dt * (6.0 if lit else 4.0))
 	state.apply_central_force(forward * spec.thrust * burn * clampf((spec.thrust_until - speed) / 8.0, 0.0, 1.0))
+
+
+## Weight cannot do this: against a wall or a bank, which do not give, a heavier truck tips over just the same.
+func _stay_upright(state: PhysicsDirectBodyState3D, hits: Array[Dictionary], dt: float) -> void:
+	var ground := Vector3.ZERO
+	for hit in hits:
+		if not hit.is_empty():
+			ground += hit.normal
+	var level := ground.normalized() if ground.length() > 0.5 else Vector3.UP  # level with a slope it stands on
+	var up := state.transform.basis.y
+	var beyond := minf(up.angle_to(level) - LEAN_FREE, 1.0)
+	if beyond <= 0.0:
+		return
+	var axis := up.cross(level)
+	if axis.length_squared() < 0.0001:  # flat on its roof every way is as good
+		axis = state.transform.basis.z
+	var rolling := state.angular_velocity.slide(up)
+	state.angular_velocity += (axis.normalized() * beyond * LEAN_PULL - rolling * LEAN_DAMP) * spec.steady * dt
 
 
 ## How far the front wheels turn at this speed, in radians. A slide begun on the handbrake may be met with more.
@@ -444,7 +467,7 @@ func _ram(state: PhysicsDirectBodyState3D) -> void:
 		_throw.call_deferred(other, forward, closing, share)
 
 
-## Two thirds of its own weight, so this costs a good part of the speed.
+## A third of its own weight, and on rails: this costs a good part of the speed.
 func _ram_tram(state: PhysicsDirectBodyState3D, what: Node3D) -> void:
 	var loose := what as TramWreck
 	if loose and _thrown.has(loose):

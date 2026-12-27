@@ -6,6 +6,7 @@ extends SheetScreen
 var who: StringName
 var book: TownBook
 var rows := func() -> Array: return []
+var where := &""  # only if they are met somewhere else than at their counter
 
 var _line := ""
 
@@ -26,7 +27,7 @@ func show_host(id: StringName, words_: String) -> void:
 
 
 func _fill(focus := 0) -> void:
-	page(Townsfolk.ALL[who].name, Places.title(Townsfolk.ALL[who].place))
+	page(Townsfolk.ALL[who].name, Places.title(where if where != &"" else Townsfolk.ALL[who].place))
 	var said := words(_line, 26, UiStyle.INK)
 	said.custom_minimum_size.y = 118
 	column.add_child(Friendship.new(book.warmth(who)))

@@ -40,7 +40,7 @@ var shift: Shift
 var drive: DriveShift  # a shift behind the wheel, see begin_drive()
 ## What each newer place does, by class. A part is reached with part(CabOffice).
 var parts: Array[TownPart] = [CabOffice.new(), FireHouse.new(), CarDealer.new(),
-	Cinema.new(), RecordShop.new(), BookShop.new(), BasaltRoom.new()]
+	Cinema.new(), RecordShop.new(), BookShop.new(), BasaltRoom.new(), Businesses.new(), Evenings.new()]
 var book: TownBook:
 	get: return TownBook.of(game.profile)
 
@@ -438,6 +438,7 @@ func _mend() -> void:
 	AudioDirector.play_ui(&"ui_money")
 	warm(&"pim", 2)
 	sway_here(1)
+	(part(Businesses) as Businesses).lend_a_hand(&"arcade")
 	Events.message.emit(["Pim: A relay! I had the whole back off. I was in the wrong back.", "Pim: It runs? It has not run since spring. I had put a plant on it.", "Pim: You did not even swear at it. How?"][book.count(&"mended_all") % 3], 4.5)
 
 
@@ -624,6 +625,7 @@ func _on_shift_over(place: StringName, round_: ShiftRound, finished: bool) -> vo
 	game.hud.announce("%d served, %d gone away" % [round_.served, round_.lost], now[1] if now != before else "Shift done", "%s marks" % UiStyle.grouped(round_.earned))
 	AudioDirector.play_ui(&"ui_mission_complete")
 	warm(who, 2 if round_.lost <= 1 else 1)
+	(part(Businesses) as Businesses).lend_a_hand(place)
 	sway_here(1)
 	_save()
 

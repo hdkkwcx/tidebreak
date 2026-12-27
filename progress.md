@@ -10,7 +10,7 @@ Skelmar), lead (Ines Varga), story, look and music.
   Not in it: the jeweller, the antiques shop and the constabulary, unfinished then (they are in the builds of the next line). Builds before: `Tidebreak-26-dec-evening.app` (20:57), `Tidebreak-previous.app` (09:13). `saved-games-2026-12-26-late` is a copy of the saves.
 - **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
   Mac was busy; Windows stays frozen, and the zip of 25 Dec in `build/` is unchanged. Its data was run on the Mac without a picture; the `.exe` has never been started, and the new light of the rooms was never seen on Windows.
-- **Tests that fail now and then** (causes not looked for): `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
+- **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off; on `main` 2 runs in 18, 27 Dec 2026), `test_field_forces` (the patrol gets only 9 to 15 m; 1 in 6), `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
   `test_delivery_to_places_3` (stopped 7 m short). The last two failed once each on GitHub on 26 Dec 2026 and passed on the second try.
 - **The first start of a new Mac build is slow:** Metal prepares the shaders, and the window stands still meanwhile. Two tries were cut off at 60 and 25 s before one got through; later starts are quick.
   To check a build, let the first start run to its end. A cure would be to show the cover first and prepare the shaders behind it; not looked into.
@@ -70,8 +70,8 @@ Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire br
   get dull, raise the figure in `assets/vehicles/supercar.tres` or `rocket_truck.tres`.
 - Tests: `test_specials`, `test_hire`, `test_tram_ram`, `test_armour`; `TramCase` holds what the two tram files share.
 
-### Places worth walking into (phases 0 to 2 of 7 built 26 Dec 2026, the user has not judged them yet)
-**The whole plan, with phases 3 to 7, is in `docs/PLACES.md`. Phase 3 waits for the user's feedback on phase 1.**
+### Places worth walking into (phases 0 to 3 of 7 built, 27 Dec 2026)
+**The whole plan, with phases 4 to 7, is in `docs/PLACES.md`. The user on phase 1, 27 Dec 2026: "Good, go on like this". Phases 2 and 3 are not judged yet.**
 
 Asked for on 26 Dec 2026: many more places to enter, each with something to do that lasts. The user chose both islands, Port Maren first, and phases of three or four places without a stop for approval.
 The rule: no room is only scenery. What is done there changes money, health, a friendship, a belonging, the police or the save. **Phase 1, an evening out:**
@@ -86,6 +86,23 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 - **Frame time:** right in front of the window of a new room, at 20:00 with a crowd, at first 1.1 ms more than before. Mended in phase 2, see there.
 - Ines's other haircuts are borrowed from another body of the same set (`CharacterModel.LENDER`), as her own model has only the knot.
 - Phase 1 is in `main` (pull request 5, 377 tests on GitHub, no second try).
+
+**Phase 3, somewhere to live** (`src/places/home/`, `src/world/home_rooms.gd`):
+- **Dovecote Rentals** (up from the ferry, 9:00 to 18:00, Ansel Dovecote): a flat on the Terraces for 150 marks a week or 6,000 for good, Quayle Cottage by the lighthouse for 28,000. What she owns sells for four fifths.
+  Rent is taken every seventh day, never during a job. If she is short: a message, a week's grace, then a new lock. Paying at the desk opens it, and nothing is lost. A friend pays a tenth less, a close friend has two weeks.
+- **Furnishing:** both homes start bare. Ten spots in the flat, fourteen in the cottage, 51 pieces from 40 to 900 marks. The catalogue by the door shows each in its place before it is paid for. Better pieces make a night help for longer.
+- **Living there:** sleep (rested: small wounds close further), shower (sobers her, and a visit counts double for 6 hours), cook (12 marks, every 8 hours, heals 25), wardrobe, and one trunk for all homes that nobody searches.
+  Shower, stove, wardrobe and trunk are in the safehouse and at Landfall too.
+- **The keeper's cellar:** a hatch with a dial in the cottage. A brass plate there names a year, the logbook at the lighthouse has the figures. Below: 1,500 marks, the old lens for the living room, a bunk to lie low, and searches end 3.2 times as fast.
+- **Greywater Laundry** (west side, 7:00 to 22:00, Wenna Sorrel): a reported crime notes what she wore. For three days a search ends more slowly for that outfit (0.8 times) and witnesses ring sooner (0.75 of the time). Washing for 25 marks clears it, other clothes avoid it.
+  Four notes from pockets, one after another, lead to a stair, to Penrose, to Halina and to a locker at the ferry terminal. Folding a basket pays 25 marks once a day.
+- **How it is drawn:** the furniture is one mesh for each home, built on another thread, a child of the room's mesh with the same paint, so the lamps light it as they do the walls (`HomeLife`, `HomePieces`).
+- **Frame time:** close in front of each new window, furnished, with a crowd, `main` and this by turns, three runs each: at first 0.4 to 0.6 ms more, now -0.10 to 0.14 (limit 0.3). From the street the real lamps of these four rooms are out
+  (`Town._is_at`), and the room's own paint shows their light instead; they come on as Ines reaches the door. People there get the simple mesh from 8 m. **The older rooms could have the same.**
+- The floor pattern of every room now ends at the front wall (`Interiors.FLOOR_FROM`); it used to show below the shop windows. At some doorsteps a small patch of floor still lies over the stone.
+- Not built: washing never fails to turn out the next note, although the plan said "sometimes". The notes come with four separate washes, each once the last is settled.
+- Phone: "Homes" shows rent and sets a course. New sounds, not yet heard by the user: `shower`, `frying`, `washing_drum`, `trunk_lid`.
+- Tests: `test_homes`, `test_laundry`. Pictures: `look.tscn` with `--home=0` to `4` (which piece of every kind) or `--home=bare`.
 
 **Phase 2, the wrong side of the counter** (`src/places/law/`, `src/world/law_rooms.gd`):
 - **Break-ins:** every place that closes can be entered at night with a bent wire (Penrose sells them). Pins are lifted one by one; a slip can be heard, and the third breaks the wire. Tills hold 60 to 160 marks.
@@ -234,10 +251,12 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 ### Next work list
 1. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
 2. More kinds of vehicles: the plan is above. Step 1 is done; it waits for the user's word on what comes next.
-3. Places worth walking into, phase 3 (somewhere to live) and on: `docs/PLACES.md`. Waits for the user's feedback on phase 1.
+3. Places worth walking into, phase 4 (work and wheels) and on: `docs/PLACES.md`.
 
 ### Waiting for the user
 - **Break into Vesper's** after 19:00: buy bent wires at Penrose's first. Then sell the loot to him, or hand it in to Sergeant Tamm. Get arrested at level 3 and find a way out of the cell.
+- **Move in somewhere** (phone, "Homes", sets a course): rent the flat at Dovecote Rentals, furnish it, sleep, cook and shower there. Say whether prices, rent and the number of pieces are right. Commit a small crime, look at "Bag" on the
+  phone, and have the outfit washed at Greywater's. With 28,000 marks: Quayle Cottage and its hatch. Listen to the shower, the pan, the washing drum and the lid of the trunk.
 - **Spend an evening in the new places** (phone, "People", sets a course to each): eat at Third Bell Noodles and work a shift, play both machines at the Sundry, get a haircut, play darts and the piano at
   the Pilot's Rest. Say whether the shifts and games are fun, too easy or too hard. **Listen to the new sounds,** all synthesised: kitchen bell, bowls, a glass filling, scissors, coins, darts, the arcade machines, the piano.
 - **Try the two special cars** (phone, "Special cars") and say how they drive, and whether the Hammerman throws too much or too little.

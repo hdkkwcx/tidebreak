@@ -2,11 +2,13 @@ extends Node
 ## Takes pictures of the whole world from given places in one run, once both islands are there.
 ## godot --path . res://scenes/look.tscn -- --out=captures/look --hour=10 "--eyes=x,y,z,yaw,pitch;..."
 ## y counts from the ground, or from the sea if a sixth value 1 follows; yaw 0 looks north and grows to the left; frames between pictures with --wait=240; --weather=rain.
+## --alone=1 leaves the other islands out, which is much sooner there.
 ## Rooms of Port Maren, without the second island and so much sooner: "--rooms=noodles,x,y,z,yaw,pitch;..." in the room's
-## own space, yaw 0 looking in from the door. Whoever works or sits there has arrived by then.
+## own space, yaw 0 looking in from the door. Whoever works or sits there has arrived by then. --home=0 furnishes her homes
+## with the first piece of every kind, --home=bare gives them to her empty.
 
 func _ready() -> void:
-	var options := {"out": "captures/look", "eyes": "", "wait": "240", "weather": "", "rooms": "", "screens": ""}
+	var options := {"out": "captures/look", "eyes": "", "wait": "240", "alone": "0", "weather": "", "rooms": "", "screens": "", "home": ""}
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		if pair.size() == 2:
@@ -18,6 +20,7 @@ func _ready() -> void:
 		await _look_into_rooms(options)
 		return
 	var began := Time.get_ticks_msec()
+	PortMaren.alone = options.alone == "1"
 	var world: PortMaren = load("res://scenes/port_maren.tscn").instantiate()
 	world.game.director.save_path = "user://look.save"
 	world.game.profile.finished.append(Story.ORDER[-1])  # so that the bridge is open
@@ -25,13 +28,13 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var worst := 0.0
 	var arrived := 0
-	while world.skelmar == null or not world.skelmar._opening.is_empty():
+	while not PortMaren.alone and (world.skelmar == null or not world.skelmar._opening.is_empty()):
 		var before := Time.get_ticks_usec()
 		await get_tree().process_frame
 		if world.skelmar:
 			arrived += 1
 			worst = maxf(worst, (Time.get_ticks_usec() - before) / 1000.0)
-	while world.sollen == null and not PortMaren.without_base or world.sollen and not world.sollen._opening.is_empty():
+	while not PortMaren.alone and (world.sollen == null and not PortMaren.without_base or world.sollen and not world.sollen._opening.is_empty()):
 		await get_tree().process_frame
 	print("LOOK Skelmar was there after %d ms, over %d frames, longest %.1f ms" % [Time.get_ticks_msec() - began, arrived, worst])
 	world.game.interface._hud_wanted = false
@@ -85,6 +88,9 @@ func _look_into_rooms(options: Dictionary) -> void:
 	world.game.player.visible = false
 	world.game.player.set_physics_process(false)
 	world.day.hours_per_second = 0.0
+	if options.home:
+		for home in Interiors.HOMES:
+			world.game.interface.show_screen("home:%s" % home if options.home == "bare" else "home:%s:%s" % [home, options.home])
 	if options.weather:
 		world.day.weather.set_now(StringName(options.weather))
 	var camera := Camera3D.new()

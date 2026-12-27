@@ -5,6 +5,7 @@ extends Interiors
 ## walking in, z from the street front toward the water.
 
 const PLACE := &"ferry_terminal"
+const LOCKER := Vector3(18.9, 0, 11.7)  # front of number nine
 const START := 9.0  # how far behind the pier's front edge the hall begins
 const WIDE := 40.0
 const DEEP := 18.0
@@ -144,6 +145,12 @@ func _ticket_counter() -> void:
 		_poster(Vector3(9.8 + i * 1.2, 1.0, 8.18), Vector3(10.6 + i * 1.2, 2.1, 8.2), i + 2)
 	_wall(Vector3(16.6, 0, 5.9), Vector3(17.0, 1.08, 8.2))
 	_box(Vector3(16.6, 0, 5.9), Vector3(17.0, 1.08, 8.2), OAK)
+	# Left luggage: twelve lockers at the end wall.
+	_block(Vector3(LOCKER.x, 0, 9.4), Vector3(_half - 0.02, 1.9, 12.0), TEAL)
+	for i in 12:
+		var low := Vector3(LOCKER.x - 0.02, 0.1 + (i % 3) * 0.6, 9.45 + (i / 3) * 0.635)
+		_box(low, low + Vector3(0.02, 0.54, 0.58), RUST if i == 8 else TEAL.lightened(0.12))
+		_box(low + Vector3(-0.015, 0.25, 0.46), low + Vector3(0.0, 0.33, 0.51), BRASS)
 	# A shuttered coffee stand toward the water.
 	_block(Vector3(12.2, 0, 13.0), Vector3(16.8, 2.4, 15.2), RUST)
 	_box(Vector3(11.9, 2.4, 12.7), Vector3(17.1, 2.52, 15.5), CREAM)

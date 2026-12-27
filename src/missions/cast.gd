@@ -14,6 +14,8 @@ const PEOPLE := {
 	&"vesper": {"role": &"office", "seed": 27},  # Vesper Jewellers
 	&"penrose": {"role": &"lawyer", "seed": 63},  # Penrose Antiques
 	&"tamm": {"role": &"constable", "seed": 19},  # has the desk at the constabulary
+	&"ansel": {"role": &"office", "seed": 45},  # Dovecote Rentals
+	&"wenna": {"role": &"shopkeeper", "seed": 70},  # Greywater Laundry
 	&"quill": {"role": &"gang", "seed": 48},  # starts the races
 	# On Skelmar.
 	&"tove": {"role": &"dockworker", "seed": 34},  # Dray & Daughter, motors

@@ -2254,6 +2254,21 @@
 				"signal/field_siren.wav"
 			]
 		},
+		"frying": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 12,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/frying.wav"
+			]
+		},
 		"gear_shift": {
 			"level": -24,
 			"bus": "Effects",
@@ -3243,6 +3258,21 @@
 				"gun/shotgun_shot_5.wav"
 			]
 		},
+		"shower": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -2,
+			"unit": 4.0,
+			"reach": 14,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/shower.wav"
+			]
+		},
 		"siren": {
 			"level": -14,
 			"bus": "Effects",
@@ -3776,6 +3806,21 @@
 				"machine/tram_squeal.ogg"
 			]
 		},
+		"trunk_lid": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/trunk_lid.wav"
+			]
+		},
 		"turbine": {
 			"level": -24,
 			"bus": "Effects",
@@ -4107,6 +4152,21 @@
 			"loop": false,
 			"files": [
 				"interface/ui_waypoint.wav"
+			]
+		},
+		"washing_drum": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 18,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/washing_drum.wav"
 			]
 		},
 		"wire_snip": {

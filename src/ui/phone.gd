@@ -124,12 +124,52 @@ func show_home() -> void:
 		carried += book.has(item)
 	_list_row("Bag", "%d things in it" % carried if carried != 1 else "One thing in it", "", show_bag)
 	_list_row("People", "%d who know you" % Townsfolk.ALL.keys().filter(func(who: StringName) -> bool: return book.rank(who) >= TownBook.KNOWN).size(), "", show_people)
+	_list_row("Homes", _homes_line(), "", show_homes)
 	_list_row("Camera", "Stop the world and look at it", "", func() -> void: wants_camera.emit())
 	gap(2)
 	var tide := TidePlot.new()
 	tide.custom_minimum_size = Vector2(0, 198)
 	tide.hour = game.profile.hour
 	column.add_child(tide)
+
+
+# ---- where she lives -------------------------------------------------------------------------------------------------
+
+func _homes_line() -> String:
+	var rules := game.town.life.homes
+	var hers := Interiors.HOMES.filter(func(home: StringName) -> bool: return rules.is_hers(home))
+	if hers.is_empty():
+		return "Homes to let at Dovecote Rentals"
+	var owed := 0
+	for home: StringName in hers:
+		owed += rules.owed(home)
+	return "%d marks of rent are due" % owed if owed > 0 else ", ".join(hers.map(func(home: StringName) -> String: return Places.title(home)))
+
+
+func show_homes() -> void:
+	page("Homes", "", show_home)
+	var rules := game.town.life.homes
+	var first: Button
+	for home: StringName in ([&"safehouse"] as Array[StringName]) + Interiors.HOMES + ([&"dovecote"] as Array[StringName]):
+		if not game.places.has(home):
+			continue
+		var detail := ""
+		match rules.how(home) if Interiors.HOMES.has(home) else home:
+			&"safehouse": detail = "Always open. A bed, a shower, your trunk"
+			&"dovecote": detail = "Lets and sells. Open 9:00 to 18:00"
+			&"own": detail = "Yours. A night there helps for %d hours" % roundi(rules.rest(home))
+			&"rent":
+				var days := rules.days_left(home)
+				detail = "Locked. %d marks at Dovecote's open it" % rules.owed(home) if rules.is_locked(home) else "%d marks are due" % rules.owed(home) if rules.owed(home) > 0 else \
+					"%d marks tomorrow" % rules.rent(home) if days == 1 else "%d marks in %d days" % [rules.rent(home), days]
+			_: detail = "%d a week, or %s for good" % [rules.rent(home), UiStyle.grouped(Homes.PRICES[home])] if Homes.RENTS.has(home) else "For sale, %s marks" % UiStyle.grouped(Homes.PRICES[home])
+		var row := _list_row(Places.title(home), detail, "Set a course", func() -> void:
+			game.interface.set_waypoint(game.places[home].origin)
+			leave())
+		first = first if first else row
+	gap(8)
+	var back := button("Back", go_back, 25)
+	(first if first else back).grab_focus()
 
 
 # ---- her bag, and those who know her ---------------------------------------------------------------------------------
@@ -151,9 +191,12 @@ func show_bag(said := "") -> void:
 	if first == null:
 		words("Empty, apart from a spanner that is always in it.", 24)
 	var lasting := []
-	for feeling: Array in [[&"warm", "Warm inside: small wounds close further"], [&"light", "Light on your feet: you run faster"], [&"new_face", "A new look: searches end sooner"], [&"tipsy", "A drink in you: the hand wanders"]]:
+	for feeling: Array in [[&"warm", "Warm inside: small wounds close further"], [&"light", "Light on your feet: you run faster"], [&"new_face", "A new look: searches end sooner"], [&"tipsy", "A drink in you: the hand wanders"],
+			[&"rested", "Rested: small wounds close a little further"], [&"fresh", "Fresh from the shower: a visit counts double"]]:
 		if book.feels(feeling[0]):
 			lasting.append("%s, %d h more" % [feeling[1], ceili(book.hours_left(feeling[0]))])
+	for outfit in book.known_looks():
+		lasting.append("The constables know your outfit: %s. Greywater's can wash that out" % Wardrobe.OUTFITS[outfit].title.to_lower())
 	if not lasting.is_empty():
 		gap(8)
 		for line: String in lasting:

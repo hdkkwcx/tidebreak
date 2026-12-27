@@ -37,7 +37,17 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"wall": Color(0.44, 0.26, 0.20), "dado": Color(0.19, 0.12, 0.08), "dado_high": 1.0, "tint": Color(1.0, 0.76, 0.48), "dim": 0.95, "fill": 0.6, "reach": 9.0, "shadow_reach": 4.0},
 	&"police_station": {"floor": &"tiles", "rise": 4.4, "ceiling": 3.7, "depth": 15.0, "bay": 4.0, "wide": 24.0, "set_back": 3.4, "counter": [0.0, 6.4, 180.0], "clerk": [0.0, 8.6, 0.0],
 		"wall": Color(0.72, 0.74, 0.70), "dado": Color(0.16, 0.24, 0.32), "dado_high": 1.25, "tint": Color(1.0, 0.95, 0.84), "dim": 0.8, "fill": 0.8, "reach": 12.0, "shadow_reach": 4.0},
+	&"dovecote": {"floor": &"boards", "rise": 4.0, "ceiling": 3.55, "depth": 9.6, "bay": 3.8, "wide": 11.4, "counter": [0.0, 5.55, 180.0], "clerk": [0.0, 7.5, 0.0],
+		"wall": Color(0.66, 0.70, 0.62), "dado": Color(0.22, 0.29, 0.26), "dado_high": 1.0, "tint": Color(1.0, 0.86, 0.66), "dim": 0.95, "fill": 0.7, "reach": 8.4, "shadow_reach": 4.0},
+	&"laundry": {"floor": &"checks", "rise": 3.8, "ceiling": 3.4, "depth": 9.5, "bay": 4.17, "counter": [2.6, 6.0, 180.0], "clerk": [2.6, 7.8, 0.0],
+		"wall": Color(0.78, 0.82, 0.78), "dado": Color(0.36, 0.52, 0.52), "dado_high": 1.2, "tint": Color(0.98, 0.94, 0.84), "dim": 0.85, "fill": 0.8, "reach": 8.2, "shadow_reach": 4.0},
+	&"flat": {"floor": &"boards", "rise": 3.5, "ceiling": 3.15, "depth": 10.6, "bay": 4.0, "counter": [0.0, 3.0, 0.0], "clerk": [0.0, 5.0, 0.0],
+		"wall": Color(0.78, 0.76, 0.70), "dado": Color(0.78, 0.76, 0.70), "dado_high": 0.0, "tint": Color(1.0, 0.82, 0.60), "dim": 0.9, "fill": 0.72, "reach": 8.4, "shadow_reach": 4.0},
+	&"cottage": {"floor": &"boards", "rise": 3.5, "ceiling": 3.15, "depth": 12.2, "bay": 4.4, "counter": [0.0, 3.0, 0.0], "clerk": [0.0, 5.0, 0.0],
+		"wall": Color(0.80, 0.79, 0.74), "dado": Color(0.80, 0.79, 0.74), "dado_high": 0.0, "tint": Color(1.0, 0.82, 0.60), "dim": 0.9, "fill": 0.72, "reach": 9.0, "shadow_reach": 4.0},
 }
+## Homes to rent or buy. Nobody serves there, and their doors open only for her.
+const HOMES: Array[StringName] = [&"flat", &"cottage"]
 ## tint, dim and fill, where given, are the colour and strength of its lamps and of the light its walls throw back.
 ## wide: how much of a broad front the room takes up, about its middle. set_back: how far behind the lot's front the wall stands.
 
@@ -110,6 +120,7 @@ const CREAM := Color(0.86, 0.82, 0.72)
 const TEAL := Color(0.16, 0.33, 0.34)
 const BRASS := Color(0.70, 0.54, 0.26)
 const RUST := Color(0.55, 0.26, 0.16)
+const TILE := Color(0.72, 0.80, 0.78)
 
 
 ## Lines the room, fits it out and records its lamps. Returns nothing; everything lands in parts.
@@ -208,6 +219,9 @@ func _shell(ceiling_colour: Color) -> void:
 	_floor(_spec.floor)
 
 
+const FLOOR_FROM := 0.3  # under the front wall lies bare stone, or the pattern shows below the shop windows
+
+
 func _floor(look: StringName) -> void:
 	var solid := _solid
 	var u := Vector2(5, 1)
@@ -224,21 +238,22 @@ func _floor(look: StringName) -> void:
 				while z < _deep:
 					var next := minf(z + _random.randf_range(1.8, 4.2), _deep)
 					var tone := OAK * _random.randf_range(0.78, 1.12)
-					solid.quad(_xf * Vector3(x0, 0.012, next), _xf * Vector3(x1, 0.012, next), _xf * Vector3(x1, 0.012, z + 0.006), _xf * Vector3(x0, 0.012, z + 0.006), paint(tone), u, u, u, u)
+					var from := maxf(z + 0.006, FLOOR_FROM)
+					solid.quad(_xf * Vector3(x0, 0.012, next), _xf * Vector3(x1, 0.012, next), _xf * Vector3(x1, 0.012, from), _xf * Vector3(x0, 0.012, from), paint(tone), u, u, u, u)
 					z = next
 		&"tiles":
 			var wide := roundi(_half * 2.0 / 0.9)
 			var long := roundi(_deep / 0.9)
 			for i in wide:
 				for j in long:
-					var a := Vector3(lerpf(-_half, _half, float(i) / wide), 0.01, lerpf(0.0, _deep, float(j) / long))
+					var a := Vector3(lerpf(-_half, _half, float(i) / wide), 0.01, maxf(lerpf(0.0, _deep, float(j) / long), FLOOR_FROM))
 					var b := Vector3(lerpf(-_half, _half, (i + 1.0) / wide), 0.01, lerpf(0.0, _deep, (j + 1.0) / long))
 					var tone := (Color(0.72, 0.69, 0.63) if (i + j) % 2 else Color(0.60, 0.60, 0.58)) * _random.randf_range(0.94, 1.05)
 					solid.quad(_xf * Vector3(a.x, 0.01, b.z), _xf * Vector3(b.x, 0.01, b.z), _xf * Vector3(b.x, 0.01, a.z), _xf * Vector3(a.x, 0.01, a.z), paint(tone), u, u, u, u)
 
 
 		&"carpet":  # dark, with scraps of colour woven in, so that nobody sees what has been spilt
-			solid.quad(_xf * Vector3(-_half, 0.01, _deep), _xf * Vector3(_half, 0.01, _deep), _xf * Vector3(_half, 0.01, 0), _xf * Vector3(-_half, 0.01, 0), paint(Color(0.10, 0.07, 0.15)), u, u, u, u)
+			solid.quad(_xf * Vector3(-_half, 0.01, _deep), _xf * Vector3(_half, 0.01, _deep), _xf * Vector3(_half, 0.01, FLOOR_FROM), _xf * Vector3(-_half, 0.01, FLOOR_FROM), paint(Color(0.10, 0.07, 0.15)), u, u, u, u)
 			var scraps := [Color(0.55, 0.20, 0.16), Color(0.12, 0.42, 0.40), Color(0.55, 0.42, 0.14), Color(0.32, 0.18, 0.46)]
 			for i in roundi(_half * _deep * 3.0):
 				var at := Vector3(_random.randf_range(-_half + 0.3, _half - 0.3), 0.013, _random.randf_range(0.3, _deep - 0.3))
@@ -250,7 +265,7 @@ func _floor(look: StringName) -> void:
 			var long := roundi(_deep / 0.46)
 			for i in wide:
 				for j in long:
-					var a := Vector2(lerpf(-_half, _half, float(i) / wide), lerpf(0.0, _deep, float(j) / long))
+					var a := Vector2(lerpf(-_half, _half, float(i) / wide), maxf(lerpf(0.0, _deep, float(j) / long), FLOOR_FROM))
 					var b := Vector2(lerpf(-_half, _half, (i + 1.0) / wide), lerpf(0.0, _deep, (j + 1.0) / long))
 					var tone := (Color(0.74, 0.70, 0.62) if (i + j) % 2 else Color(0.12, 0.14, 0.14)) * _random.randf_range(0.93, 1.05)
 					solid.quad(_xf * Vector3(a.x, 0.01, b.y), _xf * Vector3(b.x, 0.01, b.y), _xf * Vector3(b.x, 0.01, a.y), _xf * Vector3(a.x, 0.01, a.y), paint(tone, 1), u, u, u, u)
@@ -639,10 +654,40 @@ func _safehouse() -> void:
 	_poster(Vector3(2.5, 1.2, back - 0.005), Vector3(3.2, 2.2, back), 3)
 	_poster(Vector3(-0.2, 1.3, back - 0.005), Vector3(0.3, 2.0, back), 11)
 	_box(Vector3(-0.7, 0.012, 0.45), Vector3(0.7, 0.03, 1.25), Color(0.40, 0.32, 0.20), 11, 63 - 8)
+	_shower(Vector3(_half - 1.1, 0, 4.4), Vector3(_half, 0, 5.6))
+	_trunk(Vector3(-_half + 0.03, 0, 3.5), -90.0)
 	_pendant(1.25, 6.0, 0.75, RUST, 0.28)
 	_pendant(2.3, 2.6, 0.7, CREAM, 0.26)
 	_pendant(-2.6, 3.2, 0.7, CREAM, 0.26)
 	_pendant(-3.0, 8.0, 0.7, TEAL, 0.26)
+
+
+## A tiled corner to wash in. It opens toward -x.
+func _shower(low: Vector3, high: Vector3) -> void:
+	_box(low, Vector3(high.x, 0.08, high.z), TILE)
+	_box(Vector3(high.x - 0.03, 0.08, low.z), Vector3(high.x, 2.2, high.z), TILE)
+	_block(Vector3(low.x, 0.0, low.z - 0.06), Vector3(high.x, 2.2, low.z), TILE.darkened(0.08))
+	_box(Vector3(low.x, 0.08, high.z - 0.03), Vector3(high.x, 2.2, high.z), TILE.darkened(0.04))
+	for i in 7:
+		_box(Vector3(high.x - 0.034, 0.1 + i * 0.3, low.z), Vector3(high.x - 0.03, 0.108 + i * 0.3, high.z), TILE.darkened(0.25))
+	_wall(low, Vector3(high.x, 2.2, high.z))
+	var z := (low.z + high.z) * 0.5
+	_rod(Vector3(high.x - 0.06, 0.9, z), Vector3(high.x - 0.06, 2.05, z), 0.012, BRASS, 6)
+	_rod(Vector3(high.x - 0.06, 2.05, z), Vector3(high.x - 0.34, 2.05, z), 0.012, BRASS, 6)
+	_drum(Vector3(high.x - 0.34, 1.99, z), 0.09, 0.05, BRASS, 12, 0.03)
+	_rod(Vector3(low.x + 0.04, 2.12, low.z), Vector3(low.x + 0.04, 2.12, high.z), 0.012, BRASS, 6)
+	for i in 5:
+		_box(Vector3(low.x + 0.02 + 0.03 * (i % 2), 0.15, high.z - 0.42 + i * 0.08), Vector3(low.x + 0.05 + 0.03 * (i % 2), 2.1, high.z - 0.34 + i * 0.08), Color(0.36, 0.52, 0.54))
+
+
+## Her trunk: the same one wherever she lives.
+func _trunk(at: Vector3, degrees := 0.0) -> void:
+	_turned(at, degrees, func() -> void:
+		_block(Vector3(-0.48, 0, -0.52), Vector3(0.48, 0.42, 0), Color(0.22, 0.32, 0.36))
+		_box(Vector3(-0.49, 0.42, -0.53), Vector3(0.49, 0.54, 0.0), Color(0.26, 0.37, 0.41))
+		for x: float in [-0.36, 0.3]:
+			_box(Vector3(x, 0, -0.54), Vector3(x + 0.06, 0.55, 0.0), DARK_OAK)
+		_box(Vector3(-0.05, 0.32, -0.55), Vector3(0.05, 0.46, -0.53), BRASS))
 
 
 func _stool(at: Vector3) -> void:
@@ -980,6 +1025,8 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 			if room.has("shadow_reach"):  # its walls light themselves
 				light.distance_fade_begin = REAL_LAMP.x  # from the street the fill is enough for those inside
 				light.distance_fade_length = REAL_LAMP.y
+				light.set_meta(&"room", room.place)
+				light.add_to_group(&"room_spots")
 				if i == 0:
 					light.distance_fade_shadow = room.shadow_reach
 				else:
@@ -1028,7 +1075,7 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 
 ## Rooms that close burn their lamps low meanwhile. Town does it.
 static func _can_be_turned_down(node: Node3D, place: StringName, full: float) -> void:
-	if Shopkeepers.HOURS.has(place) and CityMaterials.NAMED.has(place):
+	if Shopkeepers.HOURS.has(place) and CityMaterials.NAMED.has(place) or HOMES.has(place):
 		node.set_meta(&"place", place)
 		node.set_meta(&"full", full)
 		node.add_to_group(&"room_lamps")

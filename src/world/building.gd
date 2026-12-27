@@ -119,6 +119,9 @@ func _open_up() -> void:
 		body.ground = &"window_tall"
 		return  # its sign hangs from the portico
 	signs.clear()
+	if Interiors.HOMES.has(lot.place):
+		body.ground = &"door"
+		return
 	if Interiors.SAME_AS.has(lot.place):
 		return
 	if CityMaterials.NAMED.has(lot.place):
@@ -358,6 +361,9 @@ func _villa() -> void:
 	_paint(_pick([Color(0.88, 0.87, 0.83), Color(0.78, 0.79, 0.78), Color(0.84, 0.78, 0.68), Color(0.62, 0.70, 0.70)]), _random.randi_range(0, 1), Color(0.8, 0.92, 1.15) * 1.7 if modern else Color(0.80, 0.80, 0.76), 16 if modern else 0,
 			_pick(DOORS), Color(0.55, 0.55, 0.57) if modern else Color(1, 1, 1), 11 if modern else 7)
 	plinth_height = 0.35
+	if Interiors.has(lot.place):
+		_cottage(w)
+		return
 	var split := _random.randf_range(-0.15, 0.3) * w
 	var tall := _mass(-w, split, 0.0, lot.depth, 0.0, lot.floors, 3.1)
 	var low := _mass(split, w, _random.randf_range(0.8, 2.4), lot.depth - _random.randf_range(0.0, 2.0), 0.0, 1, 3.2)
@@ -373,6 +379,17 @@ func _villa() -> void:
 	low.ground = &"roller" if low.x1 - low.x0 > 3.4 else &"window_wide"
 	if not modern:
 		extras.append("chimney")
+	extras.append("garden")
+
+
+## The villa Ines can buy: one white body with its door in the middle.
+func _cottage(w: float) -> void:
+	_paint(Color(0.88, 0.87, 0.83), 0, Color(0.80, 0.78, 0.73), 0, DOORS[2], Color(1, 1, 1), 7)
+	var body := _mass(-w, w, 0.0, lot.depth, 0.0, 1, 3.2)
+	body.front = [&"window_shutters"]
+	body.roof = &"hip"
+	body.pitch = 0.45
+	extras.append("chimney")
 	extras.append("garden")
 
 
@@ -616,6 +633,8 @@ func draw(parts: CityParts) -> void:
 			fitter = PublicRooms.new()
 		elif lot.place in LawRooms.LAW:
 			fitter = LawRooms.new()
+		elif lot.place in HomeRooms.PLACES_OF:
+			fitter = HomeRooms.new()
 		elif lot.place in EveningRooms.EVENING:
 			fitter = EveningRooms.new()
 		fitter.furnish(parts, lot)
@@ -705,7 +724,7 @@ func _open_bay(i: int, count: int) -> StringName:
 	if i == count / 2:
 		return &"gate" if lot.style == &"warehouse" else &"entry"
 	match Interiors.kind(lot.place):
-		&"safehouse": return &"window_clear"
+		&"safehouse", &"flat", &"cottage": return &"window_clear"
 		&"garage", &"boatyard": return &"clerestory" if i % 2 else &"roller"
 	return &"shop_clear"
 
@@ -757,7 +776,7 @@ func _doorway(parts: CityParts, front: Transform3D) -> void:
 	var hole := _hole(mass, &"gate" if gate else &"entry", wide)
 	var half := hole.size.x * 0.5
 	var u := Vector2(3, 0.95)
-	if not gate and not Shopkeepers.HOURS.has(lot.place) or lot.place == &"bar":  # places that close have doors that move, see Doors
+	if not gate and not Shopkeepers.HOURS.has(lot.place) and not Interiors.HOMES.has(lot.place) or lot.place == &"bar":  # places that close have doors that move, see Doors
 		# Folded right back against the inside of the wall, out of everybody's way.
 		var z0 := Interiors.WALL + 0.02
 		var high := hole.size.y * 0.83
@@ -1146,7 +1165,7 @@ func _garden(solid: MeshBatch, xf: Transform3D) -> void:
 	var stone := MeshBatch.tint(Color(0.8, 0.92, 1.15) * 1.7, 16)
 	var edge := -5.2
 	var w := lot.width * 0.5 + 2.4
-	for span: Vector2 in [Vector2(-w, masses[0].x0 * 0.35 - 0.9), Vector2(masses[0].x0 * 0.35 + 0.9, masses[1].x0 - 0.2)]:
+	for span: Vector2 in [Vector2(-w, -1.0), Vector2(1.0, w)] if masses[0].room else [Vector2(-w, masses[0].x0 * 0.35 - 0.9), Vector2(masses[0].x0 * 0.35 + 0.9, masses[1].x0 - 0.2)]:
 		if span.y - span.x > 0.8:
 			solid.box(xf, Vector3(span.x, -1.5, edge), Vector3(span.y, 0.75, edge + 0.35), stone, 63 - 8, 1.0)
 			solid.box(xf, Vector3(span.x - 0.05, 0.75, edge - 0.05), Vector3(span.y + 0.05, 0.83, edge + 0.4), trim, 63, 1.0)

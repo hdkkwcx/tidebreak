@@ -1,10 +1,10 @@
 extends Node
 ## Frame times and draw calls from fixed places in Port Maren, to compare two versions of the game fairly: a ride takes another
-## way each time. Nobody is about, unless --crowd=1.
+## way each time. Nobody is about, unless --crowd=1. --home=2 furnishes Ines's homes, as for look.tscn.
 ## godot --path . res://scenes/still.tscn -- "--eyes=x,y,z,yaw,pitch;..." --hour=11
 
 func _ready() -> void:
-	var options := {"eyes": "-126,6,352,0,0;-126,6,352,90,0;-126,6,352,180,0;-126,6,352,270,0;-353,19,356,270,0;-353,19,356,90,0;-496,12,731,270,0;-496,12,731,0,0", "hour": "11", "crowd": "0"}
+	var options := {"eyes": "-126,6,352,0,0;-126,6,352,90,0;-126,6,352,180,0;-126,6,352,270,0;-353,19,356,270,0;-353,19,356,90,0;-496,12,731,270,0;-496,12,731,0,0", "hour": "11", "crowd": "0", "home": ""}
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		if pair.size() == 2:
@@ -18,6 +18,9 @@ func _ready() -> void:
 	if options.crowd == "0":
 		game.population.max_people = 0
 		game.population.max_cars = 0
+	if options.home:
+		for home in Interiors.HOMES:
+			game.interface.show_screen("home:%s:%s" % [home, options.home])
 	var camera := Camera3D.new()
 	camera.far = game.player.rig.camera.far
 	camera.fov = game.player.rig.camera.fov

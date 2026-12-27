@@ -308,6 +308,19 @@ func show_screen(what: String) -> void:
 			Record.add(game.town.book, &"burglary")
 			Record.add(game.town.book, &"assault")
 			game.town.jail.take_in()
+		"home":  # home:flat gives it to her bare, home:flat:2 with the third piece of every kind, or the last there is
+			var rules := game.town.life.homes
+			game.town.book.home(StringName(parts[1])).how = &"own"
+			for kind: StringName in (HomePieces.SPOTS[StringName(parts[1])] if parts.size() > 2 else {}):
+				var pieces := HomePieces.of_kind(kind)
+				var piece := pieces[mini(int(parts[2]), pieces.size() - 1)]
+				rules.give(StringName(parts[1]), piece)
+				rules.put(StringName(parts[1]), kind, piece)
+		"furnish":  # furnish:flat:bed
+			game.town.life.screen.furnish(StringName(parts[1]))
+			if parts.size() > 2:
+				game.town.life.screen._show_pieces(StringName(parts[2]))
+		"trunk": game.town.life.screen.open_trunk()
 		"photo": photo.open()
 		"letter":  # letter:7 opens one to read, letter:7:box stands her before the box
 			var index := int(parts[1]) - 1

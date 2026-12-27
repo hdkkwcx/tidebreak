@@ -24,6 +24,11 @@ const ALL := {
 	&"hot_watch": {"title": "Lady's watch", "detail": "Still running. It does not know yet.", "worth": 180},
 	&"hot_brooch": {"title": "Ferry brooch", "detail": "Enamel. There are twelve of these, all numbered.", "worth": 150},
 	&"hot_stones": {"title": "Paper of loose stones", "detail": "From the safe. Folded the way jewellers fold.", "worth": 950},
+	# Out of the pockets at Greywater's. They are for somebody, and cannot be given to anyone else.
+	&"note_step": {"title": "Scrap from a hem", "detail": "'Top of the west stairs, behind the last stone.'", "kept": true},
+	&"note_ticket": {"title": "Ticket number 88", "detail": "Penrose Antiques. Paid.", "kept": true},
+	&"note_brother": {"title": "Washed-out note", "detail": "For Halina, at the Pilot's Rest. Signed R.", "kept": true},
+	&"note_locker": {"title": "Key with a 9", "detail": "A locker at the ferry terminal.", "kept": true},
 }
 const MOST_BUNS := 3
 
@@ -34,6 +39,10 @@ static func title(id: StringName) -> String:
 
 static func is_stolen(id: StringName) -> bool:
 	return ALL.has(id) and ALL[id].has("worth")
+
+
+static func is_kept(id: StringName) -> bool:
+	return ALL.has(id) and ALL[id].has("kept")
 
 
 static func is_food(id: StringName) -> bool:

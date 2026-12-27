@@ -7,7 +7,8 @@ var _world: PortMaren
 
 func _open() -> PortMaren:
 	if _world == null:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://%s.save" % get_script().resource_path.get_file()))
+		for ending: String in ["", ".bak"]:  # the backup too, or the last run's game goes on
+			DirAccess.remove_absolute(ProjectSettings.globalize_path("user://%s.save%s" % [get_script().resource_path.get_file(), ending]))
 		_world = load("res://scenes/port_maren.tscn").instantiate()
 		_world.game.director.save_path = "user://%s.save" % get_script().resource_path.get_file()
 		add_child(_world)

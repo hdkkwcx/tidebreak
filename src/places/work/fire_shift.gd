@@ -7,7 +7,7 @@ const CALLS := 2
 const STEPS := 5  # of the mission to a call
 const KINDS: Array[StringName] = [&"car", &"heap", &"shed"]
 const BASE := {&"car": 92.0, &"heap": 95.0, &"shed": 134.0}  # marks for a fire put out in good time, before her grade
-const A_METRE := 0.12
+const A_METRE := 0.15
 const HOME_PAY := 25.0
 const LOST_SHARE := 0.15  # of the pay for a fire that burnt itself out
 const TANKS: Array[float] = [40.0, 50.0, 55.0, 65.0]  # seconds of water by grade
@@ -16,6 +16,8 @@ const THRIFT := 0.8  # what a steady hand at the pump saves
 const SWAY: Array[float] = [0.05, 0.042, 0.036, 0.03]
 const FRIENDLY := 0.5  # of the sway, once Coyle has shown her how to stand
 const FRIENDS_WATER := 10.0
+const PUMP := Vector3(-0.35, 0.05, 0.95)  # where the helper works, from the middle of the tail
+const DETOUR := 13.0  # metres on foot to the pump beyond which the helper gets out somewhere else
 const STOPS_WITHIN := 21.0  # metres from the fire, which leaves some hose to walk with
 const SLOW := 1.5
 const DRIVES := 7.0  # metres a second, in the time a fire gives her
@@ -38,7 +40,7 @@ var _siren: AudioStreamPlayer3D
 var _loud := false
 var _mate: CrewMember  # while on foot
 var _way: FootWay
-var _other_side := false
+var _tried := 0  # places beside the engine at which the helper has got out, or could not
 var _look_again := 0.0  # seconds until the helper tries once more to find a way
 var _seconds := 0.0
 
@@ -155,7 +157,7 @@ func _watch(delta: float) -> void:
 				mission.raise_flag(&"there")
 				_arrive()
 		&"take", &"stow":
-			step.at = car.to_global(HoseLine.OUTLET * Vector3(1, 0, 1) + Vector3(0, 0.1, 0.85))
+			step.at = _on_ground(car.to_global(HoseLine.OUTLET * Vector3(1, 0, 1) + Vector3(0, 0.1, 0.85)))
 		&"fight":
 			step.at = blaze.worst().at - Vector3.UP * 2.6  # the mark hangs a little above the seat that burns most
 			if hose.tank <= 0.0 and blaze.is_burning():
@@ -270,44 +272,91 @@ func _send_mate() -> void:
 	var model := car.get_node_or_null(CallOut.MATE) as CharacterModel
 	if model == null:
 		return
+	_tried = 0
+	_look_again = 1.0
+	var at := _next_place()
+	if at == Vector3.INF:  # no ground beside it yet: stays in the seat, and _tend_mate tries again
+		return
 	car.remove_child(model)
 	_mate = CrewMember.new()
 	_mate.model = model
 	_mate.ride = car
 	model.transform = Transform3D.IDENTITY
-	_mate.position = _beside(1.0)
+	_mate.position = at
 	_mate.rotation.y = car.global_rotation.y - PI * 0.5
 	game.add_child(_mate)
 	_mate.reset_physics_interpolation()
 	CallOut._swing_door(car, 1.0)
-	_other_side = false
 	_look_again = 0.0
 	_walk_mate()
 
 
-func _beside(side: float) -> Vector3:
-	return car.to_global(Vector3(side * (car.body_size.x * 0.5 + 0.62), 0.05, car.spec.seat.z + 0.1))
+## The next place to get out at that has ground and room: her side, the driver's, the back corners, the pump. INF if there is none.
+## The road is not level with the engine: somebody put down by the engine's own height may stand in it, and falls through.
+func _next_place() -> Vector3:
+	var half := car.body_size.x * 0.5 + 0.62
+	var tail := car.body_size.z * 0.5
+	var places: Array[Vector3] = [Vector3(half, 0.05, car.spec.seat.z + 0.1), Vector3(-half, 0.05, car.spec.seat.z + 0.1), Vector3(half, 0.05, tail - 0.4), Vector3(-half, 0.05, tail - 0.4), PUMP + Vector3(0, 0, tail)]
+	while _tried < places.size():
+		var at := _ground_at(car.to_global(places[_tried]))
+		_tried += 1
+		if at != Vector3.INF:
+			return at + Vector3.UP * 0.05
+	return Vector3.INF
+
+
+## The same place at the height of the road, which on a hill is not that of the engine.
+func _on_ground(at: Vector3) -> Vector3:
+	var ground := car.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.0, at + Vector3.DOWN * 0.9, 1))
+	return ground.position + Vector3.UP * 0.1 if ground else at
+
+
+func _ground_at(at: Vector3) -> Vector3:
+	var space := car.get_world_3d().direct_space_state
+	var ground := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.0, at + Vector3.DOWN * 0.9, 1))
+	if ground.is_empty():
+		return Vector3.INF
+	var room := CapsuleShape3D.new()
+	room.radius = 0.36
+	room.height = 1.3
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = room
+	query.collision_mask = FootWay.SOLID
+	query.transform.origin = ground.position + Vector3.UP * 0.95
+	return ground.position if space.intersect_shape(query, 1).is_empty() else Vector3.INF
 
 
 func _walk_mate() -> void:
-	var to := car.to_global(Vector3(-0.35, 0.05, car.body_size.z * 0.5 + 0.95))
+	var to := car.to_global(PUMP + Vector3(0, 0, car.body_size.z * 0.5))
 	_way = FootWay.between(_mate.get_world_3d().direct_space_state, _mate.global_position, to, 0.34, 0.45)
+
+
+func _metres(way: PackedVector3Array) -> float:
+	var out := 0.0
+	for i in range(1, way.size()):
+		out += way[i].distance_to(way[i - 1])
+	return out
 
 
 func _tend_mate(delta: float) -> void:
 	if _mate == null:
+		if _look_again > 0.0 and tag() in [&"take", &"fight"]:
+			_look_again -= delta
+			if _look_again <= 0.0:
+				_send_mate()
 		return
 	if not is_instance_valid(_mate) or not _mate.on_duty or _mate.mood == Pedestrian.Mood.DOWN:
 		_let_mate_go()
 		return
 	if _way and _way.advance():
 		_mate.way = _way.points
-		if _way.points.is_empty() and not _other_side:  # a wall there, or somebody's car: out on the driver's side, then
-			_other_side = true
-			_mate.position = _beside(-1.0)
-			_mate.reset_physics_interpolation()
-			_walk_mate()
-			return
+		if _way.points.is_empty() or _metres(_way.points) > DETOUR:  # a wall there, or somebody's car: out somewhere else, then
+			var at := _next_place()
+			if at != Vector3.INF:
+				_mate.position = at
+				_mate.reset_physics_interpolation()
+				_walk_mate()
+				return
 		_look_again = 2.0 if _way.points.is_empty() else 0.0
 		_way = null
 	elif _way == null and _look_again > 0.0:  # whatever stood in the way may have driven on

@@ -189,7 +189,7 @@ func _on_arrested() -> void:
 	if not player.health.dead:
 		town.book.add(&"arrests")
 		town.burglary.leave_visit()
-		if town.book.seize() > 0:
+		if town.book.seize() + (town.part(MarketHall) as MarketHall).on_arrest() > 0:
 			hud.note("Constabulary", "They kept what was not yours")
 		if town.jail.takes(heat.level):
 			town.jail.take_in()

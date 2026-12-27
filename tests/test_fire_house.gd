@@ -351,6 +351,8 @@ func _where_to_stand(shift: FireShift) -> PackedVector3Array:
 			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x, blaze.global_position.y + 3.0, at.z), Vector3(at.x, blaze.global_position.y - 5.0, at.z), 1))
 			if hit.is_empty() or hit.position.distance_to(shift.car.global_position) < 4.6 or hit.position.distance_to(shift.car.to_global(HoseLine.OUTLET)) > 28.0:
 				continue
+			if blaze.seats.any(func(seat: Blaze.Seat) -> bool: return seat.at.distance_to(hit.position + Vector3.UP * 0.9) < Blaze.TOO_CLOSE + 1.0):
+				continue  # before the next window of a long shed: nobody stays where they are being burnt
 			var seen := blaze.seats.filter(func(seat: Blaze.Seat) -> bool: return space.intersect_ray(PhysicsRayQueryParameters3D.create(hit.position + Vector3.UP * 1.4, seat.at - blaze.global_basis.z * (0.5 if blaze.kind != &"car" else 1.3), 0b1101)).is_empty()).size()
 			if seen > 0:
 				found.append([seen, hit.position])
@@ -433,7 +435,7 @@ func test_the_last_grade_brings_water_a_helper_and_better_pay() -> void:
 	await _hold_at_the_back(shift)
 	var pump := engine.to_global(HoseLine.OUTLET * Vector3(0, 0, 1) + Vector3(0, 0, 0.9))
 	var there := await _until(func() -> bool: return is_instance_valid(shift._mate) and shift._mate.global_position.distance_to(pump) < 1.6 and shift._mate.doing == &"Interact", 15.0)
-	check(there < 15.0, "the helper never gets to the pump: %s" % str([shift.tag(), shift._other_side, shift._mate.global_position.distance_to(pump), shift._mate.way.size(), shift._mate.doing, engine.global_position, engine.to_local(shift._mate.global_position)] if is_instance_valid(shift._mate) else "gone"))
+	check(there < 15.0, "the helper never gets to the pump: %s" % str([shift.tag(), shift._tried, shift._mate.global_position.distance_to(pump), shift._mate.way.size(), shift._mate.doing, engine.global_position, engine.to_local(shift._mate.global_position)] if is_instance_valid(shift._mate) else "gone"))
 	check(shift.hose.thrift < 1.0 and shift.hose.sway < FireShift.SWAY[3], "the hose is no steadier")
 	world.game.director.abandon()  # given up on the phone in the middle of it
 	await physics_frames(10)

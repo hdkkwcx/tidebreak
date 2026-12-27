@@ -132,7 +132,7 @@ func _take_spots(most: int) -> bool:
 		if not is_instance_valid(_spots[ticket]) or _spots[ticket].is_queued_for_deletion() or _spots[ticket].pose == &"" and _spots[ticket].goes == &"":
 			_spots.erase(ticket)
 	for at: DailyLife.Spot in life.spots_near.call(_here, SPOT_REACH):
-		var open := at.open(life.hour, life.day, life.wet)
+		var open: bool = at.open(life.hour, life.day, life.wet) and not life.is_deserted.call(at.at.origin)
 		var holder: Pedestrian = _spots.get(at.ticket)
 		if holder:
 			if not open and not _noticed(at.at.origin):

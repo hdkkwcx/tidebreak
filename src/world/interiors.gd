@@ -1124,7 +1124,7 @@ static func attach_steps(room: Dictionary, near: Node3D) -> Array[Callable]:
 
 ## Rooms that close burn their lamps low meanwhile. Town does it.
 static func _can_be_turned_down(node: Node3D, place: StringName, full: float) -> void:
-	if Shopkeepers.HOURS.has(place) and CityMaterials.NAMED.has(place) or HOMES.has(place):
+	if Shopkeepers.HOURS.has(place) and (CityMaterials.NAMED.has(place) or place == &"bank") or HOMES.has(place):
 		node.set_meta(&"place", place)
 		node.set_meta(&"full", full)
 		node.add_to_group(&"room_lamps")

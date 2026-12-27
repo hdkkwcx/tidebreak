@@ -145,6 +145,8 @@ func _collect() -> void:
 	game.moorings.note_all()
 	game.helipads.note_all()
 	game.jobs.note()
+	for part in game.town.parts:
+		part.note()
 
 
 ## Saves money, belongings and place. Not in the middle of a job or a chase, so neither can be escaped by quitting.
@@ -276,6 +278,34 @@ func show_screen(what: String) -> void:
 		"host":
 			game.town._talk(StringName(parts[1]))
 		"dealer": (game.town.part(CarDealer) as CarDealer).show_for_picture(parts[1])  # dealer:2 or dealer:next
+		"bank": game.town.part(Bank).screen.show_page(StringName(parts[1]))  # bank:account, bank:loan or bank:box
+		"court":  # court:counter, court:theft for a hearing, court:filing
+			var courts := game.town.part(Courts) as Courts
+			for kind: StringName in [&"theft", &"assault"]:
+				Record.add(game.town.book, kind)
+			match parts[1]:
+				"counter": courts.screen.show_counter()
+				"filing": courts.table.begin(Filing.make(courts.rng))
+				_: courts.screen.hear(StringName(parts[1]))
+		"market":  # market:board, market:skelmar or market:maren
+			var hall := game.town.part(MarketHall) as MarketHall
+			if parts[1] == "board":
+				hall.screen.show_board()
+			else:
+				hall.screen.show_counter(StringName(parts[1]))
+		"library":  # library:list, or library:keeper for one paper
+			var library := game.town.part(Library) as Library
+			if parts[1] == "list":
+				library.screen.show_list()
+			else:
+				library.read(StringName(parts[1]))
+		"guest":  # guest:casimir, or guest:casimir:2 after two visits; after the third nobody is there to talk to
+			var guests := game.town.part(Guests) as Guests
+			if parts.size() > 2:
+				game.town.book.guests()[StringName(parts[1])] = {"stage": int(parts[2])}
+			if not guests.is_over(StringName(parts[1])):
+				guests.meet(StringName(parts[1]))
+		"day": game.profile.day = int(parts[1])
 		"arcade": game.town.arcade.play(StringName(parts[1]), 640)
 		"darts": game.town.darts.play(StringName(parts[1]), 30, 0.1)
 		"piano": game.town.piano.play(false)

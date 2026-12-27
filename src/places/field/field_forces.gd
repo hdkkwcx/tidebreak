@@ -109,6 +109,7 @@ func _start_patrol(here: Vector3) -> void:
 	driver.stops = _points(PATROL)
 	driver.rng.seed = _rng.randi()
 	patrol.add_child(driver)
+	driver.set_out()
 
 
 func _send(type: StringName, here: Vector3) -> bool:

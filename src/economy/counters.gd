@@ -64,7 +64,7 @@ func prompt(place: StringName) -> Array:
 		&"grand_hotel":
 			if game.director.mission or game.interface._wanted_by_story():
 				return [&"", "No time for a hotel with a job in hand"]
-			return _priced("A room for %d marks, until " + ("evening" if _wakes() == EVENING else "morning"), "A room is %d marks", ROOM)
+			return _priced("A room for %d marks, until " + ("evening" if _wakes() == EVENING else "morning"), "A room is %d marks", _room_price())
 		&"bar":
 			var price: int = game.town.drink_price(DRINK)
 			return _priced("A drink for %d marks", "A drink is %d marks", price) if price > 0 else [&"interact", "A drink on the house"]
@@ -103,9 +103,13 @@ func use(place: StringName) -> void:
 		&"lighthouse": _wait_for_the_tide()
 		&"safehouse", &"landfall_home": _sleep()
 		&"grand_hotel":
-			game.profile.spend(ROOM)
+			game.profile.spend(_room_price())
 			AudioDirector.play_ui(&"ui_spend")
 			_sleep()
+
+
+func _room_price() -> int:
+	return Guests.room_price(game.town.book, ROOM)
 
 
 ## Halina knows where an old letter box stands, as long as there is one left. She pencils it on the chart.

@@ -35,6 +35,16 @@ func _draw_all() -> void:
 	flame.mesh = BoxMesh.new()
 	flame.material_override = RocketMotor.look()
 	add_child(flame)
+	for shader: Shader in [Interiors.ROOM_PAINT, Interiors.ROOM_FAR]:  # the second takes over by night, across the street
+		var batch := MeshBatch.new()
+		batch.box(Transform3D.IDENTITY, Vector3.ZERO, Vector3.ONE, Color.WHITE)
+		var room := ArrayMesh.new()
+		var paint := ShaderMaterial.new()
+		paint.shader = shader
+		batch.add_to(room, paint)
+		var wall := MeshInstance3D.new()
+		wall.mesh = room
+		add_child(wall)
 	var lamp := MastLamp.new()  # twelve of these come with the second island
 	lamp.lit = true
 	add_child(lamp)

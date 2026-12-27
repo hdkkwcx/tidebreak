@@ -137,7 +137,7 @@ func _look_at_screens(options: Dictionary) -> void:
 			game.player.leave_seat()
 		for step in shown.split("+"):
 			game.interface.show_screen(step)
-			for i in (70 if step.begins_with("room") or step.begins_with("shift") else 12):
+			for i in (70 if step.begins_with("room") or step.begins_with("shift") or step.begins_with("cabinet") or step.begins_with("jail") or step.begins_with("hour") else 12):
 				await get_tree().physics_frame
 		for i in 50:
 			await get_tree().process_frame

@@ -12,7 +12,8 @@ const SHOP_NAMES := ["Brine & Copper", "Halloran Chandlery", "The Slate Kettle",
 	"Sundry Arcade", "Ostler Barbers", "Fathom Insurance", "Penrose Antiques", "Hearthside Homes", "Gannet Deli",
 	"Seamark Uniforms", "Vesper Jewellers", "Rook & Tern", "Tallow Lane Gym", "Plover Toys", "Ashfall Grill"]
 ## Places one can walk into that have their name from that list. No other house in either town bears it.
-const NAMED: Dictionary[StringName, String] = {&"noodles": "Third Bell Noodles", &"arcade": "Sundry Arcade", &"barber": "Ostler Barbers"}
+const NAMED: Dictionary[StringName, String] = {&"noodles": "Third Bell Noodles", &"arcade": "Sundry Arcade", &"barber": "Ostler Barbers",
+	&"vesper": "Vesper Jewellers", &"penrose": "Penrose Antiques"}
 ## Cells after the shop names, addressed as -1, -2 and so on.
 const PLACE_NAMES := ["PORT MAREN CONSTABULARY", "ST. ELMO HOSPITAL", "TIDEBREAK BOATYARD", "COLDWELL MOTOR WORKS", "KEEL STREET ARMS", "MIRA VOSS CLOTHING",
 	"FERRY TERMINAL", "STEPS CABLE CAR", "ASHWORKS GEOTHERMAL", "SUMMIT STATION"]
@@ -44,6 +45,7 @@ var night := 0.0:
 		night = value
 		for material: ShaderMaterial in [road, glass, skyline, sign, glow, water]:
 			material.set_shader_parameter("night", value)
+		clear.albedo_color = Color(0.40, 0.49, 0.49, 0.09).lerp(Color(0.05, 0.07, 0.09, 0.09), value)
 
 
 func _init() -> void:
@@ -70,9 +72,8 @@ func _init() -> void:
 		material.set_shader_parameter("noise_map", stains)
 	water.set_shader_parameter("noise_map", stains)
 	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	clear.albedo_color = Color(0.55, 0.68, 0.68, 0.09)
-	clear.roughness = 0.04
-	clear.metallic_specular = 0.6
+	clear.albedo_color = Color(0.40, 0.49, 0.49, 0.09)
+	clear.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED  # glass this faint does not show its lamps, but each pixel paid for them
 	clear.cull_mode = BaseMaterial3D.CULL_DISABLED
 	leaves.set_shader_parameter("sheet", load("res://assets/city/leaves.png"))
 

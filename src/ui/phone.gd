@@ -174,6 +174,16 @@ func show_people() -> void:
 		var row := _list_row(Townsfolk.ALL[who].name if book.warmth(who) > 0 else Places.title(place), Places.title(place) if book.warmth(who) > 0 else "Somebody works there. You have not met.",
 			TownBook.RANKS[book.rank(who)][1] if book.warmth(who) > 0 else "", show_person.bind(who))
 		first = first if first else row
+	var known: Array[String] = []
+	for district: Array in [[&"harbour", "The harbour"], [&"terraces", "the Terraces"], [&"exchange", "the Exchange"], [&"ashworks", "the Ashworks"], [&"northshore", "Northshore"]]:
+		var stands := book.standing(district[0])
+		if stands != 0:
+			known.append("%s %s" % [district[1], "thinks well of you" if stands > 3 else "is warming to you" if stands > 0 else "is wary of you" if stands > -8 else "locks its doors"])
+	if not known.is_empty():
+		gap(8)
+		words((", ".join(known)).capitalize().substr(0, 1) + (", ".join(known)).substr(1) + ".", 22, UiStyle.TEAL)
+	if Record.owed(book) > 0:
+		words("The constabulary has %d marks written against you." % Record.owed(book), 22, UiStyle.RUST)
 	if first:
 		first.grab_focus()
 

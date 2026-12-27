@@ -19,6 +19,9 @@ var game: Game
 var pairs: Dictionary[StringName, Pair] = {}
 var is_shut := func(_place: StringName) -> bool: return false
 
+## Doors whose lock she has picked. They stay unlocked until she is well away.
+var forced: Dictionary[StringName, bool] = {}
+
 var _wait := 0.0
 
 
@@ -115,20 +118,24 @@ func is_locked(place: StringName) -> bool:
 	return pairs.has(place) and pairs[place].open < 0.05
 
 
+func _holds(place: StringName) -> bool:
+	return is_shut.call(place) and not forced.has(place)
+
+
 func _physics_process(delta: float) -> void:
 	var here := game.player.global_position
 	for place in pairs:
 		var pair := pairs[place]
 		if pair.frame.origin.distance_squared_to(here) > NEAR * NEAR:
-			var far := 0.0 if is_shut.call(place) else 1.0
+			var far := 0.0 if _holds(place) else 1.0
 			if pair.open != far:
 				_swing(pair, far)
 			continue
 		var local := pair.frame.affine_inverse() * here
 		var inside := local.z > -0.2 and game.map.interior_at(here) == place
 		var in_the_way := absf(local.x) < pair.wide * 0.5 + 0.4 and absf(local.z) < 1.3
-		var wanted := 0.0 if is_shut.call(place) and not inside and not in_the_way else 1.0
-		if is_shut.call(place) and in_the_way and not inside and pair.open < 0.5:
+		var wanted := 0.0 if _holds(place) and not inside and not in_the_way else 1.0
+		if _holds(place) and in_the_way and not inside and pair.open < 0.5:
 			wanted = 0.0  # a locked door does not open for whoever stands before it
 		if is_equal_approx(pair.open, wanted):
 			continue

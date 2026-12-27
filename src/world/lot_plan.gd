@@ -65,6 +65,8 @@ const LATE := [
 	[&"noodles", &"quay_house", Vector2(154, 270)],  # up from the ferry
 	[&"arcade", &"block", Vector2(233, 260)],
 	[&"barber", &"terrace", Vector2(-101, 164)],  # by the safehouse
+	[&"vesper", &"block", Vector2(244, 287)],
+	[&"penrose", &"quay_house", Vector2(273, 363)],
 ]
 
 

@@ -40,20 +40,6 @@ Read `progress.md` first: state of play, next work list, weak points, capture op
 ## Working rules
 - Everything is original: no names, characters, places, logos, dialogue, music or interface designs from existing games, films, brands or real cars.
 - Outside assets must be CC0 (fonts may be SIL OFL) and listed in `docs/CREDITS.md`.
-- No passwords, tokens or personal data in Git: the repository is public.
-- Tests do not show how things look, sound or feel. Look at captures of visual changes, and ask the person you work for to listen to sound changes.
+- No passwords, tokens or personal data in Git, and no private e-mail address in commits: the repository is public.
 - Never weaken, skip or delete a test to make it pass.
-
-## Contributors
-For everyone but the owner of the repository and the owner's own agents (theirs are in `CLAUDE.md`), and for their AI. The person may be new to programming: use plain words, and say what you are about to do before you do it.
-- **One task, one branch, one pull request.** Start from an up-to-date `main`, name the branch after the task, change nothing that the task does not need.
-  Push that branch only. Never push to `main`. GitHub runs the tests on every pull request (`.github/workflows/tests.yml`).
-- **Merge only your person's own pull request,** and only when all tests have passed, the person has filled in "What I saw in the game" and says that it may go in: `gh pr merge <number> --merge`.
-  What touches something on the list "Ask the owner" below waits for the owner's word. Leave everybody else's pull requests and branches alone.
-- **Before the pull request** run `tests/parallel.sh`, and take a picture if the change can be seen.
-- **You write the pull request,** by the template in `.github/pull_request_template.md`. Say plainly what you did not check. Leave "What I saw in the game" empty and
-  give the person the steps to try it: that part is written by them, never by you.
-- **After two failed attempts at the same fault, stop.** Sum up what you tried and what you saw, for the person to send to the owner.
-- **Ask the owner before touching:** traffic (`TrafficDriver`, trams), `PortMaren`, `Atlas`, save files (`Profile`), `project.godot`, `.github`, these rules,
-  and generated or binary files (`.glb`, sounds, pictures), which Git cannot merge.
-- **Leave `progress.md` and `tools/windows/` alone.** The owner updates the first from the pull request; the second is frozen.
+- `main` changes only by pull request with passing tests; GitHub refuses anything else. Make a branch, push it, `gh pr create`, wait for `gh pr checks <number> --watch`, then `gh pr merge <number> --merge`.

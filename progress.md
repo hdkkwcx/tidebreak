@@ -47,7 +47,7 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 
 ### Two people and their AI (26 Dec 2026)
 - **The repository is public since 26 Dec 2026,** at github.com/hdkkwcx/tidebreak. The user's e-mail address was taken out of the history, so every commit has a new ID; the old one is `tidebreak-archive`, private.
-- **A friend of the user joins,** a beginner with Codex on Windows, as a collaborator. Rules for both in `AGENTS.md`, their first steps in `docs/FIRST_STEPS.md`. `main` changes only by pull request with passing tests; nobody can skip that, the user included.
+- **A friend of the user joins,** a beginner with Codex on Windows, as a collaborator. The setup is in `docs/FIRST_STEPS.md`. The user took the rules for how they work out again on 26 Dec 2026; what every AI needs is in `AGENTS.md`. `main` changes only by pull request with passing tests; nobody can skip that, the user included.
   The user's own agents merge their own once the tests pass, without a review. So does the friend. The rule "main: pull request with passing tests" on GitHub holds this; "main: the owner approves" is switched off and can be switched on again.
 - **GitHub runs all tests on every pull request** (`.github/workflows/tests.yml`): six parts, about 7 minutes, 5 more when assets change. A file that fails runs once more; the report names it. Look at those names.
 - **Weak points:** nobody has followed the first steps on Windows yet. "Low Water" failed once more on the Mac on 26 Dec 2026 ("she never finishes"), with other work running; not looked into.

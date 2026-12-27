@@ -3,10 +3,11 @@ extends Node
 ## godot --path . res://scenes/bench.tscn -- --seconds=60 --hour=11 --weather=rain --pace=1.8 --heat=0
 ## --on=bridge starts on the great bridge, --on=T2:T3 on that road of Skelmar; both wait for the second island.
 ## --rush=100 takes her along the straightest roads at so many metres per second instead, and tells how far ahead the city was ready.
+## --on=field stands on the apron of Sollen Field and looks round; --troops=0 sends the garrison away, --alarm=1 sets it on her.
 ## Junctions with a colon in their name take the other sign: "--on=H1:0>H1:60".
 
 func _ready() -> void:
-	var options := {"seconds": "60", "pace": "1.6", "heat": "0", "on": "", "rush": "0"}
+	var options := {"seconds": "60", "pace": "1.6", "heat": "0", "on": "", "rush": "0", "troops": "1", "alarm": "0"}
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.trim_prefix("--").split("=", true, 1)
 		if pair.size() == 2:
@@ -19,6 +20,9 @@ func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
 	var game := world.game
+	if options.on == "field":
+		await _stand(world, options)
+		return
 	if options.on != "":
 		await _go_to(world, options.on)
 	for i in 300:
@@ -137,6 +141,40 @@ func _rush(world: PortMaren, pace: float, seconds: float) -> void:
 	times.sort()
 	print("RUSH %.0f km/h, %.0f m, %d frames: bare ground under her in %d; ready ahead at worst %.0f m, 1%% %.0f m, 5%% %.0f m; frames median %.1f p99 %.1f worst %.1f ms" % [pace * 3.6, travelled, times.size(), bare,
 		ahead[0], ahead[ahead.size() / 100], ahead[ahead.size() / 20], times[times.size() / 2], times[times.size() * 99 / 100], times[-1]])
+	get_tree().quit()
+
+
+## Among the hangars, helicopters and soldiers, turning on the spot.
+func _stand(world: PortMaren, options: Dictionary) -> void:
+	while world.base == null:
+		await get_tree().process_frame
+	var garrison := world.base.garrison
+	if options.troops == "0":
+		garrison.posts.clear()
+	var game := world.game
+	var spot := SollenMap.at(Vector2(-40, 30))
+	var at := Vector3(spot.x, SollenMap.LEVEL + 0.3, spot.y)
+	world.load_around(at)
+	game.player.place(Transform3D(Basis.IDENTITY, at))
+	game.profile.outfit = {"id": FieldDesks.UNIFORM}
+	for i in 900:
+		game.player.rig.yaw += 0.01
+		await get_tree().process_frame
+	if options.alarm == "1":
+		garrison.sound_alarm()
+	var times: Array[float] = []
+	var physics := 0.0
+	var began := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - began < float(options.seconds) * 1000.0:
+		var start := Time.get_ticks_usec()
+		await get_tree().process_frame
+		times.append((Time.get_ticks_usec() - start) / 1000.0)
+		physics += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+		game.player.rig.yaw += 0.01
+		game.player.health.heal(100.0)
+	times.sort()
+	print("FIELD %d frames: median %.1f p95 %.1f p99 %.1f worst %.1f ms; physics %.1f ms; %d soldiers, state %d, draw calls %d" % [times.size(), times[times.size() / 2], times[times.size() * 95 / 100],
+		times[times.size() * 99 / 100], times[-1], physics / times.size(), garrison.soldiers.size(), garrison.state, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	get_tree().quit()
 
 

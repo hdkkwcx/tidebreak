@@ -42,7 +42,7 @@ var drive: DriveShift  # a shift behind the wheel, see begin_drive()
 const STORY_ROOMS: Array[StringName] = [&"law_courts", &"library", &"grand_hotel", &"market_hall", &"meridian_house", &"fire_station", &"bank"]
 
 ## What each newer place does, by class. A part is reached with part(CabOffice).
-var parts: Array[TownPart] = [CabOffice.new(), FireHouse.new(), CarDealer.new(), Bank.new(), BankJob.new(), Courts.new()]
+var parts: Array[TownPart] = [CabOffice.new(), FireHouse.new(), CarDealer.new(), Bank.new(), BankJob.new(), Courts.new(), MarketHall.new(), Library.new(), Guests.new()]
 var book: TownBook:
 	get: return TownBook.of(game.profile)
 

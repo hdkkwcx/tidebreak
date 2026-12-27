@@ -208,6 +208,16 @@ func court() -> Dictionary:
 	return _page(&"court")
 
 
+## Crates that are hers, and the cars they lie in, see Freight.
+func trade() -> Dictionary:
+	return _page(&"trade")
+
+
+## How far she is with each of the guests, see Guests.
+func guests() -> Dictionary:
+	return _page(&"guests")
+
+
 # ---- what she was seen in ----------------------------------------------------------------------------------------------
 
 const REMEMBERED := 3  # days

@@ -80,6 +80,8 @@ static func describe(which: Car) -> Dictionary:
 	var kept := {"type": which.spec.id, "paint": which.paint, "health": which.health / which.spec.health, "tyres": tyres_of(which)}
 	if which.town != &"":
 		kept.town = which.town
+	if which.has_meta(&"load"):
+		kept.load = which.get_meta(&"load")  # the number of what lies in the boot, see Freight
 	return kept
 
 
@@ -98,6 +100,8 @@ static func bring_out(kept: Dictionary, at: Transform3D, parent: Node) -> Car:
 	parent.add_child(next)
 	next.health = maxf(kept.health, 0.05) * next.spec.health
 	fit(next, kept.tyres)
+	if kept.has("load"):
+		next.set_meta(&"load", kept.load)
 	return next
 
 
@@ -136,6 +140,8 @@ func _renew() -> void:
 		player.leave_car()
 	var parent := old.get_parent()
 	fit(next, tyres_of(old))
+	if old.has_meta(&"load"):
+		next.set_meta(&"load", old.get_meta(&"load"))
 	var bay := CarDelivery.bay_of(old)
 	if not bay.is_empty():
 		old.remove_meta(&"bay")

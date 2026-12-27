@@ -1,7 +1,7 @@
 extends SkelmarCase
 ## The rooms of Skelmar join the town once, whenever the island comes, and keep quiet while a job of the story plays in one of them.
 
-const NEW: Array[StringName] = [&"bank", &"law_courts"]
+const NEW: Array[StringName] = [&"bank", &"law_courts", &"library", &"market_hall"]
 
 
 func _count() -> void:

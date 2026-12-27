@@ -145,6 +145,8 @@ func _collect() -> void:
 	game.moorings.note_all()
 	game.helipads.note_all()
 	game.jobs.note()
+	for part in game.town.parts:
+		part.note()
 
 
 ## Saves money, belongings and place. Not in the middle of a job or a chase, so neither can be escaped by quitting.
@@ -284,6 +286,20 @@ func show_screen(what: String) -> void:
 				"counter": courts.screen.show_counter()
 				"filing": courts.table.begin(Filing.make(courts.rng))
 				_: courts.screen.hear(StringName(parts[1]))
+		"market":  # market:board, market:skelmar or market:maren
+			var hall := game.town.part(MarketHall) as MarketHall
+			if parts[1] == "board":
+				hall.screen.show_board()
+			else:
+				hall.screen.show_counter(StringName(parts[1]))
+		"library":  # library:list, or library:keeper for one paper
+			var library := game.town.part(Library) as Library
+			if parts[1] == "list":
+				library.screen.show_list()
+			else:
+				library.read(StringName(parts[1]))
+		"guest": (game.town.part(Guests) as Guests).meet(StringName(parts[1]))
+		"day": game.profile.day = int(parts[1])
 		"arcade": game.town.arcade.play(StringName(parts[1]), 640)
 		"darts": game.town.darts.play(StringName(parts[1]), 30, 0.1)
 		"piano": game.town.piano.play(false)

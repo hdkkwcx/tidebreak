@@ -88,6 +88,8 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `Aircraft` extends `Car`, `Helicopter` extends `Aircraft`: `Car.create(&"dipper")` or `(&"bustard")` makes one, by `AircraftSpec.lift`. A pilot writes `lean`, `slip`, `rise` and `steer`
   (-1 to 1). Also `clearance` (air below it), `spool` (rotor, 0 to 1), `is_airborne()`, `searchlight`, `look_at_point`, `fittings` (slot -> what is fitted). A wing would be a new `lift` and a
   subclass with its own `_fly()`. `AircraftSpec.points` names places on the airframe (`engine`, `searchlight`, `door`, `hang_left`, `hang_right`). Test for `is Aircraft` where wheels matter.
+- `Helipads` keeps what she owns that flies, as `Moorings` keeps boats: an entry in `Profile.hangar`, and the machine carries it as its `berth` meta. A new pad needs a price in `PRICES`, a title in `Places` and a call of `open()`.
+- `Aircraft.below(who)` is where somebody is for all that lives on the ground. Use it, not her position, for whatever fills or loads the streets around her.
   The rotor is a solid disc in the collision shapes: blades that touch something cost health.
 - `VehicleModel.extras` holds the nodes only some vehicles have: `open_gates(0 to 1)`, `lower_ramp(0 to 1)`, `slide_door(0 to 1)`, and the `Bed` that can be taken out.
 - `RouteDriver` drives a car along roads to a goal; `PursuitDriver` (police), `GetawayDriver` (someone fleeing) and `ServiceDriver` (a set way to the kerb) build on it.

@@ -15,6 +15,8 @@ const LAUNCH_RING := Vector2(130.0, 215.0)
 const LAUNCH_INTERVAL := 12.0
 const LAUNCH_RELIEF := 55.0  # before another takes the place of one she has lost
 const LOST := 330.0
+const LOW := 25.0  # metres up, below which officers on foot are still of use against a helicopter
+const HIGH := 160.0  # and patrol cars
 const INTERVAL := 0.4
 const CAR_INTERVAL := 3.0
 
@@ -63,11 +65,17 @@ func _physics_process(delta: float) -> void:
 			_launches_sent += 1
 			_launch_wait = LAUNCH_INTERVAL if _launches_sent < LAUNCHES[heat.level] else LAUNCH_RELIEF
 		return
-	if on_duty() < ON_FOOT[heat.level] + _crews_out() * 2 and on_duty() < MOST_OFFICERS:
+	var craft := player.get("car") as Aircraft
+	if craft and craft.over_water and craft.clearance > LOW:
+		return  # neither cars nor launches catch up with her out there
+	var up := craft.clearance if craft else 0.0
+	if up < LOW and on_duty() < ON_FOOT[heat.level] + _crews_out() * 2 and on_duty() < MOST_OFFICERS:
 		_send_on_foot()
+	if up > HIGH:
+		return
 	if _car_wait <= 0.0 and patrols() < CARS[heat.level] and _send_car():
 		_car_wait = CAR_INTERVAL
-	if heat.level >= 4 and _block_wait <= 0.0 and _block_road():
+	if up < LOW and heat.level >= 4 and _block_wait <= 0.0 and _block_road():
 		_block_wait = BLOCK_WAIT
 
 
@@ -118,7 +126,7 @@ func _crews_out() -> int:
 
 
 func _recycle() -> void:
-	var here := player.global_position
+	var here := Aircraft.below(player)
 	for i in range(constables.size() - 1, -1, -1):
 		var constable := constables[i]
 		var gone := not is_instance_valid(constable)
@@ -217,7 +225,7 @@ func _is_open_water(at: Vector3) -> bool:
 
 
 func _send_on_foot() -> void:
-	if _paths_from.distance_to(player.global_position) > 30.0 or _paths_known != footpaths.size():
+	if _paths_from.distance_to(Aircraft.below(player)) > 30.0 or _paths_known != footpaths.size():
 		_find_paths()
 	if _paths_near.is_empty():
 		return
@@ -227,7 +235,7 @@ func _send_on_foot() -> void:
 			continue
 		var segment := _rng.randi_range(1, path.size() - 1)
 		var spot := path[segment - 1].lerp(path[segment], _rng.randf())
-		var distance := spot.distance_to(player.global_position)
+		var distance := spot.distance_to(Aircraft.below(player))
 		if distance < FOOT_RING.x or distance > FOOT_RING.y or in_view.call(spot) or not is_ready.call(spot):
 			continue
 		_place_constable(spot)
@@ -236,7 +244,7 @@ func _send_on_foot() -> void:
 
 ## The footpaths officers could come along, out of all there are on both islands.
 func _find_paths() -> void:
-	_paths_from = player.global_position
+	_paths_from = Aircraft.below(player)
 	_paths_known = footpaths.size()
 	_paths_near.clear()
 	for path in footpaths:
@@ -262,7 +270,7 @@ func _place_constable(spot: Vector3) -> Constable:
 
 
 func _send_car() -> bool:
-	var near := graph.roads_near(player.global_position, CAR_RING.y)
+	var near := graph.roads_near(Aircraft.below(player), CAR_RING.y)
 	if near.is_empty():
 		return false
 	for attempt in 30:
@@ -272,7 +280,7 @@ func _send_car() -> bool:
 			continue
 		var along := _rng.randf_range(8.0, road.length - 8.0)
 		var spot := graph.lane_transform(id, true, 0, along)
-		var distance := spot.origin.distance_to(player.global_position)
+		var distance := spot.origin.distance_to(Aircraft.below(player))
 		if distance < CAR_RING.x or distance > CAR_RING.y:
 			continue
 		# Arrive facing the right way.

@@ -507,7 +507,7 @@ func _on_success(id: StringName, reward: int) -> void:
 	game.profile.job = {}
 	game.profile.earn(reward)
 	AudioDirector.play_ui(&"ui_mission_complete")
-	game.profile.position = game.player.global_position
+	game.profile.position = game.interface._where_to_wake()
 	var error := game.profile.save(save_path)
 	if error != OK:
 		push_error("Could not save: %s" % error_string(error))

@@ -32,6 +32,7 @@ var interface := Interface.new()  # map, phone, shops, waypoint and what the pro
 var dispatch := Dispatch.new()
 var delivery := CarDelivery.new()  # cars from the garage, driven to her
 var moorings := Moorings.new()  # boats at the jetties
+var helipads := Helipads.new()  # her aircraft
 var races := Races.new()
 var letters := Letters.new()  # in the old letter boxes
 var masts := Masts.new()  # of Skelmar's radio
@@ -47,6 +48,10 @@ var make_uniform := func() -> CharacterModel: return CharacterModel.create(Chara
 
 var _down := 0.0
 var _rng := RandomNumberGenerator.new()
+
+
+func _init() -> void:
+	helipads.game = self  # a save on Skelmar has its pad laid before the game is in the scene
 
 
 func _ready() -> void:
@@ -88,6 +93,7 @@ func _ready() -> void:
 	add_child(delivery)
 	moorings.game = self
 	add_child(moorings)
+	add_child(helipads)
 	menu.settings = Settings.restore()
 	menu.quit_to_desktop.connect(func() -> void:
 		interface.save_game()
@@ -111,6 +117,7 @@ func _ready() -> void:
 	add_child(masts)
 	counters.game = self
 	add_child(counters)
+	counters.others[&"helipads"] = helipads
 	town.game = self
 	add_child(town)
 	rescue.game = self
@@ -164,7 +171,7 @@ func _on_death(victim: Node3D, attacker: Node3D) -> void:
 
 
 func _on_entered(car: Car) -> void:
-	if delivery.claim(car) or moorings.claim(car):
+	if delivery.claim(car) or moorings.claim(car) or helipads.claim(car):
 		return
 	var driven := car.engine_on
 	var turned_out := Occupant.remove(car)

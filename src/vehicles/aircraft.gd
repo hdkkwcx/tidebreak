@@ -4,6 +4,7 @@ extends Car
 ## A pilot (player or AI) writes `lean`, `slip`, `rise` and `steer`, all -1 to 1; `searchlight` and `look_at_point` aim its lamp.
 
 const SKID_GRIP := 0.75
+const FEEL_FROM := 0.7  # metres over its feet where they start to feel for the ground, so that a firm landing never leaves them under it
 const FEEL_DOWN := 400.0  # metres it looks for the ground
 const JUMP_FROM := 3.5  # metres up, from here on leaving is a fall
 const EDGE := 2300.0  # how far round Port Maren it may go; the other islands bring their own waters
@@ -23,6 +24,16 @@ var _feel := 0
 var _lamp: SpotLight3D
 var _wash: GPUParticles3D
 var _down := PhysicsRayQueryParameters3D.new()
+
+
+## Where somebody is for all that lives on the ground: under the machine they fly, else where they stand.
+static func below(who: Node3D) -> Vector3:
+	var craft: Variant = who.get("car")
+	if not craft is Aircraft:
+		return who.global_position
+	var under := (craft as Aircraft).ground
+	var here := (craft as Aircraft).global_position
+	return under if Vector2(under.x - here.x, under.z - here.z).length() < 60.0 else here  # it has not looked down yet
 
 
 ## The right class for a spec. Wings get their own when there are any.
@@ -124,7 +135,7 @@ func _stand(state: PhysicsDirectBodyState3D, dt: float) -> void:
 	var space := state.get_space_state()
 	for i in 4:
 		var from := xf * _mounts[i]
-		_ray.from = from
+		_ray.from = from + xf.basis.y * FEEL_FROM
 		_ray.to = from - xf.basis.y * travel
 		_compression[i] = 0.0
 		if clearance > 6.0:
@@ -133,7 +144,7 @@ func _stand(state: PhysicsDirectBodyState3D, dt: float) -> void:
 		if hit.is_empty():
 			continue
 		grounded_wheels += 1
-		_compression[i] = travel - from.distance_to(hit.position)
+		_compression[i] = travel + FEEL_FROM - _ray.from.distance_to(hit.position)
 		_contacts[i] = hit.position
 		var normal: Vector3 = hit.normal
 		var arm: Vector3 = hit.position - xf.origin

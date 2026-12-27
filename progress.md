@@ -22,7 +22,12 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
 - [x] **1. Helicopters that fly.** Tarnmoor Dipper (light, 245 km/h) and Tarnmoor Bustard (transport, 216 km/h), from `tools/blender/build_aircraft.py`. Try them in the test block:
   `godot --path . res://scenes/test_block.tscn`. W and S lean, A and D turn, Q and E slide sideways, Space and C go up and down, L is the searchlight. With hands off it hangs still.
   F high up only asks; a second press jumps. New with it: **a fall now hurts**, from about 8 m, and 28 m is the end. Sounds are synthesised (`tools/audio/effects_air.py`), not judged by ear yet.
-- [ ] 2. Flying over the islands. [ ] 3. The bare island. [ ] 4. The base. [ ] 5. Troops and alarm. [ ] 6. Vehicles, chase, cargo plane. [ ] 7. Missions.
+- [x] **2. Flying over the islands, and her own pads** (`src/world/helipads.gd`). Measured at 245 km/h, 60 m up (`scenes/fly_probe.tscn`, options in the script): median 17.7 ms over Port Maren, 19.2 over Skelmar,
+  15.6 across the Sound, never without ground below, so the way the city loads stayed as it is. Streets are filled around the point below her (`Aircraft.below()`); from 130 m up nobody walks there.
+  **Pads:** one on piles by the boatyard, hers from the start, and one beyond the old runway on Long Acre for 15,000 marks. Whatever she lands there, with nobody after her, is hers for good
+  (`Profile.hangar`, `Profile.pads`; older saves load without them). One to a pad. The box in the corner mends it, and rebuilds a wreck. Saving in the air wakes her on the ground, or on a jetty.
+  The constabulary: no officers on foot from 25 m up, no cars from 160 m, nobody out at sea. To try: `--ui=own:dipper` puts one on the yard's pad. Tests: `test_helipads`, `test_helipad_acre`.
+- [ ] 3. The bare island. [ ] 4. The base. [ ] 5. Troops and alarm. [ ] 6. Vehicles, chase, cargo plane. [ ] 7. Missions.
 
 ### Two special cars by phone (built 26 Dec 2026, the user has not driven them yet)
 Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire brings it to the nearest road. Nobody else has one: not in traffic, at the kerb, in shops, side jobs or rivals' hands.

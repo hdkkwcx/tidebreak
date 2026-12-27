@@ -11,6 +11,9 @@ var weapons: Dictionary[StringName, Dictionary] = {}
 var garage: Array[Dictionary] = []
 ## Boats kept at the yard: {type, paint: Color, health: 0 to 1}. They lie at its jetty.
 var boats: Array[Dictionary] = []
+## Aircraft kept at her pads: {type, paint: Color, health: 0 to 1, fittings: slot -> what is fitted, pad}. Health 0 is a wreck that can be rebuilt.
+var hangar: Array[Dictionary] = []
+var pads: Array[StringName] = []  # pads she has paid for, see Helipads
 ## Races driven: id -> {best: seconds, place: best place so far, runs}.
 var races: Dictionary[StringName, Dictionary] = {}
 var letters: Array[int] = []  # old letter boxes opened, counted from 0
@@ -63,7 +66,7 @@ func save(path: String) -> Error:
 	var data := {
 		"version": VERSION, "money": money, "weapons": weapons, "cars": [], "finished": finished, "outfit": outfit,
 		"position": position, "hour": hour, "day": day, "weather": weather, "seconds_played": seconds_played,
-		"garage": garage, "boats": boats, "races": races, "letters": letters, "letter_gifts": letter_gifts, "masts": masts, "masts_found": masts_found, "mast_gifts": mast_gifts, "wardrobe": wardrobe, "armour": armour, "read": read, "job": job, "town": town,
+		"garage": garage, "boats": boats, "hangar": hangar, "pads": pads, "races": races, "letters": letters, "letter_gifts": letter_gifts, "masts": masts, "masts_found": masts_found, "mast_gifts": mast_gifts, "wardrobe": wardrobe, "armour": armour, "read": read, "job": job, "town": town,
 	}
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
@@ -96,6 +99,8 @@ static func restore(path: String) -> Profile:
 		for type: StringName in data.cars:
 			profile.garage.append({"type": type, "paint": Color.TRANSPARENT, "health": 1.0, "tyres": &"harbour"})
 		profile.boats.assign(data.get("boats", []))
+		profile.hangar.assign(data.get("hangar", []))
+		profile.pads.assign(data.get("pads", []))
 		profile.races.assign(data.get("races", {}))
 		profile.letters.assign(data.get("letters", []))
 		profile.letter_gifts = data.get("letter_gifts", 0)

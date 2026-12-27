@@ -14,7 +14,9 @@ const KEY_LIST := [
 	["Move", [&"move_forward", &"move_left", &"move_back", &"move_right"]], ["Run", &"sprint"], ["Jump", &"jump"], ["Crouch", &"crouch"], ["Take cover", &"cover"],
 	["Interact", &"interact"], ["Get in or out", &"enter_vehicle"], ["Aim", &"aim"], ["Fire or strike", &"fire"], ["Reload", &"reload"],
 	["Next weapon", &"weapon_next"], ["Previous weapon", &"weapon_previous"], ["Accelerate", &"accelerate"], ["Brake or reverse", &"brake"],
-	["Handbrake", &"handbrake"], ["Rocket, on the truck", &"rocket"], ["Next radio station", &"radio_next"], ["Map", &"map"], ["Phone", &"phone"], ["Pause", &"pause"],
+	["Handbrake", &"handbrake"], ["Rocket, on the truck", &"rocket"],
+	["Helicopter: up", &"fly_rise"], ["Helicopter: down", &"fly_sink"], ["Helicopter: slide sideways", [&"fly_left", &"fly_right"]], ["Helicopter: searchlight", &"searchlight"],
+	["Next radio station", &"radio_next"], ["Map", &"map"], ["Phone", &"phone"], ["Pause", &"pause"],
 ]
 
 var settings := Settings.new()

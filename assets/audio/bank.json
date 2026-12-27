@@ -195,6 +195,23 @@
 				"interface/arcade_start.wav"
 			]
 		},
+		"blade_strike": {
+			"level": -13,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 12.0,
+			"reach": 220,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/blade_strike_1.wav",
+				"foley/blade_strike_2.wav",
+				"foley/blade_strike_3.wav"
+			]
+		},
 		"boat_slap": {
 			"level": -14,
 			"bus": "Effects",
@@ -3010,6 +3027,36 @@
 				"impact/rocket_stop.wav"
 			]
 		},
+		"rotor_heavy": {
+			"level": -15,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 22.0,
+			"reach": 900,
+			"voices": 4,
+			"pitch": 0.0,
+			"priority": 2,
+			"category": "machine",
+			"loop": true,
+			"files": [
+				"machine/rotor_heavy.ogg"
+			]
+		},
+		"rotor_light": {
+			"level": -17,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 16.0,
+			"reach": 700,
+			"voices": 4,
+			"pitch": 0.0,
+			"priority": 2,
+			"category": "machine",
+			"loop": true,
+			"files": [
+				"machine/rotor_light.ogg"
+			]
+		},
 		"safe_opens": {
 			"level": -22,
 			"bus": "Effects",
@@ -3697,6 +3744,21 @@
 			"loop": true,
 			"files": [
 				"machine/tram_squeal.ogg"
+			]
+		},
+		"turbine": {
+			"level": -24,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 8.0,
+			"reach": 200,
+			"voices": 4,
+			"pitch": 0.0,
+			"priority": 2,
+			"category": "machine",
+			"loop": true,
+			"files": [
+				"machine/turbine.ogg"
 			]
 		},
 		"turbo_release": {

@@ -117,12 +117,18 @@ func _process(delta: float) -> void:
 			_swell = lerpf(_swell, xf.origin.y, 1.0 - exp(-2.5 * delta)) if absf(_swell - xf.origin.y) < 3.0 else xf.origin.y
 			focus.y = _swell + 2.1
 			wanted_distance += (car.body_size.z - 4.4) * 0.8
+		if car is Aircraft:
+			var craft := car as Aircraft
+			focus = xf.origin + Vector3.UP * (craft.flight().rotor_hub.y * 0.8)
+			wanted_distance = craft.body_size.z * 1.05 + 3.2 + clampf(absf(car.speed) * 0.05, 0.0, 3.5)
 		wanted_fov = 64.0 + clampf(absf(car.speed) * 0.32, 0.0, 16.0) + car.burn * 7.0
 		shoulder = 0.0
-		if _since_look > 1.4 and car.linear_velocity.length() > 3.0:
+		if _since_look > 1.4 and (car.linear_velocity.length() > 3.0 or car is Aircraft and absf(car.steer) > 0.1):
 			# Settle behind the direction of travel, so slides stay readable.
 			var travel := car.linear_velocity.normalized().lerp(-xf.basis.z, 0.45)
 			if car.speed < -1.0:
+				travel = -xf.basis.z
+			if car is Aircraft:  # it may drift any way it likes: the view keeps to its nose
 				travel = -xf.basis.z
 			var weight := 1.0 - exp(-2.8 * delta)
 			yaw = lerp_angle(yaw, atan2(-travel.x, -travel.z), weight)

@@ -524,7 +524,7 @@ func _prompt(hud: Hud) -> void:
 	if game.player.cover and not game.player.aiming:
 		hud.prompts.append([&"cover", "Leave cover"])
 	elif is_instance_valid(_car_near) and game.player.car == null:
-		hud.prompts.append([&"enter_vehicle", "Get aboard" if _car_near is Boat else "Get in"])
+		hud.prompts.append([&"enter_vehicle", "Get aboard" if _car_near is Boat or _car_near is Aircraft else "Get in"])
 	elif game.player.car and _radio_hint > 0.0:
 		hud.prompts.append([&"radio_next", "Radio"])
 	if not game.director.guards.is_empty() and game.player.car == null and game.player.weapon().is_melee():

@@ -55,6 +55,7 @@ const ALL := {
 	&"picture_peak": {"kind": &"picture", "title": "The mountain, three times", "detail": "Morning, noon, and the evening it smoked.", "price": 180, "comfort": 2},
 	&"picture_net": {"kind": &"picture", "title": "Net and floats", "detail": "Green glass. It rattles when a lorry passes.", "price": 130, "comfort": 1},
 	&"picture_lamplight": {"kind": &"picture", "title": "Four nights at the Lamplight", "detail": "The bill for all four films, with four stubs behind the glass.", "price": 0, "comfort": 4, "gift": true},
+	&"picture_town": {"kind": &"picture", "title": "The town as it was", "detail": "Maud's drawing. Every house, and what it used to be.", "price": 0, "comfort": 4, "gift": true},
 	&"picture_storm": {"kind": &"picture", "title": "Storm at the skerries", "detail": "A large one, in a gold frame. The boat gets home. One decides that.", "price": 520, "comfort": 3},
 	&"lamp_amber": {"kind": &"lamp", "title": "Amber shades", "detail": "Evening from noon onward.", "price": 60, "comfort": 1},
 	&"lamp_rose": {"kind": &"lamp", "title": "Rose shades", "detail": "Kind to walls, and to faces.", "price": 80, "comfort": 1},
@@ -693,6 +694,22 @@ func _picture_lamplight() -> void:
 			_patch(at, one, high * 0.3, [Color(0.16, 0.24, 0.34), Color(0.78, 0.62, 0.34), Color(0.20, 0.22, 0.24), Color(0.24, 0.46, 0.46)][i], 0.003)
 			_patch(at + Vector3(one * [0.42, 0.3, 0.32, 0.45][i], high * 0.05, 0), one * [0.16, 0.4, 0.36, 0.3][i], high * [0.2, 0.18, 0.21, 0.16][i], [CREAM, WHITE, Color(0.05, 0.05, 0.06), CREAM][i], 0.005)
 			_patch(low + Vector3(0.1 + i * (wide - 0.2) * 0.25, high * 0.03, 0), wide * 0.17, high * 0.07, [CREAM, RUST][i % 2], 0.004))
+
+
+func _picture_town() -> void:
+	_framed(0.0, 1.25, 1.6, 0.95, DARK_OAK, func(low: Vector3, wide: float, high: float) -> void:
+		_patch(low, wide, high, Color(0.84, 0.78, 0.62), 0.0)
+		for row in 2:
+			var x := 0.08
+			for i in 8:
+				var one := 0.12 + 0.045 * ((i * 3 + row) % 3)
+				var tall := high * (0.18 + 0.05 * ((i * 5 + row * 2) % 4))
+				var at := low + Vector3(x, high * (0.52 - row * 0.40), 0)
+				_patch(at, one, tall, [Color(0.52, 0.40, 0.28), Color(0.40, 0.44, 0.42), Color(0.60, 0.34, 0.22), Color(0.66, 0.56, 0.38)][(i + row) % 4], 0.003)
+				_patch(at + Vector3(one * 0.36, 0, 0), one * 0.28, tall * 0.42, Color(0.24, 0.18, 0.13), 0.005)
+				_patch(at + Vector3(-0.01, tall, 0), one + 0.02, 0.025, Color(0.30, 0.22, 0.17), 0.004)
+				x += one + 0.035
+			_patch(low + Vector3(0.06, high * (0.50 - row * 0.40), 0), wide - 0.12, 0.012, Color(0.34, 0.26, 0.18), 0.004))
 
 
 func _picture_storm() -> void:

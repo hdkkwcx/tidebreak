@@ -669,7 +669,7 @@ func _draw_shift() -> void:
 
 
 func _draw_prompts() -> void:
-	var wanted: Array = split_goal(goal).prompts + prompts
+	var wanted: Array = (split_goal(goal).prompts + prompts).filter(func(entry: Array) -> bool: return not entry.is_empty())  # a thing may be used up within the frame
 	if wanted.is_empty():
 		return
 	var widths: Array[float] = []

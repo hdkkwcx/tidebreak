@@ -532,6 +532,9 @@ func show_jobs() -> void:
 	var known := Careers.KINDS.filter(func(kind: StringName) -> bool: return Careers.done(game.town.book, kind) > 0)
 	var trades := _list_row("Shifts and grades", "%d of %d kinds of work tried" % [known.size(), Careers.KINDS.size()], "", show_trades)
 	first = first if first else trades
+	var stories: SideStories = game.town.part(SideStories)
+	_list_row("Side stories", "%d of %d told to the end" % [stories.finished(), Quests.ALL.size()], "", show_stories)
+	_list_row("What the houses remember", "%d of %d found" % [Pasts.known(game.town.book), Pasts.ALL.size()], "", show_pasts)
 	if not game.profile.finished.is_empty():
 		var again := _list_row("Finished jobs", "Play one again for a quarter of the pay", str(game.profile.finished.size()), show_finished, game.director.mission == null)
 		first = first if first else again
@@ -558,6 +561,43 @@ func show_trades() -> void:
 			leave())
 		first = first if first else row
 	(first if first else button("Back", go_back, 25)).grab_focus()
+
+
+## The small stories of the town: those she is in the middle of, and those that are over.
+func show_stories() -> void:
+	page("Side stories", "", show_jobs)
+	var book := game.town.book
+	var first: Button
+	for id: StringName in Quests.ALL:
+		if not Quests.is_begun(book, id):
+			continue
+		var step := Quests.next(book, id)
+		var row := _list_row(Quests.ALL[id].title, step.goal, "%d of %d" % [Quests.step_of(book, id), Quests.ALL[id].steps.size()], func() -> void:
+			if game.places.has(Quests.place_of(step)):
+				game.interface.set_waypoint(game.places[Quests.place_of(step)].origin)
+			leave())
+		first = first if first else row
+	for id: StringName in Quests.ALL:
+		if Quests.is_done(book, id):
+			var row := _list_row(Quests.ALL[id].title, Quests.ALL[id].done, "Told", show_stories, false)
+			first = first if first else row
+	if first == null:
+		words("People tell you more once they know you. And some things only wait to be looked at.", 23)
+		first = button("Back", go_back, 25)
+	first.grab_focus()
+
+
+func show_pasts() -> void:
+	page("What the houses remember", "%d of %d" % [Pasts.known(game.town.book), Pasts.ALL.size()], show_jobs)
+	var first: Button
+	for place: StringName in Pasts.ALL:
+		var known := Pasts.knows(game.town.book, place)
+		var row := _list_row(Pasts.ALL[place].title if known else Places.title(place), Pasts.ALL[place].text if known else "Something here is older than the paint", "", func() -> void:
+			if game.places.has(place):
+				game.interface.set_waypoint(game.places[place].origin)
+			leave())
+		first = first if first else row
+	first.grab_focus()
 
 
 ## Story jobs already done, to play again. Her money, cars and place in the story stay as they are.

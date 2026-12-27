@@ -40,7 +40,8 @@ var shift: Shift
 var drive: DriveShift  # a shift behind the wheel, see begin_drive()
 ## What each newer place does, by class. A part is reached with part(CabOffice).
 var parts: Array[TownPart] = [CabOffice.new(), FireHouse.new(), CarDealer.new(),
-	Cinema.new(), RecordShop.new(), BookShop.new(), BasaltRoom.new()]
+	Cinema.new(), RecordShop.new(), BookShop.new(), BasaltRoom.new(),
+	SideStories.new()]
 var book: TownBook:
 	get: return TownBook.of(game.profile)
 

@@ -18,7 +18,7 @@ The plan for new places to enter, approved by the user on 26 Dec 2026. What is b
 - [x] **3. Somewhere to live:** Dovecote Rentals, a flat, a cottage with a cellar, Greywater Laundry.
 - [x] **4. Work and wheels:** Kestrel Cabs, Ashworks Fire House, Copperline Motors, tuning and parcel rounds.
 - [x] **5. Nights and money:** Lamplight Cinema, Cinder Street Vinyl, Tidewrack Books, the Basalt Room, businesses, evenings of the friends.
-- [ ] **6. The rooms of Skelmar**
+- [x] **6. The rooms of Skelmar:** bank and robbery, courts, library, trade over the bridge, two guests, fire shifts.
 - [ ] **7. Tying it together**
 
 House numbers are lots of the map. All seven of phases 4 and 5 were checked on 27 Dec 2026: empty, and of the right kind. The final choice is made by looking at pictures.

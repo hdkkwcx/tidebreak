@@ -69,6 +69,7 @@ vec4 clouds(vec3 eye, float jitter, int count) {
 	vec2 lean = to_light.xz / max(to_light.y, 0.35);
 	float toward = max(dot(eye, to_light), 0.0);
 	float edge_glow = 0.5 + 1.6 * pow(toward, 14.0);
+	vec3 rim = sun_colour * pow(max(dot(eye, sun_direction), 0.0), 9.0) * (1.0 - haze) * 0.42;
 	for (int i = 0; i < count; i++) {
 		float h = (float(i) + jitter) / float(count);
 		vec2 at = eye.xz * (near + (far - near) * h) + drift;
@@ -79,6 +80,7 @@ vec4 clouds(vec3 eye, float jitter, int count) {
 		float lit = exp(-above * 1.9) + 0.22 * exp(-above * 0.5);
 		vec3 tone = cloud_shade * mix(0.62, 1.15, h) * mix(1.25, 0.7, smoothstep(0.35, 0.65, textureLod(cover_map, at / 7000.0, 0.0).r) * cover) + cloud_light * lit * mix(edge_glow, 1.0, d * 0.6);
 		tone += vec3(0.75, 0.82, 1.0) * flash * (0.1 + 0.8 * pow(max(dot(eye, flash_direction), 0.0), 6.0));
+		tone += rim * lit * (1.0 - d);
 		float part = 1.0 - exp(-d * optical * mix(1.0, 1.6, cover));
 		colour += tone * part * clear;
 		clear *= 1.0 - part;
@@ -96,7 +98,8 @@ vec3 stars(vec3 eye) {
 	vec3 pole = vec3(0.0, 0.6, -0.8);
 	vec3 d = eye * c + cross(pole, eye) * s + pole * dot(pole, eye) * (1.0 - c);
 	vec3 total = vec3(0.0);
-	float band = exp(-pow(dot(d, normalize(vec3(0.7, 0.3, 0.55))) * 3.2, 2.0));
+	float latitude = dot(d, normalize(vec3(0.7, 0.3, 0.55))) * 3.2;
+	float band = exp(-latitude * latitude);
 	for (int i = 0; i < 2; i++) {
 		float grid = i == 0 ? 70.0 : 150.0;
 		vec3 p = d * grid;
@@ -134,6 +137,11 @@ vec3 air(vec3 eye) {
 	float up = max(eye.y, 0.0);
 	float thin = pow(1.0 - up, mix(5.5, 1.6, haze));
 	vec3 colour = mix(zenith, horizon, clamp(thin, 0.0, 1.0));
+	float twilight = 1.0 - smoothstep(0.02, 0.31, abs(sun_direction.y - 0.025));
+	float belt = smoothstep(0.0, 0.13, up) * (1.0 - smoothstep(0.13, 0.46, up));
+	float opposite = max(-dot(eye, sun_direction), 0.0);
+	vec3 rose = horizon * vec3(1.16, 0.72, 1.12) + zenith * vec3(0.25, 0.18, 0.52);
+	colour = mix(colour, rose, twilight * belt * opposite * (1.0 - cover) * 0.78);
 	return mix(colour, horizon, haze * 0.9);
 }
 

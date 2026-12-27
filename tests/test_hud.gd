@@ -34,3 +34,29 @@ func test_tide_turns_and_repeats() -> void:
 	check(is_equal_approx(Tide.height(Tide.next(true, 9.0)), Tide.MEAN + Tide.RANGE), "high water is not the highest")
 	check(Tide.rising(Tide.next(true, 9.0) - 1.0) and not Tide.rising(Tide.next(true, 9.0) + 1.0), "wrong way round")
 	check(Tide.next(false, 11.0) > 11.0 and Tide.next(false, 11.0) < 23.1, "low water at %.1f" % Tide.next(false, 11.0))
+
+
+func test_chart_refresh_tracks_view_and_canvas_changes() -> void:
+	var chart := ChartView.new()
+	add_child(chart)
+	chart.size = Vector2(200, 200)
+	chart.refresh()
+	chart.refresh()
+	check(chart._roads.material.get_shader_parameter("scale") == chart.zoom, "missing initial scale")
+	chart.position = Vector2(12, 24)
+	chart.refresh()
+	check(chart._roads.material.get_shader_parameter("middle") == Vector2(112, 124), "stale canvas centre")
+	chart.radius = 88.0
+	chart.refresh()
+	check(chart._course_edge.material.get_shader_parameter("radius") == 88.0, "stale course clip")
+	chart.size = Vector2(320, 240)
+	chart.middle_at = Vector2(30, -20)
+	chart.zoom = 1.5
+	chart.turn = 0.5
+	chart.refresh()
+	var point := Vector3(12, 0, 18)
+	var drawn := chart._roads.transform * Vector2(point.x, point.z)
+	check(drawn.is_equal_approx(chart.to_view(point)), "roads and markers disagree")
+	check(chart._ground.material.get_shader_parameter("extent") == chart.size, "stale ground size")
+	check(chart._ground.material.get_shader_parameter("centre") == chart.middle_at, "stale ground centre")
+	chart.free()

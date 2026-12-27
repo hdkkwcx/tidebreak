@@ -1,8 +1,8 @@
-# First steps for contributors (Windows)
+# First steps on Windows
 
-The rules are in `AGENTS.md`. Codex reads them by itself. This page is for you.
+This page is for you. The notes for Codex are in `AGENTS.md`, which it reads by itself.
 
-## Once: set up
+## Set up, once
 1. In **PowerShell**, install the tools: `winget install Git.Git GitHub.cli Python.Python.3.13`
 2. Download **Godot 4.8 stable**, the standard version for Windows (not .NET), from https://godotengine.org/download/archive/4.8-stable/ and unpack it into `C:\Godot`.
    Rename the two programs to `godot.exe` and `godot_console.exe`. Then tell Windows where they are, in PowerShell:
@@ -26,26 +26,7 @@ The rules are in `AGENTS.md`. Codex reads them by itself. This page is for you.
    The last two take several minutes: they download about 440 MB and prepare it.
 4. Play it: `godot_console --path .`
 5. Run the tests: `tests/parallel.sh`. The end must say `0 failed in all`, and not `FAILED`. On a small computer, `tests/parallel.sh 4` runs four at a time.
-6. Install Codex (https://github.com/openai/codex), open it in the `tidebreak` folder and say that you trust the folder, or it will not read the rules.
-   Ask: "What are this project's rules for contributors?" It should mention that you never push to `main`.
+6. Install Codex (https://github.com/openai/codex), open it in the `tidebreak` folder and say that you trust the folder, or it will not read its notes.
+   Ask: "How does a change get into `main` here?" It should answer: by pull request, when the tests have passed.
 
-## For every task
-1. Start clean: `git switch main`, `git pull`, `git switch -c name-of-the-task`
-2. Tell Codex what you want. Ask for its plan first, and read it.
-3. Look at what it changed: `git diff`. Ask about anything you do not understand.
-4. Try it in the game yourself.
-5. Ask Codex to run the tests, commit, push the branch and open the pull request.
-6. GitHub now runs the tests too, which takes a while. If they fail, give Codex the link to the failed run.
-7. Write "What I saw in the game" in the pull request yourself. Then tell the owner, who merges it.
-
-## Asking well
-- **Too vague:** "Make the boats better."
-- **Good:** "The small boat turns too slowly at low speed. Find where its steering is set and explain it to me. Change only that boat. Show me how to try it in the game."
-
-One thing at a time, say how you will know that it works, and say what must stay as it is.
-
-## When you are stuck
-- **Codex has failed twice at the same thing:** stop. Send the owner its summary.
-- **You want to throw away everything since the last commit:** `git status` shows what would be lost, `git restore .` discards the changes to existing files. This cannot be undone.
-- **It worked yesterday:** run the import from step 3 again, then ask.
-- **Codex says that it works:** that is a claim. The tests and the game decide.
+That is all. From now on, open Codex in the `tidebreak` folder and tell it what you want. It brings your changes into the game.

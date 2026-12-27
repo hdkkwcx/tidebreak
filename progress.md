@@ -5,7 +5,9 @@ Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 26 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
-- **In the Mac app in `build/` since 26 Dec 2026:** ambulance, fire engine, school bus, estate car, two repairs to the traffic, and trams that no longer brush waiting cars. On `main` since 26 Dec 2026, checked on the Mac: 348 tests, frame times, pictures. Not yet heard or played by the user.
+- **The Mac app in `build/` was made on 26 Dec 2026 at 20:57 from `main` at 11882a3.** New in it: the two special cars and trams that leave their rails, the evening places, and the fire crew that no longer gives up.
+  Ambulance, fire engine, school bus and estate car were already in the build before. Checked: it starts to the title without errors, and pictures from its own files (title, phone page, the truck at night). Not played.
+  Not in it: the jeweller, the antiques shop and the constabulary, unfinished then. The build before is `build/Tidebreak-previous.app`; `build/saved-games-2026-12-26` is a copy of the saves from that evening.
 - **The first start of a new Mac build is slow:** Metal prepares the shaders, and the window stands still meanwhile. Two tries were cut off at 60 and 25 s before one got through; later starts are quick.
   To check a build, let the first start run to its end. A cure would be to show the cover first and prepare the shaders behind it; not looked into.
 - Parts 2, 3 and 5 of the older work list are done. So is part 4 (sound): the user chose the car sounds by ear on 25 Dec 2026.
@@ -13,7 +15,7 @@ Skelmar), lead (Ines Varga), story, look and music.
 - Fixed on 25 Dec 2026: opening the phone started a looping ring that nothing stopped. It opens with the usual interface sound now, and ringing somebody
   rings once. `test_game_audio` fails if any interface sound loops. The Windows zip was made before this and still has the fault, and the old slippery cars.
 
-### Two special cars by phone (built 26 Dec 2026, the user has not driven or heard them yet)
+### Two special cars by phone (built 26 Dec 2026, the user has not driven them yet)
 Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire brings it to the nearest road. Nobody else has one: not in traffic, at the kerb, in shops, side jobs or rivals' hands.
 - **Astrel Shearwater** (`supercar`): 0 to 100 in 1.9 s, 362 km/h, 25 m from 100 to a stop, 1.6 g in bends. Four driven wheels and downforce (`CarSpec.downforce`).
 - **Dunmarrow Hammerman** (`rocket_truck`): 30 tonnes, a lorry's size. As a lorry 12 s and 151 km/h; with the rocket (hold Shift, A on the gamepad) 0 to 100 in 2.2 s and 251 km/h, without a fuel limit.
@@ -23,9 +25,12 @@ Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire br
 - **Calling** (`CarDelivery.call_out`): not while she is wanted; the 600 come back if it cannot reach her. Left 250 m behind or wrecked it is gone. The garage mends and paints it but never keeps it. A job saved
   in one brings it back, still hired. Both may be used in races.
 - **Loading at 360 km/h:** the main worry, and there is none. `bench.tscn -- --rush=100 --on=G11:G21` (or `--on=bridge`): never bare ground, everything loaded as far as the next junction, no slower than at 250 km/h.
-- **Sounds:** a new ten-cylinder engine and the rocket, both synthesised. The Hammerman has the lorry's engine. `tools/audio/listen.py` builds a page with other versions to choose from.
+- **Sounds:** a new ten-cylinder engine and the rocket, both synthesised and chosen by the user by ear on 26 Dec 2026, over an eight, the sports car's six and a deeper rocket. The Hammerman has the lorry's engine.
 - **Frame time:** flame, light and smoke together cost about 0.5 ms, standing in Port Maren at night at 2560x1600 (17.1 against 16.6 ms).
-- Tests: `test_specials`, `test_hire`, `test_tram_ram`; `TramCase` holds what the two tram files share.
+- **Armour** (`CarSpec.frailty`, the share of a hit that gets through; asked for on 26 Dec 2026): 0.2 for both, 1 for everything else. Dents, panels, glass and lamps hold out in the same measure.
+  Into a wall at 360 km/h the Shearwater keeps 56% (before: burnt out at 180), the Hammerman 96% at 250 km/h. Rifle shots to set them on fire: 192 and 1324 (before 39 and 265; a saloon 30). If chases
+  get dull, raise the figure in `assets/vehicles/supercar.tres` or `rocket_truck.tres`.
+- Tests: `test_specials`, `test_hire`, `test_tram_ram`, `test_armour`; `TramCase` holds what the two tram files share.
 
 ### Places worth walking into (phases 0 to 2 built 26 Dec 2026, the user has not seen them yet)
 Asked for on 26 Dec 2026: many more places to enter, each with something to do that lasts. The user chose both islands, Port Maren first, and phases of three or four places without a stop for approval.
@@ -65,8 +70,8 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 
 ### Two people and their AI (26 Dec 2026)
 - **The repository is public since 26 Dec 2026,** at github.com/hdkkwcx/tidebreak. The user's e-mail address was taken out of the history, so every commit has a new ID; the old one is `tidebreak-archive`, private.
-- **A friend of the user joins,** a beginner with Codex on Windows, as a collaborator. Rules for both in `AGENTS.md`, their first steps in `docs/FIRST_STEPS.md`. `main` changes only by pull request with passing tests; nobody can skip that, the user included.
-  The user's own agents merge their own once the tests pass, without a review. The friend's wait for the user's approval. Two rules on GitHub hold this: "main: pull request with passing tests" and "main: the owner approves".
+- **A friend of the user joins,** a beginner with Codex on Windows, as a collaborator. The setup is in `docs/FIRST_STEPS.md`. The user took the rules for how they work out again on 26 Dec 2026; what every AI needs is in `AGENTS.md`. `main` changes only by pull request with passing tests; nobody can skip that, the user included.
+  The user's own agents merge their own once the tests pass, without a review. So does the friend. The rule "main: pull request with passing tests" on GitHub holds this; "main: the owner approves" is switched off and can be switched on again.
 - **GitHub runs all tests on every pull request** (`.github/workflows/tests.yml`): six parts, about 7 minutes, 5 more when assets change. A file that fails runs once more; the report names it. Look at those names.
 - **Weak points:** nobody has followed the first steps on Windows yet. "Low Water" failed once more on the Mac on 26 Dec 2026 ("she never finishes"), with other work running; not looked into.
 - **A fire crew that gave up at once:** beside a parked car a firefighter could step into a gap wide enough to stand in (28 cm to each side) but not to walk out of (34), and the engine left the wreck
@@ -193,8 +198,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 - **Break into Vesper's** after 19:00: buy bent wires at Penrose's first. Then sell the loot to him, or hand it in to Sergeant Tamm. Get arrested at level 3 and find a way out of the cell.
 - **Spend an evening in the new places** (phone, "People", sets a course to each): eat at Third Bell Noodles and work a shift, play both machines at the Sundry, get a haircut, play darts and the piano at
   the Pilot's Rest. Say whether the shifts and games are fun, too easy or too hard. **Listen to the new sounds,** all synthesised: kitchen bell, bowls, a glass filling, scissors, coins, darts, the arcade machines, the piano.
-- **Try the two special cars** (phone, "Special cars") and say how they drive, and whether the Hammerman throws too much or too little. **Choose their sounds** on `captures/listen/index.html`:
-  the Shearwater's ten, an eight or the sports car's six; the rocket crackling or deep. Until then the ten and the crackling one are in.
+- **Try the two special cars** (phone, "Special cars") and say how they drive, and whether the Hammerman throws too much or too little.
 - **Look at the four new vehicles and listen to them:** make somebody fall down near a road and wait for the ambulance; set a car on fire and wait for the engine; stand at Hollin Road High School at
   eight; look for the estate in the traffic. Say whether the calls come too often or too seldom, and whether the sirens may stay as they are (the patrol car's, pitched).
 - **Say which vehicles come next** (plan above).

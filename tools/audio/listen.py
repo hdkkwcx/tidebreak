@@ -18,7 +18,6 @@ import numpy as np
 import soundfile as sf
 
 import build
-import candidates  # noqa: F401  (registers sounds)
 import engines
 import engines_recorded
 import music
@@ -31,9 +30,9 @@ SOUNDS_OUT = OUT / "sounds"
 # Shots as the game fires them: name, old sound, new sound, seconds between shots, shots.
 GUNS = []  # settled on 24 Dec 2026; add the next pairs here
 # Group, name, old sound, new sound, seconds from one to the next. Every variation is heard once.
-SINGLE = [("The truck's rocket: lit, four seconds, cut off", "Rocket: old is the crackling one, new the deep one", "rocket_ride", "rocket_ride_deep", 0)]
+SINGLE = []  # settled on 25 and 26 Dec 2026, like the engines below
 # Name, old and new character.
-DRIVES = [("Supercar: old is the sports car's six, new a howling ten", "six", "ten"), ("Supercar: old is a howling ten, new a growling eight", "ten", "eight")]
+DRIVES = []
 
 
 def salvo(files, gap, shots):

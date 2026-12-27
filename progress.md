@@ -13,7 +13,7 @@ Skelmar), lead (Ines Varga), story, look and music.
 - Fixed on 25 Dec 2026: opening the phone started a looping ring that nothing stopped. It opens with the usual interface sound now, and ringing somebody
   rings once. `test_game_audio` fails if any interface sound loops. The Windows zip was made before this and still has the fault, and the old slippery cars.
 
-### Two special cars by phone (built 26 Dec 2026, the user has not driven or heard them yet)
+### Two special cars by phone (built 26 Dec 2026, the user has not driven them yet)
 Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire brings it to the nearest road. Nobody else has one: not in traffic, at the kerb, in shops, side jobs or rivals' hands.
 - **Astrel Shearwater** (`supercar`): 0 to 100 in 1.9 s, 362 km/h, 25 m from 100 to a stop, 1.6 g in bends. Four driven wheels and downforce (`CarSpec.downforce`).
 - **Dunmarrow Hammerman** (`rocket_truck`): 30 tonnes, a lorry's size. As a lorry 12 s and 151 km/h; with the rocket (hold Shift, A on the gamepad) 0 to 100 in 2.2 s and 251 km/h, without a fuel limit.
@@ -23,7 +23,7 @@ Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire br
 - **Calling** (`CarDelivery.call_out`): not while she is wanted; the 600 come back if it cannot reach her. Left 250 m behind or wrecked it is gone. The garage mends and paints it but never keeps it. A job saved
   in one brings it back, still hired. Both may be used in races.
 - **Loading at 360 km/h:** the main worry, and there is none. `bench.tscn -- --rush=100 --on=G11:G21` (or `--on=bridge`): never bare ground, everything loaded as far as the next junction, no slower than at 250 km/h.
-- **Sounds:** a new ten-cylinder engine and the rocket, both synthesised. The Hammerman has the lorry's engine. `tools/audio/listen.py` builds a page with other versions to choose from.
+- **Sounds:** a new ten-cylinder engine and the rocket, both synthesised and chosen by the user by ear on 26 Dec 2026, over an eight, the sports car's six and a deeper rocket. The Hammerman has the lorry's engine.
 - **Frame time:** flame, light and smoke together cost about 0.5 ms, standing in Port Maren at night at 2560x1600 (17.1 against 16.6 ms).
 - Tests: `test_specials`, `test_hire`, `test_tram_ram`; `TramCase` holds what the two tram files share.
 
@@ -172,8 +172,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 ### Waiting for the user
 - **Spend an evening in the new places** (phone, "People", sets a course to each): eat at Third Bell Noodles and work a shift, play both machines at the Sundry, get a haircut, play darts and the piano at
   the Pilot's Rest. Say whether the shifts and games are fun, too easy or too hard. **Listen to the new sounds,** all synthesised: kitchen bell, bowls, a glass filling, scissors, coins, darts, the arcade machines, the piano.
-- **Try the two special cars** (phone, "Special cars") and say how they drive, and whether the Hammerman throws too much or too little. **Choose their sounds** on `captures/listen/index.html`:
-  the Shearwater's ten, an eight or the sports car's six; the rocket crackling or deep. Until then the ten and the crackling one are in.
+- **Try the two special cars** (phone, "Special cars") and say how they drive, and whether the Hammerman throws too much or too little.
 - **Look at the four new vehicles and listen to them:** make somebody fall down near a road and wait for the ambulance; set a car on fire and wait for the engine; stand at Hollin Road High School at
   eight; look for the estate in the traffic. Say whether the calls come too often or too seldom, and whether the sirens may stay as they are (the patrol car's, pitched).
 - **Say which vehicles come next** (plan above).

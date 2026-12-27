@@ -29,6 +29,7 @@ const ALL := {
 	&"note_ticket": {"title": "Ticket number 88", "detail": "Penrose Antiques. Paid.", "kept": true},
 	&"note_brother": {"title": "Washed-out note", "detail": "For Halina, at the Pilot's Rest. Signed R.", "kept": true},
 	&"note_locker": {"title": "Key with a 9", "detail": "A locker at the ferry terminal.", "kept": true},
+	&"bank_key": {"title": "Key on a tag, COAL", "detail": "From a drawer at Harrier & Lowe. They have not burnt coal for years.", "kept": true},
 }
 const MOST_BUNS := 3
 

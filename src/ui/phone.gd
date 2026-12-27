@@ -544,6 +544,8 @@ func show_jobs() -> void:
 	var trades := _list_row("Shifts and grades", "%d of %d kinds of work tried" % [known.size(), Careers.KINDS.size()], "", show_trades)
 	first = first if first else trades
 	_list_row("Your businesses", _businesses_line(), "", show_businesses)
+	if game.town.book.count(&"market_seen") > 0:
+		_list_row("Prices over the water", "Six goods, and what they cost on either side", "", show_market)
 	var stories: SideStories = game.town.part(SideStories)
 	_list_row("Side stories", "%d of %d told to the end" % [stories.finished(), Quests.ALL.size()], "", show_stories)
 	_list_row("What the houses remember", "%d of %d found" % [Pasts.known(game.town.book), Pasts.ALL.size()], "", show_pasts)
@@ -554,6 +556,36 @@ func show_jobs() -> void:
 		words("Nothing going. Try again when the tide turns.", 23)
 		first = button("Back", go_back, 25)
 	first.grab_focus()
+
+
+## The price board, and where her crates are.
+func show_market() -> void:
+	page("Prices", "By the crate, both sides", show_jobs)
+	var table := MarketScreen.PriceTable.new()
+	table.day = game.profile.day
+	table.narrow = true
+	column.add_child(table)
+	for one in Market.news(game.profile.day, 1):
+		words(one[3], 22, UiStyle.INK)
+	words(Market.check_words(game.profile.day), 22)
+	var hall := game.town.part(MarketHall) as MarketHall
+	var rules := hall.freight()
+	var first: Button
+	for load_id: int in rules.loads():
+		var at := hall.where(load_id)
+		var row := _list_row(MarketScreen.crates(rules.count(load_id)).capitalize(), ", ".join(rules.goods(load_id).map(func(good: StringName) -> String: return Market.GOODS[good].title)),
+			"Set a course" if at.is_finite() else "In your garage", func() -> void:
+				if at.is_finite():
+					game.interface.set_waypoint(at)
+					leave())
+		first = first if first else row
+	for side in Market.SIDES:
+		var hours: Vector2 = Shopkeepers.HOURS[Market.PLACES[side]]
+		_list_row(MarketHall.TRADERS[side][0], "%s, %s to %s" % [Places.title(Market.PLACES[side]), Doors.clock(hours.x), Doors.clock(hours.y)], "Set a course", func() -> void:
+			game.interface.set_waypoint(game.places[Market.PLACES[side]].origin)
+			leave(), game.places.has(Market.PLACES[side]))
+	var back := button("Back", go_back, 25)
+	(first if first else back).grab_focus()
 
 
 ## Work with grades, and where to ask for it. Choosing one sets a course there.

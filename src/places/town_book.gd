@@ -201,6 +201,28 @@ func business(which: StringName) -> Dictionary:
 	return _page(&"businesses").get_or_add(which, {})
 
 
+# ---- her bank ----------------------------------------------------------------------------------------------------------
+
+## What Harrier & Lowe keep for her, see BankBook. No arrest, fine or bill reaches it.
+func bank() -> Dictionary:
+	return _page(&"bank")
+
+
+## Entries the Law Courts have heard, and the one that is listed, see Hearing.
+func court() -> Dictionary:
+	return _page(&"court")
+
+
+## Crates that are hers, and the cars they lie in, see Freight.
+func trade() -> Dictionary:
+	return _page(&"trade")
+
+
+## How far she is with each of the guests, see Guests.
+func guests() -> Dictionary:
+	return _page(&"guests")
+
+
 # ---- what she was seen in ----------------------------------------------------------------------------------------------
 
 const REMEMBERED := 3  # days

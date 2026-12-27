@@ -58,6 +58,7 @@ var wet := false
 var district := &""
 var district_at := func(_at: Vector3) -> StringName: return &""
 var spots_near := func(_at: Vector3, _reach: float) -> Array: return []  # Array of Spot
+var is_deserted := func(_at: Vector3) -> bool: return false  # nobody works or waits there for now, whatever the hour
 var doors_near := func(_at: Vector3, _reach: float) -> Array: return []  # Array of Transform3D in front of doors, facing the street
 
 

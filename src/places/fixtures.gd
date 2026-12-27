@@ -69,6 +69,8 @@ func _find() -> Fixture:
 		var away := Vector2(here.x - fixture.at.x, here.z - fixture.at.z).length()
 		if away > fixture.reach:
 			continue
+		if game.town.is_story_room(fixture.place):
+			continue
 		var way := fixture.toward - here
 		way.y = 0.0
 		var facing := (-player.global_basis.z).dot(way.normalized()) if way.length() > 0.05 else 1.0

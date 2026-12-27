@@ -358,6 +358,9 @@ func show_cars() -> void:
 			row.entry = {"id": &"", "title": CarSpec.named(kept.type).display_name, "detail": CarShop.condition(kept), "price": CarDelivery.PRICE,
 				"state": &"buy" if why == "" and not away else &"none", "why": "Out" if away else ""}
 			row.pressed.connect(_order.bind(kept, row))
+			if kept.get("wreck", false):
+				row.entry.merge({"detail": "A write-off. They can build it up again.", "price": CarDelivery.rebuild_price(kept), "state": &"buy", "why": ""}, true)
+				row.affordable = row.entry.price <= game.profile.money
 			column.add_child(row)
 			first = first if first else row
 	gap(8)
@@ -368,6 +371,12 @@ func show_cars() -> void:
 func _order(kept: Dictionary, row: ShopRow) -> void:
 	if row.entry.state == &"none":
 		AudioDirector.play_ui(&"ui_error")
+		return
+	if kept.get("wreck", false):
+		var refused := game.delivery.have_rebuilt(kept)
+		AudioDirector.play_ui(&"ui_spend" if refused == "" else &"ui_error")
+		if refused == "":
+			show_cars()
 		return
 	await leave()
 	var why := game.delivery.order(kept)
@@ -489,7 +498,7 @@ func show_notes() -> void:
 			var done := i < mission.index
 			words(("Done   " if done else "Now   ") + mission.steps[i].goal, 23, UiStyle.DIM if done else UiStyle.INK)
 		gap(8)
-		words("Pays %s marks" % UiStyle.grouped(mission.reward), 23, UiStyle.BUFF)
+		words("Pays %s marks" % UiStyle.grouped(mission.reward) if game.town.drive == null else "%s marks earned so far" % UiStyle.grouped(game.town.drive.earned), 23, UiStyle.BUFF)
 	gap(8)
 	var back := button("Back", go_back, 25)
 	if mission:
@@ -499,7 +508,7 @@ func show_notes() -> void:
 
 func show_give_up() -> void:
 	page("Give it up?", game.director.mission.title, show_notes)
-	words("The job ends here and pays nothing. You can take it again from the start." if Story.jobs.has(game.director.mission.id) else "The job ends here and pays nothing.", 23)
+	words("The shift ends here. What you have earned so far is yours." if game.town.drive else "The job ends here and pays nothing. You can take it again from the start." if Story.jobs.has(game.director.mission.id) else "The job ends here and pays nothing.", 23)
 	gap(8)
 	var keep := button("Keep at it", show_notes, 25)
 	button("Give up", func() -> void:

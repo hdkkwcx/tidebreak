@@ -4,10 +4,12 @@ extends Node3D
 
 const NIGHT_FROM := 18.75
 const NIGHT_TO := 6.25
+const PLAIN := Color(1.0, 0.95, 0.86)
 
 var car: Car
 var broken_front := false
 var broken_rear := false
+var tint := PLAIN: set = _set_tint  ## Colour of the headlamps.
 
 var _beams: Array[SpotLight3D] = []
 var _beacon_lights: Array[OmniLight3D] = []
@@ -17,10 +19,20 @@ var _clock := randf()
 
 func _ready() -> void:
 	Events.time_changed.connect(_on_time_changed)
+	if tint != PLAIN:
+		_set_tint(tint)
 
 
 func _on_time_changed(hour: float) -> void:
 	Car.hour = hour
+
+
+func _set_tint(next: Color) -> void:
+	tint = next
+	for beam in _beams:
+		beam.light_color = tint
+	if is_node_ready() or is_inside_tree():
+		car.model.put(&"lamp_tint", Vector4(tint.r / PLAIN.r, tint.g / PLAIN.g, tint.b / PLAIN.b, 1.0))
 
 
 static func is_night() -> bool:
@@ -88,7 +100,7 @@ func _aim(on: bool) -> void:
 	if _beams.is_empty():
 		for i in 2:
 			var beam := SpotLight3D.new()
-			beam.light_color = Color(1.0, 0.95, 0.86)
+			beam.light_color = tint
 			beam.spot_angle_attenuation = 1.4
 			beam.spot_attenuation = 0.9
 			beam.rotation.x = deg_to_rad(-4.0)

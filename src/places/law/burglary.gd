@@ -3,10 +3,10 @@ extends Node3D
 ## Going in after hours: the lock on the door, the till, and at Vesper's the alarm, the guard, the glass cases and the safe.
 ## TownBook keeps what is gone until it has been replaced. Being seen at it costs friends; not being seen costs only the shop.
 
-const LOCKS := {&"noodles": 0, &"barber": 0, &"arcade": 1, &"bar": 1, &"laundry": 0, &"dovecote": 1, &"penrose": 2, &"vesper": 3, &"books": 0, &"vinyl": 1, &"cinema": 1}  # grades of PinLock
+const LOCKS := {&"noodles": 0, &"barber": 0, &"arcade": 1, &"bar": 1, &"laundry": 0, &"dovecote": 1, &"penrose": 2, &"vesper": 3, &"car_dealer": 2, &"books": 0, &"vinyl": 1, &"cinema": 1}  # grades of PinLock
 ## The till: [x, z, looking at x, z] in the room, and what is in it.
 const TILLS := {&"noodles": [2.0, 5.75, 2.0, 7.9, 70], &"barber": [0.0, 5.6, 0.0, 7.4, 60], &"arcade": [5.5, 10.75, 5.5, 12.9, 110], &"bar": [5.05, 6.2, 3.2, 8.4, 120], &"penrose": [-3.6, 6.2, -3.6, 7.2, 160],
-	&"laundry": [2.6, 5.95, 2.6, 7.8, 60], &"dovecote": [0.0, 5.45, 0.0, 7.5, 90], &"books": [3.4, 5.15, 3.4, 7.0, 70], &"vinyl": [2.8, 5.55, 2.8, 7.4, 90], &"cinema": [-5.75, 3.2, -7.6, 3.2, 130]}
+	&"laundry": [2.6, 5.95, 2.6, 7.8, 60], &"dovecote": [0.0, 5.45, 0.0, 7.5, 90], &"car_dealer": [7.4, 11.9, 7.4, 13.4, 140], &"books": [3.4, 5.15, 3.4, 7.0, 70], &"vinyl": [2.8, 5.55, 2.8, 7.4, 90], &"cinema": [-5.75, 3.2, -7.6, 3.2, 130]}
 const CASE_LOOT := [[&"hot_ring", &"hot_chain"], [&"hot_watch", &"hot_brooch"], [&"hot_ring", &"hot_watch"], [&"hot_chain", &"hot_brooch"]]
 const SAFE_CASH := 240
 const REFILL := 72.0  # hours until things are replaced

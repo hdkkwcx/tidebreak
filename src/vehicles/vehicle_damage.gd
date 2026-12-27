@@ -16,6 +16,7 @@ var burning := false
 ## A fire engine is on its way: the wreck goes on burning until it is put out, though not for ever.
 var awaited := false
 var heat := 1.0  # of the fire. Water brings it down
+var kept := false  # by a Blaze, which alone says when it is out
 
 var _dents: Array[Dictionary] = []
 var _panel_state: Dictionary[StringName, int] = {}
@@ -188,7 +189,7 @@ func _physics_process(delta: float) -> void:
 	_soot = maxf(_soot, move_toward(_soot, 0.65, delta * 0.12))
 	if _fuse <= 0.0 and not car.wrecked:
 		explode()
-	elif car.wrecked and _fuse < -(BURNS_AWAITED if awaited else BURNS):
+	elif car.wrecked and not kept and _fuse < -(BURNS_AWAITED if awaited else BURNS):
 		_go_out()
 
 
@@ -199,11 +200,11 @@ func _go_out() -> void:
 	_fire_light.queue_free()
 
 
-## Water on the fire. `share` of 1 puts out the whole of it.
+## Water on the fire. `share` of 1 puts out the whole of it, and below 0 feeds it.
 func douse(share: float) -> void:
 	if not burning:
 		return
-	heat = maxf(heat - share, 0.0)
+	heat = clampf(heat - share, 0.0, 1.0)
 	_fire.amount_ratio = lerpf(0.15, 1.0, heat)
 	_fire_light.light_energy = 3.0 * heat
 	if heat <= 0.0:
@@ -279,9 +280,8 @@ func ignite() -> void:
 	Events.car_on_fire.emit(car)
 
 
-func explode() -> void:
-	if car.wrecked:
-		return
+## A wreck in flames, black and without a pane left. By itself this is one that went up before anybody came by.
+func burn_down() -> void:
 	car.wrecked = true
 	car.health = 0.0
 	if not burning:
@@ -290,6 +290,12 @@ func explode() -> void:
 	_soot = 1.0
 	_glass = 1.2
 	car.model.put(&"cracked", _glass)
+
+
+func explode() -> void:
+	if car.wrecked:
+		return
+	burn_down()
 	for id in car.model.panels.keys():
 		if randf() < 0.7:
 			throw_panel(id, Vector3(randf_range(-4, 4), randf_range(4, 9), randf_range(-4, 4)))

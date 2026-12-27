@@ -71,6 +71,7 @@ const COMPANY := {
 	&"penrose": [[4.2, 0.0, 6.2, 265.0, &"Idle_FoldArms", &"civilian", 92], [-2.2, 0.0, 2.8, 90.0, &"Idle_Rail", &"office", 95]],
 	&"police_station": [[-5.9, 0.0, 2.14, 180.0, &"Sitting_Idle", &"civilian", 102], [4.7, 0.0, 4.14, 180.0, &"Sitting_Talking", &"dockworker", 107], [5.6, 0.0, 4.14, 180.0, &"Sitting_Idle", &"civilian", 111],
 		[9.36, 0.06, 13.6, 270.0, &"Sitting_Idle", &"dockworker", 118]],
+	&"fire_house": [[6.6, 0.0, 14.1, 0.0, &"Sitting_Talking", &"firefighter", 141], [9.4, 0.0, 14.1, 0.0, &"Sitting_Idle", &"firefighter", 147], [-9.4, 0.0, 6.6, 90.0, &"Idle_FoldArms", &"firefighter", 152]],
 	&"dovecote": [[-4.2, 0.0, 3.8, 90.0, &"Idle_FoldArms", &"civilian", 121]],
 	&"laundry": [[-4.2, 0.0, 5.75, 90.0, &"Idle_FoldArms", &"dockworker", 133]],
 	&"basalt": [[1.15, 0.0, 8.9, 90.0, &"Sitting_Idle", &"civilian", 14], [0.0, 0.0, 10.05, 0.0, &"Sitting_Talking", &"lawyer", 9], [-1.15, 0.0, 8.9, 270.0, &"Sitting_Idle", &"civilian", 163],
@@ -78,6 +79,8 @@ const COMPANY := {
 	&"cinema": [[-2.7, 0.0, 10.38, 180.0, &"Sitting_Idle", &"civilian", 181], [2.7, 0.0, 13.38, 180.0, &"Sitting_Idle", &"civilian", 186], [4.1, 0.0, 10.38, 180.0, &"Sitting_Idle", &"civilian", 189]],
 	&"vinyl": [[-3.55, 0.0, 4.75, 270.0, &"Idle_Rail", &"civilian", 174], [-5.4, 0.0, 8.6, 270.0, &"Sitting_Idle", &"civilian", 177]],
 	&"books": [[-3.3, 0.0, 3.55, 0.0, &"Idle_Rail", &"civilian", 141], [5.9, 0.0, 8.4, 200.0, &"Idle_FoldArms", &"office", 146]],
+	&"car_dealer": [[10.15, 0.0, 6.1, 0.0, &"Sitting_Idle", &"office", 141], [-3.9, 0.0, 8.0, 285.0, &"Idle_FoldArms", &"dockworker", 146]],
+	&"cab_office": [[7.5, 0.0, 3.62, 0.0, &"Sitting_Talking", &"dockworker", 141], [7.5, 0.0, 1.4, 180.0, &"Sitting_Idle", &"civilian", 146], [-5.0, 0.0, 3.4, 90.0, &"Idle_FoldArms", &"dockworker", 152]],
 }
 
 var game: Game

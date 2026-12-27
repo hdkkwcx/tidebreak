@@ -812,6 +812,32 @@ func _garage() -> void:
 		for z: float in [4.0, 10.8]:
 			_tube(x, z, 4.2 if absf(x) < 1.0 else 3.7, 2.2)
 	_tube(-4.4, back - 0.9, 3.1, 2.2)
+	_rounds(Vector3(-7.0, 0, 3.3))
+
+
+## What waits for a parcel round, on a rack that looks to the lane, with the list hanging from it. See ParcelDesk.
+func _rounds(at: Vector3) -> void:
+	_wall(at + Vector3(-0.35, 0, -1.2), at + Vector3(0.35, 1.7, 1.2))
+	for x: float in [-0.35, 0.31]:
+		for z: float in [-1.2, 1.16]:
+			_box(at + Vector3(x, 0, z), at + Vector3(x + 0.04, 2.25 if x < 0.0 else 1.7, z + 0.04), IRON)
+	for y: float in [0.25, 0.85, 1.42]:
+		_box(at + Vector3(-0.35, y - 0.04, -1.2), at + Vector3(0.35, y, 1.2), PINE)
+		var z := -1.12
+		while z < 0.85:
+			var size := Vector3(_random.randf_range(0.34, 0.6), _random.randf_range(0.16, 0.42), _random.randf_range(0.24, 0.48))
+			var from := at + Vector3(-size.x * 0.5, y, z)
+			var brown := Color(0.62, 0.48, 0.32) * _random.randf_range(0.85, 1.1)
+			_box(from, from + size, brown)
+			_box(from + Vector3(-0.003, 0, size.z * 0.5 - 0.015), from + size * Vector3(1, 1, 0.5) + Vector3(0.003, 0.004, 0.015), CREAM, 11, 63 - 8)
+			_box(from + Vector3(size.x, 0.05, 0.03), from + Vector3(size.x + 0.004, 0.13, size.z * 0.42), CREAM)
+			z += size.z + _random.randf_range(0.03, 0.12)
+	_box(at + Vector3(-0.33, 1.86, -1.16), at + Vector3(-0.27, 2.25, 1.2), TEAL)
+	_parts.words.append(["PARCEL ROUNDS", _xf * Transform3D(Basis(Vector3.UP, PI * 0.5), at + Vector3(-0.262, 2.055, 0.02)), 0.19, CREAM, 0.0, &"strong"])
+	_box(at + Vector3(0.36, 0.95, 0.5), at + Vector3(0.375, 1.32, 0.8), OAK)  # a board with five lines, none of them in order
+	_box(at + Vector3(0.375, 0.97, 0.52), at + Vector3(0.379, 1.28, 0.78), CREAM)
+	for i in 5:
+		_box(at + Vector3(0.379, 1.01 + i * 0.05, 0.55), at + Vector3(0.381, 1.02 + i * 0.05, 0.74 - 0.03 * (i * 2 % 3)), IRON)
 
 
 func _tyre(at: Vector3) -> void:

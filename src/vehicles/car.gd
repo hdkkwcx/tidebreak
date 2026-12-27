@@ -56,6 +56,7 @@ static var _shapes: Dictionary[StringName, Array] = {}
 @export var brake_force := 15500.0
 @export var max_steer := 0.62
 
+var bite := 1.0  ## How much more the tyres give while braking, on brakes better than the works' own. See Tuning.
 var throttle := 0.0
 var brake := 0.0
 var steer := 0.0
@@ -366,7 +367,7 @@ func _apply_tyre(state: PhysicsDirectBodyState3D, i: int, normal: Vector3, offse
 		var used := minf(absf(side_force) / maxf(limit * hold, 1.0), 1.0)
 		var room := limit * lerpf(maxf(sqrt(1.0 - used * used), DRIVE_LEAST), 1.5, loose) + load * ROLLING
 		long_force = clampf(long_force, -room, room)
-	var brake_here := braking * (0.31 if is_front else 0.19)
+	var brake_here := braking * (0.5 - 0.19 / bite if is_front else 0.19 / bite)  # what better brakes add goes to the front, or the tail steps out
 	if handbrake and not is_front:
 		brake_here = limit * 0.8
 		side_force *= 0.48
@@ -374,8 +375,11 @@ func _apply_tyre(state: PhysicsDirectBodyState3D, i: int, normal: Vector3, offse
 	long_force -= signf(v_long) * minf(brake_here, absf(v_long) * corner_mass / state.step * 0.35)
 
 	var total := Vector2(long_force, side_force / hold)
+	var more := bite if braking > 0.0 and bite > 1.0 else 1.0  # lengthwise only: what holds it in a bend stays as it is
+	total.x /= more
 	if total.length() > limit:
 		total = total.normalized() * limit
+	total.x *= more
 	total.y *= hold
 	var locked := handbrake and not is_front
 	if absf(v_side) > 2.2 or (locked and absf(v_long) > 3.0):
@@ -409,7 +413,12 @@ func _drive_force(dt: float) -> float:
 	rpm = lerpf(rpm, minf(target, redline_rpm), 1.0 - exp(-14.0 * dt))
 	if target > redline_rpm * 1.02:
 		return 0.0
-	return clampf(throttle, 0.0, 1.0) * minf(max_drive_force, engine_power / maxf(absf(speed), 1.0)) * strength * (0.2 if _shift > 0.0 else 1.0)
+	return clampf(throttle, 0.0, 1.0) * minf(max_drive_force, engine_power / maxf(absf(speed), 1.0)) * strength * (0.2 if _shift > 0.0 else 1.0) * _eased()
+
+
+## What tuning adds to the engine is for the straight. In a bend or a slide it pulls as the works built it, and holds the road as before.
+func _eased() -> float:
+	return lerpf(1.0, minf(spec.engine_power / engine_power, 1.0), maxf(loose, clampf(absf(steer) * 8.0, 0.0, 1.0)))
 
 
 func _report_impacts(state: PhysicsDirectBodyState3D) -> void:

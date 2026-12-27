@@ -203,9 +203,9 @@ func _at_yard_jetty() -> bool:
 	return player.global_position.y < Berths.DECK + 0.6 and player.is_on_floor() and Berths.landing(Berths.YARD).distance_to(player.global_position) < AT_JETTY
 
 
-## A car she is bringing back for a side job is not hers to store or respray.
+## A car she is bringing back for a side job is not hers to store or respray, and neither is one lent to her for a shift.
 func _is_job_car(car: Car) -> bool:
-	return car != null and is_instance_valid(game.jobs._target) and car == game.jobs._target
+	return car != null and (is_instance_valid(game.jobs._target) and car == game.jobs._target or car.has_meta(&"on_duty") or car.has_meta(DriveShift.LENT))
 
 
 ## Interact belongs to the story wherever a job is offered, or asks for something to be done on the spot.
@@ -275,6 +275,7 @@ func show_screen(what: String) -> void:
 			game.player.rig.yaw = game.player.rotation.y
 		"host":
 			game.town._talk(StringName(parts[1]))
+		"dealer": (game.town.part(CarDealer) as CarDealer).show_for_picture(parts[1])  # dealer:2 or dealer:next
 		"arcade": game.town.arcade.play(StringName(parts[1]), 640)
 		"darts": game.town.darts.play(StringName(parts[1]), 30, 0.1)
 		"piano": game.town.piano.play(false)
@@ -317,6 +318,9 @@ func show_screen(what: String) -> void:
 			if parts.size() > 1:
 				shop_screen._preview(StringName(parts[1]))
 		"shift": game.town.begin_shift(StringName(parts[1]))
+		"cab":  # cab:ride or cab:back, as if she had driven that far
+			(game.town.part(CabOffice) as CabOffice).show_part(StringName(parts[1]) if parts.size() > 1 else &"pick")
+		"parcels": (game.town.part(ParcelDesk) as ParcelDesk).show_round()
 		"work":  # work:lock, work:dial, work:wires or work:clock
 			var work := game.town.work
 			var fixed := RandomNumberGenerator.new()
@@ -408,6 +412,8 @@ func show_screen(what: String) -> void:
 			open_shop(StringName(parts[1]))
 			if parts.size() > 2:
 				shop_screen._list(StringName(parts[2]))
+			if parts.size() > 2 and parts[2] == "tuning":  # a page, not a row
+				shop_screen._to_group(&"tuning")
 		_: push_error("No screen called " + what)
 
 
@@ -577,6 +583,9 @@ func _prompt(hud: Hud) -> void:
 		hud.prompts.append([&"enter_vehicle", "Get aboard" if _car_near is Boat or _car_near is Aircraft else "Get in"])
 	elif game.player.car and _radio_hint > 0.0:
 		hud.prompts.append([&"radio_next", "Radio"])
+	if game.player.nozzle:
+		hud.prompts.append([&"aim", "Aim"])
+		hud.prompts.append([&"fire", "Water"])
 	if not game.director.guards.is_empty() and game.player.car == null and game.player.weapon().is_melee():
 		hud.prompts.append([&"fire", "Swing"])
 

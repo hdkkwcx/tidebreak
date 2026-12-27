@@ -89,6 +89,9 @@ func use(place: StringName) -> void:
 		&"hospital", &"skelmar_hospital":
 			game.profile.spend(DRESSING)
 			game.player.health.heal(game.player.health.maximum)
+			if Books.knows(game.town.book, &"dressings"):
+				game.town.book.feel(&"warm", Books.AFTERCARE)
+				game.town._feel()
 			AudioDirector.play_ui(&"cloth")
 			Events.message.emit("Imre: Keep it dry. I know who I am saying that to. Try." if place == &"hospital" else "Sister Lunt: Two days without water on it. Yes, that includes the harbour.", 4.5)
 		&"bar":

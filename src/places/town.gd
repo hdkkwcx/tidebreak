@@ -553,7 +553,7 @@ func _start_darts(rival: StringName) -> String:
 func _open_darts(rival: StringName, stake: int) -> void:
 	for i in 6:  # the talk closes first
 		await get_tree().physics_frame
-	darts.play(rival, stake, Darts.sway(book.count(&"darts"), book.feels(&"tipsy")))
+	darts.play(rival, stake, Darts.sway(book.count(&"darts"), book.feels(&"tipsy")) * (Books.STEADY if Books.knows(book, &"hand") else 1.0))
 
 
 func _on_darts(rival: StringName, won: bool) -> void:
@@ -748,7 +748,7 @@ func sway_here(by: int) -> void:
 func dearer(place: StringName, price: int) -> int:
 	if price == 0 or not game.places.has(place):
 		return price
-	return maxi(roundi(price * clampf(1.0 - book.standing(_district(game.places[place].origin)) * 0.01, 0.92, 1.2)), 1)
+	return maxi(roundi(price * clampf(1.0 - book.standing(_district(game.places[place].origin)) * 0.01, 0.92, 1.2) * (Books.ASKING if Books.knows(book, &"asking") else 1.0)), 1)
 
 
 ## Whatever is reported is written down at the desk and remembered in the street where it happened.

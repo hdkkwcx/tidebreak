@@ -99,6 +99,8 @@ func pick_lock(title: String, grade: int, hairpin := false, warning := Callable(
 	var work := town.work
 	var book := town.book
 	var pins := PinLock.make(grade, rng)
+	if Books.knows(book, &"locks"):
+		pins.room *= Books.LOCK_ROOM
 	work.picks = func() -> int: return 1 if hairpin else book.has(&"pick")
 	work.warning = warning if warning.is_valid() else func() -> String: return ""
 	var snapped := func(how: String) -> void:

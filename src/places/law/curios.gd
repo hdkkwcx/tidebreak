@@ -160,11 +160,7 @@ func _bunk_words() -> Array:
 
 
 func _lie_low() -> void:
-	await town.pass_time(1.0, func() -> void:
-		if game.heat.level > 0:
-			game.heat.clear()
-			game.dispatch.stand_down()
-		game.player.health.heal(25.0))
+	await town.lie_low()
 	Events.message.emit("Boots overhead, then none. Somebody has left a blanket and half a tin of peaches.", 4.0)
 
 

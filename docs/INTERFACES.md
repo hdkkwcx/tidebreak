@@ -186,6 +186,10 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - The wrong side of the counter (`src/places/law/`): `town.burglary` (locks, tills, Vesper's), `town.curios` (Penrose's hidden room), `town.jail` (the cell), `town.desks` (what Vesper, Penrose and Tamm offer).
   `town.work` is a `FineWork`, the screen for locks, dials, wires and clocks; the game goes on behind it. Start it with `await town.at_work(func(): town.work.pick(title, lock), clip)`, which returns whether it was done.
   `town.hold(seconds, clip)` keeps her busy without a screen, `town.pass_time(hours, meanwhile)` lets the clock go on behind the curtain.
+- Homes (`src/places/home/`): `Homes.of(profile)` has the rules (rent, locks, what stands where), `town.life` lives by them, `HomePieces.ALL` lists the furniture and `SPOTS` where each kind stands.
+  A new piece is a row there and a function `_<id>()` that draws it with its back at z = 0. `town.life.refresh(home)` draws a home anew at once. `book.stow(item, away)` moves things between bag and trunk.
+  `doors.hang(...)` with hours of zero makes a private door: locked by `Homes`, and shut unless she stands before it.
+- `book.note_look(outfit)`, `knows_look()`, `clean_look()`: what the constables know her by. `town.laundry` washes it out and hands on the notes; `Goods.is_kept(id)` are things that cannot be given away or stored.
 - `Heat.report()` needs no witness, for alarms. `Heat.reported` is written down by `Record` (outside jobs) and moves `TownBook.standing(district)`. `Game._on_arrested` asks `town.jail.takes(level)` where an arrest ends.
 - `player.occupied` freezes her hands and feet, `player.disarmed` puts her weapons away. Both are set by the parts above only.
 - People: `Townsfolk.ALL` has their words, likes and what friendship brings; `Town._rows()` what they offer; `HostScreen` shows it.

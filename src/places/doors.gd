@@ -14,6 +14,7 @@ class Pair:
 	var body: StaticBody3D
 	var open := 1.0
 	var hours: Label3D
+	var private := false  # hers alone: it opens as she comes to it and shuts behind her
 
 var game: Game
 var pairs: Dictionary[StringName, Pair] = {}
@@ -51,12 +52,13 @@ func hang(place: StringName, frame: Transform3D, wide: float, high: float, paint
 		hinge.add_child(leaf)
 		add_child(hinge)
 		pair.leaves.append(hinge)
-		if side < 0.0:
+		if side < 0.0 and hours != Vector2.ZERO:
 			pair.hours = _card(hours)
 			pair.hours.position = Vector3(-side * wide * 0.25, 1.62, -0.055)
 			leaf.add_child(pair.hours)
 	pairs[place] = pair
-	_swing(pair, 1.0)
+	pair.private = hours == Vector2.ZERO
+	_swing(pair, 0.0 if pair.private else 1.0)
 
 
 ## One leaf from its hinge at x = 0 toward `way`: a frame, a pane above and a panel below.
@@ -127,7 +129,7 @@ func _physics_process(delta: float) -> void:
 	for place in pairs:
 		var pair := pairs[place]
 		if pair.frame.origin.distance_squared_to(here) > NEAR * NEAR:
-			var far := 0.0 if _holds(place) else 1.0
+			var far := 0.0 if _holds(place) or pair.private else 1.0
 			if pair.open != far:
 				_swing(pair, far)
 			continue
@@ -137,6 +139,8 @@ func _physics_process(delta: float) -> void:
 		var wanted := 0.0 if _holds(place) and not inside and not in_the_way else 1.0
 		if _holds(place) and in_the_way and not inside and pair.open < 0.5:
 			wanted = 0.0  # a locked door does not open for whoever stands before it
+		if pair.private and wanted > 0.5 and not (absf(local.x) < pair.wide * 0.5 + 0.9 and absf(local.z) < 2.4):
+			wanted = 0.0
 		if is_equal_approx(pair.open, wanted):
 			continue
 		if pair.open == 1.0 or pair.open == 0.0:

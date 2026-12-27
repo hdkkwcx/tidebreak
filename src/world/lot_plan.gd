@@ -67,6 +67,10 @@ const LATE := [
 	[&"barber", &"terrace", Vector2(-101, 164)],  # by the safehouse
 	[&"vesper", &"block", Vector2(244, 287)],
 	[&"penrose", &"quay_house", Vector2(273, 363)],
+	[&"dovecote", &"quay_house", Vector2(165, 283)],  # up from the ferry, for those who have just arrived
+	[&"flat", &"terrace", Vector2(-87, 78)],  # above the town
+	[&"cottage", &"villa", Vector2(465, 761)],  # its windows look at the lighthouse
+	[&"laundry", &"terrace", Vector2(-189, 337)],
 ]
 
 

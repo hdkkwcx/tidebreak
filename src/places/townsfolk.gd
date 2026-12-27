@@ -85,6 +85,28 @@ const ALL := {
 			[2, "Lind used to do nights here. Drew little boats in the margins of the arrest book. I leave them in."],
 			[3, "Nineteen years, and you are the first who ever asked how I am before asking what I know."],
 		]},
+	&"ansel": {"name": "Ansel Dovecote", "place": &"dovecote", "about": "Lets half the town and lives in one room above the shop. Knows which steps creak.", "likes": [&"postcard", &"barometer", &"umbrella"],
+		"thanks": "For the shelf in the window, where people look before they see the prices. Thank you.",
+		"perk": ["A tenth off the rent", "Two weeks' grace when the rent is late"],
+		"lines": [
+			[0, "People say they want a view. What they want is a door that shuts."],
+			[0, "I never ask why somebody is moving. I look at how many boxes there are, and then I know."],
+			[1, "My grandfather numbered the holes. Forty-one has no key. Nobody has ever asked for forty-one."],
+			[1, "The Trust wanted to buy the whole wall. I told them it was load-bearing. It is, in a way."],
+			[2, "Your uncle's yard was on this list once, for a week, in a bad winter. I mislaid the card. Do not tell him."],
+			[3, "I could live in any house in this town. I have the keys. I like to hear the bell of the shop."],
+		]},
+	&"wenna": {"name": "Wenna Sorrel", "place": &"laundry", "about": "Washes for the whole west side. Plays the guitar on her balcony, against the neighbour.", "likes": [&"music_box", &"comb", &"glass_float"],
+		"thanks": "And there is nothing the matter with it? People only ever bring me things with something the matter.",
+		"perk": ["Half price at the drums", "One wash a day on the house"],
+		"lines": [
+			[0, "Salt comes out. Oil comes out. What people did in it, that is between them and the drum."],
+			[0, "Everybody's shirts look the same when they are wet. I find that restful."],
+			[1, "A constable was here with a description. 'Dark jacket.' I have forty dark jackets. I showed him all of them."],
+			[1, "I wrote a song about washing day. They play it on the island wireless. The neighbour says it is his."],
+			[2, "You can tell a mechanic by the cuffs, and a smuggler by how often the cuffs are new."],
+			[3, "If you ever have to leave without a coat, take one off the line. I shall say the wind had it."],
+		]},
 }
 
 

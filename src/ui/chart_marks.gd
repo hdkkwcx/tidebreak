@@ -33,6 +33,10 @@ const LINES := {
 	&"ring": [[Vector2(0.55, 0.30), Vector2(0.48, 0.57), Vector2(0.28, 0.78), Vector2(0.00, 0.85), Vector2(-0.27, 0.78), Vector2(-0.48, 0.57), Vector2(-0.55, 0.30), Vector2(-0.48, 0.03), Vector2(-0.28, -0.18), Vector2(-0.00, -0.25), Vector2(0.28, -0.18), Vector2(0.48, 0.02), Vector2(0.55, 0.30)], [Vector2(-0.35, -0.55), Vector2(-0.15, -0.85), Vector2(0.15, -0.85), Vector2(0.35, -0.55), Vector2(0, -0.2), Vector2(-0.35, -0.55)]],
 	&"clock": [[Vector2(0.80, 0.00), Vector2(0.69, 0.40), Vector2(0.40, 0.69), Vector2(0.00, 0.80), Vector2(-0.40, 0.69), Vector2(-0.69, 0.40), Vector2(-0.80, 0.00), Vector2(-0.69, -0.40), Vector2(-0.40, -0.69), Vector2(-0.00, -0.80), Vector2(0.40, -0.69), Vector2(0.69, -0.40), Vector2(0.80, -0.00)], [Vector2(0, -0.5), Vector2(0, 0), Vector2(0.35, 0.2)]],
 	&"pad": [[Vector2(-0.75, -0.3), Vector2(0.75, -0.3)], [Vector2(0, -0.3), Vector2(0, 0.0)], [Vector2(-0.35, 0.0), Vector2(0.35, 0.0), Vector2(0.35, 0.35), Vector2(-0.35, 0.35), Vector2(-0.35, 0.0)], [Vector2(-0.6, 0.7), Vector2(0.6, 0.7)]],
+	&"key": [[Vector2(0.1, -0.1), Vector2(-0.7, 0.7)], [Vector2(-0.7, 0.7), Vector2(-0.45, 0.85)], [Vector2(-0.45, 0.45), Vector2(-0.2, 0.62)],
+		[Vector2(0.1, -0.1), Vector2(0.0, -0.45), Vector2(0.2, -0.75), Vector2(0.55, -0.78), Vector2(0.78, -0.5), Vector2(0.7, -0.15), Vector2(0.4, 0.0), Vector2(0.1, -0.1)]],
+	&"drum": [[Vector2(-0.7, -0.8), Vector2(0.7, -0.8), Vector2(0.7, 0.8), Vector2(-0.7, 0.8), Vector2(-0.7, -0.8)], [Vector2(-0.7, -0.5), Vector2(0.7, -0.5)],
+		[Vector2(0.45, 0.15), Vector2(0.32, 0.47), Vector2(0.0, 0.6), Vector2(-0.32, 0.47), Vector2(-0.45, 0.15), Vector2(-0.32, -0.17), Vector2(0.0, -0.3), Vector2(0.32, -0.17), Vector2(0.45, 0.15)]],
 	&"dot": [],
 }
 

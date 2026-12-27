@@ -172,6 +172,55 @@ func seize() -> int:
 	return count
 
 
+# ---- her homes ---------------------------------------------------------------------------------------------------------
+
+## What is kept about one home, see Homes.
+func home(which: StringName) -> Dictionary:
+	return _page(&"homes").get_or_add(which, {})
+
+
+## Her trunk, which stands in every home at once. Nobody searches it.
+func trunk() -> Dictionary:
+	return _page(&"trunk")
+
+
+## Moves one thing from the bag to the trunk, or back.
+func stow(item: StringName, away: bool) -> void:
+	var from := bag() if away else trunk()
+	var to := trunk() if away else bag()
+	if from.get(item, 0) < 1:
+		return
+	from[item] -= 1
+	if from[item] == 0:
+		from.erase(item)
+	to[item] = to.get(item, 0) + 1
+
+
+# ---- what she was seen in ----------------------------------------------------------------------------------------------
+
+const REMEMBERED := 3  # days
+
+
+func note_look(outfit: StringName) -> void:
+	_page(&"looks")[outfit] = _profile.day
+
+
+func knows_look(outfit: StringName) -> bool:
+	return _page(&"looks").has(outfit) and _profile.day - int(_page(&"looks")[outfit]) < REMEMBERED
+
+
+func known_looks() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for outfit: StringName in _page(&"looks"):
+		if knows_look(outfit):
+			out.append(outfit)
+	return out
+
+
+func clean_look(outfit: StringName) -> void:
+	_page(&"looks").erase(outfit)
+
+
 # ---- hair ------------------------------------------------------------------------------------------------------------
 
 func hair() -> Dictionary:

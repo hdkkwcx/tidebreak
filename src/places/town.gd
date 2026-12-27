@@ -3,7 +3,7 @@ extends Node
 ## The rooms of the town as places to spend time in: who is there to talk to, what can be used, and what it leaves behind.
 ## Rooms are described by Interiors, people by Townsfolk, memory by TownBook. This joins them to the game.
 
-const HOSTS := {&"suvi": &"noodles", &"pim": &"arcade", &"cass": &"barber", &"halina": &"bar", &"vesper": &"vesper", &"penrose": &"penrose", &"tamm": &"police_station"}
+const HOSTS := {&"suvi": &"noodles", &"pim": &"arcade", &"cass": &"barber", &"halina": &"bar", &"vesper": &"vesper", &"penrose": &"penrose", &"tamm": &"police_station", &"ansel": &"dovecote", &"wenna": &"laundry"}
 const PLAY := 2  # marks a go
 const MENDING := 45
 const PENNY := 5
@@ -18,6 +18,7 @@ const DAYLIGHT := 0.5  # what the sky adds to the walls of a room
 const MOONLIGHT := 0.1
 const ACROSS := Interiors.REAL_LAMP.x + Interiors.REAL_LAMP.y  # metres from which a room has no real lamp left
 const NIGHT_LIGHT := 0.24
+const NO_LAMP := Vector2(-1.0, 0.5)  # instead of Interiors.REAL_LAMP: the paint shows the first lamp's light as well
 
 var game: Game
 var fixtures := Fixtures.new()
@@ -31,6 +32,8 @@ var burglary := Burglary.new()
 var curios := Curios.new()
 var jail := Jail.new()
 var desks := Desks.new()
+var life := HomeLife.new()
+var laundry := Laundry.new()
 var shift: Shift
 var book: TownBook:
 	get: return TownBook.of(game.profile)
@@ -59,18 +62,20 @@ func _ready() -> void:
 	fixtures.game = game
 	add_child(fixtures)
 	doors.game = game
-	doors.is_shut = func(place: StringName) -> bool: return is_shut.call(place)
+	doors.is_shut = func(place: StringName) -> bool: return life.homes.is_locked(place) if Interiors.HOMES.has(place) else is_shut.call(place)
 	add_child(doors)
 	for screen: Screen in [host, arcade, darts, piano, work]:
 		add_child(screen)
 	desks.town = self
 	desks.game = game
-	for part: Node in [burglary, curios, jail]:
+	laundry.town = self
+	laundry.game = game
+	for part: Node in [burglary, curios, jail, life]:
 		part.town = self
 		part.game = game
 		add_child(part)
 	game.heat.reported.connect(_on_reported)
-	game.heat.patience = func(at: Vector3) -> float: return clampf(1.0 + book.standing(_district(at)) * 0.03, 0.4, 1.3)
+	game.heat.patience = func(at: Vector3) -> float: return clampf(1.0 + book.standing(_district(at)) * 0.03, 0.4, 1.3) * (Laundry.SOONER if _is_described() else 1.0)
 	game.player.health.hurt.connect(func(_info: DamageInfo) -> void:
 		_startled = true
 		if work.visible:
@@ -116,6 +121,8 @@ func _fit(rooms: Dictionary) -> void:
 	burglary.fit(rooms)
 	curios.fit(rooms)
 	jail.fit(rooms)
+	life.fit(rooms)
+	laundry.fit(rooms)
 	for part: Node in [doors, burglary, curios, jail]:
 		Interiors.light_up(part)
 	for who: Array in [[&"vesper", [0.0, 6.35, 0.0, 8.3], "Talk to Odile Vesper"], [&"penrose", [-3.6, 6.2, -3.6, 8.2], "Talk to Penrose"]]:
@@ -183,7 +190,7 @@ func _talk(who: StringName, about_darts := false) -> void:
 		AudioDirector.play_ui(&"ui_error")
 		Events.message.emit("%s: Not you. I saw who came through my door at night. Come back when I have forgotten it." % Townsfolk.ALL[who].name, 4.0)
 		return
-	var closer := book.grow(who, 1, &"visit")
+	var closer := book.grow(who, 2 if book.feels(&"fresh") else 1, &"visit")
 	var line := "Well? The board is free. Who do you want to lose to?" if about_darts else Townsfolk.line(who, book)
 	if closer:
 		_tell_closer(who)
@@ -212,7 +219,10 @@ func _rows() -> Array:
 	var out: Array = desks.rows(who)
 	if jail.is_held():
 		return out
+	out.append_array(laundry.rows_elsewhere(who))
 	match who:
+		&"ansel": out.append_array(life.rows())
+		&"wenna": out.append_array(laundry.rows())
 		&"suvi":
 			for id: StringName in NoodleBar.DISHES:
 				var dish: Dictionary = NoodleBar.DISHES[id]
@@ -245,7 +255,7 @@ func _rows() -> Array:
 		var idle := game.director.mission == null
 		out.append(_row("Work a shift", "%s. Remember what they order, fetch it, bring it." % ShiftRound.grade(worked)[1], "Two and a half minutes" if idle else "You have a job in hand", _start_shift.bind(place), idle and not (company.call(place) as Array).is_empty()))
 	for item: StringName in book.bag():
-		if Goods.ALL.has(item) and not Goods.is_stolen(item) and item != &"pick":
+		if Goods.ALL.has(item) and not Goods.is_stolen(item) and not Goods.is_kept(item) and item != &"pick":
 			out.append(_row("Give the %s" % Goods.title(item).to_lower(), Goods.ALL[item].detail, "One gift a day" if book.done_today(StringName(who + "_gift")) else "", _give.bind(who, item), not book.done_today(StringName(who + "_gift"))))
 	return out
 
@@ -649,6 +659,15 @@ func pass_time(hours: float, meanwhile: Callable) -> void:
 	_busy = false
 
 
+## An hour on a bunk nobody knows of. A search passes overhead.
+func lie_low() -> void:
+	await pass_time(1.0, func() -> void:
+		if game.heat.level > 0:
+			game.heat.clear()
+			game.dispatch.stand_down()
+		game.player.health.heal(25.0))
+
+
 ## By a way that is on no map, to a spot in another room.
 func go_below(place: StringName, spot: Vector3) -> void:
 	var door: Transform3D = game.map.interiors[place].door
@@ -693,7 +712,15 @@ func dearer(place: StringName, price: int) -> int:
 func _on_reported(kind: StringName) -> void:
 	if game.director.mission == null:
 		Record.add(book, kind)
+		_note_look()
 	book.sway(_district(game.heat.last_seen), -3 if kind == &"killing" else -1)
+
+
+func _note_look() -> void:
+	var worn := Wardrobe.worn(game.profile)
+	if not book.knows_look(worn):
+		game.hud.note("Constabulary", "They have written down: %s" % Wardrobe.OUTFITS[worn].title.to_lower())
+	book.note_look(worn)
 
 
 # ---- what lasts ------------------------------------------------------------------------------------------------------
@@ -710,9 +737,14 @@ func _physics_process(delta: float) -> void:
 
 
 func _feel() -> void:
-	game.player.health.recovers_to = 0.8 if book.feels(&"warm") else 0.5
+	game.player.health.recovers_to = (0.8 if book.feels(&"warm") else 0.5) + (0.1 if book.feels(&"rested") else 0.0)
 	game.player.vigour = VIGOUR if book.feels(&"light") else 1.0
-	game.heat.ease = (EASE if book.feels(&"new_face") else 1.0) * (Record.HARDER if Record.is_known(book) else 1.0) * (Curios.HIDDEN if curios.is_hidden(game.player.global_position) else 1.0)
+	game.heat.ease = (EASE if book.feels(&"new_face") else 1.0) * (Record.HARDER if Record.is_known(book) else 1.0) * (Curios.HIDDEN if curios.is_hidden(game.player.global_position) or life.is_hidden(game.player.global_position) else 1.0) * (Laundry.KNOWN if _is_described() else 1.0)
+
+
+## Dressed as the constables have it written down. In a job they have other things to go by.
+func _is_described() -> bool:
+	return game.director.mission == null and book.knows_look(Wardrobe.worn(game.profile))
 
 
 ## The lamps of the new rooms shine only on what is marked as standing indoors. Ines is, while she is there.
@@ -727,6 +759,10 @@ func _light_up_who_is_in() -> void:
 			Interiors.light_up(constable)
 
 
+func _is_dark(place: StringName) -> bool:
+	return not life.homes.is_hers(place) if Interiors.HOMES.has(place) else burglary.is_dark(place)
+
+
 ## A room that is shut keeps one night light's worth.
 func _tend_lamps() -> void:
 	var day: float = daylight.call()
@@ -736,22 +772,41 @@ func _tend_lamps() -> void:
 	for room: MeshInstance3D in get_tree().get_nodes_in_group(&"room_paint"):
 		var paint: ShaderMaterial = room.material_override
 		paint.set_shader_parameter("daylight", lerpf(MOONLIGHT, DAYLIGHT, day))
-		var shader := Interiors.ROOM_FAR if room.get_meta(&"room") != within and not (day >= 0.02 and shines_in.call(room.global_basis * (room.get_meta(&"out") as Vector3))) and eye.distance_to(room.to_global(room.get_meta(&"lamp"))) > ACROSS else Interiors.ROOM_PAINT
+		var place: StringName = room.get_meta(&"room")
+		var lit := _is_at(place, within) if place in HomeRooms.PLACES_OF else place == within or eye.distance_to(room.to_global(room.get_meta(&"lamp"))) <= ACROSS
+		var shader := Interiors.ROOM_PAINT if lit or day >= 0.02 and shines_in.call(room.global_basis * (room.get_meta(&"out") as Vector3)) else Interiors.ROOM_FAR
 		if paint.shader != shader:
 			paint.shader = shader
+		if place in HomeRooms.PLACES_OF:
+			paint.set_shader_parameter("real_lamp", Interiors.REAL_LAMP if lit else NO_LAMP)
+	for spot: SpotLight3D in get_tree().get_nodes_in_group(&"room_spots"):
+		if spot.get_meta(&"room") in HomeRooms.PLACES_OF:
+			spot.visible = _is_at(spot.get_meta(&"room"), within)
 	for fill: OmniLight3D in get_tree().get_nodes_in_group(&"room_fills"):  # seen from outside it stops at the front, or the street pays for it
 		var reach: Vector2 = fill.get_meta(&"reach")
 		fill.omni_range = reach.x if fill.get_meta(&"room") != within and eye.distance_to(fill.global_position) > ACROSS else reach.y
+		if fill.get_meta(&"room") in HomeRooms.PLACES_OF:  # it shines on people only, and at home there is only Ines
+			fill.visible = _is_at(fill.get_meta(&"room"), within) or not Interiors.HOMES.has(fill.get_meta(&"room")) and not _is_dark(fill.get_meta(&"room"))
 	for probe: ReflectionProbe in get_tree().get_nodes_in_group(&"room_probes"):
 		probe.visible = probe.get_meta(&"room") == within or eye.distance_to(probe.global_position) < ACROSS
 	for lamp in get_tree().get_nodes_in_group(&"room_lamps"):
-		var bright: float = lamp.get_meta(&"full") * (NIGHT_LIGHT if burglary.is_dark(lamp.get_meta(&"place")) else 1.0)
+		var bright: float = lamp.get_meta(&"full") * (NIGHT_LIGHT if _is_dark(lamp.get_meta(&"place")) else 1.0)
 		if lamp is Light3D:
 			lamp.light_energy = bright
 		elif lamp is MeshInstance3D:
 			((lamp as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("lamplight", bright)
 		elif not is_equal_approx((lamp as ReflectionProbe).ambient_color_energy, bright):
 			(lamp as ReflectionProbe).ambient_color_energy = bright
+
+
+## Whether she or the camera is in a room, or she is about to step into it. Until then its real lamps are out: they would
+## shine on people alone, and cost every point of the street they reach.
+func _is_at(place: StringName, within: StringName) -> bool:
+	if place == within:
+		return true
+	var room: Dictionary = game.map.interiors[place]
+	var at := (room.door as Transform3D).affine_inverse() * game.player.global_position
+	return absf(at.x) < room.size.x * 0.5 and at.z > -2.2 and at.z < room.size.z + 1.0 and absf(at.y) < 3.0
 
 
 ## Once a search has ended the constables have a new description, so that a cut is good for one escape.

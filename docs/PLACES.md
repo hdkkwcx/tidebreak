@@ -2,7 +2,7 @@
 
 The plan for new places to enter, approved by the user on 26 Dec 2026. What is built is described in `progress.md`, under the same heading. This file says what is still to come and the rules for it.
 
-**Stand on 27 Dec 2026:** phases 0 to 2 are on `main` (pull requests 5 and 14). **Phase 3 does not start before the user has said what they think of phase 1.** That feedback may change what follows.
+**Stand on 27 Dec 2026:** phases 0 to 2 are on `main` (pull requests 5 and 14). The user on phase 1: "Good, go on like this", so the mix stays: talk, small games, things to use. Phase 3 is built (see `progress.md`). Phase 4 is next.
 
 ## What the user chose
 - Both islands, Port Maren first.
@@ -15,13 +15,13 @@ The plan for new places to enter, approved by the user on 26 Dec 2026. What is b
 - [x] **0. Groundwork:** things to use in a room, what the town remembers, doors, a bag, witnesses in shops.
 - [x] **1. An evening out:** Third Bell Noodles, Sundry Arcade, Ostler Barbers, more at the Pilot's Rest.
 - [x] **2. The wrong side of the counter:** Vesper Jewellers, Penrose Antiques, the constabulary hall.
-- [ ] **3. Somewhere to live**
+- [x] **3. Somewhere to live:** Dovecote Rentals, a flat, a cottage with a cellar, Greywater Laundry.
 - [ ] **4. Work and wheels**
 - [ ] **5. Nights and money**
 - [ ] **6. The rooms of Skelmar**
 - [ ] **7. Tying it together**
 
-House numbers are lots of the map. All eleven below were still empty on 27 Dec 2026. The final choice is made by looking at pictures.
+House numbers are lots of the map. Those of phases 4 and 5 were still empty on 27 Dec 2026. The final choice is made by looking at pictures.
 
 ### Phase 3, somewhere to live
 Brings renting, owning, furnishing, storage and daily life.
@@ -33,6 +33,8 @@ Brings renting, owning, furnishing, storage and daily life.
 | A house by the lighthouse | villa 1118 | The dear one: more room, a view, a cellar with a secret |
 | Greywater Laundry | terrace 774 | Washing takes the trace of a crime out of her clothes. Notes in pockets begin small quests |
 | *Safehouse, extended* | as now | Shower, cook, change clothes, store things |
+
+**The user decided on 27 Dec 2026:** the flat is let (or bought later), the cottage only sold. Whoever does not pay is locked out until she does, and loses nothing. Furniture goes on fixed spots, with a choice of pieces for each.
 
 ### Phase 4, work and wheels
 Brings careers with ranks, and buying and tuning cars.
@@ -70,7 +72,7 @@ Brings owning a business.
 - Balance of prices, wages and takings against jobs and races. A stand-in plays 20 game days and prints her money.
 
 ## How the shared systems behave
-- **Friendship:** about 14 people with names in the end, seven so far. It grows through visits, gifts and quests and falls through crimes they see. It opens discounts, tips, lessons, a hiding place. With two of them it can become more than
+- **Friendship:** about 14 people with names in the end, nine so far. It grows through visits, gifts and quests and falls through crimes they see. It opens discounts, tips, lessons, a hiding place. With two of them it can become more than
   friendship, told in talk alone.
 - **Standing:** one figure for each district, moved by what is seen there. It changes prices and how soon people call the constables.
 - **Schedules** (not built yet)**:** each named person has a day: work, meal, evening, home. Only those near Ines exist as figures; for the rest the clock is enough.

@@ -234,3 +234,54 @@ def _(r, i):
     add(out, lp(noise(r, 0.09), 1500) * decay(0.09, 0.03), 0.008, 0.9)
     add(out, modes(0.6, [f * 1.9, f * 4.4, f * 7.0], [.3, .15, .08], [1, .7, .4], r, 0.0005), 0.13, 0.45)
     return fade(out, 0.0005, 0.5)
+
+
+@sound("shower", "foley", 1, volume=-2, reach=14)
+def _(r, i):
+    """Water on tiles: a steady hiss, drops over it, and the pipe knocking as it is turned off."""
+    seconds = 5.0
+    out = bp(noise(r, seconds), 1400, 9000, 1) * 0.42 + bp(noise(r, seconds), 300, 1200, 1) * 0.16
+    for _ in range(150):
+        f = r.uniform(700, 2600)
+        add(out, modes(0.05, [f, f * 1.6], [.010, .006], [1, .4], r, 0.0008), r.uniform(0.1, seconds - 0.5), r.uniform(0.05, 0.2))
+    out = out * curve(seconds, [(0, 0.0), (0.35, 1.0), (seconds - 0.7, 1.0), (seconds - 0.25, 0.05), (seconds, 0.0)])
+    add(out, modes(0.2, [140, 310, 520], [.06, .04, .02], [1, .6, .3], r, 0.001), seconds - 0.3, 0.35)
+    return fade(out, 0.05, 0.05)
+
+
+@sound("frying", "foley", 1, reach=12)
+def _(r, i):
+    """Something goes into a hot pan and spits."""
+    seconds = 3.4
+    out = hp(noise(r, seconds), 3500, 1) * 0.22 * curve(seconds, [(0, 0.0), (0.12, 1.0), (0.8, 0.55), (seconds - 0.4, 0.5), (seconds, 0.0)])
+    add(out, modes(0.3, [420, 980, 1730], [.08, .06, .03], [1, .6, .3], r, 0.001), 0.01, 0.3)
+    for _ in range(90):
+        add(out, hp(noise(r, 0.012), 2500, 1) * decay(0.012, 0.003), r.uniform(0.15, seconds - 0.4), r.uniform(0.15, 0.7))
+    return fade(out, 0.004, 0.2)
+
+
+@sound("washing_drum", "foley", 1, reach=18)
+def _(r, i):
+    """A drum of wet shirts: a motor's hum, and a soft fall with every turn."""
+    seconds = 5.5
+    level = curve(seconds, [(0, 0.0), (0.5, 1.0), (seconds - 0.9, 1.0), (seconds, 0.0)])
+    t = np.arange(len(level)) / SR
+    out = (np.sin(2 * np.pi * 50 * t) * 0.16 + np.sin(2 * np.pi * 100 * t) * 0.09 + lp(noise(r, seconds), 260) * 0.3) * level
+    at = 0.35
+    while at < seconds - 0.8:
+        add(out, lp(noise(r, 0.3), 420) * decay(0.3, 0.07), at, 1.1)
+        add(out, bp(noise(r, 0.35), 500, 2200, 1) * decay(0.35, 0.10), at + 0.03, 0.22)
+        at += 0.62 + r.uniform(-0.02, 0.02)
+    return fade(out, 0.02, 0.3)
+
+
+@sound("trunk_lid", "foley", 1)
+def _(r, i):
+    """Two clasps, then a heavy lid leaning back on its hinges."""
+    out = silence(1.0)
+    for at in (0.01, 0.13):
+        add(out, modes(0.12, [1900, 3100, 4700], [.02, .015, .01], [1, .7, .4], r, 0.0004), at, 0.5)
+    creak = svf(noise(r, 0.4), curve(0.4, [(0, 380), (0.4, 620)]), 14.0, "bp") * curve(0.4, [(0, 0.0), (0.1, 1.0), (0.4, 0.0)])
+    add(out, creak, 0.26, 0.5)
+    add(out, modes(0.3, [95, 170, 260], [.08, .05, .04], [1, .7, .4], r, 0.002), 0.62, 0.9)
+    return fade(out, 0.0004, 0.1)

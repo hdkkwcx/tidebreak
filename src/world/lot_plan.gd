@@ -71,6 +71,9 @@ const LATE := [
 	[&"flat", &"terrace", Vector2(-87, 78)],  # above the town
 	[&"cottage", &"villa", Vector2(465, 761)],  # its windows look at the lighthouse
 	[&"laundry", &"terrace", Vector2(-189, 337)],
+	[&"cab_office", &"warehouse", Vector2(313, 448)],
+	[&"fire_house", &"shed", Vector2(-354, 406)],  # where the Ashworks begin
+	[&"car_dealer", &"warehouse", Vector2(232, 354)],  # its windows look at the ferry
 ]
 
 

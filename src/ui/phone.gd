@@ -529,6 +529,9 @@ func show_jobs() -> void:
 		var live: bool = game.director.mission == null and (not job.has("ready") or job.ready.call())
 		var row := _list_row(job.title, "Story" if job.get("story", false) else "Side job", UiStyle.grouped(job.pay), show_job.bind(job), live)
 		first = first if first else row
+	var known := Careers.KINDS.filter(func(kind: StringName) -> bool: return Careers.done(game.town.book, kind) > 0)
+	var trades := _list_row("Shifts and grades", "%d of %d kinds of work tried" % [known.size(), Careers.KINDS.size()], "", show_trades)
+	first = first if first else trades
 	if not game.profile.finished.is_empty():
 		var again := _list_row("Finished jobs", "Play one again for a quarter of the pay", str(game.profile.finished.size()), show_finished, game.director.mission == null)
 		first = first if first else again
@@ -536,6 +539,25 @@ func show_jobs() -> void:
 		words("Nothing going. Try again when the tide turns.", 23)
 		first = button("Back", go_back, 25)
 	first.grab_focus()
+
+
+## Work with grades, and where to ask for it. Choosing one sets a course there.
+func show_trades() -> void:
+	page("Shifts and grades", "", show_jobs)
+	var book := game.town.book
+	var first: Button
+	for kind in Careers.KINDS:
+		var trade: Dictionary = Careers.ALL[kind]
+		if not game.places.has(trade.place):
+			continue
+		var done := Careers.done(book, kind)
+		var next := Careers.to_next(book, kind)
+		var detail := "Ask at %s" % Places.title(trade.place) if done == 0 else "%s. %d done%s" % [Careers.title(book, kind), done, ", %d more to the next grade" % next if next > 0 else ""]
+		var row := _list_row(trade.title, detail, "x %.1f" % Careers.rate(book, kind), func() -> void:
+			game.interface.set_waypoint(game.places[trade.place].origin)
+			leave())
+		first = first if first else row
+	(first if first else button("Back", go_back, 25)).grab_focus()
 
 
 ## Story jobs already done, to play again. Her money, cars and place in the story stay as they are.

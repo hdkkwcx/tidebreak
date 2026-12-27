@@ -114,7 +114,7 @@ func _open_up() -> void:
 	body.bay = spec.bay
 	body.band = 0.0
 	body.back = [&"blank"]
-	body.sides = [] if lot.style != &"warehouse" else [&"clerestory", &"blank"]
+	body.sides = [] if not Interiors.has_gate(lot.place) else [&"clerestory", &"blank"]
 	if lot.style == &"civic":
 		body.ground = &"window_tall"
 		return  # its sign hangs from the portico
@@ -124,12 +124,13 @@ func _open_up() -> void:
 		return
 	if Interiors.SAME_AS.has(lot.place):
 		return
-	if CityMaterials.NAMED.has(lot.place):
+	var gate := Interiors.has_gate(lot.place)
+	if CityMaterials.NAMED.has(lot.place) and not gate:
 		body.ground = &"shop"
-	var shop := Interiors.kind(lot.place) in [&"gun_shop", &"clothes_shop", &"bar"] or CityMaterials.NAMED.has(lot.place)
+	var shop := Interiors.kind(lot.place) in [&"gun_shop", &"clothes_shop", &"bar"] or CityMaterials.NAMED.has(lot.place) and not gate
 	if shop:
 		signs.append([Transform3D(Basis(Vector3.UP, PI), Vector3(0, body.rise * 2.75 / FacadeKit.H + 0.36, -0.285)), 5.6, 0.52, _sign_index()])
-	elif lot.style == &"warehouse":
+	elif gate:
 		signs.append([Transform3D(Basis(Vector3.UP, PI), Vector3(0, body.rise * 2.56 / FacadeKit.H + 0.62, -0.17)), 8.0, 0.85, _sign_index()])
 
 
@@ -635,6 +636,12 @@ func draw(parts: CityParts) -> void:
 			fitter = LawRooms.new()
 		elif lot.place in HomeRooms.PLACES_OF:
 			fitter = HomeRooms.new()
+		elif lot.place == &"cab_office":
+			fitter = CabRoom.new()
+		elif lot.place == &"fire_house":
+			fitter = FireRoom.new()
+		elif lot.place == &"car_dealer":
+			fitter = DealerRoom.new()
 		elif lot.place in EveningRooms.EVENING:
 			fitter = EveningRooms.new()
 		fitter.furnish(parts, lot)
@@ -722,10 +729,11 @@ func _room_half() -> float:
 
 func _open_bay(i: int, count: int) -> StringName:
 	if i == count / 2:
-		return &"gate" if lot.style == &"warehouse" else &"entry"
+		return &"gate" if Interiors.has_gate(lot.place) else &"entry"
 	match Interiors.kind(lot.place):
 		&"safehouse", &"flat", &"cottage": return &"window_clear"
-		&"garage", &"boatyard": return &"clerestory" if i % 2 else &"roller"
+		&"garage", &"boatyard", &"fire_house": return &"clerestory" if i % 2 else &"roller"
+		&"cab_office": return &"shop_clear" if i % 2 else &"clerestory"
 	return &"shop_clear"
 
 
@@ -772,7 +780,7 @@ func _doorway(parts: CityParts, front: Transform3D) -> void:
 	var solid := parts.solid
 	var count := maxi(roundi((mass.x1 - mass.x0) / mass.bay), 1)
 	var wide := (mass.x1 - mass.x0) / count
-	var gate := lot.style == &"warehouse"
+	var gate := Interiors.has_gate(lot.place)
 	var hole := _hole(mass, &"gate" if gate else &"entry", wide)
 	var half := hole.size.x * 0.5
 	var u := Vector2(3, 0.95)
@@ -1307,7 +1315,7 @@ func _room_solids(parts: CityParts, front: Transform3D, mass: Mass, low: float) 
 	add.call(Vector3(mass.x0, 0.0, 0.0), Vector3(-side, ceiling, deep))
 	add.call(Vector3(side, 0.0, 0.0), Vector3(mass.x1, ceiling, deep))
 	var count := maxi(roundi((mass.x1 - mass.x0) / mass.bay), 1)
-	var hole := _hole(mass, &"gate" if lot.style == &"warehouse" else &"entry", (mass.x1 - mass.x0) / count)
+	var hole := _hole(mass, &"gate" if Interiors.has_gate(lot.place) else &"entry", (mass.x1 - mass.x0) / count)
 	add.call(Vector3(mass.x0, 0.0, 0.0), Vector3(hole.position.x, ceiling, t))
 	add.call(Vector3(hole.end.x, 0.0, 0.0), Vector3(mass.x1, ceiling, t))
-	add.call(Vector3(hole.position.x, hole.end.y if lot.style == &"warehouse" else hole.end.y * 2.2 / 2.75, 0.0), Vector3(hole.end.x, ceiling, t))
+	add.call(Vector3(hole.position.x, hole.end.y if Interiors.has_gate(lot.place) else hole.end.y * 2.2 / 2.75, 0.0), Vector3(hole.end.x, ceiling, t))

@@ -37,6 +37,10 @@ const LINES := {
 		[Vector2(0.1, -0.1), Vector2(0.0, -0.45), Vector2(0.2, -0.75), Vector2(0.55, -0.78), Vector2(0.78, -0.5), Vector2(0.7, -0.15), Vector2(0.4, 0.0), Vector2(0.1, -0.1)]],
 	&"drum": [[Vector2(-0.7, -0.8), Vector2(0.7, -0.8), Vector2(0.7, 0.8), Vector2(-0.7, 0.8), Vector2(-0.7, -0.8)], [Vector2(-0.7, -0.5), Vector2(0.7, -0.5)],
 		[Vector2(0.45, 0.15), Vector2(0.32, 0.47), Vector2(0.0, 0.6), Vector2(-0.32, 0.47), Vector2(-0.45, 0.15), Vector2(-0.32, -0.17), Vector2(0.0, -0.3), Vector2(0.32, -0.17), Vector2(0.45, 0.15)]],
+	&"car": [[Vector2(-0.85, 0.35), Vector2(-0.8, 0.0), Vector2(-0.45, -0.08), Vector2(-0.25, -0.42), Vector2(0.3, -0.42), Vector2(0.5, -0.08), Vector2(0.8, 0.02), Vector2(0.85, 0.35), Vector2(-0.85, 0.35)], [Vector2(-0.6, 0.35), Vector2(-0.45, 0.58), Vector2(-0.3, 0.35)], [Vector2(0.3, 0.35), Vector2(0.45, 0.58), Vector2(0.6, 0.35)]],
+	&"cab": [[Vector2(-0.85, 0.35), Vector2(-0.8, 0.0), Vector2(-0.45, -0.08), Vector2(-0.25, -0.42), Vector2(0.3, -0.42), Vector2(0.5, -0.08), Vector2(0.8, 0.02), Vector2(0.85, 0.35), Vector2(-0.85, 0.35)], [Vector2(-0.6, 0.35), Vector2(-0.45, 0.58), Vector2(-0.3, 0.35)], [Vector2(0.3, 0.35), Vector2(0.45, 0.58), Vector2(0.6, 0.35)],
+		[Vector2(-0.18, -0.42), Vector2(-0.18, -0.68), Vector2(0.22, -0.68), Vector2(0.22, -0.42)]],
+	&"flame": [[Vector2(0.0, 0.8), Vector2(-0.45, 0.6), Vector2(-0.6, 0.2), Vector2(-0.35, -0.2), Vector2(-0.25, 0.1), Vector2(-0.1, -0.35), Vector2(0.1, -0.85), Vector2(0.25, -0.3), Vector2(0.55, 0.05), Vector2(0.55, 0.45), Vector2(0.35, 0.7), Vector2(0.0, 0.8)]],
 	&"dot": [],
 }
 

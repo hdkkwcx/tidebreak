@@ -6,14 +6,15 @@ const SHOP_NAMES := ["Brine & Copper", "Halloran Chandlery", "The Slate Kettle",
 	"Osk Lantern Co.", "Fennick's Grocers", "Lower Step Cafe", "Pumice Dental", "Corriveau Tailors", "Saltglass Studio",
 	"North Swell Surf", "Quillon Post", "The Basalt Room", "Marrow & Thyme", "Vantry Hardware", "Greywater Laundry",
 	"Isolde Florist", "Cinder Street Vinyl", "Pell Optical", "Harrow Cycles", "Anchorstone Bank", "Dovecote Rentals",
-	"Kestrel Travel", "Little Caldera", "Ravel Shoes", "Juniper Dispensary", "Sable Coffee", "Oriel Pianos",
+	"Kestrel Cabs", "Little Caldera", "Ravel Shoes", "Juniper Dispensary", "Sable Coffee", "Oriel Pianos",
 	"Third Bell Noodles", "Maren Ferry Tickets", "Tamsin's Repairs", "The Cable House", "Lamplight Cinema", "Ferrow Steakhouse",
-	"Undertow Tattoo", "Mosswell Garden", "Bright Haul Seafood", "Pilot's Rest", "Wick & Wax", "Copperline Phones",
-	"Sundry Arcade", "Ostler Barbers", "Fathom Insurance", "Penrose Antiques", "Hearthside Homes", "Gannet Deli",
+	"Undertow Tattoo", "Mosswell Garden", "Bright Haul Seafood", "Pilot's Rest", "Wick & Wax", "Copperline Motors",
+	"Sundry Arcade", "Ostler Barbers", "Ashworks Fire House", "Penrose Antiques", "Hearthside Homes", "Gannet Deli",
 	"Seamark Uniforms", "Vesper Jewellers", "Rook & Tern", "Tallow Lane Gym", "Plover Toys", "Ashfall Grill"]
 ## Places one can walk into that have their name from that list. No other house in either town bears it.
 const NAMED: Dictionary[StringName, String] = {&"noodles": "Third Bell Noodles", &"arcade": "Sundry Arcade", &"barber": "Ostler Barbers",
-	&"vesper": "Vesper Jewellers", &"penrose": "Penrose Antiques", &"dovecote": "Dovecote Rentals", &"laundry": "Greywater Laundry"}
+	&"vesper": "Vesper Jewellers", &"penrose": "Penrose Antiques", &"dovecote": "Dovecote Rentals", &"laundry": "Greywater Laundry",
+	&"cab_office": "Kestrel Cabs", &"fire_house": "Ashworks Fire House", &"car_dealer": "Copperline Motors"}
 ## Cells after the shop names, addressed as -1, -2 and so on.
 const PLACE_NAMES := ["PORT MAREN CONSTABULARY", "ST. ELMO HOSPITAL", "TIDEBREAK BOATYARD", "COLDWELL MOTOR WORKS", "KEEL STREET ARMS", "MIRA VOSS CLOTHING",
 	"FERRY TERMINAL", "STEPS CABLE CAR", "ASHWORKS GEOTHERMAL", "SUMMIT STATION"]

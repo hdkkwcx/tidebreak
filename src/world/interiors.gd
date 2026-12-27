@@ -45,9 +45,19 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"wall": Color(0.78, 0.76, 0.70), "dado": Color(0.78, 0.76, 0.70), "dado_high": 0.0, "tint": Color(1.0, 0.82, 0.60), "dim": 0.9, "fill": 0.72, "reach": 8.4, "shadow_reach": 4.0},
 	&"cottage": {"floor": &"boards", "rise": 3.5, "ceiling": 3.15, "depth": 12.2, "bay": 4.4, "counter": [0.0, 3.0, 0.0], "clerk": [0.0, 5.0, 0.0],
 		"wall": Color(0.80, 0.79, 0.74), "dado": Color(0.80, 0.79, 0.74), "dado_high": 0.0, "tint": Color(1.0, 0.82, 0.60), "dim": 0.9, "fill": 0.72, "reach": 9.0, "shadow_reach": 4.0},
+	&"cab_office": {"floor": &"concrete", "rise": 5.4, "ceiling": 5.05, "depth": 14.0, "bay": 4.54, "counter": [6.4, 6.0, 180.0], "clerk": [6.4, 8.0, 0.0],
+		"wall": Color(0.70, 0.66, 0.52), "dado": Color(0.16, 0.24, 0.30), "dado_high": 1.4, "tint": Color(1.0, 0.88, 0.68), "dim": 0.62, "fill": 0.72, "reach": 12.0, "shadow_reach": 4.0},
+	&"fire_house": {"floor": &"concrete", "rise": 5.6, "ceiling": 5.2, "depth": 17.0, "bay": 5.98, "counter": [9.6, 5.4, 180.0], "clerk": [9.6, 7.4, 0.0],
+		"wall": Color(0.76, 0.74, 0.68), "dado": Color(0.46, 0.13, 0.09), "dado_high": 1.4, "tint": Color(1.0, 0.92, 0.78), "dim": 0.62, "fill": 0.74, "reach": 15.0, "shadow_reach": 4.0},
+	&"car_dealer": {"floor": &"tiles", "rise": 5.4, "ceiling": 5.05, "depth": 17.0, "bay": 4.78, "counter": [7.4, 12.0, 180.0], "clerk": [7.4, 14.0, 0.0],
+		"wall": Color(0.82, 0.80, 0.74), "dado": Color(0.55, 0.32, 0.18), "dado_high": 0.6, "tint": Color(1.0, 0.94, 0.84), "dim": 0.7, "fill": 0.8, "reach": 13.0, "shadow_reach": 4.0},
 }
 ## Homes to rent or buy. Nobody serves there, and their doors open only for her.
 const HOMES: Array[StringName] = [&"flat", &"cottage"]
+## Rooms whose real lamps are out until she is at the door, so that their windows cost the street next to nothing. Every new room belongs here.
+const THRIFTY: Array[StringName] = [&"dovecote", &"laundry", &"flat", &"cottage", &"cab_office", &"fire_house", &"car_dealer"]
+## Rooms a car can be driven into or out of.
+const GATES: Array[StringName] = [&"garage", &"boatyard", &"cab_office", &"fire_house", &"car_dealer"]
 ## tint, dim and fill, where given, are the colour and strength of its lamps and of the light its walls throw back.
 ## wide: how much of a broad front the room takes up, about its middle. set_back: how far behind the lot's front the wall stands.
 
@@ -58,6 +68,10 @@ const SAME_AS := {&"landfall_garage": &"garage", &"landfall_home": &"safehouse",
 
 static func kind(place: StringName) -> StringName:
 	return SAME_AS.get(place, place)
+
+
+static func has_gate(place: StringName) -> bool:
+	return kind(place) in GATES
 
 
 static func has(place: StringName) -> bool:

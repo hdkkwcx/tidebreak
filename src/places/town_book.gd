@@ -196,6 +196,11 @@ func stow(item: StringName, away: bool) -> void:
 	to[item] = to.get(item, 0) + 1
 
 
+## What is kept about a business of hers, see Trade.
+func business(which: StringName) -> Dictionary:
+	return _page(&"businesses").get_or_add(which, {})
+
+
 # ---- what she was seen in ----------------------------------------------------------------------------------------------
 
 const REMEMBERED := 3  # days

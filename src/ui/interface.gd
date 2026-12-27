@@ -285,6 +285,30 @@ func show_screen(what: String) -> void:
 			cards.table.deal(60)
 			for i in ["dealt", "change", "show"].find(parts[1]) if parts.size() > 1 else 0:
 				cards.choose([3, 1][i])
+		"business", "ledger", "offer":  # business:laundry makes it hers, ledger:laundry opens the books, ledger:laundry:staff or :question a page of them
+			var own := game.town.part(Businesses) as Businesses
+			var trade := own.trade(StringName(parts[1]))
+			if parts[0] == "offer":
+				own.screen.show_offer(trade.place)
+				return
+			if not trade.is_hers():
+				game.town.book.grow(trade.what.who, 40)
+				game.profile.earn(trade.what.price)
+				trade.buy()
+				trade.hire(trade.what.staff.keys()[2])
+				trade.page().merge({"till": trade.what.price * 0.06, "open": 30.0, "ask": 1, "stock": 1.7, "visit": game.profile.day - 2}, true)
+			if parts[0] == "ledger":
+				own.screen.show_ledger(trade.place)
+				if parts.size() > 2:
+					own.screen.call("_show_" + parts[2])
+		"evening": (game.town.part(Evenings) as Evenings).visit(StringName(parts[1]), int(parts[2]) if parts.size() > 2 else 0)
+		"evening_talk":
+			var out := game.town.part(Evenings) as Evenings
+			var friend: Pedestrian = out.people[StringName(parts[1])]
+			out._talk(friend.get_meta(&"place"), friend.get_meta(&"seat"))
+		"evening_seat":
+			var beside: Pedestrian = (game.town.part(Evenings) as Evenings).people[StringName(parts[1])]
+			(game.town.part(Evenings) as Evenings).sit_beside(beside.get_meta(&"place"), beside.get_meta(&"seat"))
 		"barber":
 			var barber := BarberShop.new()
 			barber.profile = game.profile

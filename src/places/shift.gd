@@ -14,6 +14,7 @@ const FLOOR := {
 		"items": {&"stout": [-0.2, 6.2, 0.2, 7.3], &"rum": [2.6, 6.3, 2.9, 7.6], &"bitter": [4.9, 6.2, 4.4, 7.3]},
 		"verbs": {&"stout": "Fill a glass of stout", &"rum": "Ask for a rum", &"bitter": "Fill a glass of bitter"}},
 }
+const OWN_HOUSE := 1.2
 
 var game: Game
 var place: StringName
@@ -31,6 +32,8 @@ static func begin(at: StringName, in_game: Game) -> Shift:
 	var book := in_game.town.book
 	made._people = in_game.town.company.call(at)
 	made.round_ = ShiftRound.start(at, mini(made._people.size(), FLOOR[at].guests.size()), book.count(StringName("shifts_" + at)))
+	if (in_game.town.part(Businesses) as Businesses).is_hers(at):  # in a house of her own, up to what the best earn anywhere
+		made.round_.pay_rate = minf(made.round_.pay_rate * OWN_HOUSE, ShiftRound.GRADES[-1][2])
 	if book.rank(made.round_.job.who) >= TownBook.FRIEND:
 		made.round_.tip_rate = 1.3
 	return made

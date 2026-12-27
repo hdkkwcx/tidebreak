@@ -244,6 +244,8 @@ func show_person(who: StringName) -> void:
 	if Shopkeepers.HOURS.has(person.place):
 		var hours: Vector2 = Shopkeepers.HOURS[person.place]
 		words("Open %s to %s" % [Doors.clock(hours.x), Doors.clock(hours.y)], 22)
+	if book.rank(who) >= TownBook.FRIEND and AfterHours.PLAN.has(who):
+		words("After work: %s" % (game.town.part(Evenings) as Evenings).told(who), 22, UiStyle.TEAL)
 	gap(12)
 	button("Set a course there", func() -> void:
 		game.interface.set_waypoint(game.places[person.place].origin)
@@ -532,6 +534,7 @@ func show_jobs() -> void:
 	var known := Careers.KINDS.filter(func(kind: StringName) -> bool: return Careers.done(game.town.book, kind) > 0)
 	var trades := _list_row("Shifts and grades", "%d of %d kinds of work tried" % [known.size(), Careers.KINDS.size()], "", show_trades)
 	first = first if first else trades
+	_list_row("Your businesses", _businesses_line(), "", show_businesses)
 	if not game.profile.finished.is_empty():
 		var again := _list_row("Finished jobs", "Play one again for a quarter of the pay", str(game.profile.finished.size()), show_finished, game.director.mission == null)
 		first = first if first else again
@@ -558,6 +561,39 @@ func show_trades() -> void:
 			leave())
 		first = first if first else row
 	(first if first else button("Back", go_back, 25)).grab_focus()
+
+
+func _businesses_line() -> String:
+	var owned := Trade.hers(game.profile)
+	if owned.is_empty():
+		return "None yet"
+	var sum := 0
+	for place in owned:
+		sum += Trade.of(game.profile, place).till()
+	return "%s marks wait in %s" % [UiStyle.grouped(sum), "the till" if owned.size() == 1 else "%d tills" % owned.size()]
+
+
+## What she owns and how it stands, and who might sell. Choosing one sets a course there.
+func show_businesses() -> void:
+	page("Your businesses", "", show_jobs)
+	var owned := Trade.hers(game.profile)
+	var first: Button
+	for place: StringName in owned + Trades.ALL.keys().filter(func(one: StringName) -> bool: return not one in owned):
+		if not game.places.has(place):
+			continue
+		var trade := Trade.of(game.profile, place)
+		var host: String = (Townsfolk.ALL[trade.what.who].name as String).get_slice(" ", 0) if game.town.book.warmth(trade.what.who) > 0 else "Whoever works there"
+		var days := trade.days_away()
+		var detail := "%s. Stock %s%s" % ["Here today" if days == 0 else "Yesterday" if days == 1 else "%d days ago" % days, {&"none": "gone"}.get(trade.level(), trade.level()), ". A decision waits" if not trade.question().is_empty() else ""] \
+			if trade.is_hers() else "%s would sell to you" % host if trade.is_offered() else "%s sells to a close friend only" % host
+		var row := _list_row(Places.title(place), detail, ("Full, %s" if trade.is_full() else "%s") % UiStyle.grouped(trade.till()) if trade.is_hers() else "For %s" % UiStyle.grouped(trade.what.price), func() -> void:
+			game.interface.set_waypoint(game.places[place].origin)
+			leave(), trade.is_hers() or trade.is_offered())
+		first = first if first else row
+	gap(6)
+	words("A till fills only while you are up and about, and stops after three days without you." if not owned.is_empty() else "Somebody who trusts you might sell one day.", 22)
+	var back := button("Back", go_back, 25)
+	(first if first else back).grab_focus()
 
 
 ## Story jobs already done, to play again. Her money, cars and place in the story stay as they are.

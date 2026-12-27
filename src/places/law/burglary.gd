@@ -79,6 +79,8 @@ func door_words(place: StringName) -> Array:
 	if not town.doors.is_locked(place):
 		return []
 	var why := "Closed after a break-in" if town.is_closed(place) else "%s opens at %s" % [Places.title(place), Doors.clock(Shopkeepers.HOURS[place].x)]
+	if _is_hers(place):
+		return [] if town.is_busy() else [&"interact", "%s. You have a key" % why]
 	if town.is_busy() or not LOCKS.has(place) or town.book.has(&"pick") == 0:
 		return [&"", why]
 	return [&"interact", "%s. Pick the lock" % why]
@@ -86,6 +88,11 @@ func door_words(place: StringName) -> Array:
 
 func pick_door(place: StringName) -> void:
 	var at := game.player.global_position
+	if _is_hers(place):  # no crime, and a visit all the same, which locks up behind her
+		AudioDirector.play_at(&"lock_opens", at + Vector3.UP)
+		town.doors.forced[place] = true
+		_begin(place)
+		return
 	if not await pick_lock("%s, the street door" % Places.title(place), LOCKS[place]):
 		return
 	AudioDirector.play_at(&"lock_opens", at + Vector3.UP)
@@ -244,10 +251,19 @@ func _take(items: Array) -> void:
 func _till_words(place: StringName) -> Array:
 	if town.is_busy() or not is_dark(place):
 		return []
+	if _is_hers(place):
+		return (town.part(Businesses) as Businesses).till_words(place)
 	return [&"", "The till is empty"] if town.book.feels(StringName("till_" + place)) else [&"interact", "Empty the till"]
 
 
+func _is_hers(place: StringName) -> bool:
+	return (town.part(Businesses) as Businesses).is_hers(place)
+
+
 func _empty_till(place: StringName) -> void:
+	if _is_hers(place):
+		(town.part(Businesses) as Businesses).empty_till(place)
+		return
 	var sum: int = TILLS[place][4] + rng.randi_range(-15, 25)
 	town.book.feel(StringName("till_" + place), REFILL)
 	game.player.act(&"Interact", 0.9)

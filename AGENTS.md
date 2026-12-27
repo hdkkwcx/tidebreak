@@ -47,7 +47,9 @@ Read `progress.md` first: state of play, next work list, weak points, capture op
 ## Contributors
 For everyone but the owner of the repository and the owner's own agents (theirs are in `CLAUDE.md`), and for their AI. The person may be new to programming: use plain words, and say what you are about to do before you do it.
 - **One task, one branch, one pull request.** Start from an up-to-date `main`, name the branch after the task, change nothing that the task does not need.
-  Push that branch only. Never push to `main` and never merge: the owner does. GitHub runs the tests on every pull request (`.github/workflows/tests.yml`).
+  Push that branch only. Never push to `main`. GitHub runs the tests on every pull request (`.github/workflows/tests.yml`).
+- **Merge only your person's own pull request,** and only when all tests have passed, the person has filled in "What I saw in the game" and says that it may go in: `gh pr merge <number> --merge`.
+  What touches something on the list "Ask the owner" below waits for the owner's word. Leave everybody else's pull requests and branches alone.
 - **Before the pull request** run `tests/parallel.sh`, and take a picture if the change can be seen.
 - **You write the pull request,** by the template in `.github/pull_request_template.md`. Say plainly what you did not check. Leave "What I saw in the game" empty and
   give the person the steps to try it: that part is written by them, never by you.

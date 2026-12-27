@@ -11,8 +11,8 @@ const MARGIN := 58.0
 const GUTTER := 42.0
 const PLATE := 188.0
 ## Whoever pays for the empty space at the foot of a column: [large, small].
-const NOTICES := [["The Round Cup", "Coffee. Also advice. The coffee is better."], ["Harrier & Lowe", "Your money is in a vault. So, some days, is Mr Lowe."], ["Greywater Laundry", "Turn out your pockets, or we shall read them."],
-	["Smoke Lane Hams", "Hung since Tuesday."], ["Odd Pots", "Cups without saucers, half price. Saucers, please ask."], ["Moss & Bark, Honey", "The bees are not to blame."], ["Pepper Quay", "Sneezing is free."]]
+const NOTICES := [["The Round Cup", "Coffee. Also advice. The coffee is better."], ["Harrier & Lowe", "Your money is in a vault. So is Mr Lowe."], ["Greywater Laundry", "Turn out your pockets, or we shall read them."],
+	["Smoke Lane Hams", "Hung since Tuesday."], ["Odd Pots", "Cups without saucers, half price."], ["Moss & Bark, Honey", "The bees are not to blame."], ["Pepper Quay", "Sneezing is free."]]
 const NOTICE := 118.0
 const TOP := 150.0  # where the first rule under the masthead ends
 
@@ -329,15 +329,15 @@ class Plate:
 
 
 	static func _stone(on: CanvasItem, c: Vector2) -> void:
-		var m := c + Vector2(0, -108)
+		var m := c + Vector2(0, -98)
 		for i in 28:
 			var a := TAU * i / 28.0
-			on.draw_line(m + Vector2(cos(a) * 74, sin(a) * 66), m + Vector2(cos(a) * (92 + i % 2 * 12), sin(a) * (80 + i % 2 * 8)), INK, 1.5)
+			on.draw_line(m + Vector2(cos(a) * 74, sin(a) * 58), m + Vector2(cos(a) * (92 + i % 2 * 12), sin(a) * (68 + i % 2 * 8)), INK, 1.5)
 		var edge: Array = []
 		var inner: Array = []
 		for i in 8:
 			var a := TAU * (i + 0.5) / 8.0
-			edge.append(m + Vector2(cos(a) * 62, sin(a) * 52))
+			edge.append(m + Vector2(cos(a) * 62, sin(a) * 50))
 			inner.append(m + Vector2(cos(a) * 34, sin(a) * 27))
 		_solid(on, edge)
 		_solid(on, inner)

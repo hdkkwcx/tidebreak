@@ -1557,6 +1557,201 @@
 				"foley/engine_stop_real_2.wav"
 			]
 		},
+		"engine_ten_coast_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_ten_coast_0.wav"
+			]
+		},
+		"engine_ten_coast_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_ten_coast_1.wav"
+			]
+		},
+		"engine_ten_coast_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_ten_coast_2.wav"
+			]
+		},
+		"engine_ten_coast_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_ten_coast_3.wav"
+			]
+		},
+		"engine_ten_coast_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_ten_coast_4.wav"
+			]
+		},
+		"engine_ten_coast_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_ten_coast_5.wav"
+			]
+		},
+		"engine_ten_load_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_ten_load_0.wav"
+			]
+		},
+		"engine_ten_load_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_ten_load_1.wav"
+			]
+		},
+		"engine_ten_load_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_ten_load_2.wav"
+			]
+		},
+		"engine_ten_load_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_ten_load_3.wav"
+			]
+		},
+		"engine_ten_load_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_ten_load_4.wav"
+			]
+		},
+		"engine_ten_load_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_ten_load_5.wav"
+			]
+		},
+		"engine_ten_start": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 6.0,
+			"reach": 70,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/engine_ten_start.wav"
+			]
+		},
 		"engine_truck_real_coast_0": {
 			"level": -18,
 			"bus": "Effects",
@@ -2300,6 +2495,51 @@
 			"files": [
 				"foley/rifle_reload_1.wav",
 				"foley/rifle_reload_2.wav"
+			]
+		},
+		"rocket_burn": {
+			"level": -13,
+			"bus": "Effects",
+			"volume": 1,
+			"unit": 16.0,
+			"reach": 420,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/rocket_burn.wav"
+			]
+		},
+		"rocket_light": {
+			"level": -11,
+			"bus": "Effects",
+			"volume": -2,
+			"unit": 16.0,
+			"reach": 420,
+			"voices": 5,
+			"pitch": 0.02,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/rocket_light.wav"
+			]
+		},
+		"rocket_stop": {
+			"level": -17,
+			"bus": "Effects",
+			"volume": -2,
+			"unit": 14.0,
+			"reach": 300,
+			"voices": 5,
+			"pitch": 0.02,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/rocket_stop.wav"
 			]
 		},
 		"scrape_body": {
@@ -3396,6 +3636,46 @@
 				{
 					"load": "engine_diesel_load_5",
 					"coast": "engine_diesel_coast_5"
+				}
+			]
+		},
+		"ten": {
+			"name": "Large ten",
+			"idle": 950,
+			"redline": 9000,
+			"base": 2900,
+			"rpms": [
+				950,
+				1700,
+				2900,
+				4400,
+				6300,
+				8400
+			],
+			"layers": [
+				{
+					"load": "engine_ten_load_0",
+					"coast": "engine_ten_coast_0"
+				},
+				{
+					"load": "engine_ten_load_1",
+					"coast": "engine_ten_coast_1"
+				},
+				{
+					"load": "engine_ten_load_2",
+					"coast": "engine_ten_coast_2"
+				},
+				{
+					"load": "engine_ten_load_3",
+					"coast": "engine_ten_coast_3"
+				},
+				{
+					"load": "engine_ten_load_4",
+					"coast": "engine_ten_coast_4"
+				},
+				{
+					"load": "engine_ten_load_5",
+					"coast": "engine_ten_coast_5"
 				}
 			]
 		},

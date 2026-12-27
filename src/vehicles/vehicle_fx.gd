@@ -146,6 +146,29 @@ static func spray(amount := 170, wide := 0.2, burst := false, side := 1.0) -> GP
 	return fx
 
 
+## The trail of a rocket. It thins out close to the camera, which drives through it.
+static func rocket_smoke() -> GPUParticles3D:
+	var grey := Color(0.66, 0.65, 0.64)
+	var fx := _cloud(130, 2.4, 1.3, _ramp([[0.0, Color(1.0, 0.62, 0.32, 0.0)], [0.07, Color(0.86, 0.62, 0.46, 0.34)], [0.2, Color(grey, 0.36)], [1.0, Color(grey, 0.0)]]))
+	fx.visibility_aabb = AABB(Vector3(-15, -6, -15), Vector3(30, 20, 200))
+	var process: ParticleProcessMaterial = fx.process_material
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	process.emission_sphere_radius = 0.35
+	process.direction = Vector3(0, 0, 1)
+	process.spread = 9.0
+	process.initial_velocity_min = 11.0
+	process.initial_velocity_max = 19.0
+	process.damping_min = 9.0
+	process.damping_max = 14.0
+	process.gravity = Vector3(0.3, 1.0, 0)
+	_grow(process, 0.6, 3.4)
+	var material := (fx.draw_pass_1 as QuadMesh).material as StandardMaterial3D
+	material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	material.distance_fade_min_distance = 2.0
+	material.distance_fade_max_distance = 9.0
+	return fx
+
+
 static func engine_smoke(dark: bool) -> GPUParticles3D:
 	var tone := Color(0.05, 0.05, 0.055) if dark else Color(0.72, 0.73, 0.75)
 	var fx := _cloud(40, 2.6, 0.8, _ramp([[0.0, Color(tone, 0.0)], [0.15, Color(tone, 0.62 if dark else 0.30)], [1.0, Color(tone, 0.0)]]))

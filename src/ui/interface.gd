@@ -294,6 +294,9 @@ func show_screen(what: String) -> void:
 			game.profile.garage.append({"type": StringName(parts[1]), "paint": CarSpec.named(StringName(parts[1])).paints[0], "health": 0.92, "tyres": &"cobble"})
 		"deliver":  # has the first of them driven to her
 			print("Delivery: ", game.delivery.order(game.profile.garage[0]))
+		"hire":  # hire:rocket_truck has it driven to her
+			game.profile.earn(CarDelivery.CALL_PRICE)
+			print("Hire: ", game.delivery.call_out(StringName(parts[1])))
 		"job":  # job:dead_reckoning:3 stands her at that step
 			game.director.save_path = "user://capture.save"
 			game.director.start(StringName(parts[1]))

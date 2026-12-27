@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/supercar.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"supercar"
+display_name = "Astrel Shearwater"
+model = ExtResource("2")
+price = 0
+traffic_weight = 0.0
+health = 1300.0
+paints = Array[Color]([Color(0.02, 0.2, 0.26, 0.85), Color(0.86, 0.3, 0.02, 0.6), Color(0.05, 0.055, 0.065, 0.8), Color(0.82, 0.84, 0.83, 0.6), Color(0.35, 0.03, 0.12, 0.8), Color(0.62, 0.7, 0.05, 0.5)])
+body_size = Vector3(2.04, 1.08, 4.62)
+wheel_positions = Array[Vector3]([Vector3(-0.82, 0.35, -1.36), Vector3(0.82, 0.35, -1.36), Vector3(-0.82, 0.35, 1.34), Vector3(0.82, 0.35, 1.34)])
+wheel_radius = 0.35
+wheel_width = 0.285
+seat = Vector3(-0.35, 0.175, -0.06)
+recline = 30.0
+steering = Vector3(-0.35, 0.735, -0.29)
+column = -16.0
+pedals = Vector2(0.25, -0.70)
+headlamp = Vector3(0.78, 0.53, -2.0)
+beacons = false
+mass = 1450.0
+centre_of_mass = Vector3(0, 0.25, 0.12)
+drag_area = 1.0
+engine_power = 650000.0
+max_drive_force = 21500.0
+gear_ratios = Array[float]([2.8, 2.05, 1.6, 1.28, 1.02, 0.82])
+final_drive = 3.75
+idle_rpm = 1050.0
+redline_rpm = 9000.0
+front_drive_share = 0.31
+ride_frequency = 2.5
+damping = 0.55
+travel = 0.24
+anti_roll = 22000.0
+grip = 1.6
+rear_grip = 1.05
+rear_hold = 1.1
+brake_force = 21800.0
+max_steer = 0.58
+downforce = 2.0

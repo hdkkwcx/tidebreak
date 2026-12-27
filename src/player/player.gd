@@ -578,6 +578,7 @@ func leave_car() -> void:
 	var old := car
 	var spot := _exit_spot(old)
 	old.throttle = 0.0
+	old.boost = false
 	old.brake = 0.0
 	old.steer = 0.0
 	old.handbrake = true
@@ -639,6 +640,7 @@ func _drive(delta: float) -> void:
 	car.throttle = Input.get_action_strength("accelerate")
 	car.brake = Input.get_action_strength("brake")
 	car.handbrake = Input.is_action_pressed("handbrake")
+	car.boost = Input.is_action_pressed("rocket")
 	var wish := Input.get_axis("move_left", "move_right")
 	car.steer = wish if car is Boat else _hands.turn(car, wish, delta)
 	_sit()

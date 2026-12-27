@@ -34,6 +34,11 @@ SPECS = {
         offsets=[0, .25, .5, .75], uneven=.17, width=.038, jitter=.06, knock=1.0, whistle=.10,
         pipe=[(54, .08, 1.2), (108, .06, .9), (170, .045, .7), (265, .035, .6), (430, .025, .4), (720, .016, .25), (1200, .01, .12)],
         intake=(150, 480, .4), ticks=.35, push=1.6, dark=3000),
+    "ten": dict(
+        name="Large ten", rpms=[950, 1700, 2900, 4400, 6300, 8400], base=2900, idle=950, redline=9000,
+        offsets=[0, .075, .2, .275, .4, .475, .6, .675, .8, .875], uneven=.10, width=.024, jitter=.03, knock=0.0, whistle=0.0,
+        pipe=[(74, .07, .9), (150, .055, .9), (262, .045, 1.0), (430, .035, 1.0), (690, .026, .95), (1080, .018, .75), (1650, .012, .5), (2700, .007, .28)],
+        intake=(320, 1100, .7), ticks=.14, push=2.3, dark=5200),
     "electric": dict(name="Electric", rpms=[900, 2200, 4200, 7000, 10500, 14500], base=5000, idle=0, redline=15000),
 }
 CHARACTERS = {id: dict(name=s["name"], idle=s["idle"], redline=s["redline"], base=s["base"], rpms=s["rpms"],
@@ -181,7 +186,7 @@ def _start(id):
     return make
 
 
-for _id in ("four", "six", "diesel"):
+for _id in ("four", "six", "diesel", "ten"):
     sound(f"engine_{_id}_start", "foley", level=-18, unit=6.0, reach=70, pitch=0.01)(_start(_id))
 
 
@@ -220,3 +225,44 @@ def _(r, i):
     env = curve(s, [(0, 0), (.012, 1), (s, 0)]) ** 1.4
     flutter = 1 - .35 * np.maximum(0, np.sin(TAU * phase(curve(s, [(0, 34), (s, 20)]))))
     return fade(svf(noise(r, s), 1500 + 3200 * env, 1.4, "bp") * env * flutter, .002, .05)
+
+
+# ---- the truck's rocket ------------------------------------------------------------------------------------
+
+def _roar(r, n, ring=True):
+    """A torn, crackling roar: a deep column of noise whose steepest swings turn into cracks."""
+    deep = ring_shape(n, band(28, 160, 1, -2), r) * ring_lfo(n, r, .7, 1, 3, 20)
+    body = ring_shape(n, band(110, 900, 1, -3), r) * ring_lfo(n, r, .65, 1, 5, 40)
+    hiss = ring_shape(n, band(1200, 7500, 1, -4), r) * ring_lfo(n, r, .7, 1, 4, 30)
+    x = deep * 1.0 + body * .75 + hiss * .2
+    x = x / np.std(x)
+    skew = np.where(x > 0, np.abs(x) ** 1.45, -np.abs(x) ** .8)  # sharp above, blunt below: that is what crackles
+    crack = ring_filter(skew - skew.mean(), lambda f: 1 / (1 + (300 / np.maximum(f, 1)) ** 2) / np.sqrt(1 + (f / 5200) ** 4))
+    out = x * .8 + crack * .7
+    return np.tanh(out * .5)
+
+
+@sound("rocket_burn", "engine", loop=True, level=-13, unit=16.0, reach=420, volume=1)
+def _(r, i):
+    return _roar(r, count(5.0))
+
+
+@sound("rocket_light", "impact", level=-11, unit=16.0, reach=420, pitch=.02)
+def _(r, i):
+    s = 1.5
+    out = silence(s)
+    add(out, bp(noise(r, .3), 1800, 7000, 1) * curve(.3, [(0, 0), (.16, .5), (.2, 1), (.3, 0)]), 0, .3)  # fuel first, then the bang
+    thump = np.sin(TAU * phase(curve(1.1, [(0, 95), (.12, 48), (1.1, 34)]))) * decay(1.1, .8, .003)
+    add(out, thump, .18, 1.3)
+    burst = _roar(r, count(1.3)) * curve(1.3, [(0, 0), (.012, 1), (.2, .7), (1.3, 0)])
+    add(out, burst, .18, 1.2)
+    return fade(drive(out, 1.5), .003, .3)
+
+
+@sound("rocket_stop", "impact", level=-17, unit=14.0, reach=300, pitch=.02)
+def _(r, i):
+    s = 1.6
+    n = count(s)
+    tail = svf(_roar(r, n), 300 + 3200 * curve(s, [(0, 1), (.25, .3), (s, 0)]), .8, "lp") * curve(s, [(0, 1), (.2, .45), (s, 0)])
+    add(tail, clack(r, 420, .2, .09, .8), .03, .5)
+    return fade(tail, .002, .4)

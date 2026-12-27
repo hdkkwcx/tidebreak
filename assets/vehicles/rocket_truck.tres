@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/rocket_truck.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"rocket_truck"
+display_name = "Dunmarrow Hammerman"
+model = ExtResource("2")
+price = 0
+traffic_weight = 0.0
+health = 9000.0
+paints = Array[Color]([Color(0.55, 0.13, 0.03, 0.1), Color(0.07, 0.09, 0.1, 0.3), Color(0.22, 0.25, 0.16, 0.05), Color(0.08, 0.16, 0.24, 0.2)])
+grime = 0.05
+body_size = Vector3(2.38, 2.7, 8.0)
+wheel_positions = Array[Vector3]([Vector3(-0.99, 0.5, -2.35), Vector3(0.99, 0.5, -2.35), Vector3(-0.99, 0.5, 1.95), Vector3(0.99, 0.5, 1.95)])
+wheel_radius = 0.5
+wheel_width = 0.3
+seat = Vector3(-0.6, 1.46, -2.22)
+recline = 10.0
+steering = Vector3(-0.6, 1.73, -2.55)
+column = -40.0
+pedals = Vector2(1.18, -2.95)
+headlamp = Vector3(0.9, 1.34, -3.62)
+beacons = false
+mass = 30000.0
+centre_of_mass = Vector3(0, 0.8, -0.2)
+drag_area = 4.2
+engine_power = 1200000.0
+max_drive_force = 138000.0
+gear_ratios = Array[float]([6.2, 3.9, 2.55, 1.75, 1.25, 0.95])
+final_drive = 4.3
+idle_rpm = 600.0
+redline_rpm = 3200.0
+front_drive_share = 0.0
+ride_frequency = 1.7
+damping = 0.45
+travel = 0.3
+anti_roll = 420000.0
+grip = 0.95
+rear_grip = 1.06
+rear_hold = 1.12
+brake_force = 285000.0
+max_steer = 0.72
+thrust = 330000.0
+thrust_until = 70.0
+nozzle = Vector3(0, 1.98, 3.96)
+rams = true

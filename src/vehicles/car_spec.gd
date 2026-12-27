@@ -4,7 +4,9 @@ extends Resource
 
 const FOLDER := "res://assets/vehicles/"
 const IDS: Array[StringName] = [&"hatch", &"saloon", &"coupe", &"sports", &"pickup", &"van", &"taxi", &"patrol",
-	&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine", &"school_bus", &"estate"]
+	&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine", &"school_bus", &"estate", &"supercar", &"rocket_truck"]
+## Only the phone brings these, for a fee each time. They belong in nobody's traffic and in no garage.
+const ON_CALL: Array[StringName] = [&"supercar", &"rocket_truck"]
 ## Traffic by the kind of place, as relative chances. "town" is Port Maren's and uses each type's own traffic_weight.
 const MIXES := {
 	&"docks": {&"lorry": 3.0, &"van": 1.8, &"pickup": 1.2, &"saloon": 0.7, &"hatch": 0.6, &"estate": 0.5, &"taxi": 0.3, &"farm_truck": 0.15},
@@ -42,6 +44,7 @@ static var _kept: Dictionary[StringName, CarSpec] = {}  # held on to, or every d
 @export var mass := 1420.0
 @export var centre_of_mass := Vector3(0, 0.34, 0.05)
 @export var drag_area := 0.72
+@export var downforce := 0.0  ## Newtons per (m/s)^2 that press it on the road.
 @export_group("Drivetrain")
 @export var engine_power := 165000.0
 @export var max_drive_force := 8200.0
@@ -50,6 +53,11 @@ static var _kept: Dictionary[StringName, CarSpec] = {}  # held on to, or every d
 @export var idle_rpm := 850.0
 @export var redline_rpm := 6800.0
 @export var front_drive_share := 0.0
+@export_group("Rocket")
+@export var thrust := 0.0  ## Newtons at full burn. 0 for everything without a rocket.
+@export var thrust_until := 70.0  ## Metres per second at which it pushes no more.
+@export var nozzle := Vector3(0, 1.4, 3.9)  ## Where the flame leaves it, pointing back.
+@export var rams := false  ## Throws other vehicles out of its way.
 @export_group("Suspension")
 @export var ride_frequency := 1.6  ## Hz. Higher is stiffer.
 @export var damping := 0.42  ## Share of critical damping.

@@ -2,7 +2,7 @@
 
 blender -b --python-exit-code 1 -P tools/blender/build_vehicles.py -- [id ...]
 
-The cars are drawn in vehicle_designs.py, vehicle_designs_2.py and vehicle_designs_3.py; the tram has its own script, build_tram.py.
+The cars are drawn in vehicle_designs.py, vehicle_designs_2.py, vehicle_designs_3.py and vehicle_designs_4.py; the tram has its own script, build_tram.py.
 All makers, models, badges, faces and liveries here are invented for this game.
 Output: assets/vehicles/<id>.glb with nodes Body, Glass, Interior, Wheel, LightsFront, LightsRear, the loose
 panels Hood, Trunk, DoorL, DoorR, BumperF, BumperR, a one-mesh Far version, and Hull* collision points. A design may add
@@ -627,7 +627,11 @@ def hulls(spec, out):
     for name, pts in (("HullLower", low), ("HullCabin", top)):
         both = np.concatenate([pts, pts * [-1, 1, 1]])
         result[name] = both
-    for name, (centre, size) in spec.get("hulls", {}).items():  # what stands apart from the shell, such as a load bed
+    for name, shape in spec.get("hulls", {}).items():  # what stands apart from the shell, such as a load bed: a box, or points
+        if isinstance(shape, np.ndarray):
+            result[name] = shape
+            continue
+        centre, size = shape
         corners = np.array([(x, y, z) for x in (-0.5, 0.5) for y in (-0.5, 0.5) for z in (-0.5, 0.5)])
         result[name] = np.asarray(centre) + corners * size
     return result
@@ -681,7 +685,8 @@ if __name__ == "__main__":
     from vehicle_designs import DESIGNS
     from vehicle_designs_2 import MORE_DESIGNS
     from vehicle_designs_3 import SERVICE_DESIGNS
+    from vehicle_designs_4 import SPECIAL_DESIGNS
     wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for design in DESIGNS + MORE_DESIGNS + SERVICE_DESIGNS:
+    for design in DESIGNS + MORE_DESIGNS + SERVICE_DESIGNS + SPECIAL_DESIGNS:
         if not wanted or design["id"] in wanted:
             build(design)

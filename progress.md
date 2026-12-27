@@ -13,6 +13,20 @@ Skelmar), lead (Ines Varga), story, look and music.
 - Fixed on 25 Dec 2026: opening the phone started a looping ring that nothing stopped. It opens with the usual interface sound now, and ringing somebody
   rings once. `test_game_audio` fails if any interface sound loops. The Windows zip was made before this and still has the fault, and the old slippery cars.
 
+### Two special cars by phone (built 26 Dec 2026, the user has not driven or heard them yet)
+Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire brings it to the nearest road. Nobody else has one: not in traffic, at the kerb, in shops, side jobs or rivals' hands.
+- **Astrel Shearwater** (`supercar`): 0 to 100 in 1.9 s, 362 km/h, 25 m from 100 to a stop, 1.6 g in bends. Four driven wheels and downforce (`CarSpec.downforce`).
+- **Dunmarrow Hammerman** (`rocket_truck`): 30 tonnes, a lorry's size. As a lorry 12 s and 151 km/h; with the rocket (hold Shift, A on the gamepad) 0 to 100 in 2.2 s and 251 km/h, without a fuel limit.
+- **Ramming** (`Car._ram`): it feels a little ahead of its nose and throws lighter vehicles aside before they touch. Left to the collision alone they rolled under it and it came to rest on top.
+  It loses a tenth of its speed at most to a car, a third to a tram, and very little health. Houses still stop it.
+- **Trams** leave their rails (`TramService.derail`): a loose body takes the tram's place, up to three passengers climb out and run, and the timetable sends another. Not while Ines is aboard. It counts as vandalism.
+- **Calling** (`CarDelivery.call_out`): not while she is wanted; the 600 come back if it cannot reach her. Left 250 m behind or wrecked it is gone. The garage mends and paints it but never keeps it. A job saved
+  in one brings it back, still hired. Both may be used in races.
+- **Loading at 360 km/h:** the main worry, and there is none. `bench.tscn -- --rush=100 --on=G11:G21` (or `--on=bridge`): never bare ground, everything loaded as far as the next junction, no slower than at 250 km/h.
+- **Sounds:** a new ten-cylinder engine and the rocket, both synthesised. The Hammerman has the lorry's engine. `tools/audio/listen.py` builds a page with other versions to choose from.
+- **Frame time:** flame, light and smoke together cost about 0.5 ms, standing in Port Maren at night at 2560x1600 (17.1 against 16.6 ms).
+- Tests: `test_specials`, `test_hire`, `test_tram_ram`; `TramCase` holds what the two tram files share.
+
 ### Two people and their AI (26 Dec 2026)
 - **The repository is public since 26 Dec 2026,** at github.com/hdkkwcx/tidebreak. The user's e-mail address was taken out of the history, so every commit has a new ID; the old one is `tidebreak-archive`, private.
 - **A friend of the user joins,** a beginner with Codex on Windows, as a collaborator. Rules for both in `AGENTS.md`, their first steps in `docs/FIRST_STEPS.md`. `main` changes only by pull request with passing tests; nobody can skip that, the user included.
@@ -140,6 +154,8 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 2. More kinds of vehicles: the plan is above. Step 1 is done; it waits for the user's word on what comes next.
 
 ### Waiting for the user
+- **Try the two special cars** (phone, "Special cars") and say how they drive, and whether the Hammerman throws too much or too little. **Choose their sounds** on `captures/listen/index.html`:
+  the Shearwater's ten, an eight or the sports car's six; the rocket crackling or deep. Until then the ten and the crackling one are in.
 - **Look at the four new vehicles and listen to them:** make somebody fall down near a road and wait for the ambulance; set a car on fire and wait for the engine; stand at Hollin Road High School at
   eight; look for the estate in the traffic. Say whether the calls come too often or too seldom, and whether the sirens may stay as they are (the patrol car's, pitched).
 - **Say which vehicles come next** (plan above).

@@ -18,6 +18,7 @@ import numpy as np
 import soundfile as sf
 
 import build
+import candidates  # noqa: F401  (registers sounds)
 import engines
 import engines_recorded
 import music
@@ -30,9 +31,9 @@ SOUNDS_OUT = OUT / "sounds"
 # Shots as the game fires them: name, old sound, new sound, seconds between shots, shots.
 GUNS = []  # settled on 24 Dec 2026; add the next pairs here
 # Group, name, old sound, new sound, seconds from one to the next. Every variation is heard once.
-SINGLE = []  # settled on 25 Dec 2026, like the engines below
+SINGLE = [("The truck's rocket: lit, four seconds, cut off", "Rocket: old is the crackling one, new the deep one", "rocket_ride", "rocket_ride_deep", 0)]
 # Name, old and new character.
-DRIVES = []
+DRIVES = [("Supercar: old is the sports car's six, new a howling ten", "six", "ten"), ("Supercar: old is a howling ten, new a growling eight", "ten", "eight")]
 
 
 def salvo(files, gap, shots):
@@ -50,9 +51,9 @@ def salvo(files, gap, shots):
 
 def in_turn(files, gap):
     """Every variation once."""
-    out = np.zeros(int((gap * (len(files) - 1) + 2.4) * SR))
-    for i, file in enumerate(files):
-        x, _ = sf.read(file)
+    takes = [sf.read(file)[0] for file in files]
+    out = np.zeros(int(gap * (len(files) - 1) * SR) + max(int(2.4 * SR), *(len(x) for x in takes)))
+    for i, x in enumerate(takes):
         out[int(i * gap * SR):][:len(x)] += x
     return out * .8
 
@@ -143,7 +144,7 @@ def main():
     rows = []
     # One process per character: its loops are made together.
     jobs = [[id for id in SOUNDS if id.startswith(f"engine_{name}_")] for _, _, name in DRIVES]
-    jobs.append([id for _, _, _, id, _ in SINGLE if not any(id in job for job in jobs)])
+    jobs.append([id for _, _, *pair, _ in SINGLE for id in pair if not (AUDIO / build.files_of(SOUNDS[id])[0]).exists() and not any(id in job for job in jobs)])
     with ProcessPoolExecutor(3) as pool:
         for lines in pool.map(prepare, jobs):
             print(*lines, sep="\n", flush=True)

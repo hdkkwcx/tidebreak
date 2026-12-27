@@ -61,6 +61,10 @@ func add(amount: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var burn := game.player.car.burn if game.player.car else 0.0
+	if burn > 0.0 and enabled:
+		strength = maxf(strength, burn * 0.42)
+		rumble(0.15, burn * 0.5, 0.1)
 	if strength <= 0.0:
 		return
 	_time += delta

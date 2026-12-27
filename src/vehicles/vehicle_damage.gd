@@ -9,6 +9,7 @@ const LOOSE := 1
 const BURNS := 14.0  # seconds a wreck burns by itself
 const BURNS_AWAITED := 150.0  # the same while somebody is coming to put it out
 const GONE := 2
+const REAR_ENGINES: Array[StringName] = [&"sports", &"supercar"]
 
 var car: Car
 var burning := false
@@ -256,7 +257,7 @@ func _steam() -> void:
 func _engine() -> Vector3:
 	var front := car.spec.wheel_positions[0].z
 	var rear := car.spec.wheel_positions[2].z
-	return Vector3(0, minf(car.spec.body_size.y * 0.66, 1.5), rear * 0.8 if car.spec.id == &"sports" else front)
+	return Vector3(0, minf(car.spec.body_size.y * 0.66, 1.5), rear * 0.8 if car.spec.id in REAR_ENGINES else front)
 
 
 func ignite() -> void:

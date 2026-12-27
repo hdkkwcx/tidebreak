@@ -4,8 +4,12 @@ extends Node
 ##
 ## A delivered car keeps its entry in `Profile.garage`, with `out` set while it is on the streets and an `id` to tell it by.
 ## The car carries that same entry as its `bay` meta. Saves never keep `out`, so quitting puts every car back.
+##
+## The hire firm sends its cars the same way. Those have an entry of their own with `hired` set, which is in no garage: once
+## given back, left behind or wrecked it is gone, and the next call is paid for anew.
 
 const PRICE := 30
+const CALL_PRICE := 600  # for one of CarSpec.ON_CALL, every time
 const ROAD_REACH := 60.0  # how far from a road she can be
 const WAY := Vector2(115.0, 230.0)  # length of the drive, nearest and furthest
 const WAY_AGAIN := Vector2(60.0, 160.0)  # when the first try was held up
@@ -20,11 +24,13 @@ const LEFT_BEHIND := 250.0
 const GONE_OFF := 200.0
 const OUT_AFTER := 1.4  # seconds at the kerb before the mechanic gets out
 const WORKS := "Coldwell Motor Works"
+const HIRE := "Slipway Hire"
 
 var game: Game
 ## The car on its way, or waiting for her to get in for the first time. The minimap shows it.
 var coming: Car
 
+var _paid := PRICE  # for the one on its way
 var _valet: ValetDriver
 var _stop := Vector3.INF
 var _taken := 0.0
@@ -44,7 +50,7 @@ func is_busy() -> bool:
 
 
 ## Why no car can be sent now, or an empty text.
-func refusal() -> String:
+func refusal(price := PRICE) -> String:
 	if game.heat.level > 0:
 		return "Nobody will drive to you while the police want you."
 	if game.player.health.dead:
@@ -53,8 +59,8 @@ func refusal() -> String:
 		return "You are in a car already."
 	if is_busy():
 		return "One is on its way to you."
-	if game.profile.money < PRICE:
-		return "A driver costs %d marks." % PRICE
+	if game.profile.money < price:
+		return ("A driver costs %d marks." if price == PRICE else "That costs %d marks.") % price
 	if _stops().is_empty():
 		return "There is no road near you."
 	return ""
@@ -67,12 +73,41 @@ func order(kept: Dictionary) -> String:
 		return why
 	if kept.get("out", false) or not game.profile.garage.any(func(entry: Dictionary) -> bool: return is_same(entry, kept)):
 		return "That car is not in its bay."
+	return _dispatch(kept, PRICE)
+
+
+## Pays the hire firm for one of its cars and has it sent. Returns why it could not, or an empty text.
+func call_out(type: StringName) -> String:
+	if not CarSpec.ON_CALL.has(type):
+		return "They have no such car."
+	var why := refusal(CALL_PRICE)
+	if why != "":
+		return why
+	if hired(type):
+		return "You have it out already."
+	return _dispatch(hire_note(type), CALL_PRICE)
+
+
+## The hired car of this type that is out with her, or null.
+func hired(type: StringName) -> Car:
+	for car in _cars_out():
+		if car.spec.id == type and bay_of(car).get("hired", false) and not car.wrecked:
+			return car
+	return null
+
+
+static func hire_note(type: StringName) -> Dictionary:
+	return {"type": type, "paint": CarSpec.named(type).paints.pick_random(), "health": 1.0, "tyres": &"harbour", "hired": true}
+
+
+func _dispatch(kept: Dictionary, price: int) -> String:
 	var way := _find_way(WAY)
 	if way.is_empty():
 		way = _find_way(Vector2(WAY_AGAIN.x, WAY.y * 1.5))
 	if way.is_empty():
 		return "No driver can get to you there."
-	game.profile.spend(PRICE)
+	game.profile.spend(price)
+	_paid = price
 	kept.out = true
 	if not kept.has("id"):
 		kept.id = randi()
@@ -182,7 +217,7 @@ func _follow(delta: float) -> void:
 		_stood += delta
 		if _stood > OUT_AFTER:
 			_let_out(car)
-			game.hud.note(WORKS, "Your %s is here" % car.spec.display_name)
+			game.hud.note(sender(car), "Your %s is here" % car.spec.display_name)
 			AudioDirector.play_ui(&"ui_notify")
 		return
 	_stood = 0.0
@@ -190,8 +225,9 @@ func _follow(delta: float) -> void:
 	if _stop.distance_to(game.player.global_position) > GONE_OFF:
 		if not game.population._in_view(car.global_position):
 			_valet = null
+			var from := sender(car)
 			_put_back(car)
-			_refund("You were gone. The car is back in its bay")
+			_refund("You were gone. The car is back in its bay", from)
 	elif _taken > PATIENCE or _idle > JAMMED:
 		_held_up(car)
 
@@ -204,15 +240,16 @@ func _held_up(car: Car) -> void:
 			_let_out(car)
 			car.indicator = 2
 			if near:
-				game.hud.note(WORKS, "Your %s is close by" % car.spec.display_name)
+				game.hud.note(sender(car), "Your %s is close by" % car.spec.display_name)
 			else:
-				_refund("The road is blocked. Your car is on the chart")
+				_refund("The road is blocked. Your car is on the chart", sender(car))
 		return
 	var way := _find_way(WAY_AGAIN, car, _valet.road_id) if _tries < MOST_TRIES else {}
 	if way.is_empty():
 		_valet = null
+		var from := sender(car)
 		_put_back(car)
-		_refund("No way through. The car is back in its bay")
+		_refund("No way through. The car is back in its bay", from)
 		return
 	_tries += 1
 	_valet.free()
@@ -249,9 +286,14 @@ func _let_out(car: Car) -> void:
 		game.population.turn_out(car, person, true)
 
 
-func _refund(text: String) -> void:
-	game.profile.earn(PRICE)
-	game.hud.note(WORKS, "%s. %d marks returned" % [text, PRICE])
+func _refund(text: String, from: String) -> void:
+	game.profile.earn(_paid)
+	game.hud.note(from, "%s. %d marks returned" % [text, _paid])
+
+
+## Whose car it is, by what stands over the messages about it.
+static func sender(car: Car) -> String:
+	return HIRE if bay_of(car).get("hired", false) else WORKS
 
 
 func _put_back(car: Car) -> void:
@@ -268,6 +310,7 @@ func _put_back(car: Car) -> void:
 ## A wreck is gone for good, unless it happened before the car ever reached her.
 func _lose(car: Car) -> void:
 	var kept := bay_of(car)
+	var from := sender(car)
 	car.remove_meta(&"bay")
 	if coming == car:
 		coming = null
@@ -276,13 +319,13 @@ func _lose(car: Car) -> void:
 		_valet = null
 		car.engine_on = false
 		kept.out = false
-		_refund("There was a crash on the way. They will mend the car")
+		_refund("There was a crash on the way. They will mend the car", from)
 	else:
 		for i in game.profile.garage.size():
 			if is_same(game.profile.garage[i], kept):
 				game.profile.garage.remove_at(i)
 				break
-		game.hud.note(WORKS, "Your %s is a write-off" % car.spec.display_name)
+		game.hud.note(from, "Your %s is a write-off" % car.spec.display_name)
 	game.population.cars.append(car)  # cleared away with the traffic
 
 

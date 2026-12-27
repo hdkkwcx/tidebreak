@@ -42,7 +42,10 @@ func items() -> Array[Dictionary]:
 			var same: bool = car.paint.is_equal_approx(PAINTS[id][1])
 			out.append(_row(id, PAINTS[id][0], "", RESPRAY_PRICE, &"using" if same else &"buy", "Now" if same else ""))
 		var full := profile.garage.size() >= ROOM and CarDelivery.bay_of(car).is_empty()  # a car that was brought to her still has its bay
-		out.append(_row(&"store", "Leave it here", "%d of %d bays taken." % [profile.garage.size(), ROOM], 0, &"none" if full else &"owned", "Full" if full else "Free"))
+		if CarSpec.ON_CALL.has(car.spec.id):  # else one call would buy it
+			out.append(_row(&"store", "Leave it here", "It belongs to %s. Leave it anywhere, they will fetch it." % CarDelivery.HIRE, 0, &"none", "Hired"))
+		else:
+			out.append(_row(&"store", "Leave it here", "%d of %d bays taken." % [profile.garage.size(), ROOM], 0, &"none" if full else &"owned", "Full" if full else "Free"))
 	for i in profile.garage.size():
 		var kept := profile.garage[i]
 		var away: bool = kept.get("out", false)

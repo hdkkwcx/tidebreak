@@ -310,6 +310,7 @@ func show_screen(what: String) -> void:
 			game.town.jail.take_in()
 		"home":  # home:flat gives it to her bare, home:flat:2 with the third piece of every kind, or the last there is
 			var rules := game.town.life.homes
+			game.town.book.home(StringName(parts[1])).clear()
 			game.town.book.home(StringName(parts[1])).how = &"own"
 			for kind: StringName in (HomePieces.SPOTS[StringName(parts[1])] if parts.size() > 2 else {}):
 				var pieces := HomePieces.of_kind(kind)

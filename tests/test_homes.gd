@@ -115,6 +115,9 @@ func test_a_home_opens_to_her_alone() -> void:
 		await physics_frames(100)
 		check(not game.town.doors.is_locked(home), "%s stays shut to her" % home)
 		check(await _walk(door * Vector3(0, 0.1, -1.6), door * Vector3(0, 0, 3.0)), "she cannot walk into %s" % home)
+		if home == COTTAGE:  # in from the pavement, through the gate of a wall that holds
+			check(await _walk(door * Vector3(0, 0.3, -7.0), door * Vector3(0, 0, -1.6)), "the garden gate is shut")
+			check(not await _walk(door * Vector3(4.0, 0.3, -7.0), door * Vector3(4.0, 0, -3.0)), "the garden wall lets her through")
 
 
 func test_every_spot_can_be_reached_whatever_stands_there() -> void:

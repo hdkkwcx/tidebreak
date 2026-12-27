@@ -218,3 +218,33 @@ func test_scaled_barriers_and_beach_furniture() -> void:
 	for x: float in [7.25, 8.0, 8.75, 16.0]:
 		var ray := PhysicsRayQueryParameters3D.create(Vector3(x, 3, 0), Vector3(x, -1, 0))
 		check(not space.intersect_ray(ray).is_empty(), "missing furniture collision at %s" % x)
+
+
+func test_villa_wall_blocks_both_sides_and_releases_saved_player() -> void:
+	var city := City.new()
+	add_child(city)
+	var villa: WorldMap.Lot
+	for lot in city.map.lots:
+		if lot.style == &"villa" and lot.transform.origin.distance_to(Vector3(532, 7, 737)) < 12.0:
+			villa = lot
+			break
+	check(villa != null, "missing hillside villa")
+	if villa == null:
+		return
+	var wall := villa.transform.translated_local(Vector3(-6.53, 0, -5.025))
+	var at := wall * Vector3(0, -0.02, 0.06)
+	city.load_around(at)
+	var player := Player.new()
+	add_child(player)
+	city.focus = player
+	player.place(Transform3D(Basis.IDENTITY, at))
+	await physics_frames(40)
+	var local := wall.inverse() * player.global_position
+	check(absf(local.z) > 0.47 or local.y >= 0.82, "player stuck inside garden wall after loading")
+	for side: float in [-1.0, 1.0]:
+		var start := wall.translated_local(Vector3(0, 0.06, side * 1.1))
+		check(player.test_move(start, wall.basis.z * -side * 2.2), "player crossed garden wall")
+	var gate := villa.transform.translated_local(Vector3(-villa.width * 0.175, 0.25, -6.125))
+	check(not player.test_move(gate, gate.basis.z * 2.2), "garden entrance blocked")
+	player.queue_free()
+	city.queue_free()

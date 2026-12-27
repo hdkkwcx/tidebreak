@@ -18,6 +18,9 @@ var weather := Weather.new()
 var rain := Rain.new()
 var lightning := Lightning.new()
 
+const WINDOW := 2.6  # metres, the top of a shop window
+const SILL_STRIP := 1.2
+
 var _sun := DirectionalLight3D.new()
 var _moon := DirectionalLight3D.new()
 var _sky := ShaderMaterial.new()
@@ -205,3 +208,9 @@ static func _cloud_detail() -> NoiseTexture3D:
 	picture.seamless = true
 	picture.noise = noise
 	return picture
+
+
+## Whether the sun reaches far through shop windows that look this way. A strip behind the sill does not count.
+func shines_into(out: Vector3) -> bool:
+	var sun := _sun.global_basis.z
+	return _sun.visible and out.dot(sun) * WINDOW > SILL_STRIP * maxf(sun.y, 0.0)

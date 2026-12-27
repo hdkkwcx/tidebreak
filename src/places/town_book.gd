@@ -138,6 +138,40 @@ func record(what: StringName, score: int) -> bool:
 	return true
 
 
+# ---- standing ---------------------------------------------------------------------------------------------------------
+
+const LOWEST := -20
+const HIGHEST := 10
+
+
+## What a district thinks of her, from what was seen there. A point fades with every day.
+func standing(district: StringName) -> int:
+	var kept: Array = _page(&"standing").get(district, [0, 0])
+	return signi(kept[0]) * maxi(absi(kept[0]) - maxi(_profile.day - int(kept[1]), 0), 0)
+
+
+func sway(district: StringName, by: int) -> void:
+	_page(&"standing")[district] = [clampi(standing(district) + by, LOWEST, HIGHEST), _profile.day]
+
+
+# ---- what the constables hold --------------------------------------------------------------------------------------------
+
+## Stolen goods taken off her, in the locker behind the mesh.
+func evidence() -> Dictionary:
+	return _page(&"evidence")
+
+
+## Moves everything stolen from the bag to the locker. Returns how many things that were.
+func seize() -> int:
+	var count := 0
+	for item: StringName in bag().keys():
+		if Goods.is_stolen(item):
+			evidence()[item] = evidence().get(item, 0) + has(item)
+			count += has(item)
+			bag().erase(item)
+	return count
+
+
 # ---- hair ------------------------------------------------------------------------------------------------------------
 
 func hair() -> Dictionary:

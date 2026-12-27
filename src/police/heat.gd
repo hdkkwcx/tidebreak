@@ -22,6 +22,9 @@ var ease := 1.0  # how much sooner a search ends, for someone who no longer fits
 ## Set by the game: returns the nodes able to see a position within a range.
 var find_witnesses := func(_position: Vector3, _range: float) -> Array: return []
 
+## How long people there think before they call, as a share of the usual. Set by the town.
+var patience := func(_position: Vector3) -> float: return 1.0
+
 var _calls: Array[Dictionary] = []
 
 
@@ -34,7 +37,7 @@ func _on_crime(kind: StringName, position: Vector3, severity: float) -> void:
 		if witness.is_in_group("police"):
 			_report(kind, position, severity)
 			return
-		_calls.append({"by": witness, "kind": kind, "at": position, "severity": severity, "left": CALL_TIME})
+		_calls.append({"by": witness, "kind": kind, "at": position, "severity": severity, "left": CALL_TIME * patience.call(position)})
 		return
 
 
@@ -65,6 +68,11 @@ func raise_to(target: int, position: Vector3) -> void:
 	unseen_for = 0.0
 	_set_level(target)
 	search_moved.emit(last_seen, search_radius())
+
+
+## Somebody who needs no witness tells them, such as an alarm.
+func report(kind: StringName, position: Vector3, severity: float) -> void:
+	_report(kind, position, severity)
 
 
 func clear() -> void:

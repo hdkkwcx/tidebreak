@@ -40,7 +40,8 @@ var prompts: Array[Array] = []
 var hold := {}
 ## The race in hand: {place, of, time, best, lap, laps, big}. Empty when there is none.
 var race := {}
-## The shift she is working: {title, left: seconds, earned, tray: names}. Empty when there is none.
+## The shift she is working: {title, left: seconds, earned, tray: names}, or anything else against the clock, with `right`
+## and `under` for its words. Empty when there is none.
 var shift := {}
 ## Shown above the objective, such as the mission's title.
 var kicker := ""
@@ -660,7 +661,10 @@ func _draw_shift() -> void:
 	UiStyle.plate(_gauges, Rect2(middle - 330, 36, 660, 112), UiStyle.SHADE, 200, 200)
 	UiStyle.write(_gauges, UiStyle.label(), Vector2(middle, 64), shift.title, 20, UiStyle.TEAL, 0.5)
 	UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle - 20, 106), "%d:%02d" % [int(shift.left) / 60, int(shift.left) % 60], 40, UiStyle.INK if shift.left > 20.0 else UiStyle.RUST, 1.0)
-	UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle + 20, 106), "%d marks" % shift.earned, 32, UiStyle.BUFF)
+	UiStyle.write(_gauges, UiStyle.figures(), Vector2(middle + 20, 106), shift.get("right", "%d marks" % shift.get("earned", 0)), 32, UiStyle.BUFF)
+	if shift.has("under"):
+		UiStyle.write(_gauges, UiStyle.body(), Vector2(middle, 136), shift.under, 22, UiStyle.INK, 0.5)
+		return
 	UiStyle.write(_gauges, UiStyle.body(), Vector2(middle, 136), "Tray: " + ", ".join(shift.tray) if not shift.tray.is_empty() else "Tray empty", 22, UiStyle.INK if not shift.tray.is_empty() else UiStyle.DIM, 0.5)
 
 

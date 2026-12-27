@@ -105,3 +105,132 @@ for number, note in enumerate(NOTES):
         x = felt(r, note + r.uniform(-0.09, 0.09), 1.7, 0.72)
         return fade(np.asarray(x, float), 0.001, 0.4)
     sound(f"piano_{number + 1}", "interface", level=-19, bus="Effects", voices=2)(make)
+
+
+# ---- locks, safes and what they guard ----
+
+@sound("pin_tick", "interface", 3, level=-30)
+def _(r, i):
+    """A pin moving against its spring."""
+    out = silence(0.08)
+    add(out, modes(0.06, [3100, 4700], [.012, .008], [1, .5], r, 0.0002), 0.001, 0.5)
+    return fade(out, 0.0003, 0.02)
+
+
+@sound("pin_set", "interface", 2, level=-22)
+def _(r, i):
+    """It catches."""
+    out = silence(0.2)
+    f = [1480, 1560][i]
+    add(out, modes(0.16, [f, f * 1.9, f * 3.1], [.05, .03, .015], [1, .6, .4], r, 0.0002), 0.002, 0.7)
+    add(out, bp(noise(r, 0.012), 1500, 6000, 1) * decay(0.012, 0.004), 0.001, 0.4)
+    return fade(out, 0.0003, 0.05)
+
+
+@sound("pick_snap", "interface", 2, level=-18)
+def _(r, i):
+    out = silence(0.4)
+    add(out, hp(noise(r, 0.02), 2200, 1) * decay(0.02, 0.005), 0.001, 0.9)
+    add(out, modes(0.3, [2350, 3900, 6100], [.09, .06, .03], [1, .7, .5], r, 0.0002), 0.002, 0.6)
+    add(out, modes(0.2, [2900, 5200], [.05, .03], [1, .5], r, 0.0002), 0.12, 0.25)  # the end of it on the step
+    return fade(out, 0.0003, 0.08)
+
+
+@sound("lock_opens", "foley", 2)
+def _(r, i):
+    out = silence(0.7)
+    add(out, modes(0.2, [620, 1130, 2050], [.05, .035, .02], [1, .7, .5], r, 0.0004), 0.004, 0.7)
+    add(out, modes(0.3, [310, 540, 1240], [.09, .06, .03], [1, .6, .4], r, 0.0006), 0.16, 0.9)
+    add(out, lp(noise(r, 0.05), 700) * decay(0.05, 0.02), 0.16, 0.9)
+    return fade(out, 0.0004, 0.1)
+
+
+@sound("dial_tick", "interface", 3, level=-31)
+def _(r, i):
+    out = silence(0.06)
+    add(out, modes(0.05, [r.uniform(1900, 2100), 3300], [.010, .006], [1, .5], r, 0.0002), 0.001, 0.5)
+    return fade(out, 0.0003, 0.015)
+
+
+@sound("dial_near", "interface", 2, level=-28)
+def _(r, i):
+    out = silence(0.09)
+    add(out, modes(0.07, [r.uniform(1150, 1250), 2300], [.018, .010], [1, .5], r, 0.0002), 0.001, 0.6)
+    return fade(out, 0.0003, 0.02)
+
+
+@sound("dial_heavy", "interface", 2, level=-21)
+def _(r, i):
+    """The wheel behind the right number has weight."""
+    out = silence(0.24)
+    add(out, modes(0.2, [410, 690, 1500], [.06, .035, .015], [1, .6, .3], r, 0.0004), 0.001, 0.9)
+    add(out, lp(noise(r, 0.03), 900) * decay(0.03, 0.01), 0.001, 0.8)
+    return fade(out, 0.0003, 0.05)
+
+
+@sound("safe_opens", "foley", 1, volume=2)
+def _(r, i):
+    """Bolts drawn back, then a heavy door on good hinges."""
+    out = silence(2.2)
+    for k, at in enumerate((0.01, 0.15, 0.27)):
+        add(out, modes(0.5, [170 - 9 * k, 295, 610, 1320], [.16, .11, .06, .03], [1, .7, .4, .25], r, 0.0006), at, 0.8)
+        add(out, lp(noise(r, 0.05), 1200) * decay(0.05, 0.02), at, 0.6)
+    swing = lp(noise(r, 1.3), 240) * np.sin(np.linspace(0, np.pi, count(1.3))) ** 2
+    add(out, swing, 0.55, 1.1)
+    return fade(out, 0.0005, 0.4)
+
+
+@sound("glass_cut", "foley", 2, volume=-4)
+def _(r, i):
+    """A wheel drawn round on glass, then a tap."""
+    out = silence(1.9)
+    seconds = 1.4
+    sing = svf(noise(r, seconds), curve(seconds, [(0, 3600), (0.5, 4300), (seconds, 3900)]), 16.0, "bp")
+    grain = 0.5 + 0.5 * np.clip(lp(noise(r, seconds), 60) * 7, -1, 1)
+    add(out, sing * grain * np.sin(np.linspace(0, np.pi, count(seconds))) ** 0.5, 0.01, 0.55)
+    add(out, modes(0.3, [2100, 3700, 5900], [.05, .03, .02], [1, .7, .4], r, 0.0003), 1.5, 0.5)
+    return fade(out, 0.004, 0.1)
+
+
+@sound("wire_snip", "foley", 2)
+def _(r, i):
+    out = silence(0.2)
+    add(out, hp(noise(r, 0.012), 2600, 1) * decay(0.012, 0.004), 0.002, 0.8)
+    add(out, modes(0.12, [2700, 4400], [.02, .012], [1, .6], r, 0.0002), 0.006, 0.5)
+    return fade(out, 0.0004, 0.04)
+
+
+@sound("alarm_bell", "foley", 1, loop=True, volume=8, reach=140)
+def _(r, i):
+    """A bell on a wall, struck by a hammer twenty times a second. One second, and round again."""
+    seconds = 1.0
+    out = np.zeros(count(seconds) * 2)
+    for k in range(40):
+        f = 1240 + r.uniform(-4, 4)
+        hit_ = modes(0.45, [f, f * 1.48, f * 2.27, f * 3.4], [.32, .2, .1, .05], [1, .7, .5, .3], r, 0.0003) * r.uniform(0.8, 1.0)
+        add(out, hit_, k * 0.05, 0.25)
+    return out[count(seconds):]  # the second half already carries the tail of the first
+
+
+@sound("cabinet_slide", "foley", 1, volume=2)
+def _(r, i):
+    """Heavy oak on hidden rollers, and dust."""
+    out = silence(2.4)
+    roll = lp(noise(r, 2.0), 420) * (0.7 + 0.3 * lp(noise(r, 2.0), 14) * 8) * np.sin(np.linspace(0, np.pi, count(2.0))) ** 0.6
+    add(out, roll, 0.12, 0.9)
+    creak = svf(noise(r, 1.2), curve(1.2, [(0, 310), (0.6, 420), (1.2, 290)]), 22.0, "bp")
+    add(out, creak * np.sin(np.linspace(0, np.pi, count(1.2))) ** 2, 0.5, 0.5)
+    add(out, modes(0.4, [120, 210, 380], [.12, .08, .04], [1, .6, .4], r, 0.001), 0.01, 0.9)
+    add(out, modes(0.4, [95, 180, 330], [.14, .08, .04], [1, .6, .4], r, 0.001), 2.08, 1.0)
+    return fade(out, 0.001, 0.2)
+
+
+@sound("cell_door", "foley", 2, volume=4, reach=50)
+def _(r, i):
+    """Bars into their frame, and the room answers."""
+    out = silence(2.0)
+    f = [148, 156][i]
+    add(out, modes(1.6, [f, f * 2.31, f * 3.9, f * 6.2, f * 9.1], [.9, .6, .35, .2, .1], [1, .8, .6, .4, .25], r, 0.0006), 0.01, 0.8)
+    add(out, lp(noise(r, 0.09), 1500) * decay(0.09, 0.03), 0.008, 0.9)
+    add(out, modes(0.6, [f * 1.9, f * 4.4, f * 7.0], [.3, .15, .08], [1, .7, .4], r, 0.0005), 0.13, 0.45)
+    return fade(out, 0.0005, 0.5)

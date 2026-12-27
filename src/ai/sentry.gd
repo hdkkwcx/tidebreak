@@ -21,6 +21,7 @@ const STROLL := 1.35
 var rounds: Array[Vector3] = []
 var watched: Callable = func(_at: Vector3) -> bool: return true  ## Whether anyone may be challenged at a spot: the street is free to all.
 var others: Array[Sentry] = []
+var gloom := 1.0  ## How well he makes someone out in this light. Less than 1 in a dark room, and only for who keeps low.
 var watch := Watch.ROUNDS
 var notice := 0.0
 
@@ -96,7 +97,8 @@ func _noticing() -> float:
 		return 2.5
 	if not _sees_spot(head, SIGHT_RANGE):
 		return 0.0
-	return rate(away, showing(suspect) < 1.4, _pace())
+	var low := showing(suspect) < 1.4
+	return rate(away, low, _pace()) * (gloom if low else 1.0)
 
 
 ## Noticed per second at a distance, by posture and speed.

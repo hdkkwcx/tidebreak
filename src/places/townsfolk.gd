@@ -5,7 +5,7 @@ extends RefCounted
 ## lines: [step of friendship needed, words]. They are told in order, one a visit, and the last few go round.
 ## perk: what being a friend, and a close one, brings.
 const ALL := {
-	&"suvi": {"name": "Suvi", "place": &"noodles", "about": "Cooked on ships for thirty years. Rings three bells for every bowl.", "likes": [&"tin_ferry"],
+	&"suvi": {"name": "Suvi", "place": &"noodles", "about": "Cooked on ships for thirty years. Rings three bells for every bowl.", "likes": [&"tin_ferry", &"music_box"],
 		"thanks": "It goes in circles! Just like my last captain. This stands by the till from now on.",
 		"perk": ["Everything a fifth cheaper", "A bowl a day on the house"],
 		"lines": [
@@ -17,7 +17,7 @@ const ALL := {
 			[2, "Sit at the end by the pots. I keep that stool dry for people I like."],
 			[3, "When I stop, somebody has to know when the third bell comes. You hear it before I ring it. I have watched you."],
 		]},
-	&"pim": {"name": "Pim", "place": &"arcade", "about": "Runs the Sundry Arcade and repairs half of it, usually the wrong half.", "likes": [&"token", &"postcard"],
+	&"pim": {"name": "Pim", "place": &"arcade", "about": "Runs the Sundry Arcade and repairs half of it, usually the wrong half.", "likes": [&"token", &"postcard", &"music_box"],
 		"thanks": "Where did you find this? No, do not tell me. I want to look for the others myself.",
 		"perk": ["Machines take no coins from her", "Twice the tickets"],
 		"lines": [
@@ -29,7 +29,7 @@ const ALL := {
 			[2, "You hear a bad relay the way other people hear a wrong note. It is a bit frightening."],
 			[3, "If I ever sell this place, I shall sell it to somebody who would never change the carpet."],
 		]},
-	&"cass": {"name": "Cass Ostler", "place": &"barber", "about": "Third Ostler to hold these scissors. Hears everything, repeats almost nothing.", "likes": [&"postcard", &"glass_float"],
+	&"cass": {"name": "Cass Ostler", "place": &"barber", "about": "Third Ostler to hold these scissors. Hears everything, repeats almost nothing.", "likes": [&"postcard", &"glass_float", &"comb"],
 		"thanks": "Look at that. It goes in the window, where the light can get at it.",
 		"perk": ["Half price in the chair", "A new look throws people off for twice as long"],
 		"lines": [
@@ -41,7 +41,7 @@ const ALL := {
 			[2, "The third chair is my father's. No, he is well. He is only particular."],
 			[3, "If you ever need to look like nobody at all, come in by the side of the shop and do not say a word."],
 		]},
-	&"halina": {"name": "Halina", "place": &"bar", "about": "Keeps the Pilot's Rest, and keeps count of who has eaten.", "likes": [&"glass_float", &"tin_ferry"],
+	&"halina": {"name": "Halina", "place": &"bar", "about": "Keeps the Pilot's Rest, and keeps count of who has eaten.", "likes": [&"glass_float", &"tin_ferry", &"barometer", &"pin"],
 		"thanks": "One for the net on the wall. Now it has company. So do you, if you sit down.",
 		"perk": ["Better tips behind her bar", "A drink an evening on the house"],
 		"lines": [
@@ -51,6 +51,39 @@ const ALL := {
 			[2, "People tell a bar what they would not tell a priest. I give worse advice, but I am open later."],
 			[2, "Do not play darts against Wick for more than you can lose. He has thrown at that board since before it was round."],
 			[3, "There is always a chair here that nobody asks you about. I want you to know which one it is."],
+		]},
+	&"vesper": {"name": "Odile Vesper", "place": &"vesper", "about": "Fourth of the name behind this glass. Can price a person from the door.", "likes": [&"sextant", &"tin_ferry"],
+		"thanks": "Oh, this was made by a hand. You would be surprised how rarely I get to say that.",
+		"perk": ["A tenth off everything", "First sight of what comes in, at a fifth less"],
+		"lines": [
+			[0, "Do not lean on the glass, please. It remembers fingers."],
+			[0, "The island had gold once, for a summer. Everything since has come by sea."],
+			[1, "Mechanic's hands. You could set stones, you know. It is the same patience."],
+			[1, "The Trust's gentlemen buy large and ask for no receipt. I write one anyway, and keep it."],
+			[2, "A lock is only a question. What matters is who has the time to answer it."],
+			[3, "If I ever have to leave in a hurry, the key is with you. I decided that some while ago."],
+		]},
+	&"penrose": {"name": "Aurel Penrose", "place": &"penrose", "about": "Buys what others throw out, and does not ask why they are throwing it.", "likes": [&"token", &"postcard", &"umbrella"],
+		"thanks": "Do you know what this is? No. Good. Then I may tell you.",
+		"perk": ["Pays more for what has no papers", "Pays best of all, and sees nobody come in"],
+		"lines": [
+			[0, "Everything in here has belonged to somebody who was sure of keeping it."],
+			[0, "My clocks are all wrong but one. The one that is right has never run."],
+			[1, "I hang my pictures where they are useful. People look at ships. They never read the brass."],
+			[1, "This was a chandler's until 1931. A very good chandler, for the size of his stock. Very well off."],
+			[2, "The revenue men searched this house four times. They measured the inside, and the outside. They were not good at sums."],
+			[3, "I have no family. I have a will, though, and you should learn to like dust."],
+		]},
+	&"tamm": {"name": "Sergeant Tamm", "place": &"police_station", "about": "Has had the desk for nineteen years, and the same pencil for two.", "likes": [&"umbrella", &"tin_ferry", &"barometer"],
+		"thanks": "I must write that down as handed in. There. And now I write that nobody came for it.",
+		"perk": ["A quarter off what she owes", "Looks away once a week, when she is brought in"],
+		"lines": [
+			[0, "If it is lost, it is on the left. If it is stolen, it is a form. If it is you, take a seat."],
+			[0, "Mind the bench. The left leg has been reported eleven times."],
+			[1, "Upstairs they get new chairs from the Trust. Down here we have the old ones, and sleep better."],
+			[1, "I write it all in pencil. You would be amazed what turns out not to have happened."],
+			[2, "Lind used to do nights here. Drew little boats in the margins of the arrest book. I leave them in."],
+			[3, "Nineteen years, and you are the first who ever asked how I am before asking what I know."],
 		]},
 }
 

@@ -59,6 +59,8 @@ var _climb_pose: ClimbPose
 var _leaving := 0.0
 var _edge := 0.0  # side of the shelter that is open: -1, 0 or 1
 var _shelter_at := Vector3.ZERO
+var occupied := false  # both hands and eyes on something small, such as a lock, while the game goes on
+var disarmed := false  # her things are in a locker
 var _seated := &""  # the clip she sits with, or empty while she stands
 var _stood := Transform3D.IDENTITY  # where she stood before she sat down
 var _seat_time := 0.0
@@ -90,7 +92,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_seated():
+	if is_seated() or occupied:
 		return
 	if event.is_action_pressed("enter_vehicle"):
 		if car:
@@ -135,6 +137,13 @@ func _physics_process(delta: float) -> void:
 		if is_seated():
 			_stay_seated(delta)
 			return
+		if occupied:
+			velocity = Vector3.ZERO
+			aiming = false
+			rig.aiming = false
+			return
+		if held != 0 and disarmed:
+			held = maxi(weapons.find_custom(func(owned: Weapon) -> bool: return owned.id == &"fists"), 0)
 		if held != 0 and SchoolRule.covers(global_position):
 			held = maxi(weapons.find_custom(func(owned: Weapon) -> bool: return owned.id == &"fists"), 0)
 			_remind()
@@ -526,7 +535,7 @@ func wake() -> void:
 
 ## Takes up her best hand tool if she holds nothing and has no loaded gun to reach for. Returns whether she did.
 func ready_a_tool() -> bool:
-	if SchoolRule.covers(global_position):
+	if disarmed or SchoolRule.covers(global_position):
 		return false
 	if weapon().id != &"fists" or weapons.any(func(owned: Weapon) -> bool: return not owned.is_melee() and owned.loaded + owned.reserve > 0):
 		return false
@@ -541,6 +550,8 @@ func ready_a_tool() -> bool:
 
 
 func _switch(by: int) -> void:
+	if disarmed:
+		return
 	if SchoolRule.covers(global_position):
 		if weapons.size() > 1:
 			_remind()

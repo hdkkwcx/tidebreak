@@ -11,6 +11,9 @@ const PEOPLE := {
 	&"suvi": {"role": &"shopkeeper", "seed": 61},  # Third Bell Noodles
 	&"pim": {"role": &"civilian", "seed": 9},  # the Sundry Arcade
 	&"cass": {"role": &"shopkeeper", "seed": 40},  # Ostler Barbers
+	&"vesper": {"role": &"office", "seed": 27},  # Vesper Jewellers
+	&"penrose": {"role": &"lawyer", "seed": 63},  # Penrose Antiques
+	&"tamm": {"role": &"constable", "seed": 19},  # has the desk at the constabulary
 	&"quill": {"role": &"gang", "seed": 48},  # starts the races
 	# On Skelmar.
 	&"tove": {"role": &"dockworker", "seed": 34},  # Dray & Daughter, motors

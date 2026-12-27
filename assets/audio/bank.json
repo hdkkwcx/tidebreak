@@ -1,5 +1,20 @@
 {
 	"sounds": {
+		"alarm_bell": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": 8,
+			"unit": 4.0,
+			"reach": 140,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": true,
+			"files": [
+				"foley/alarm_bell.wav"
+			]
+		},
 		"amb_coast": {
 			"level": -26,
 			"bus": "Ambience",
@@ -414,6 +429,21 @@
 				"spot/buoy_bell_3.ogg"
 			]
 		},
+		"cabinet_slide": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": 2,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/cabinet_slide.wav"
+			]
+		},
 		"cable_car": {
 			"level": -20,
 			"bus": "Effects",
@@ -545,6 +575,22 @@
 				"engine/car_wind.wav"
 			]
 		},
+		"cell_door": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": 4,
+			"unit": 4.0,
+			"reach": 50,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/cell_door_1.wav",
+				"foley/cell_door_2.wav"
+			]
+		},
 		"cloth": {
 			"level": -22,
 			"bus": "Effects",
@@ -594,6 +640,55 @@
 			"files": [
 				"interface/dart_hit_1.wav",
 				"interface/dart_hit_2.wav"
+			]
+		},
+		"dial_heavy": {
+			"level": -21,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/dial_heavy_1.wav",
+				"interface/dial_heavy_2.wav"
+			]
+		},
+		"dial_near": {
+			"level": -28,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/dial_near_1.wav",
+				"interface/dial_near_2.wav"
+			]
+		},
+		"dial_tick": {
+			"level": -31,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/dial_tick_1.wav",
+				"interface/dial_tick_2.wav",
+				"interface/dial_tick_3.wav"
 			]
 		},
 		"door_close": {
@@ -2180,6 +2275,22 @@
 				"impact/glass_break_real_4.wav"
 			]
 		},
+		"glass_cut": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -4,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/glass_cut_1.wav",
+				"foley/glass_cut_2.wav"
+			]
+		},
 		"glass_hit_real": {
 			"level": -18,
 			"bus": "Effects",
@@ -2438,6 +2549,22 @@
 				"foley/land_3.wav"
 			]
 		},
+		"lock_opens": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/lock_opens_1.wav",
+				"foley/lock_opens_2.wav"
+			]
+		},
 		"piano_1": {
 			"level": -19,
 			"bus": "Effects",
@@ -2586,6 +2713,55 @@
 			"loop": false,
 			"files": [
 				"interface/piano_9.wav"
+			]
+		},
+		"pick_snap": {
+			"level": -18,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/pick_snap_1.wav",
+				"interface/pick_snap_2.wav"
+			]
+		},
+		"pin_set": {
+			"level": -22,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/pin_set_1.wav",
+				"interface/pin_set_2.wav"
+			]
+		},
+		"pin_tick": {
+			"level": -30,
+			"bus": "Interface",
+			"volume": 0,
+			"unit": 1.0,
+			"reach": 0,
+			"voices": 3,
+			"pitch": 0.0,
+			"priority": 5,
+			"category": "interface",
+			"loop": false,
+			"files": [
+				"interface/pin_tick_1.wav",
+				"interface/pin_tick_2.wav",
+				"interface/pin_tick_3.wav"
 			]
 		},
 		"pistol_reload": {
@@ -2879,6 +3055,21 @@
 			"loop": true,
 			"files": [
 				"machine/rotor_light.ogg"
+			]
+		},
+		"safe_opens": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": 2,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/safe_opens.wav"
 			]
 		},
 		"scissors": {
@@ -3886,6 +4077,22 @@
 			"loop": false,
 			"files": [
 				"interface/ui_waypoint.wav"
+			]
+		},
+		"wire_snip": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 4.0,
+			"reach": 45,
+			"voices": 4,
+			"pitch": 0.04,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/wire_snip_1.wav",
+				"foley/wire_snip_2.wav"
 			]
 		}
 	},

@@ -182,7 +182,7 @@ static func _border(parts: CityParts, map: WorldMap, corner: Vector2, from: Vect
 			if number % 2:  # shut
 				for y: float in [0.35, 0.65, 0.95, 1.2]:
 					parts.solid.rod(p + Vector3.UP * y, q + Vector3.UP * y, 0.03, SiteKit.paint(SiteKit.WOOD), 4)
-				parts.boxes.append([xf * Transform3D(Basis.IDENTITY, Vector3(2, 0.6, 0)), Vector3(4, 1.2, 0.12), &"wood"])
+				parts.boxes.append([xf * Transform3D(Basis.IDENTITY, Vector3(run.length() * 0.5, 0.6, 0)), Vector3(run.length(), 1.2, 0.12), &"wood"])
 			continue
 		match kind:
 			0, 1:
@@ -196,6 +196,8 @@ static func _border(parts: CityParts, map: WorldMap, corner: Vector2, from: Vect
 					parts.place(&"shrub", Transform3D(Basis(Vector3.UP, i * 2.4 + k).scaled(Vector3(1.15, 1.3, 1.15)), on - Vector3.UP * 0.15))
 				parts.boxes.append([xf * Transform3D(Basis.IDENTITY, Vector3(run.length() * 0.5, 0.5, 0)), Vector3(run.length(), 1.0, 0.5), &"earth"])
 			4:
+				var fence := Transform3D(xf.basis.orthonormalized(), (p + q) * 0.5 + Vector3.UP * 0.54)
+				parts.boxes.append([fence, Vector3(run.length() + 0.1, 1.16, 0.1), &"metal"])
 				parts.solid.rod(p - Vector3.UP * 0.3, p + Vector3.UP * 1.15, 0.05, SiteKit.paint(SiteKit.WOOD), 5)
 				for y: float in [0.4, 0.75, 1.08]:
 					parts.solid.rod(p + Vector3.UP * y, q + Vector3.UP * y, 0.012, SiteKit.paint(SiteKit.STEEL), 3)

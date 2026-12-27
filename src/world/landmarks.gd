@@ -132,14 +132,16 @@ func _scatter(prop: StringName, places: Array, vary := 0.0, painted := false) ->
 		return
 	add_child(_city._scatter(prop, City._buffer(places, Vector3.ZERO, vary, painted)))
 	if _city.props.solid_size.has(prop):
-		var size: Vector3 = _city.props.solid_size[prop]
+		var boxes: Array[Array] = []
 		var body := StaticBody3D.new()
 		body.collision_mask = 0
 		body.set_meta(&"struck", PropKit.MADE_OF.get(prop, &"metal"))
 		for at: Transform3D in places:
+			_city.props.add_boxes(boxes, prop, at)
+		for box in boxes:
 			var shape := BoxShape3D.new()
-			shape.size = size
-			City._shape(body, shape, Transform3D(at.basis.orthonormalized(), at.origin) * Transform3D(Basis.IDENTITY, Vector3(0, size.y * 0.5, 0)))
+			shape.size = box[1]
+			City._shape(body, shape, box[0])
 		add_child(body)
 
 

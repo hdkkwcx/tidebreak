@@ -5,9 +5,11 @@ Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 26 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
-- **The Mac app in `build/` was made on 26 Dec 2026 at 20:57 from `main` at 11882a3.** New in it: the two special cars and trams that leave their rails, the evening places, and the fire crew that no longer gives up.
-  Ambulance, fire engine, school bus and estate car were already in the build before. Checked: it starts to the title without errors, and pictures from its own files (title, phone page, the truck at night). Not played.
-  Not in it: the jeweller, the antiques shop and the constabulary, unfinished then. The build before is `build/Tidebreak-previous.app`; `build/saved-games-2026-12-26` is a copy of the saves from that evening.
+- **The Mac app in `build/` was made on 26 Dec 2026 at 23:40 from `main` at b60eeca.** New in it: armour for the two special cars, the twilight sky and coastal water, and a map that redraws less.
+  Checked: it starts to the title without errors, and pictures from its own files (title, a street at dusk, the battered supercar). Not played.
+  Not in it: the jeweller, the antiques shop and the constabulary, unfinished then. Builds before: `Tidebreak-26-dec-evening.app` (20:57), `Tidebreak-previous.app` (09:13). `saved-games-2026-12-26-late` is a copy of the saves.
+- **Tests that fail now and then** (causes not looked for): `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
+  `test_delivery_to_places_3` (stopped 7 m short). The last two failed once each on GitHub on 26 Dec 2026 and passed on the second try.
 - **The first start of a new Mac build is slow:** Metal prepares the shaders, and the window stands still meanwhile. Two tries were cut off at 60 and 25 s before one got through; later starts are quick.
   To check a build, let the first start run to its end. A cure would be to show the cover first and prepare the shaders behind it; not looked into.
 - Parts 2, 3 and 5 of the older work list are done. So is part 4 (sound): the user chose the car sounds by ear on 25 Dec 2026.

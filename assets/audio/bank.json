@@ -4723,6 +4723,32 @@
 			]
 		}
 	],
+	"records": [
+		{
+			"id": "cinder_street_at_four",
+			"title": "Cinder Street at Four",
+			"file": "music/records/cinder_street_at_four.ogg",
+			"seconds": 78.091
+		},
+		{
+			"id": "marits_waltz",
+			"title": "Marit's Waltz",
+			"file": "music/records/marits_waltz.ogg",
+			"seconds": 71.513
+		},
+		{
+			"id": "eleven_minutes_late",
+			"title": "Eleven Minutes Late",
+			"file": "music/records/eleven_minutes_late.ogg",
+			"seconds": 75.85
+		},
+		{
+			"id": "the_test_pressing",
+			"title": "The Test Pressing",
+			"file": "music/records/the_test_pressing.ogg",
+			"seconds": 73.974
+		}
+	],
 	"score": {
 		"bpm": 104,
 		"bars": 48,

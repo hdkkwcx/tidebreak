@@ -89,6 +89,7 @@ func _fit_comforts(home: StringName, half: float, shower_z: float, cupboard_x: f
 	town._spot(home, [cupboard_x, cupboard_z, cupboard_x, cupboard_z + 1.0], _words.bind(home, "Change clothes"), _open_wardrobe, 0.85)
 	town._spot(home, trunk, _words.bind(home, "Open the trunk"), screen.open_trunk, 0.8)
 	town.part(BookShop).fit_home(home, half)
+	town.part(RecordShop).fit_home(home, half)
 
 
 ## The rooms of the story: the one on Skelmar arrives later than this node.
@@ -134,7 +135,7 @@ func _sleep(home: StringName) -> void:
 	town._busy = true
 	await game.counters._sleep()
 	town._busy = false
-	town.book.feel(&"rested", homes.rest(home) + (Books.SOUND_SLEEP if Books.knows(town.book, &"sleep") else 0.0))
+	town.book.feel(&"rested", homes.rest(home) + (Books.SOUND_SLEEP if Books.knows(town.book, &"sleep") else 0.0) + (town.part(RecordShop) as RecordShop).rest())
 	town._feel()
 	game.interface.save_game()
 

@@ -2,7 +2,7 @@
 from pathlib import Path
 
 import dsp
-from . import capstan, lamp_room, long_wave, score, slackwater
+from . import capstan, lamp_room, long_wave, records, score, slackwater
 
 STATIONS = [
     dict(id="slackwater", name="Slackwater", about="Deep, slow electronics from the bottom of the harbour.", offset=40.0,
@@ -16,11 +16,12 @@ STATIONS = [
 ]
 SCORE = {"calm": score.calm, "tension": score.tension, "chase": score.chase}
 SCORE_LEVEL = {"calm": -20.0, "tension": -21.0, "chase": -18.0}
-TONE = {"slackwater": [(45, 1.0, .8)], "capstan": [(3200, 1.0, .8)], "lamp_room": [(300, -1.0, .8)], "long_wave": [(260, 1.0, .8), (3000, 1.5, .8)]}
+TONE = {"slackwater": [(45, 1.0, .8)], "capstan": [(3200, 1.0, .8)], "lamp_room": [(300, -1.0, .8)], "long_wave": [(260, 1.0, .8), (3000, 1.5, .8)], "records": [(260, 1.0, .8)]}
 
 RECORDED = ["twelve_crates", "rope_and_salt", "ferry_at_noon", "half_past_two"]  # by the recorded orchestra, chosen by ear
 
 PIECES = {f"music_{s['id']}_{p.__name__}": (s["id"], p) for s in STATIONS for p in s["pieces"]}
+PIECES.update({f"music_records_{p.__name__}": ("records", p) for p in records.PIECES})
 PIECES.update({f"music_score_{name}": ("score", p) for name, p in SCORE.items()})
 OUT = Path(__file__).resolve().parents[3] / "assets" / "audio"
 
@@ -41,6 +42,8 @@ def render(id):
     if group == "long_wave":
         x = long_wave.on_the_air(x)
         x = dsp.limit(x * dsp.db(-16.0 - dsp.loudness(x)), -1.5)
+    if group == "records":
+        x = dsp.limit(records.off_the_groove(x), -1.5)
     write(OUT / path_of(id), x, {"score": .55, "long_wave": .22}.get(group, .42))
     clashes = song.clashes(melodic)
     return f"{path_of(id):44} {len(x) / dsp.SR:6.2f} s, {len(clashes)} clashes" + "".join("\n    " + c for c in clashes)
@@ -80,6 +83,9 @@ def describe():
         if pieces:
             found.append(dict(id=s["id"], name=s["name"], about=s["about"], offset=s["offset"], pieces=pieces))
     out = dict(stations=found)
+    out["records"] = [dict(id=p.__name__, title=records.TITLES[p.__name__], file=path_of(f"music_records_{p.__name__}"),
+                           seconds=round(sf.info(OUT / path_of(f"music_records_{p.__name__}")).duration, 3))
+                      for p in records.PIECES if (OUT / path_of(f"music_records_{p.__name__}")).exists()]
     layers = [path_of(f"music_score_{name}") for name in SCORE]
     if all((OUT / f).exists() for f in layers):
         out["score"] = dict(bpm=104, bars=score.BARS, layers=layers)

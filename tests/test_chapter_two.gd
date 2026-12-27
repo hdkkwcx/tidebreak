@@ -135,7 +135,7 @@ func test_all_eight_jobs_play_through() -> void:
 			game.player.leave_car()
 		car.queue_free()
 		check(director.stage.companion == null and director.stage.barge == null, "%s left something behind" % id)
-	check(Story.next(game.profile.finished) == &"", "the story is not over")
+	check(Story.next(game.profile.finished) == StoryThree.ORDER[0], "chapter three does not follow")
 	_clean()
 
 

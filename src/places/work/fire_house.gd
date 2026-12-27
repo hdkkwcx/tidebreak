@@ -79,6 +79,8 @@ func _take_back(car: Car) -> void:
 	if is_instance_valid(car) and engine == null:
 		game.population.cars.erase(car)
 		engine = car
+		if car.has_meta(&"lent"):  # a mark of the shifts: it is no longer out on loan
+			car.remove_meta(&"lent")
 
 
 func _is_home(car: Car) -> bool:

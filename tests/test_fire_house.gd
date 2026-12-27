@@ -433,7 +433,7 @@ func test_the_last_grade_brings_water_a_helper_and_better_pay() -> void:
 	await _hold_at_the_back(shift)
 	var pump := engine.to_global(HoseLine.OUTLET * Vector3(0, 0, 1) + Vector3(0, 0, 0.9))
 	var there := await _until(func() -> bool: return is_instance_valid(shift._mate) and shift._mate.global_position.distance_to(pump) < 1.6 and shift._mate.doing == &"Interact", 15.0)
-	check(there < 15.0, "the helper never gets to the pump")
+	check(there < 15.0, "the helper never gets to the pump: %s" % ([shift.tag(), shift._other_side, shift._mate.global_position.distance_to(pump), shift._mate.way.size(), shift._mate.doing, engine.global_position, engine.to_local(shift._mate.global_position)] if is_instance_valid(shift._mate) else "gone"))
 	check(shift.hose.thrift < 1.0 and shift.hose.sway < FireShift.SWAY[3], "the hose is no steadier")
 	world.game.director.abandon()  # given up on the phone in the middle of it
 	await physics_frames(10)

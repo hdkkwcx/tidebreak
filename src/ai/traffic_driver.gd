@@ -15,9 +15,10 @@ const WALKING := 2.0  # m/s at which it passes them: from 3 on, a touch hurts
 const LOOK_FOR_PEOPLE := 5.0  # metres: 18 straight ones cut a bend by 0.4 m, and whoever stands at the edge is missed
 const PEOPLE_EVERY := 6  # ticks from one look to the next
 const STUCK_AFTER := 25.0
+const WEDGED := 3.0  # seconds of driving on without moving before it takes it that something solid is in the way
 const PATHS_APART := 2.5  # two ways through a junction closer than this cannot be driven at once
 const TIGHTEST := 2.5  # radius of the sharpest turn worth trying: below it a car swings on to the other side and may stay there
-const PATIENCE := Vector2(4.0, 14.0)  # seconds nose to nose with another before backing up: off its lane, and in it
+const PATIENCE := Vector3(4.0, 8.0, 14.0)  # seconds nose to nose with another before backing up: off its lane, before one that turns, and in it
 const BACK_UP := 7.5  # metres it backs up then
 const WORK_ROOM := 9.5  # metres kept free behind an ambulance or a fire engine whose crew is out
 const SIREN_REACH := 45.0  # metres from a junction at which others leave it to a car with a siren
@@ -45,6 +46,7 @@ var braking := COMFORT_BRAKING  # m/s2 it uses for all that it sees coming
 var _car: Car
 var _pedal := 0.22  # how hard it brakes for each m/s too much: a heavy one has to press harder
 var _stuck := 0.0
+var _tries := 0  # how often it has backed off from something solid, since it last got going
 var _held := 0.0  # seconds spent standing inside a junction, or over the line with the right to cross it
 var _booked := -1  # the junction this car has the right to cross
 var _path := PackedVector3Array()  # its way through, until it is on the next road
@@ -57,11 +59,14 @@ var _probe := BoxShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
 var _wide := BoxShape3D.new()
 var _wide_query := PhysicsShapeQueryParameters3D.new()
+var _flank := BoxShape3D.new()
+var _flank_query := PhysicsShapeQueryParameters3D.new()
 var _walker := INF  # metres to the next person who stands before any part of its body
 var _passing := 0.0  # metres until its tail is past them
 var _rolls := 0.0  # seconds it has gone forwards though it wants to go back
 var _backing := 0.0  # metres still to go in reverse
 var _facing := 0.0  # seconds spent nose to nose with somebody who does not move either
+var _faces_one_that_turns := false
 
 
 func start(road: int, forward: bool, on_lane: int, along: float) -> void:
@@ -84,6 +89,10 @@ func _ready() -> void:
 	_wide_query.shape = _wide
 	_wide_query.collision_mask = 0b10
 	_wide_query.exclude = [_car.get_rid()]
+	_flank.size = Vector3(_car.body_size.x + 0.6, 0.9, _car.body_size.z + 1.0)
+	_flank_query.shape = _flank
+	_flank_query.collision_mask = 0b10
+	_flank_query.exclude = [_car.get_rid()]
 	_room.size = Vector3(1.6, 0.9, _car.body_size.z + 1.5)
 	_room_query.shape = _room
 	_room_query.collision_mask = 0b100
@@ -100,7 +109,8 @@ func _physics_process(delta: float) -> void:
 		queue_free()  # someone has taken the wheel
 		return
 	var here := _sample(distance)
-	distance += (_car.global_position - here.origin).dot(-here.basis.z)
+	# Not below 0: behind the start of its road the same metres would be taken off again in every tick, and it would never find back.
+	distance = maxf(distance + (_car.global_position - here.origin).dot(-here.basis.z), 0.0)
 	here = _sample(distance)
 	off_line = absf((_car.global_position - here.origin).dot(here.basis.x))
 	if distance > _exit_distance() + _gap():
@@ -120,7 +130,7 @@ func _physics_process(delta: float) -> void:
 	if _is_nose_to_nose(speed):
 		_facing += delta
 		var astray := off_line > 1.0 or here.basis.z.dot(_car.global_basis.z) < 0.8 or is_crossing()
-		if _facing > (PATIENCE.x if astray else PATIENCE.y) and _room_behind(3.0) > 2.0:
+		if _facing > (PATIENCE.x if astray else PATIENCE.y if _faces_one_that_turns else PATIENCE.z) and _room_behind(3.0) > 2.0:
 			_facing = 0.0
 			_leave_junction()
 			_backing = BACK_UP
@@ -144,6 +154,11 @@ func _physics_process(delta: float) -> void:
 	if _booked >= 0 and _path.is_empty() and distance > INSET + _tail() - 1.0:
 		_leave_junction()
 	_stuck = _stuck + delta if speed < 0.3 and wanted > 1.0 else 0.0
+	if speed > 4.0:
+		_tries = 0
+	elif _stuck > WEDGED and _tries < 2 and _room_behind(3.0) > 2.0:
+		_tries += 1  # it looks out for cars and people only: this is a post or a wall, met on a bend that it took too wide
+		_backing = BACK_UP
 	_held = _held + delta if speed < 0.3 and (distance > _exit_distance() + 1.0 or _booked >= 0 and (_path.is_empty() or distance > _exit_distance() - 1.8)) else 0.0
 	if next_road < 0 and distance > _exit_distance() - 3.0 or _stuck > STUCK_AFTER or _held > STUCK_AFTER:
 		_stuck = 0.0
@@ -196,9 +211,9 @@ func _work_ahead() -> float:
 	return room
 
 
-## Whether it is past the end of its lane, on its way over the junction.
+## Whether it is on its way over a junction: past the end of its lane, or on the next road and still swinging into the lane there.
 func is_crossing() -> bool:
-	return next_road >= 0 and distance > _exit_distance() + 1.0
+	return next_road >= 0 and distance > _exit_distance() + 1.0 or distance < INSET + _car.body_size.z and off_line > 0.8
 
 
 static func _crosses(car: Car) -> bool:
@@ -218,24 +233,26 @@ func _is_nose_to_nose(speed: float) -> bool:
 	if _facing > 0.0 and Engine.get_physics_frames() % 15 != 0:
 		return true  # looked at a few times a second
 	var basis := _car.global_basis.orthonormalized()
-	_query.transform = Transform3D(basis, _car.global_position - basis.z * (_car.body_size.z * 0.5 + 0.3) + Vector3.UP * 0.8)
-	_query.motion = Vector3.ZERO
+	var nose := _car.body_size.z * 0.5
+	var from := _car.global_position - basis.z * (nose + 0.3) + Vector3.UP * 0.8
 	var space := _car.get_world_3d().direct_space_state
-	var found := space.intersect_shape(_query, 2)
-	if found.is_empty():
-		_query.motion = -basis.z * 3.0
-		var share := space.cast_motion(_query)
-		if share[0] >= 1.0:
-			return false
-		_query.transform.origin += _query.motion * share[1]
-		_query.motion = Vector3.ZERO
-		found = space.intersect_shape(_query, 2)
-	for hit in found:
-		var other := hit.collider as Car
-		if other and other.engine_on and other.linear_velocity.length() < 0.5:
-			var facing := other.global_basis.z.dot(basis.z)
-			if facing < -0.5 or facing < -0.1 and (is_crossing() or _crosses(other)):
-				return true
+	# Straight on, and along its way: in a turn that leads past whoever is straight ahead, and into somebody else.
+	for on: Vector3 in [Vector3.ZERO, -basis.z * 3.0, _sample(distance + nose + 3.3).origin + Vector3.UP * 0.8 - from]:
+		_query.transform = Transform3D(basis, from)
+		_query.motion = on
+		if on != Vector3.ZERO:
+			var share := space.cast_motion(_query)
+			if share[0] >= 1.0:
+				continue
+			_query.transform.origin += on * share[1]
+			_query.motion = Vector3.ZERO
+		for hit in space.intersect_shape(_query, 2):
+			var other := hit.collider as Car
+			if other and other.engine_on and other.linear_velocity.length() < 0.5:
+				var facing := other.global_basis.z.dot(basis.z)
+				_faces_one_that_turns = _crosses(other)
+				if facing < -0.5 or facing < 0.0 and (is_crossing() or _faces_one_that_turns):
+					return true
 	return false
 
 
@@ -313,7 +330,15 @@ func _pace_beside_people(speed: float) -> float:
 	_passing = maxf(_passing - speed * get_physics_process_delta_time(), 0.0)
 	if _walker < 3.0:
 		_passing = _car.body_size.z + 3.0
+	elif _passing > 0.0 and _passing < 1.0 and (Engine.get_physics_frames() + get_instance_id()) % PEOPLE_EVERY == 0 and _somebody_beside():
+		_passing = 1.0  # they came along with it, or walk the same way
 	return WALKING if _passing > 0.0 else maxf(_speed_to_stop(_walker - 2.0), WALKING)
+
+
+## Whether anybody stands or walks right beside its body.
+func _somebody_beside() -> bool:
+	_flank_query.transform = Transform3D(_car.global_basis.orthonormalized(), _car.global_position + Vector3.UP * 0.8)
+	return not _car.get_world_3d().direct_space_state.intersect_shape(_flank_query, 1).is_empty()
 
 
 ## How far before the junction it waits.

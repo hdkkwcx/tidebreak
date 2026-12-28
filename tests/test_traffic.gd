@@ -358,3 +358,43 @@ func test_a_car_that_overstayed_lets_the_others_through() -> void:
 	check(car.global_position.distance_to(from) > 4.0, "each waits for the other")
 	pass_.leave()
 	pass_.free()
+
+
+## One that has backed up past the start of its road still knows where it is, and drives on from there.
+func test_a_car_behind_the_start_of_its_road_finds_back() -> void:
+	var graph := _loop()
+	var driver := _spawn(graph, 0, 10.0)
+	var car := driver.get_parent() as Car
+	car.global_position += car.global_basis.z * 14.0
+	car.linear_velocity = Vector3.ZERO
+	car.handbrake = true
+	driver._backing = 3.0
+	var least := 0.0
+	for tick in TICKS * 3:
+		await physics_frames(1)
+		least = minf(least, driver.distance)
+	check(least > -1.0, "it believes to be %.0f m behind the start" % -least)
+	await physics_frames(TICKS * 9)
+	check(driver.road_id == 0 and driver.distance > 20.0 and driver.off_line < 0.6, "after 12 s it is at %.0f m, %.1f m off its lane" % [driver.distance, driver.off_line])
+
+
+## Out of a sharp bend a car swings wide, and its nose came up against a post at the far kerb. It pushed on, and everybody behind it stood too.
+func test_a_car_against_a_post_backs_off_and_goes_round() -> void:
+	var graph := _loop()
+	var driver := _spawn(graph, 0, 14.0)
+	var car := driver.get_parent() as Car
+	car.global_position -= car.global_basis.x * 4.5
+	var post := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.3, 4.0, 0.3)
+	shape.shape = box
+	post.add_child(shape)
+	post.position = car.global_position + car.global_basis * Vector3(-0.35, 1.5, -car.body_size.z * 0.5 - 0.3)
+	add_child(post)
+	var from := car.global_position
+	await physics_frames(TICKS * 3)
+	check(car.global_position.distance_to(from) < 0.8, "it is not held up by the post")
+	await physics_frames(TICKS * 20)
+	print("     %.0f m on after 23 s" % car.global_position.distance_to(from))
+	check(car.global_position.distance_to(from) > 25.0 or driver.road_id != 0, "it still stands before the post")

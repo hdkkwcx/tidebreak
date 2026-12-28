@@ -34,13 +34,16 @@ func _ready() -> void:
 
 
 ## Begins its round with a stop that lies ahead: turning first, it would back off the ground that is loaded, and wait there.
-func set_out() -> void:
+## False if every way soon leads to where no ground is loaded: it would stand there for as long as she stays.
+func set_out() -> bool:
 	for i in stops.size():
 		_stop = i
 		_plan(stops[i])
-		if stops[i].distance_to(_car.global_position) > 40.0 and (_ahead(12.0) - _car.global_position).dot(-_car.global_basis.z) > 6.0:
-			return
+		if stops[i].distance_to(_car.global_position) > 40.0 and (_ahead(12.0) - _car.global_position).dot(-_car.global_basis.z) > 6.0 \
+				and [20.0, 40.0, 60.0].all(func(on: float) -> bool: return garrison.base.is_solid.call(_ahead(on))):
+			return true
 	_stop = 0
+	return false
 
 
 func _physics_process(delta: float) -> void:

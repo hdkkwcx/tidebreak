@@ -235,7 +235,7 @@ func _fire_rocket(game: Game) -> void:
 	rocket.global_position = from
 	rocket.look_at(from + way, Vector3.UP if absf(way.y) < 0.98 else Vector3.RIGHT)
 	rocket.reset_physics_interpolation()
-	AudioDirector.play_at(&"rocket_light", from, 4.0, 1.25)
+	AudioDirector.play_at(&"craft_rocket_away", from, 4.0)
 	Events.noise_made.emit(from, 200.0, game.player)
 	_raise_hell(game, 5)
 

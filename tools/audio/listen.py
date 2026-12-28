@@ -21,7 +21,6 @@ import build
 import engines
 import engines_recorded
 import music
-import vehicle_trial  # noqa: F401  (registers the sounds on trial)
 from catalogue import SOUNDS
 from dsp import SR, db, limit, loudness
 
@@ -31,25 +30,9 @@ SOUNDS_OUT = OUT / "sounds"
 # Shots as the game fires them: name, old sound, new sound, seconds between shots, shots.
 GUNS = []  # settled on 24 Dec 2026; add the next pairs here
 # Group, name, old sound, new sound, seconds from one to the next, the pitch the game plays the old one at, times over. Every variation is heard once.
-SINGLE = [
-    ("Doors, press and arms", "City bus: doors", "tram_doors", "bus_doors", 2.4, 1.15, 1),
-    ("Doors, press and arms", "Refuse lorry: the press at work", "tram_motor", "refuse_press", 5.0, 1.7, 1),
-    ("Doors, press and arms", "Armed helicopter: a burst from the gun", "rifle_real", "craft_gun", .075, 1.0, 5),
-    ("Doors, press and arms", "Armed helicopter: a rocket leaves", "rocket_light", "craft_rocket_away", 2.2, 1.25, 1),
-    ("Starting", "Scooter and delivery cart: start", "engine_four_start", "engine_single_start", 2.4, 1.0, 1),
-    ("Starting", "Road bike: start", "engine_ten_start", "engine_twin_start", 2.4, 1.0, 1),
-    ("Starting", "Inflatable: start", "engine_six_start", "engine_outboard_start", 2.4, 1.0, 1),
-    ("Starting", "Trawler: start", "engine_truck_real_start", "engine_slow_diesel_start", 2.4, 1.0, 1),
-    ("Starting", "City bus: start", "engine_truck_real_start", "engine_bus_diesel_start", 2.4, 1.0, 1),
-]
+SINGLE = []  # settled on 25, 26 and 28 Dec 2026, like the engines below
 # Name, old and new character, and whether it has gears to go through.
-DRIVES = [
-    ("Scooter and delivery cart", "four", "single", False),
-    ("Road bike", "ten", "twin", True),
-    ("Inflatable (Dunlin)", "six", "outboard", False),
-    ("Trawler", "truck_real", "slow_diesel", False),
-    ("City bus", "truck_real", "bus_diesel", True),
-]
+DRIVES = []
 
 
 def salvo(files, gap, shots):

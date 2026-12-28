@@ -201,7 +201,7 @@ func _wanted_speed(speed: float) -> float:
 func _open() -> void:
 	doing = Doing.OPENING
 	clock = 0.0
-	AudioDirector.play_at(&"tram_doors", _car.global_position + Vector3.UP * 1.5, 0.0, 1.15)
+	AudioDirector.play_at(&"bus_doors", _car.global_position + Vector3.UP * 1.5)
 
 
 ## How far they are open, 0 to 1.
@@ -225,7 +225,7 @@ func _work_doors(delta: float) -> void:
 			if enough and alarm <= 0.0 and _yield < 0.4:
 				doing = Doing.CLOSING
 				clock = 0.0
-				AudioDirector.play_at(&"tram_doors", _car.global_position + Vector3.UP * 1.5, 0.0, 1.3)
+				AudioDirector.play_at(&"bus_doors", _car.global_position + Vector3.UP * 1.5, 0.0, 1.06)
 		Doing.CLOSING:
 			if (held_open or alarm > 0.0) and clock < 0.8:
 				doing = Doing.OPENING

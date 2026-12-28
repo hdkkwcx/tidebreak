@@ -264,15 +264,15 @@ func _blink() -> void:
 func _clear_ahead(speed: float) -> float:
 	if _next_look > 0.0:
 		_clear -= speed * get_physics_process_delta_time()
+		_walker = maxf(_walker - speed * get_physics_process_delta_time(), 0.0)
 		return _clear + 2.2 - GAP
 	_next_look = LOOK_EVERY
 	var reach := 7.0 + speed * 1.2 + speed * speed / (2.0 * braking)
 	var free := _look(_query, reach)
 	var found := _met
-	var walker := _look(_wide_query, minf(reach, free + 0.4))  # people also before its corners
-	if _met and walker < free:
-		free = walker
-		found = _met
+	_walker = _look(_wide_query, reach)  # people before its corners
+	if _met == null:
+		_walker = INF
 	var space := _car.get_world_3d().direct_space_state
 	if _aside != 0.0 or absf(line.gates[leg].turn) > 0.3 and distance > _exit - 4.0 or distance < INSET + 9.0:
 		var beside := _beside(space, minf(1.0 + speed * 0.5, free), free)

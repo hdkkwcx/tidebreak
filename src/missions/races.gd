@@ -180,6 +180,8 @@ func refusal(id: StringName) -> String:
 	var race := course(id)
 	var car := game.player.car
 	var lent: bool = race.has("loan") and not car is Boat
+	if car is Aircraft:
+		return "Come back on the ground"
 	if race.get("boat", false) and not car is Boat and not lent:
 		return "Come back in a boat"
 	if not race.get("boat", false) and (car == null or car is Boat):

@@ -20,6 +20,9 @@ var searchlight := false
 var look_at_point := Vector3.INF  ## Where the searchlight points. Straight ahead and down without one.
 var flown := false  ## Has been in the air since it was put here.
 var fittings: Dictionary[StringName, StringName] = {}  ## Slot -> what is fitted there. Kept with it in the hangar.
+var arms: CraftArms  ## Null on all but the one she had fitted out.
+var guns := false  ## The trigger of its gun.
+var launches := false  ## Set for one rocket. CraftArms clears it.
 
 var _feel := 0
 var _lamp: SpotLight3D
@@ -54,16 +57,25 @@ func fit(kept: Dictionary) -> void:
 	fittings.assign(kept.get("fittings", {}))
 	if is_node_ready():
 		_show_fittings()
+	if arms:
+		arms.load_up(kept.get("rounds", 0), kept.get("rockets", 0))
 
 
 func _show_fittings() -> void:
 	model.put(&"band", Livery.band(Livery.of(fittings)))
 	dress(model, flight(), fittings)
+	var armed := CraftArms.on(fittings) and CraftArms.fits(spec)
+	if armed and arms == null:
+		arms = CraftArms.new()
+		add_child(arms)
+	elif arms and not armed:
+		arms.queue_free()
+		arms = null
 
 
 ## Hangs on a model what is fitted, for a machine that flies as well as for one that is only looked at.
-static func dress(_on: VehicleModel, _kind: AircraftSpec, _with: Dictionary) -> void:
-	pass
+static func dress(model_: VehicleModel, kind: AircraftSpec, with: Dictionary) -> void:
+	CraftArms.dress(model_, kind, CraftArms.on(with) and CraftArms.fits(kind))
 
 
 func flight() -> AircraftSpec:
@@ -100,9 +112,14 @@ func read_controls() -> void:
 	throttle = 0.0
 	brake = 0.0
 	handbrake = false
+	if arms:
+		guns = Input.is_action_pressed("craft_gun")
+		launches = launches or Input.is_action_just_pressed("craft_rocket")
 
 
 func let_go() -> void:
+	guns = false
+	launches = false
 	lean = 0.0
 	slip = 0.0
 	rise = 0.0

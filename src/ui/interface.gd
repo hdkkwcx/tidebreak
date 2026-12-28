@@ -429,6 +429,8 @@ func show_screen(what: String) -> void:
 			game.add_child(plane)
 			game.player.enter_car(plane)
 			plane.spool = 1.0
+			if parts.size() > 3:  # fly:dipper:60:armed
+				plane.fit({"paint": plane.paint, "fittings": {CraftArms.SLOT: CraftArms.FITTED}, "rounds": CraftArms.ROUNDS, "rockets": CraftArms.ROCKETS})
 			if plane is Aeroplane:
 				(plane as Aeroplane).power = 0.8
 				plane.linear_velocity = -plane.global_basis.z * plane.flight().top_speed * 0.75
@@ -440,6 +442,9 @@ func show_screen(what: String) -> void:
 				game.profile.pads.append(Helipads.HANGAR)
 			var parked := {"type": StringName(parts[1]), "health": 0.9, "pad": Helipads.HANGAR, "outside": game.helipads.entry_on(Helipads.HANGAR).is_empty()}
 			Livery.note(parked, StringName(parts[2]) if parts.size() > 2 else Livery.PLAIN)
+			if parts.size() > 3:  # hangar:dipper:wasp:armed
+				parked.fittings[CraftArms.SLOT] = CraftArms.FITTED
+				parked.merge({"rounds": CraftArms.ROUNDS, "rockets": CraftArms.ROCKETS})
 			game.profile.hangar.append(parked)
 		"aircraft":  # aircraft:lifeboat, after own:dipper, opens the paint page for the last of hers at that scheme
 			var kept := game.profile.hangar[-1]

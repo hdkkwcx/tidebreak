@@ -3,7 +3,7 @@ extends Shop
 ## What is done to an aircraft of hers where it is kept: paint in one of several schemes, and in the hangar everything else too: mending,
 ## building a wreck up again, and which of those inside stands ready before the doors.
 
-const PAGES := {&"": "Hangar", &"paint": "Respray", &"kept": "Your aircraft", &"scrap": "Give this one up?"}
+const PAGES := {&"": "Hangar", &"paint": "Respray", &"arms": "Gun and rockets", &"kept": "Your aircraft", &"scrap": "Give this one up?"}
 
 var pads: Helipads
 var at := &""  ## The pad whose box she stands at.
@@ -27,6 +27,8 @@ func spec() -> CarSpec:
 static func group_of(id: StringName) -> StringName:
 	if Livery.SCHEMES.has(id):
 		return &"paint"
+	if id.begins_with("arms_"):
+		return &"arms"
 	return &"scrap" if id == &"scrap" else &"kept" if id.begins_with("out_") else &""
 
 
@@ -49,10 +51,49 @@ func items() -> Array[Dictionary]:
 		out.append(_row(&"scrap", "Yes, give it up", "Nobody pays for a machine without papers. It is gone for good.", 0, &"owned", "Gone"))
 		if kept.health <= 0.0:
 			return out
+		out.append_array(_arms_rows())
 	for id in Livery.SCHEMES:
 		var now := Livery.of(kept.get("fittings", {})) == id and (kept.paint as Color).is_equal_approx(Livery.paint(id, spec()))
 		out.append(_row(id, Livery.SCHEMES[id][0], Livery.SCHEMES[id][1], Livery.price(spec()), &"using" if now else &"buy", "Now" if now else ""))
 	return out
+
+
+## Done nowhere but in her own hangar, and only to what stands there.
+func _arms_rows() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not CraftArms.fits(spec()):
+		return out
+	var craft := pads.craft_of(kept)
+	if craft and not pads.hangar.holds(craft.global_position):
+		out.append(_row(&"arms_fit", "Not here", "The mechanic has to have it before the doors.", 0, &"none", "Away"))
+		return out
+	var state: StringName = kept.get("fittings", {}).get(CraftArms.SLOT, &"")
+	if state != CraftArms.FITTED:
+		out.append(_row(&"arms_fit", "Gun and rocket pods", "Off the back of a lorry that never left Sollen. Fire them over a town and everybody comes.",
+			0 if state == CraftArms.STOWED else CraftArms.PRICE, &"owned" if state == CraftArms.STOWED else &"buy", "Fit them"))
+		return out
+	var wants := CraftArms.ROCKETS - int(kept.get("rockets", 0))
+	var short := CraftArms.ROUNDS - int(kept.get("rounds", 0))
+	out.append(_row(&"arms_rockets", "Rockets", "%d of %d in the drum." % [CraftArms.ROCKETS - wants, CraftArms.ROCKETS], wants * CraftArms.ROCKET_PRICE, &"buy" if wants > 0 else &"none", "Full"))
+	out.append(_row(&"arms_rounds", "Belt for the gun", "%d of %d rounds." % [CraftArms.ROUNDS - short, CraftArms.ROUNDS], short * CraftArms.ROUND_PRICE, &"buy" if short > 0 else &"none", "Full"))
+	out.append(_row(&"arms_off", "Take the pods off", "They stay in the hangar, with what is in them.", 0, &"owned", "Stow them"))
+	return out
+
+
+func _arm(id: StringName) -> void:
+	var fittings: Dictionary = kept.get("fittings", {})
+	match id:
+		&"arms_fit":
+			fittings[CraftArms.SLOT] = CraftArms.FITTED
+			kept.rockets = kept.get("rockets", CraftArms.ROCKETS)
+			kept.rounds = kept.get("rounds", CraftArms.ROUNDS)
+		&"arms_off": fittings[CraftArms.SLOT] = CraftArms.STOWED
+		&"arms_rockets": kept.rockets = CraftArms.ROCKETS
+		&"arms_rounds": kept.rounds = CraftArms.ROUNDS
+	kept.fittings = fittings
+	var craft := pads.craft_of(kept)
+	if craft:
+		craft.fit(kept)
 
 
 ## Choosing one also puts it on the bench: what the other pages offer is for the one before the doors.
@@ -80,6 +121,8 @@ func _hand_over(id: StringName, _entry: Dictionary) -> void:
 		var craft := pads.craft_of(kept)
 		if craft:
 			craft.fit(kept)
+	elif id.begins_with("arms_"):
+		_arm(id)
 	elif id == &"repair":
 		pads.renew(kept)
 	elif id == &"move":

@@ -171,7 +171,7 @@ func craft_of(entry: Dictionary) -> Aircraft:
 
 
 static func describe(craft: Aircraft) -> Dictionary:
-	return {"type": craft.spec.id, "paint": craft.paint, "health": craft.health / craft.spec.health, "fittings": craft.fittings.duplicate()}
+	return {"type": craft.spec.id, "paint": craft.paint, "health": craft.health / craft.spec.health, "fittings": craft.fittings.duplicate()}.merged({"rounds": craft.arms.rounds, "rockets": craft.arms.rockets} if craft.arms else {})
 
 
 ## Why a machine that stands on a pad of hers is not hers yet, or "" if it can be.
@@ -397,6 +397,9 @@ func _priced(words: String, price: int) -> Array:
 ## Mended or rebuilt: a new body in the old one's place has no dents and no holes in its glass.
 func renew(entry: Dictionary) -> void:
 	put_away(entry)
+	if entry.health <= 0.0:  # what was in the pods went up with it
+		entry.erase("rounds")
+		entry.erase("rockets")
 	entry.health = 1.0
 	if entry.pad != HANGAR or entry.get("outside", false):
 		bring(entry)

@@ -124,6 +124,8 @@ func _list(focus := &"") -> void:
 	if craft and _group == &"" and not craft.kept.is_empty():
 		if craft.kept.health > 0.0:
 			_door(&"paint", "Respray", "Eight schemes, any aircraft.")
+			if CraftArms.fits(craft.spec()):
+				_door(&"arms", "Gun and rockets", "Fitted here and nowhere else.")
 		_door(&"kept", "Your aircraft", "%d of %d places taken. Choose which one stands outside." % [craft.pads.hangar.entries().size(), AcreHangar.ROOM])
 		_door(&"scrap", "Give it up", "To make room.")
 	gap(8)
@@ -156,7 +158,7 @@ func _buy(id: StringName) -> void:
 	if shop.buy(id):
 		AudioDirector.play_ui(&"ui_spend" if entry.state == &"buy" else &"ui_confirm")
 		_say({&"buy": "Paid %s marks" % UiStyle.grouped(entry.price), &"owned": "Done"}[entry.state])
-		if id.begins_with("take_") or id.begins_with("pick_") or id.begins_with("new_") or id == &"store" or id == &"sell" or id == &"scrap" or id.begins_with("out_"):
+		if id.begins_with("take_") or id.begins_with("pick_") or id.begins_with("new_") or id == &"store" or id == &"sell" or id == &"scrap" or id.begins_with("out_") or id.begins_with("arms_"):
 			_group = &""
 		_list(id)
 	else:

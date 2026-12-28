@@ -132,6 +132,7 @@ func show_craft(spec: CarSpec, kept: Dictionary) -> void:
 		part.visible = part.name != &"Far"
 	model.put(&"paint", kept.paint)
 	model.put(&"band", Livery.band(Livery.of(kept.get("fittings", {}))))
+	Aircraft.dress(model, spec as AircraftSpec, kept.get("fittings", {}))
 	# Turned about its middle, which is not where it is measured from.
 	var box := AABB()
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):

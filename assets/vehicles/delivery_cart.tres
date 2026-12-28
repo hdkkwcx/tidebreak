@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/delivery_cart.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"delivery_cart"
+display_name = "Quillan Cockle"
+model = ExtResource("2")
+price = 6400
+traffic_weight = 0.0
+health = 700.0
+paints = Array[Color]([Color(0.18, 0.42, 0.44, 0.0), Color(0.62, 0.2, 0.12, 0.0), Color(0.72, 0.52, 0.16, 0.0), Color(0.3, 0.42, 0.24, 0.0), Color(0.7, 0.67, 0.58, 0.0)])
+grime = 0.3
+body_size = Vector3(1.32, 1.72, 2.92)
+wheel_positions = Array[Vector3]([Vector3(-0.06, 0.235, -1.1), Vector3(0.06, 0.235, -1.1), Vector3(-0.54, 0.235, 0.98), Vector3(0.54, 0.235, 0.98)])
+wheel_radius = 0.235
+wheel_width = 0.13
+seat = Vector3(-0.25, 0.75, -0.04)
+recline = 8.0
+steering = Vector3(-0.25, 0.91, -0.445)
+column = -44.0
+pedals = Vector2(0.52, -0.78)
+headlamp = Vector3(0.345, 0.7, -1.4)
+beacons = false
+mass = 640.0
+centre_of_mass = Vector3(0, 0.4, 0.34)
+steady = 0.9
+drag_area = 1.2
+engine_power = 9500.0
+max_drive_force = 2300.0
+gear_ratios = Array[float]([5.0, 2.9, 1.85])
+final_drive = 4.68
+idle_rpm = 900.0
+redline_rpm = 4800.0
+front_drive_share = 0.0
+ride_frequency = 1.9
+damping = 0.42
+travel = 0.2
+anti_roll = 9000.0
+grip = 0.78
+rear_grip = 1.08
+rear_hold = 1.2
+brake_force = 5200.0
+max_steer = 0.7

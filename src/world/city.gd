@@ -991,6 +991,11 @@ func doors_near(at: Vector3, reach: float) -> Array:
 	return out
 
 
+## Whether a building stands near a place.
+func has_houses(at: Vector3, reach: float) -> bool:
+	return _around(at, reach).any(func(chunk: Chunk) -> bool: return chunk.buildings.any(func(building: Building) -> bool: return building.lot.transform.origin.distance_squared_to(at) < reach * reach))
+
+
 ## The same before shops only, and before the doors of the places one can walk into and that close at night. For those who deliver there.
 func shops_near(at: Vector3, reach: float) -> Array[Transform3D]:
 	var out: Array[Transform3D] = []

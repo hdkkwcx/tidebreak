@@ -402,6 +402,7 @@ func _break_up(car_stays: bool) -> void:
 		var mate := car.get_node_or_null(MATE) as CharacterModel
 		if mate and not car.wrecked:
 			car.remove_child(mate)
+			mate.aboard = false
 			game.population.turn_out(car, mate)
 		if car.driver == null and not car.wrecked:
 			var at_wheel := Occupant.remove(car)

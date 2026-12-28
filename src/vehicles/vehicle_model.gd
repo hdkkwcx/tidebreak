@@ -4,7 +4,7 @@ extends Node3D
 
 const FULL_DETAIL := 70.0
 const PANELS: Array[StringName] = [&"Hood", &"Trunk", &"DoorL", &"DoorR", &"BumperF", &"BumperR"]
-const EXTRAS: Array[StringName] = [&"GateL", &"GateR", &"Ramp", &"Bed", &"BusDoor", &"RotorMain", &"RotorTail", &"PropL", &"PropR", &"Gear"]
+const EXTRAS: Array[StringName] = [&"GateL", &"GateR", &"Ramp", &"Bed", &"BusDoor", &"RotorMain", &"RotorTail", &"PropL", &"PropR", &"Gear", &"Hopper", &"Lift"]
 const TOWN := &"Skelmar"  # Port Maren's lettering is the plain one
 const OTHER := "_Skelmar"
 const PAINT_SHADER := preload("res://src/vehicles/vehicle.gdshader")
@@ -118,8 +118,10 @@ func _adopt(mesh: MeshInstance3D) -> void:
 	_meshes.append(mesh)
 
 
+## Two mounts side by side in the middle, as at the front of a three-wheeled cart, share one wheel. The other hub stays empty.
 func _add_wheels(mesh: Mesh, mounts: Array[Vector3]) -> void:
 	for i in 4:
+		var middle := mounts[i].x != 0.0 and absf(mounts[i].x) < 0.1
 		var hub := Node3D.new()
 		hub.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		hub.position = mounts[i]
@@ -129,6 +131,9 @@ func _add_wheels(mesh: Mesh, mounts: Array[Vector3]) -> void:
 		instance.visibility_range_end = FULL_DETAIL
 		if i % 2 == 0:
 			instance.rotation.y = PI
+		if middle:
+			instance.position.x = -mounts[i].x
+			instance.visible = i % 2 == 0
 		hub.add_child(spinner)
 		spinner.add_child(instance)
 		add_child(hub)
@@ -184,3 +189,10 @@ func slide_door(amount: float) -> void:
 		if not _door_home.is_finite():
 			_door_home = door.position
 		door.position = _door_home + Vector3(0.075 * smoothstep(0.0, 0.25, amount), 0.0, door.get_aabb().size.z * smoothstep(0.15, 1.0, amount))
+
+
+## Works the tail of a refuse lorry. `press`: the packing plate, 0 hanging to 1 drawn right back. `lift`: the comb with a bin on it, 0 down to 1 tipped.
+func work_hopper(press: float, lift: float) -> void:
+	if extras.has(&"Hopper"):
+		extras[&"Hopper"].rotation.x = -press * 0.34
+		extras[&"Lift"].rotation.x = -lift * 2.2

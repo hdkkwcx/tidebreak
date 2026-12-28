@@ -63,10 +63,10 @@ func _round(places: Array[Vector3]) -> void:
 
 func test_hours() -> void:
 	var rounds := Rounds.new()
-	for row: Array in [[8.0, 1, &"box_van"], [8.0, 6, &""], [14.0, 1, &""], [3.0, 2, &""], [10.9, 5, &"box_van"]]:
+	for row: Array in [[8.0, 1, [&"box_van", &"refuse_lorry"]], [8.0, 6, []], [14.0, 1, []], [3.0, 2, []], [10.9, 5, [&"box_van"]], [5.7, 0, [&"box_van"]], [11.2, 3, [&"box_van"]]]:
 		rounds.hour = func() -> float: return row[0]
 		rounds.day = func() -> int: return row[1]
-		check(rounds.due() == row[2], "%s due at %.1f on day %d" % [rounds.due(), row[0], row[1]])
+		check(Array(rounds.due()) == row[2], "%s due at %.1f on day %d" % [rounds.due(), row[0], row[1]])
 	rounds.free()
 
 
@@ -110,7 +110,7 @@ func test_it_keeps_out_of_jobs_and_races() -> void:
 	await _open(Vector3(250, 8, 230))
 	check(_rounds.is_busy(), "it comes into empty streets")
 	_world.game.population.max_cars = 1
-	check(not _rounds.is_busy() and _rounds.due() == &"box_van", "it never comes")
+	check(not _rounds.is_busy() and &"box_van" in _rounds.due(), "it never comes")
 	_world.game.races.running = &"test"
 	check(_rounds.is_busy(), "it sets out during a race")
 	_world.game.races.running = &""

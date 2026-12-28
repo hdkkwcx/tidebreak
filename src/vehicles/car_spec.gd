@@ -42,6 +42,7 @@ static var _kept: Dictionary[StringName, CarSpec] = {}  # held on to, or every d
 @export var headlamp := Vector3(0.7, 0.65, -2.2)  ## Right lamp; the left mirrors it.
 @export var beacons := false
 @export var beacon_z := 0.0  ## Where along the roof they are.
+@export var beacon_light := Color(0.20, 0.42, 1.0)
 @export_group("Weight")
 @export var mass := 1420.0
 @export var centre_of_mass := Vector3(0, 0.34, 0.05)

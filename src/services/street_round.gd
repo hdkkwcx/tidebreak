@@ -144,6 +144,9 @@ func make_way() -> void:
 		return
 	if not game.population._in_view(car.global_position):
 		_vanish()
+	elif stage == Stage.DRIVING:
+		trouble = "a race"
+		_leave()
 	elif stage == Stage.WORKING and not _packing and _out >= hands:
 		trouble = "a race"
 		_pack()

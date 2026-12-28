@@ -5,7 +5,14 @@ extends Node3D
 
 const LENGTHS := Vector2(70.0, 260.0)  # metres of the drive to the first stop
 const SHOPS_OPEN := Vector2(5.5, 11.5)  # hours in which vans deliver, every day but Sunday
+const REFUSE := Vector2(6.0, 11.0)  # and in which the refuse lorry goes round, Monday to Friday
 const REACH := Vector2(28.0, 125.0)  # how far the shop may be from her
+const BETWEEN := Vector2(24.0, 34.0)  # metres from one stop of the lorry to the next
+const STOPS := Vector2i(3, 5)
+const LONGEST_ROUND := 260.0  # metres from its first stop to its last
+const QUEUE := 17.0  # metres kept from the junction behind a stop in the lane, where others have to wait
+const BINS_AT: Array[float] = [6.2, 7.2, 8.2, 5.2, 9.4, 3.6]  # metres behind the middle of the lorry
+const FROM_KERB := 0.62  # of a bin's middle
 const PAUSE := Vector2(110.0, 230.0)  # seconds between two of them
 const FIRST := Vector2(8.0, 40.0)
 const AGAIN := 6.0  # seconds until it looks again where it found nothing
@@ -20,11 +27,14 @@ var day := func() -> int: return 0
 ## Doors of shops near a place: Callable(at, reach) -> Array of Transform3D.
 var shops := func(_at: Vector3, _reach: float) -> Array: return []
 var rails: TramLines
+## Whether there are houses by a place whose people put out bins: Callable(at) -> bool.
+var is_lived_in := func(_at: Vector3) -> bool: return true
 var call: StreetRound
 
 var _wait := 0.0
 var _pause := 0.0
 var _served: Array[Vector3] = []  # doors that have had theirs today
+var _emptied: Array[int] = []  # roads whose bins have been emptied today
 var _served_on := -1
 
 
@@ -47,7 +57,10 @@ func _physics_process(delta: float) -> void:
 	_pause -= 0.5
 	if _pause > 0.0 or is_busy():
 		return
-	if not send(due()):
+	var may := due()
+	if may.size() > 1 and game.population.rng.randf() < 0.5:
+		may.reverse()
+	if not may.any(send):
 		_pause = AGAIN
 
 
@@ -56,22 +69,32 @@ func is_busy() -> bool:
 	return game.director.mission != null or game.races.running != &"" or game.population.max_cars <= 0
 
 
-## What may come at this hour, or an empty name.
-func due() -> StringName:
+## What may come at this hour.
+func due() -> Array[StringName]:
 	var now: float = hour.call()
-	if now >= SHOPS_OPEN.x and now < SHOPS_OPEN.y and int(day.call()) % 7 != 6:
-		return &"box_van"
-	return &""
+	var weekday: int = int(day.call()) % 7
+	var out: Array[StringName] = []
+	if now >= SHOPS_OPEN.x and now < SHOPS_OPEN.y and weekday != 6:
+		out.append(&"box_van")
+	if now >= REFUSE.x and now < REFUSE.y and weekday < 5:
+		out.append(&"refuse_lorry")
+	return out
 
 
 func send(what: StringName) -> bool:
-	return what == &"box_van" and _send_van()
-
-
-func _send_van() -> bool:
 	if _served_on != day.call():
 		_served_on = day.call()
 		_served.clear()
+		_emptied.clear()
+	match what:
+		&"box_van":
+			return _send_van()
+		&"refuse_lorry":
+			return _send_lorry()
+	return false
+
+
+func _send_van() -> bool:
 	var here := game.player.global_position
 	var doors: Array = (shops.call(here, REACH.y) as Array).filter(func(door: Transform3D) -> bool:
 		return door.origin.distance_to(here) > REACH.x and absf(door.origin.y - here.y) < 25.0 and not _served.any(func(at: Vector3) -> bool: return at.distance_to(door.origin) < 3.0))
@@ -87,6 +110,138 @@ func _send_van() -> bool:
 		start(van, way)
 		return true
 	return false
+
+
+## A round of a few stops along the streets near her, with bins put out where she does not see it happen.
+func _send_lorry() -> bool:
+	var here := game.player.global_position
+	for base in WayIn.stops(game.graph, here, REACH.y).slice(0, 14):
+		if _emptied.has(base.road) or absf(base.at.y - here.y) > 25.0:
+			continue
+		var stops := plan(base.road, base.from_a, game.population.rng.randi_range(STOPS.x, STOPS.y))
+		if stops.size() < STOPS.x:
+			_take_away(stops)
+			continue
+		var first := stops[0]
+		var way := WayIn.search(game.graph, {"road": first.road, "from_a": first.from_a, "along": first.stop_at, "at": first.at}, LENGTHS, game.rescue._is_hidden)
+		if way.is_empty():
+			_take_away(stops)
+			continue
+		for stop in stops:
+			if not _emptied.has(stop.road):
+				_emptied.append(stop.road)
+		var lorry := RefuseRound.new()
+		lorry.stops = stops
+		start(lorry, way)
+		return true
+	return false
+
+
+func _take_away(stops: Array[Dictionary]) -> void:
+	for stop in stops:
+		for bin: StreetThing in stop.bins:
+			bin.free()
+
+
+## Stops one after another down a road and on into the next: {legs, road, from_a, stop_at, at, bins}, with the bins standing there.
+func plan(id: int, from_a: bool, most: int) -> Array[Dictionary]:
+	var graph := game.graph
+	var rng := game.population.rng
+	var spec := CarSpec.named(&"refuse_lorry")
+	var out: Array[Dictionary] = []
+	var legs: Array[Dictionary] = []  # driven since the last stop
+	var been: Array[int] = [id]
+	var along := TrafficDriver.INSET
+	var driven := 0.0
+	while out.size() < most and driven < LONGEST_ROUND:
+		var road := graph.roads[id]
+		while along < road.length - TrafficDriver.INSET and out.size() < most:
+			var stop := stop_on(id, from_a, along, spec, true)
+			var set_down: Array[StreetThing] = []
+			if not stop.is_empty():
+				set_down = _put_out(stop, spec)
+			if set_down.is_empty():
+				along += 4.0
+				driven += 4.0
+				continue
+			out.append({"legs": legs, "road": id, "from_a": from_a, "stop_at": along, "at": stop.at, "bins": set_down})
+			legs = []
+			var on := rng.randf_range(BETWEEN.x, BETWEEN.y)
+			along += on
+			driven += on
+		var next := _straight_on(id, from_a, been)
+		if next.is_empty():
+			break
+		id = next.road
+		from_a = next.from_a
+		legs.append(next)
+		been.append(id)
+		along = TrafficDriver.INSET
+		driven += TrafficDriver.INSET * 2.0
+	return out
+
+
+## The road that goes on straightest from the end of this one, or nothing.
+func _straight_on(id: int, from_a: bool, been: Array[int]) -> Dictionary:
+	var graph := game.graph
+	var road := graph.roads[id]
+	var junction := road.b if from_a else road.a
+	var heading := -graph.lane_transform(id, from_a, 0, road.length - TrafficDriver.INSET).basis.z
+	var best := 1.9
+	var out := {}
+	for other_id in graph.links[junction]:
+		var other := graph.roads[other_id]
+		var facts := game.map.info[other_id]
+		if other_id in been or other.a == other.b or other.length < TrafficDriver.INSET * 3.0 or not graph.is_open(other_id) or graph.barred.has(other_id) or other.raised or facts.tunnel or facts.apart:
+			continue
+		var on := other.a == junction
+		var turn := (-graph.lane_transform(other_id, on, 0, TrafficDriver.INSET).basis.z).angle_to(heading)
+		if turn < best:
+			best = turn
+			out = {"road": other_id, "from_a": on}
+	return out
+
+
+## One or two bins on the pavement by a stop, handles to the street. None where she would see them appear, or where there is no room.
+func _put_out(stop: Dictionary, spec: CarSpec) -> Array[StreetThing]:
+	var out: Array[StreetThing] = []
+	var facts := game.map.info[stop.road]
+	var road := game.graph.roads[stop.road]
+	if facts.pavement < 1.8 or not is_lived_in.call(stop.at):
+		return out
+	var wanted := 2 if game.population.rng.randf() < 0.6 else 1
+	var last := -INF
+	for back: float in BINS_AT:
+		if out.size() >= wanted:
+			break
+		if absf(back - last) < 0.8 or stop.along - back < maxf(facts.trims[0 if stop.from_a else 1], TrafficDriver.INSET):
+			continue
+		var lane := game.graph.lane_transform(stop.road, stop.from_a, road.lanes - 1, stop.along - back)
+		var at := lane * Vector3(facts.half_width + FROM_KERB - road.lane_width * (road.lanes - 0.5), 0.0, 0.0)
+		if game.population._in_view(at) or not _is_free(at, lane.basis.x):
+			continue
+		var bin := StreetThing.create(&"Bin", game.population.rng.randi_range(0, StreetThing.LIDS.size() - 1))
+		game.rescue.add_child(bin)
+		bin.put_down(at, lane.basis.x)
+		bin.set_meta(&"full", true)
+		out.append(bin)
+		last = back
+	return out
+
+
+## Pavement for a bin, and for whoever takes it by its handle from the street.
+func _is_free(at: Vector3, away: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var ground := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.9, at + Vector3.DOWN * 0.9, 1))
+	if ground.is_empty() or ground.normal.y < 0.97:
+		return false
+	var room := BoxShape3D.new()
+	room.size = Vector3(0.9, 1.0, 1.9)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = room
+	query.collision_mask = 0b1111
+	query.transform = Transform3D(Basis.looking_at(Vector3(away.x, 0.0, away.z).normalized()), ground.position + Vector3.UP * 0.85 - away * 0.5)
+	return space.intersect_shape(query, 1).is_empty()
 
 
 func start(round_of: StreetRound, way: Dictionary) -> void:
@@ -127,12 +282,12 @@ func stop_on(id: int, from_a: bool, along: float, spec: CarSpec, in_lane := fals
 		return {}
 	var before: float = facts.trims[0 if from_a else 1]
 	var after: float = facts.trims[1 if from_a else 0]
-	if along - long * 0.5 < maxf(before, TrafficDriver.INSET) + TAIL or along + maxf(long * 0.5, 0.0) + HEAD > road.length - maxf(after, TrafficDriver.INSET):
+	var kerb := WayIn.to_kerb(road, facts.half_width, spec.body_size.x)
+	if along - long * 0.5 < maxf(before, TrafficDriver.INSET) + (QUEUE if in_lane and kerb < StreetRound.OFF_LANE else TAIL) or along + maxf(long * 0.5, 0.0) + HEAD > road.length - maxf(after, TrafficDriver.INSET):
 		return {}
 	var spot := graph.lane_transform(id, from_a, road.lanes - 1, along)
 	if not game.dispatch.is_ready.call(spot.origin):
 		return {}
-	var kerb := WayIn.to_kerb(road, facts.half_width, spec.body_size.x)
 	var stand := spot.translated(spot.basis.x * kerb)
 	if on_rails(spot.origin) or on_rails(stand.origin) or absf(spot.basis.z.y) > 0.1:
 		return {}

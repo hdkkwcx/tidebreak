@@ -116,6 +116,7 @@ func _ready() -> void:
 	rounds.hour = func() -> float: return day.hour
 	rounds.day = func() -> int: return game.profile.day
 	rounds.shops = func(at: Vector3, reach: float) -> Array: return (skelmar if skelmar and at.x > FAR_SIDE else city).shops_near(at, reach)
+	rounds.is_lived_in = func(at: Vector3) -> bool: return (skelmar if skelmar and at.x > FAR_SIDE else city).has_houses(at, 26.0)
 	add_child(rounds)
 	city.focus = game.player  # only once she is in the world
 	keepers.game = game

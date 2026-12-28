@@ -2,7 +2,7 @@ extends RoadCase
 ## The vehicles of work and leisure: how they drive, how one gets in, and what each can do that others cannot. Built by their names, so
 ## that it does not matter whether they are in anybody's traffic yet.
 
-const TYPES: Array[StringName] = [&"box_van", &"trail_car"]
+const TYPES: Array[StringName] = [&"box_van", &"trail_car", &"refuse_lorry", &"delivery_cart"]
 
 
 func _clear() -> void:
@@ -99,3 +99,68 @@ func test_a_box_van_opens_at_the_back() -> void:
 	check(open.position.x > 0.8 and open.end.x < van.body_size.x * 0.5 + 0.4, "open, the door reaches from %.2f to %.2f" % [open.position.x, open.end.x])
 	van.model.open_gates(0.0)
 	check(is_zero_approx(gate.rotation.y), "it did not shut")
+
+
+func test_the_refuse_lorry_works_its_tail() -> void:
+	var lorry := Car.create(&"refuse_lorry")
+	add_child(lorry)
+	var comb: MeshInstance3D = lorry.model.extras[&"Lift"]
+	var plate: MeshInstance3D = lorry.model.extras[&"Hopper"]
+	var low := (comb.transform * comb.get_aabb()).get_center().y
+	lorry.model.work_hopper(1.0, 1.0)
+	check((comb.transform * comb.get_aabb()).get_center().y > low + 0.1, "the comb does not lift")
+	check((plate.transform * plate.get_aabb()).end.z < lorry.body_size.z * 0.5, "the plate comes out of the tail")
+	lorry.model.work_hopper(0.0, 0.0)
+	check(is_zero_approx(comb.rotation.x) and is_zero_approx(plate.rotation.x), "they do not come to rest")
+
+
+## One wheel in front, drawn once and in the middle, and it turns with the bars.
+func test_the_cart_has_three_wheels() -> void:
+	var cart := Car.create(&"delivery_cart")
+	add_child(cart)
+	var shown: Array[Vector3] = []
+	for spinner in cart.model.spinners:
+		var tyre: MeshInstance3D = spinner.get_child(0)
+		if tyre.visible:
+			shown.append(cart.to_local(tyre.global_position))
+	check(shown.size() == 3, "it shows %d wheels" % shown.size())
+	check(shown.filter(func(at: Vector3) -> bool: return at.z < 0.0 and absf(at.x) < 0.001).size() == 1, "its front wheel is not in the middle: %s" % [shown])
+	for other: StringName in [&"hatch", &"lorry"]:
+		var car := Car.create(other)
+		add_child(car)
+		check(car.model.spinners.all(func(spinner: Node3D) -> bool: return spinner.get_child(0).visible and spinner.get_child(0).position == Vector3.ZERO), "a %s lost a wheel" % other)
+
+
+## Flat out it does about 50 km/h. Then the wheel is thrown over and back at every speed it can do: it leans, and stays on its wheels.
+func test_the_cart_stays_upright() -> void:
+	_floor()
+	for wet: float in [0.0, 1.0]:
+		Weather.wetness = wet
+		var cart := Car.create(&"delivery_cart")
+		cart.position.y = 0.2
+		add_child(cart)
+		await physics_frames(60)
+		cart.throttle = 1.0
+		await physics_frames(TICKS * 14)
+		var fastest := cart.speed * 3.6
+		var most := 0.0
+		for way: float in [1.0, -1.0, 1.0, 0.0, -1.0]:
+			cart.steer = way
+			for i in TICKS * 2:
+				await physics_frames(1)
+				most = maxf(most, rad_to_deg(cart.global_basis.y.angle_to(Vector3.UP)))
+		cart.brake = 1.0
+		cart.throttle = 0.0
+		cart.steer = 1.0
+		var hold := 0
+		while cart.speed > 0.5 and hold < TICKS * 8:
+			hold += 1
+			await physics_frames(1)
+			most = maxf(most, rad_to_deg(cart.global_basis.y.angle_to(Vector3.UP)))
+		print("     cart, wetness %.0f: %.1f km/h, leans %.1f degrees, stops in %.1f s" % [wet, fastest, most, hold / float(TICKS)])
+		check(fastest > 46.0 and fastest < 54.0, "it does %.1f km/h" % fastest)
+		check(most > 2.0 and most < 14.0, "it leans %.1f degrees" % most)
+		check(hold < TICKS * 5, "it does not stop")
+		await _clear()
+		_floor()
+	Weather.wetness = 0.0

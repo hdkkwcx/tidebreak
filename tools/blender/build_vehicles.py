@@ -128,7 +128,7 @@ class Vehicle:
 
     def arches(self):
         s = self.s
-        for z in (s["front"],) if "frame" in s else (s["front"], s["rear"]):  # a lorry's rear wheels stand clear of its cab
+        for z in () if s.get("single_front") else (s["front"],) if "frame" in s else (s["front"], s["rear"]):  # a lorry's rear wheels stand clear of its cab
             ra, power = s["arch"], s.get("arch_power", 2.0)
             t = np.linspace(0, math.pi, 25)
             e = 2 / power
@@ -216,7 +216,8 @@ class Vehicle:
         for z in np.linspace(z0 + 0.1, z1 - 0.1, 7):
             box(whole, (0, y - 0.09, z), (gap * 2, 0.10, 0.07), UNDER, 0.01)
         half = s["track"] / 2 - s["tyre"] / 2
-        for z in (s["front"], s["rear"]):
+        single = s.get("single_front")  # one wheel in the middle, which the design hangs up itself
+        for z in (s["rear"],) if single else (s["front"], s["rear"]):
             tube(whole, [(-half, s["radius"], z), (half, s["radius"], z)], 0.05, UNDER, 8)
             for x in (-gap - 0.09, gap + 0.09):  # leaf springs
                 for k in range(3):
@@ -224,6 +225,8 @@ class Vehicle:
                     line = [(x, s["radius"] + 0.07 + k * 0.022 + 0.10 * (t / 0.52) ** 2, z + t) for t in np.linspace(-reach, reach, 7)]
                     tube(whole, line, 0.016, STEEL, 5)
         revolve(whole, [(0.001, -0.13), (0.12, -0.10), (0.17, 0.0), (0.12, 0.10), (0.001, 0.13)], UNDER, "z", (0, s["radius"], s["rear"]), 14)
+        if single:
+            return
         box(whole, (0, y - 0.16, s["front"] + 0.15), (0.5, 0.42, 1.0), UNDER, 0.06)
         tube(whole, [(0, y - 0.18, s["front"] + 0.6), (0, s["radius"], s["rear"] - 0.1)], 0.035, STEEL, 8)
 
@@ -608,6 +611,9 @@ def far_mesh(spec):
         all_parts.merge(part)
     wheel = v.wheel(far=True)
     for z in (spec["front"], spec["rear"]):
+        if z == spec["front"] and spec.get("single_front"):
+            all_parts.merge(wheel, matrix=(np.eye(3), (0, spec["radius"], z)))
+            continue
         for side in (1, -1):
             all_parts.merge(wheel, mirror=side < 0, matrix=(np.eye(3), (spec["track"] / 2, spec["radius"], z)))
     for slot in all_parts.slot:

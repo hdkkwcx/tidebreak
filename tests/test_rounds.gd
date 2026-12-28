@@ -1,0 +1,124 @@
+extends RoundsCase
+## The van that brings goods to the shops of both islands in the morning.
+
+
+func _init() -> void:
+	save = "user://rounds_test.save"
+
+
+## One delivery near a place, from the first sight of the van to its driving off. Answers with what went wrong.
+func _deliver(near: Vector3) -> String:
+	await _stand(near)
+	var game := _world.game
+	if not _rounds.send(&"box_van"):
+		return "no van came"
+	var call := _rounds.call as Delivery
+	var run := [call]  # an array, because the call is freed on the way and a lambda may not hold it then
+	var over := func() -> bool: return not is_instance_valid(run[0]) or run[0].stage == CallOut.Stage.OVER
+	var car := call.car
+	if game.population._in_view(car.global_position):
+		return "it appeared in her sight"
+	var drive := await _until(func() -> bool: return call.stage != CallOut.Stage.DRIVING, 100.0)
+	if call.stage != CallOut.Stage.WORKING:
+		return "it did not get there: %s" % call.trouble
+	var facts := game.map.info[call.way.road]
+	var here := game.graph.nearest_road(car.global_position)
+	if here.road != call.way.road or here.along < facts.trims[0] + 4.0 or here.along > game.graph.roads[here.road].length - facts.trims[1] - 4.0:
+		return "it stands in a junction"
+	if _rounds.on_rails(car.global_position):
+		return "it stands on the rails"
+	if car.indicator != 2 and (await _until(func() -> bool: return car.indicator == 2, 1.0)) == INF:
+		return "no hazard lights"
+	var wanted := call.cartons
+	var opened := [0.0]
+	var work := await _until(func() -> bool:
+		opened[0] = maxf(opened[0], absf(car.model.extras[&"GateL"].rotation.y))
+		return run[0].stage != CallOut.Stage.WORKING, 130.0)
+	print("     %v: %.0f s on the way, kerb %.2f, %.0f s of work, %d of %d brought %s" % [near.snappedf(1), drive, call.kerb, work, call.brought, wanted, call.trouble])
+	if work == INF or call.brought != wanted or call.trouble != "":
+		return "%d of %d cartons came to the door: %s" % [call.brought, wanted, call.trouble]
+	if opened[0] < 1.5 or not is_zero_approx(car.model.extras[&"GateL"].rotation.y):
+		return "its doors did not open, or are open still"
+	if _crews() > 0 or Occupant.of(car) == null:
+		return "somebody was left behind"
+	var stood := car.global_position
+	var gone := [car]
+	var off := await _until(func() -> bool: return over.call() and (not is_instance_valid(gone[0]) or gone[0].global_position.distance_to(stood) > 30.0), 40.0)
+	if off == INF:
+		return "it does not drive off"
+	if not TrafficDriver.kept_clear.is_empty():
+		return "room is still kept behind it"
+	return ""
+
+
+func _round(places: Array[Vector3]) -> void:
+	for near in places:
+		var wrong := await _deliver(near)
+		check(wrong == "", "%v: %s" % [near.snappedf(1), wrong])
+		if is_instance_valid(_rounds.call):
+			_rounds.call.queue_free()
+		_rounds.call = null
+		await _sweep([&"box_van"])
+
+
+func test_hours() -> void:
+	var rounds := Rounds.new()
+	for row: Array in [[8.0, 1, &"box_van"], [8.0, 6, &""], [14.0, 1, &""], [3.0, 2, &""], [10.9, 5, &"box_van"]]:
+		rounds.hour = func() -> float: return row[0]
+		rounds.day = func() -> int: return row[1]
+		check(rounds.due() == row[2], "%s due at %.1f on day %d" % [rounds.due(), row[0], row[1]])
+	rounds.free()
+
+
+func test_deliveries_in_port_maren() -> void:
+	await _open(Vector3(250, 8, 270))
+	await _round([Vector3(250, 8, 230), Vector3(-90, 6, 330), Vector3(-60, 25, 150), Vector3(-250, 12, 360), Vector3(330, 5, 560)])
+	await _close()
+
+
+func test_deliveries_on_skelmar() -> void:
+	await _open(Vector3(3765, 5, -100))
+	await _round([Vector3(3765, 5, -100), Vector3(4352, 43, -560), Vector3(4430, 30, -470), Vector3(2760, 14, -120), Vector3(4430, 9, 200)])
+	await _close()
+
+
+## Ines gets in while the driver is at the door: he runs, his carton lies where he let go of it, and nothing is left behind.
+func test_the_van_can_be_taken() -> void:
+	await _open(Vector3(250, 8, 230))
+	check(_rounds.send(&"box_van"), "no van came")
+	var call := _rounds.call as Delivery
+	var car := call.car
+	await _until(func() -> bool: return call._carton != null, 60.0)
+	await physics_frames(TICKS)
+	check(call._carton != null and call.crew.size() == 1, "the driver has nothing in hand")
+	var driver := call.crew[0]
+	_world.game.player.enter_car(car)
+	await physics_frames(90)
+	check(car.driver == _world.game.player and not is_instance_valid(call), "taking it went wrong")
+	check(is_zero_approx(car.model.extras[&"GateL"].rotation.y), "it drives with its doors open")
+	check(is_instance_valid(driver) and not driver.on_duty and driver.mood == Pedestrian.Mood.FLEE, "the driver does not run")
+	check(TrafficDriver.kept_clear.is_empty() and _crews() == 0, "something is left of the round")
+	var things := _world.game.rescue.get_children().filter(func(node: Node) -> bool: return node is StreetThing)
+	check(things.size() == 1 and not (things[0] as StreetThing).held, "the carton hangs in the air")
+	check(car.find_children("*", "TrafficDriver", false, false).is_empty(), "somebody else is still at its wheel")
+	_world.game.player.leave_car()
+	await _close()
+
+
+## Nothing sets out during a job or a race, or where the streets are kept empty; and what is there makes way for a race.
+func test_it_keeps_out_of_jobs_and_races() -> void:
+	await _open(Vector3(250, 8, 230))
+	check(_rounds.is_busy(), "it comes into empty streets")
+	_world.game.population.max_cars = 1
+	check(not _rounds.is_busy() and _rounds.due() == &"box_van", "it never comes")
+	_world.game.races.running = &"test"
+	check(_rounds.is_busy(), "it sets out during a race")
+	_world.game.races.running = &""
+	_world.game.population.max_cars = 0
+	check(_rounds.send(&"box_van"), "no van came")
+	await physics_frames(60)
+	_world.game.races.running = &"test"
+	var gone := await _until(func() -> bool: return not is_instance_valid(_rounds.call) or _rounds.call.stage == CallOut.Stage.OVER, 90.0)
+	check(gone < 90.0 and TrafficDriver.kept_clear.is_empty(), "it is still in the way of the race")
+	_world.game.races.running = &""
+	await _close()

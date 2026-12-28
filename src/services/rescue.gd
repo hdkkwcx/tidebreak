@@ -148,8 +148,9 @@ func done(call: CallOut) -> void:
 ## drives round.
 func send_off(car: Car) -> void:
 	car.beacons = false
-	car.reparent(game.population)
-	game.population.cars.append(car)
+	if not car in game.population.cars:
+		car.reparent(game.population)
+		game.population.cars.append(car)
 	_going.append(car)
 	if in_the_way(car).is_empty() and not _is_askew(car) or way_past(car).is_empty():
 		_join(car)

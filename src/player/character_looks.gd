@@ -12,7 +12,7 @@ const PUPIL_ROLES: Array[StringName] = [&"pupil", &"pupil_sport"]  # apart from 
 const CHILD_BODY := "m_slim"
 const CHILD := &"child"  # only at the playground of Skelmar, and under the same protection as pupils
 ## Those met only where they work or play, drawn from the same wardrobe.
-const TRADES: Array[StringName] = [&"nurse", &"medic", &"firefighter", &"lawyer", &"athlete", &"mourner", &"gardener"]
+const TRADES: Array[StringName] = [&"nurse", &"medic", &"firefighter", &"lawyer", &"athlete", &"mourner", &"gardener", &"courier", &"loader"]
 
 const HAIR_COLOURS: Array[Color] = [Color("17120f"), Color("231811"), Color("3a271a"), Color("553823"), Color("7a5432"), Color("a37c4a"), Color("6e2f1a")]
 const GREY_HAIR: Array[Color] = [Color("8d8a86"), Color("b9b6b1"), Color("5f5c59")]
@@ -295,6 +295,20 @@ static func _outfit(rng: RandomNumberGenerator, role: StringName, man: bool) -> 
 			out[_pick(rng, ["suit", "jacket", "sweater"])] = [_pick(rng, [Color("17171a"), Color("232328"), Color("2c2a2a")]), Color("d5d3cd"), Color("1a1a1c")]
 			out[_pick(rng, ["trousers", "skirt_long"]) if not man else "trousers"] = [Color("1b1b1e")]
 			out.shoes = [Color("16130f"), Color("1b1b1d")]
+		&"courier":
+			out[_pick(rng, ["workshirt", "sweater"])] = [Color("5a2f4a"), Color("d8d2c2"), Color("d9a520")]
+			out.worktrousers = [Color("2e2c30")]
+			out.boots = [_pick(rng, LEATHER)]
+			if rng.randf() < 0.5:
+				out.hat_cap = [Color("5a2f4a"), Color("33202c")]
+		&"loader":
+			out.workshirt = [Color("3b4a42"), Color("2c3832"), TAPE]
+			out.hivis = [Color("e07a1c"), Color.BLACK, TAPE]
+			out.pattern = 1.0
+			out.worktrousers = [Color("35423b")]
+			out.boots = [Color("1f1a15")]
+			if rng.randf() < 0.5:
+				out[_pick(rng, ["hat_beanie", "hat_cap"])] = [Color("35423b"), Color("25302a")]
 		&"gardener":
 			out.dungarees = [Color("3f5237"), _pick(rng, SHIRTS), Color("9a9ea1")]
 			out.boots = [_pick(rng, LEATHER)]

@@ -19,6 +19,7 @@ var sollen: SollenCity  # the third island, null until it is ready
 var way_out: SollenWay  # the road there, with the second island
 var trams: TramService  # with the second island
 var school_bus: SchoolBus  # the same
+var rounds := Rounds.new()  # vans for the shops and the refuse lorry, on both islands
 var base: FieldBase  # what goes on there
 var bridge: GreatBridge
 var gates: BridgeGates
@@ -111,6 +112,11 @@ func _ready() -> void:
 	game.helipads.open(Helipads.YARD, Helipads.yard_frame(), city.materials, WorldMap.QUAY_HEIGHT + 9.0)
 	gates = BridgeGates.new(bridge, game)
 	add_child(gates)
+	rounds.game = game
+	rounds.hour = func() -> float: return day.hour
+	rounds.day = func() -> int: return game.profile.day
+	rounds.shops = func(at: Vector3, reach: float) -> Array: return (skelmar if skelmar and at.x > FAR_SIDE else city).shops_near(at, reach)
+	add_child(rounds)
 	city.focus = game.player  # only once she is in the world
 	keepers.game = game
 	game.director.stage.material = city.materials.building
@@ -253,6 +259,7 @@ func _welcome(island: SkelmarCity) -> void:
 				game.counters.others[&"lift"] = lift
 		trams = TramService.new(game, day, map.trams, atlas.regions[-1])
 		add_child(trams)
+		rounds.rails = map.trams
 		var bus := SchoolBus.new()
 		bus.game = game
 		bus.hour = func() -> float: return day.hour

@@ -82,7 +82,7 @@ const MISSIONS: Dictionary[StringName, Dictionary] = {
 		"title": "Pressure Drop", "reward": 2000, "start": &"safehouse",
 		"steps": [
 			{"goal": "Drive to the power station", "kind": "reach", "place": &"power_station", "radius": 18.0, "by_car": true},
-			{"goal": "Vent the first line", "kind": "use", "place": &"power_station", "offset": Vector3(-7, 0, 0), "radius": 3.0, "seconds": 3.0, "checkpoint": true,
+			{"goal": "Vent the first line", "kind": "use", "place": &"power_station", "offset": Vector3(-16, 0, 6.3), "radius": 3.0, "seconds": 3.0, "checkpoint": true,
 				"lines": [["Oduya", "Two valves. Do them in the wrong order and we'll be scenery."]]},
 			{"goal": "Vent the second line before the pressure climbs", "kind": "use", "place": &"power_station", "offset": Vector3(8, 0, 0), "radius": 3.0, "seconds": 3.0, "limit": 40.0},
 			{"goal": "Take the conduit plans", "kind": "use", "place": &"power_station", "offset": Vector3.ZERO, "radius": 3.0, "seconds": 2.0,

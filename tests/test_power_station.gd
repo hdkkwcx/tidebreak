@@ -124,9 +124,19 @@ func test_the_yard_has_room_for_the_job() -> void:
 		check(absf(guard.global_position.y - front.origin.y) < 3.5, "a guard stands in the hollow or on a roof")
 		apart += 1
 	check(apart == 5, "%d guards" % apart)
+	# None of the job's spots lies in the lanes, and the two valves are an easy run apart.
+	var spots: Array[Vector3] = []
+	for step in Story.build(&"pressure_drop", game.places).steps:
+		if step.kind != "use":
+			continue
+		spots.append(step.at)
+		var near := game.graph.nearest_road(step.at)
+		check(near.distance > game.map.info[near.road].half_width + 0.3, "'%s' is %.1f m from the middle of a road" % [step.goal, near.distance])
+	check(spots.size() == 3, "%d spots in the job" % spots.size())
+	check(spots[0].distance_to(spots[1]) < 30.0, "%.0f m between the valves" % spots[0].distance_to(spots[1]))
 	# On foot from the first valve to the second, and into the yard on either side of the road.
 	var space := world.get_world_3d().direct_space_state
-	for step: Array in [[Vector3(-7, 1, 0), Vector3(8, 1, 0)], [Vector3(-14, 1, 0), Vector3(-14, 1, 8)], [Vector3(12, 1, 0), Vector3(12, 1, 6)]]:
+	for step: Array in [[Vector3(-16, 1, 5), Vector3(8, 1, -1.3)], [Vector3(-14, 1, 0), Vector3(-14, 1, 8)], [Vector3(12, 1, 0), Vector3(12, 1, 6)]]:
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(front * step[0], front * step[1], 1))
 		check(hit.is_empty(), "no way from %s to %s" % step)
 	world.queue_free()

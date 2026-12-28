@@ -15,7 +15,7 @@ const PACE := {
 	&"ambulance": [11.89, 167.1], &"fire_engine": [18.47, 138.6], &"school_bus": [24.10, 138.6], &"estate": [9.49, 203.3],
 	&"supercar": [1.91, 361.8], &"rocket_truck": [12.06, 150.6],
 	&"field_car": [11.25, 152.1], &"troop_lorry": [24.41, 136.0], &"armoured_car": [27.19, 138.7],
-	&"box_van": [18.0, 125.0],
+	&"box_van": [17.41, 139.5], &"trail_car": [7.27, 169.1],
 }
 ## Metres from 100 km/h to a stop, dry and soaked, at the same time. The rocket truck: as rebuilt on 27 Dec 2026, with more grip.
 const STOPS := {
@@ -25,7 +25,7 @@ const STOPS := {
 	&"ambulance": [43.3, 52.6], &"fire_engine": [50.5, 58.4], &"school_bus": [51.9, 59.2], &"estate": [39.0, 47.3],
 	&"supercar": [25.4, 28.9], &"rocket_truck": [40.0, 40.0],
 	&"field_car": [41.8, 51.5], &"troop_lorry": [52.1, 57.8], &"armoured_car": [52.9, 56.4],
-	&"box_van": [46.0, 55.0],
+	&"box_van": [45.5, 53.6], &"trail_car": [39.2, 47.9],
 }
 
 

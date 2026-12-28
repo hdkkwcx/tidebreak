@@ -485,6 +485,8 @@ class Vehicle:
         if i.get("bulkhead"):
             z, y0, y1 = i["bulkhead"]
             box(part, (0, (y0 + y1) / 2, z), (half * 1.95, y1 - y0, 0.04), Look("4a4d50", 0, 0.8), 0.015)
+        if s.get("open"):  # no glasshouse to hang it from
+            return
         sh = self.shell  # mirror on the windscreen
         p, _ = sh.sample(np.array([[0.0, sh.v_at(self.b.belt + 0.86)]]))
         box(part, p[0] + [0, -0.03, 0.09], (0.23, 0.065, 0.03), GLOSS, 0.014, 2)

@@ -140,7 +140,7 @@ func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
 		if graph.asked.get(junction) != self:
 			return false
 		for other: TrafficDriver in graph.crossing.get(junction, []):
-			if other.road_id == road_id and other.from_a == from_a:
+			if _shares_lane(other):  # those of the next lane count only if their way meets his, which is looked at below
 				return false
 	return super(junction, to_exit, speed)
 
@@ -152,8 +152,10 @@ func _clear_ahead(speed: float) -> float:
 		var open := clear > 4.2 + speed * 1.2
 		return clear - ROOM if way == Way.LANE and not open and distance < _exit_distance() and distance > _exit_distance() - FAR - 15.0 and _may_pass_here() else clear
 	_probe.size.x = HALF * 2.0
-	var clear := minf(_way_beside(_query), _way_beside(_wide_query))
+	var clear := _way_beside(_query)
 	_probe.size.x = 1.15
+	var people := _way_beside(_wide_query)
+	_walker = people if people < 6.0 else INF  # see `_pace_beside_people`
 	return INF if clear >= 6.0 else clear + 2.2 - 0.4
 
 

@@ -38,6 +38,9 @@ var always_near := false
 ## From how many metres on the simple mesh will do. Less for those who are only seen through a window.
 var simple_from := FAR
 
+## Stands on something that is no ground, such as the step of a lorry: the feet do not reach for the road below.
+var aboard := false
+
 var _rig := Node3D.new()
 var _animation := AnimationPlayer.new()
 var _step_clip := &""
@@ -664,7 +667,7 @@ func _check_distance() -> void:
 
 func _place_feet(at_once := false) -> void:
 	var clip := String(current_clip())
-	poser.place_feet = _close and not OFF_GROUND.any(func(start: String) -> bool: return clip.begins_with(start))
+	poser.place_feet = _close and not aboard and not OFF_GROUND.any(func(start: String) -> bool: return clip.begins_with(start))
 	if at_once and not poser.place_feet:
 		poser.lift_feet()
 

@@ -2,7 +2,7 @@
 
 blender -b --python-exit-code 1 -P tools/blender/build_vehicles.py -- [id ...]
 
-The cars are drawn in vehicle_designs.py, vehicle_designs_2.py, vehicle_designs_3.py to vehicle_designs_5.py; the tram has its own script, build_tram.py.
+The cars are drawn in vehicle_designs.py, vehicle_designs_2.py, vehicle_designs_3.py to vehicle_designs_6.py; the tram has its own script, build_tram.py.
 All makers, models, badges, faces and liveries here are invented for this game.
 Output: assets/vehicles/<id>.glb with nodes Body, Glass, Interior, Wheel, LightsFront, LightsRear, the loose
 panels Hood, Trunk, DoorL, DoorR, BumperF, BumperR, a one-mesh Far version, and Hull* collision points. A design may add
@@ -128,7 +128,7 @@ class Vehicle:
 
     def arches(self):
         s = self.s
-        for z in (s["front"],) if "frame" in s else (s["front"], s["rear"]):  # a lorry's rear wheels stand clear of its cab
+        for z in () if s.get("single_front") else (s["front"],) if "frame" in s else (s["front"], s["rear"]):  # a lorry's rear wheels stand clear of its cab
             ra, power = s["arch"], s.get("arch_power", 2.0)
             t = np.linspace(0, math.pi, 25)
             e = 2 / power
@@ -216,7 +216,8 @@ class Vehicle:
         for z in np.linspace(z0 + 0.1, z1 - 0.1, 7):
             box(whole, (0, y - 0.09, z), (gap * 2, 0.10, 0.07), UNDER, 0.01)
         half = s["track"] / 2 - s["tyre"] / 2
-        for z in (s["front"], s["rear"]):
+        single = s.get("single_front")  # one wheel in the middle, which the design hangs up itself
+        for z in (s["rear"],) if single else (s["front"], s["rear"]):
             tube(whole, [(-half, s["radius"], z), (half, s["radius"], z)], 0.05, UNDER, 8)
             for x in (-gap - 0.09, gap + 0.09):  # leaf springs
                 for k in range(3):
@@ -224,6 +225,8 @@ class Vehicle:
                     line = [(x, s["radius"] + 0.07 + k * 0.022 + 0.10 * (t / 0.52) ** 2, z + t) for t in np.linspace(-reach, reach, 7)]
                     tube(whole, line, 0.016, STEEL, 5)
         revolve(whole, [(0.001, -0.13), (0.12, -0.10), (0.17, 0.0), (0.12, 0.10), (0.001, 0.13)], UNDER, "z", (0, s["radius"], s["rear"]), 14)
+        if single:
+            return
         box(whole, (0, y - 0.16, s["front"] + 0.15), (0.5, 0.42, 1.0), UNDER, 0.06)
         tube(whole, [(0, y - 0.18, s["front"] + 0.6), (0, s["radius"], s["rear"] - 0.1)], 0.035, STEEL, 8)
 
@@ -485,6 +488,8 @@ class Vehicle:
         if i.get("bulkhead"):
             z, y0, y1 = i["bulkhead"]
             box(part, (0, (y0 + y1) / 2, z), (half * 1.95, y1 - y0, 0.04), Look("4a4d50", 0, 0.8), 0.015)
+        if s.get("open"):  # no glasshouse to hang it from
+            return
         sh = self.shell  # mirror on the windscreen
         p, _ = sh.sample(np.array([[0.0, sh.v_at(self.b.belt + 0.86)]]))
         box(part, p[0] + [0, -0.03, 0.09], (0.23, 0.065, 0.03), GLOSS, 0.014, 2)
@@ -606,6 +611,9 @@ def far_mesh(spec):
         all_parts.merge(part)
     wheel = v.wheel(far=True)
     for z in (spec["front"], spec["rear"]):
+        if z == spec["front"] and spec.get("single_front"):
+            all_parts.merge(wheel, matrix=(np.eye(3), (0, spec["radius"], z)))
+            continue
         for side in (1, -1):
             all_parts.merge(wheel, mirror=side < 0, matrix=(np.eye(3), (spec["track"] / 2, spec["radius"], z)))
     for slot in all_parts.slot:
@@ -687,7 +695,8 @@ if __name__ == "__main__":
     from vehicle_designs_3 import SERVICE_DESIGNS
     from vehicle_designs_4 import SPECIAL_DESIGNS
     from vehicle_designs_5 import FIELD_DESIGNS
+    from vehicle_designs_6 import WORK_DESIGNS
     wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for design in DESIGNS + MORE_DESIGNS + SERVICE_DESIGNS + SPECIAL_DESIGNS + FIELD_DESIGNS:
+    for design in DESIGNS + MORE_DESIGNS + SERVICE_DESIGNS + SPECIAL_DESIGNS + FIELD_DESIGNS + WORK_DESIGNS:
         if not wanted or design["id"] in wanted:
             build(design)

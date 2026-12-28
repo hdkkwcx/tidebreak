@@ -25,6 +25,7 @@ var stage := Stage.DRIVING
 var crew: Array[CrewMember] = []
 var driver: ServiceDriver
 
+var hands := 2  # of the crew; a van comes with its driver alone
 var trouble := ""  # why it did not go to plan, for tests and probes
 var _steps: Dictionary[CrewMember, Array] = {}
 var _clock := 0.0
@@ -78,7 +79,7 @@ func set_out(way: Dictionary) -> void:
 	car.transform = way.start
 	add_child(car)
 	car.linear_velocity = -way.start.basis.z * 9.0
-	for i in 2:
+	for i in hands:
 		var person := CharacterModel.create(CharacterModel.random_look(game.population.rng, role()))
 		if i == 0:
 			Occupant.seat(car, person)
@@ -168,15 +169,15 @@ func _is_quiet() -> bool:
 
 func _work(delta: float) -> void:
 	var quiet := _is_quiet()
-	if _out < 2:
+	if _out < hands:
 		if quiet and _step_out():
 			_out += 1
-			if _out == 2:
+			if _out == hands:
 				_begin_work()
 		elif quiet and _clock > 20.0:
 			trouble = "no room to get out"
 			_packing = true
-			_out = 2  # boxed in: nobody gets out at all
+			_out = hands  # boxed in: nobody gets out at all
 			for who in crew:
 				_steps[who] = _way_in(who)
 		return
@@ -290,7 +291,7 @@ func _beside(side: float) -> Vector3:
 
 
 func _step_out() -> bool:
-	var first := _out == 0
+	var first := _out < hands - 1
 	var side := 1.0 if first else -1.0  # the one beside the driver gets out on the pavement
 	for to: float in [side, -side]:
 		var at := _beside(to)
@@ -356,7 +357,7 @@ static func _swing_door(car: Car, side: float) -> void:
 
 
 func _board(who: CrewMember) -> void:
-	var drives := crew.find(who) == 0 and (crew.size() == 2 or car.get_node_or_null(MATE) != null)
+	var drives := crew.find(who) == 0 and (crew.size() == hands or car.get_node_or_null(MATE) != null)
 	crew.erase(who)
 	_steps.erase(who)
 	var model := who.model
@@ -401,6 +402,7 @@ func _break_up(car_stays: bool) -> void:
 		var mate := car.get_node_or_null(MATE) as CharacterModel
 		if mate and not car.wrecked:
 			car.remove_child(mate)
+			mate.aboard = false
 			game.population.turn_out(car, mate)
 		if car.driver == null and not car.wrecked:
 			var at_wheel := Occupant.remove(car)

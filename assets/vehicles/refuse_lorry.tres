@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/refuse_lorry.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"refuse_lorry"
+display_name = "Dunmarrow Raker"
+model = ExtResource("2")
+price = 52000
+traffic_weight = 0.0
+health = 2700.0
+paints = Array[Color]([Color(0.14, 0.31, 0.24, 0.05), Color(0.55, 0.36, 0.08, 0.05), Color(0.12, 0.26, 0.38, 0.05)])
+grime = 0.3
+body_size = Vector3(2.33, 3.2, 8.0)
+wheel_positions = Array[Vector3]([Vector3(-0.98, 0.46, -1.98), Vector3(0.98, 0.46, -1.98), Vector3(-0.98, 0.46, 1.9), Vector3(0.98, 0.46, 1.9)])
+wheel_radius = 0.46
+wheel_width = 0.255
+seat = Vector3(-0.6, 1.17, -2.67)
+recline = 10.0
+steering = Vector3(-0.6, 1.41, -3.02)
+column = -42.0
+pedals = Vector2(0.83, -3.4)
+headlamp = Vector3(0.88, 0.68, -3.95)
+beacons = true
+beacon_z = 2.52
+beacon_light = Color(1, 0.55, 0.12, 1)
+mass = 7800.0
+centre_of_mass = Vector3(0, 0.92, -0.18)
+drag_area = 3.9
+engine_power = 168000.0
+max_drive_force = 20500.0
+gear_ratios = Array[float]([6.2, 3.9, 2.55, 1.75, 1.25, 0.95])
+final_drive = 4.3
+idle_rpm = 600.0
+redline_rpm = 3200.0
+front_drive_share = 0.0
+ride_frequency = 1.7
+damping = 0.45
+travel = 0.3
+anti_roll = 105000.0
+grip = 0.84
+rear_grip = 0.96
+rear_hold = 1.08
+brake_force = 55000.0
+max_steer = 0.76

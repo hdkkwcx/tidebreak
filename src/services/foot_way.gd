@@ -6,6 +6,7 @@ extends RefCounted
 const CELL := 0.6
 const MOST := 1600  # squares looked at before giving up
 const STEP := 0.36  # highest step from one square to the next
+const LEDGE := 0.17  # highest edge a foot gets over, a little less than Footing.TALLEST
 const SOLID := 0b1101  # the world, vehicles, props
 
 ## The way, without its start. Empty if there is none.
@@ -22,6 +23,7 @@ var _cost: Dictionary[Vector2i, float] = {}
 var _before: Dictionary[Vector2i, Vector2i] = {}
 var _ground: Dictionary[Vector2i, float] = {}  # height of the squares looked at, INF where nobody can stand
 var _closed: Dictionary[Vector2i, bool] = {}
+var _ledges := false  # there are some about
 var _room := CapsuleShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
 
@@ -65,6 +67,24 @@ func _look(square: Vector2i, near: float) -> float:
 	return hit.position.y if _space.intersect_shape(_query, 1).is_empty() else INF
 
 
+## Whether the way from one square to another leads up a ledge too tall for anybody's feet, and not just up a hill.
+func _is_ledge(from: Vector2i, to: Vector2i) -> bool:
+	var a := _place(from)
+	var b := _place(to)
+	var last := a.y
+	var parts := ceili(Vector2(b.x - a.x, b.z - a.z).length() / 0.1)
+	for i in range(1, parts + 1):
+		var at := a.lerp(b, float(i) / parts)
+		var hit := _space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x, last + 0.6, at.z), Vector3(at.x, last - 0.6, at.z), 1, _skip))
+		if hit.is_empty():
+			return false
+		if hit.position.y - last > LEDGE:
+			_ledges = true
+			return true
+		last = hit.position.y
+	return false
+
+
 ## Looks at up to so many more squares. True once `points` is final.
 func advance(squares := 60) -> bool:
 	while not done and squares > 0:
@@ -92,6 +112,8 @@ func advance(squares := 60) -> bool:
 						continue
 					_ground[next] = found
 				elif _ground[next] == INF or absf(_ground[next] - _ground[here]) > STEP:
+					continue
+				if _ground[next] - _ground[here] > LEDGE and _is_ledge(here, next):
 					continue
 				if x != 0 and z != 0 and (_ground.get(here + Vector2i(x, 0), 0.0) == INF or _ground.get(here + Vector2i(0, z), 0.0) == INF):
 					continue  # not over the corner of something
@@ -133,4 +155,4 @@ func _is_straight(a: Vector2i, b: Vector2i) -> bool:
 		for square: Vector2i in [Vector2i(floori(at.x), floori(at.y)), Vector2i(ceili(at.x), ceili(at.y))]:
 			if _ground.get(square, INF) == INF:
 				return false
-	return true
+	return not (_ledges and _is_ledge(a, b))

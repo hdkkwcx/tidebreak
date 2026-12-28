@@ -4,8 +4,9 @@ extends TestCase
 
 const TICKS := 120
 const HASTE := 20  ## Runs the same 1/120 s steps this many times faster than real time.
-const SLOW: Array[StringName] = [&"lorry", &"farm_truck", &"fire_engine", &"school_bus", &"rocket_truck", &"troop_lorry", &"armoured_car"]  # these never reach 140 km/h
-const HEAVY: Array[StringName] = [&"lorry", &"fire_engine", &"school_bus", &"rocket_truck", &"troop_lorry", &"armoured_car"]  # their tails come round less
+const SLOW: Array[StringName] = [&"lorry", &"farm_truck", &"fire_engine", &"school_bus", &"rocket_truck", &"troop_lorry", &"armoured_car", &"box_van", &"refuse_lorry"]  # these never reach 140 km/h
+const HEAVY: Array[StringName] = [&"lorry", &"fire_engine", &"school_bus", &"rocket_truck", &"troop_lorry", &"armoured_car", &"refuse_lorry"]  # their tails come round less
+const CRAWLERS: Array[StringName] = [&"delivery_cart"]  # these never reach 60 km/h
 const REAR_DRIVE: Array[StringName] = [&"saloon", &"coupe", &"sports", &"farm_truck", &"tourer"]
 ## Seconds to 100 km/h and top speed in km/h, before the cars were taught to hold the road (25 Dec 2026). The last line: as built the day after.
 const PACE := {
@@ -15,6 +16,7 @@ const PACE := {
 	&"ambulance": [11.89, 167.1], &"fire_engine": [18.47, 138.6], &"school_bus": [24.10, 138.6], &"estate": [9.49, 203.3],
 	&"supercar": [1.91, 361.8], &"rocket_truck": [12.06, 150.6],
 	&"field_car": [11.25, 152.1], &"troop_lorry": [24.41, 136.0], &"armoured_car": [27.19, 138.7],
+	&"box_van": [17.41, 139.5], &"trail_car": [7.27, 169.1], &"refuse_lorry": [26.48, 135.8], &"delivery_cart": [0.0, 50.1],
 }
 ## Metres from 100 km/h to a stop, dry and soaked, at the same time. The rocket truck: as rebuilt on 27 Dec 2026, with more grip.
 const STOPS := {
@@ -24,6 +26,7 @@ const STOPS := {
 	&"ambulance": [43.3, 52.6], &"fire_engine": [50.5, 58.4], &"school_bus": [51.9, 59.2], &"estate": [39.0, 47.3],
 	&"supercar": [25.4, 28.9], &"rocket_truck": [40.0, 40.0],
 	&"field_car": [41.8, 51.5], &"troop_lorry": [52.1, 57.8], &"armoured_car": [52.9, 56.4],
+	&"box_van": [45.5, 53.6], &"trail_car": [39.2, 47.9], &"refuse_lorry": [55.1, 58.9],
 }
 
 
@@ -78,7 +81,7 @@ func _line_up(speeds: Array, wet: float) -> Array[Trial]:
 	var trials: Array[Trial] = []
 	for kmh: float in speeds:
 		for type in CarSpec.IDS:
-			if kmh > 110.0 and type in SLOW:
+			if kmh > 110.0 and type in SLOW or kmh > 55.0 and type in CRAWLERS:
 				continue
 			var trial := Trial.new()
 			trial.car = Car.create(type)
@@ -225,7 +228,7 @@ func test_pace_is_what_it_was() -> void:
 				reached[id] = float(tick) / TICKS
 	for trial in trials:
 		var id := trial.car.spec.id
-		check(absf(reached.get(id, 0.0) / PACE[id][0] - 1.0) < 0.02, "%s takes %.2f s to 100 km/h, was %.2f" % [id, reached.get(id, 0.0), PACE[id][0]])
+		check(absf(reached.get(id, 0.0) - PACE[id][0]) <= PACE[id][0] * 0.02, "%s takes %.2f s to 100 km/h, was %.2f" % [id, reached.get(id, 0.0), PACE[id][0]])
 		check(absf(top[id] / PACE[id][1] - 1.0) < 0.02, "%s reaches %.1f km/h, was %.1f" % [id, top[id], PACE[id][1]])
 
 

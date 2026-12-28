@@ -991,6 +991,24 @@ func doors_near(at: Vector3, reach: float) -> Array:
 	return out
 
 
+## Whether a building stands near a place.
+func has_houses(at: Vector3, reach: float) -> bool:
+	return _around(at, reach).any(func(chunk: Chunk) -> bool: return chunk.buildings.any(func(building: Building) -> bool: return building.lot.transform.origin.distance_squared_to(at) < reach * reach))
+
+
+## The same before shops only, and before the doors of the places one can walk into and that close at night. For those who deliver there.
+func shops_near(at: Vector3, reach: float) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for chunk in _around(at, reach):
+		for building in chunk.buildings:
+			if building.shops and building.lot.place == &"":
+				out.append(building.lot.transform * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.7)))
+	for place in map.interiors:
+		if Shopkeepers.HOURS.has(place):
+			out.append((map.interiors[place].door as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.7)))
+	return out.filter(func(door: Transform3D) -> bool: return door.origin.distance_squared_to(at) < reach * reach)
+
+
 ## Tufts of coarse grass on open ground, only in detailed chunks.
 func _grass(chunk: Chunk) -> void:
 	var random := RandomNumberGenerator.new()

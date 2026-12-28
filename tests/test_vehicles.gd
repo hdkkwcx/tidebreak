@@ -26,6 +26,8 @@ const EXPECT := {
 	&"field_car": [135.0, 165.0, 14.0],
 	&"troop_lorry": [108.0, 137.0, 38.0],
 	&"armoured_car": [115.0, 145.0, 34.0],
+	&"box_van": [105.0, 135.0, 24.0], &"trail_car": [140.0, 175.0, 12.0],
+	&"refuse_lorry": [100.0, 130.0, 40.0], &"delivery_cart": [46.0, 54.0, INF],  # the cart never sees 100 km/h
 }
 
 var _world: Node3D
@@ -90,7 +92,7 @@ func test_specs_are_complete() -> void:
 			check(car.model.panels.has(part), "%s has no %s" % [type, part])
 		for part in ["Body", "Glass", "Interior", "LightsFront", "LightsRear", "Far"]:
 			check(car.model.has_node(part), "%s has no %s" % [type, part])
-		var hulls: int = {&"lorry": 3, &"farm_truck": 4, &"ambulance": 3, &"fire_engine": 3, &"school_bus": 3, &"rocket_truck": 4, &"troop_lorry": 3, &"armoured_car": 3}.get(type, 2)  # load beds and an old bumper stand apart from the cab
+		var hulls: int = {&"lorry": 3, &"farm_truck": 4, &"ambulance": 3, &"fire_engine": 3, &"school_bus": 3, &"rocket_truck": 4, &"troop_lorry": 3, &"armoured_car": 3, &"box_van": 4, &"trail_car": 5, &"refuse_lorry": 5, &"delivery_cart": 4}.get(type, 2)  # load beds and an old bumper stand apart from the cab
 		check(car.model.hulls.size() == hulls, "%s has %d hulls" % [type, car.model.hulls.size()])
 		var reach := AABB(car.model.hulls[0][0], Vector3.ZERO)
 		for hull in car.model.hulls:
@@ -127,6 +129,7 @@ func test_top_speed_and_braking() -> void:
 			return gain < 0.12, 70.0)
 		var top := car.speed * 3.6
 		check(top > EXPECT[type][0] and top < EXPECT[type][1], "%s tops out at %.0f km/h" % [type, top])
+		var quick: bool = EXPECT[type][1] > 100.0
 		check(to_100 < EXPECT[type][2], "%s takes %.1f s to 100 km/h" % [type, to_100])
 		car.throttle = 0.0
 		car.brake = 0.2  # a slippery car would coast for two minutes
@@ -137,7 +140,7 @@ func test_top_speed_and_braking() -> void:
 		var stop := start.distance_to(car.global_position)
 		var drift := absf(car.global_position.x - start.x)
 		check(car.global_position.z > -6950.0, "%s ran out of road" % type)
-		check(stop > 25.0 and stop < 62.0, "%s needs %.0f m to stop from 100 km/h" % [type, stop])
+		check(stop > (25.0 if quick else 8.0) and stop < (62.0 if quick else 25.0), "%s needs %.0f m to stop from 100 km/h" % [type, stop])
 		check(drift < 0.5 and absf(car.global_rotation.y) < 0.03, "%s pulls %.2f m under braking" % [type, drift])
 		print("     %-10s 0-100 %4.1f s, top %3.0f km/h, 100-0 %4.1f m" % [type, to_100, top, stop])
 

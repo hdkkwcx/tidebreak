@@ -407,18 +407,12 @@ func _free_way(query: PhysicsShapeQueryParameters3D, reach: float) -> float:
 		return 0.0
 	var clear := 0.0
 	var step := reach / ceili(reach / LOOK)
-	# Pieces end where the lane does, in the middle of the turn and behind it: straight on to the road round the corner it would pass beside
-	# whoever stands at the line or in the turn.
+	# One piece ends where the lane does: straight on to the road round the corner it would pass beside whoever stands at the line.
 	var to_exit := _exit_distance() - distance - nose
-	var gap := _gap() if reach > to_exit else 0.0
 	var looked := 0.0
 	while looked < reach - 0.01:
 		var until := minf(looked + step, reach)
-		for bend: float in [to_exit, to_exit + gap * 0.5, to_exit + gap]:
-			if looked < bend - 0.5 and until > bend:
-				until = bend
-				break
-		looked = until
+		looked = to_exit if looked < to_exit - 0.5 and until > to_exit else until
 		var ahead := _sample(distance + nose + looked)
 		var to := ahead.origin + Vector3.UP * 0.8
 		query.transform = Transform3D(basis, from)

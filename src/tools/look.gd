@@ -2,6 +2,7 @@ extends Node
 ## Takes pictures of the whole world from given places in one run, once both islands are there.
 ## godot --path . res://scenes/look.tscn -- --out=captures/look --hour=10 "--eyes=x,y,z,yaw,pitch;..."
 ## y counts from the ground, or from the sea if a sixth value 1 follows; yaw 0 looks north and grows to the left; frames between pictures with --wait=240; --weather=rain.
+## --first=hangar:dipper:wasp does something as --show of the capture scene does, before the first picture.
 ## --alone=1 leaves the other islands out, which is much sooner there.
 ## Rooms of Port Maren, without the second island and so much sooner: "--rooms=noodles,x,y,z,yaw,pitch;..." in the room's
 ## own space, yaw 0 looking in from the door. Whoever works or sits there has arrived by then. --skelmar=1 for rooms over there. --home=0 furnishes her homes
@@ -42,6 +43,9 @@ func _ready() -> void:
 	world.game.player.set_physics_process(false)
 	if options.weather:
 		world.day.weather.set_now(StringName(options.weather))
+	if options.get("first", "") != "":
+		for what: String in options.first.split("+"):
+			world.game.interface.show_screen(what)
 	var camera := Camera3D.new()
 	camera.fov = 65.0
 	camera.far = 6000.0

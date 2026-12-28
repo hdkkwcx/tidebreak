@@ -76,12 +76,16 @@ func _list(focus := &"") -> void:
 	var yard := shop as BoatShop
 	var craft := shop as AircraftShop
 	var over := {&"": "Boatyard" if yard else "Garage", &"paint": "Respray", &"tyres": "Tyres", &"tuning": "Engine, brakes, lamps", &"kept": "Your boats" if yard else "Your cars", &"new": "Boats for sale", &"sell": "Sell this boat?"}
+	if craft:
+		over = AircraftShop.PAGES
 	page(shop.title(), over[_group] if garage or yard or craft else ("Arms and ammunition" if shop is ArmsShop else shop.over()), _to_group.bind(&"") if _group != _first else Callable())
 	var first: Button
 	if yard and _group == &"" and not yard.has_boat():
 		words("Tie a boat up at the jetty for repairs or paint, or choose one here.", 23)
 	if garage and _group == &"" and garage.car == null:
 		words("Bring a car to the door for repairs, paint or tyres.", 23)
+	if craft and craft.kept.is_empty():
+		words("Room for three. Whatever flies and comes to rest on the old runway with nobody after you is yours, and is kept here.", 23)
 	for entry in _rows():
 		var row := ShopRow.new()
 		row.entry = entry
@@ -117,6 +121,11 @@ func _list(focus := &"") -> void:
 		if yard.profile.boats.size() > 1 or yard.visitor and not yard.profile.boats.is_empty():
 			_door(&"kept", "Your boats", "%d of %d places taken." % [yard.profile.boats.size(), BoatShop.ROOM])
 		_door(&"new", "Boats for sale", "Four kinds, ready for the water.")
+	if craft and _group == &"" and not craft.kept.is_empty():
+		if craft.kept.health > 0.0:
+			_door(&"paint", "Respray", "Eight schemes, any aircraft.")
+		_door(&"kept", "Your aircraft", "%d of %d places taken. Choose which one stands outside." % [craft.pads.hangar.entries().size(), AcreHangar.ROOM])
+		_door(&"scrap", "Give it up", "To make room.")
 	gap(8)
 	var leaving := button("Leave" if _group == _first else "Back", go_back, 25)
 	(first if first else (column.get_child(1) as Control if column.get_child(1) is Button else leaving)).grab_focus()
@@ -147,7 +156,7 @@ func _buy(id: StringName) -> void:
 	if shop.buy(id):
 		AudioDirector.play_ui(&"ui_spend" if entry.state == &"buy" else &"ui_confirm")
 		_say({&"buy": "Paid %s marks" % UiStyle.grouped(entry.price), &"owned": "Done"}[entry.state])
-		if id.begins_with("take_") or id.begins_with("pick_") or id.begins_with("new_") or id == &"store" or id == &"sell":
+		if id.begins_with("take_") or id.begins_with("pick_") or id.begins_with("new_") or id == &"store" or id == &"sell" or id == &"scrap" or id.begins_with("out_"):
 			_group = &""
 		_list(id)
 	else:
@@ -180,8 +189,12 @@ func _show_craft() -> void:
 
 func _preview(id: StringName) -> void:
 	if shop is AircraftShop:
+		var craft := shop as AircraftShop
 		if Livery.SCHEMES.has(id):
-			_show.repaint(Livery.paint(id, (shop as AircraftShop).spec()), Livery.band(id))
+			_show.repaint(Livery.paint(id, craft.spec()), Livery.band(id))
+		elif id.begins_with("out_"):
+			var entry := craft.pads.hangar.entries()[int(id.trim_prefix("out_"))]
+			_show.show_craft(CarSpec.named(entry.type), entry)
 		return
 	if shop is Wardrobe:
 		_show.show_person(Wardrobe.look(id))

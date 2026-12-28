@@ -252,7 +252,8 @@ func _welcome(island: SkelmarCity) -> void:
 		SchoolRule.open(map)
 		game.places.merge(map.places)
 		StoryTwo.mark(game.director.spots, map)
-		game.helipads.open(Helipads.ACRE, Helipads.acre_frame(map.places[&"airstrip"]), city.materials, 0.5))
+		game.helipads.open(Helipads.ACRE, Helipads.acre_frame(map.places[&"airstrip"]), city.materials, 0.5)
+		game.helipads.open_hangar(map.places[&"airstrip"], city.materials))
 	_arriving.append(func() -> void: game.masts.open_up(map.masts))
 	_arriving.append(func() -> void:
 		for site in map.sites:

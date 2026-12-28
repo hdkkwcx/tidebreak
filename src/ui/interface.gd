@@ -421,6 +421,15 @@ func show_screen(what: String) -> void:
 				game.helipads.keep_new(StringName(parts[1]), StringName(parts[2]) if parts.size() > 2 else Livery.PLAIN)  # own:dipper:wasp for its paint
 				return
 			game.profile.garage.append({"type": StringName(parts[1]), "paint": CarSpec.named(StringName(parts[1])).paints[0], "health": 0.92, "tyres": &"cobble"})
+		"hangar":  # hangar:dipper:lifeboat puts one into the hangar on Long Acre, the first of them before its doors; hangar alone opens its page
+			if parts.size() < 2:
+				shop_screen.show_shop(game.helipads.shop_for(game.helipads.hangar.outside(), Helipads.HANGAR))
+				return
+			if not game.helipads.is_hers(Helipads.HANGAR):
+				game.profile.pads.append(Helipads.HANGAR)
+			var parked := {"type": StringName(parts[1]), "health": 0.9, "pad": Helipads.HANGAR, "outside": game.helipads.entry_on(Helipads.HANGAR).is_empty()}
+			Livery.note(parked, StringName(parts[2]) if parts.size() > 2 else Livery.PLAIN)
+			game.profile.hangar.append(parked)
 		"aircraft":  # aircraft:lifeboat, after own:dipper, opens the paint page for the last of hers at that scheme
 			var kept := game.profile.hangar[-1]
 			shop_screen.show_shop(game.helipads.shop_for(kept), &"paint")

@@ -1,14 +1,22 @@
 class_name AircraftShop
 extends Shop
-## What is done to an aircraft of hers where it is kept: paint in one of several schemes.
+## What is done to an aircraft of hers where it is kept: paint in one of several schemes, and in the hangar everything else too: mending,
+## building a wreck up again, and which of those inside stands ready before the doors.
+
+const PAGES := {&"": "Hangar", &"paint": "Respray", &"kept": "Your aircraft", &"scrap": "Give this one up?"}
 
 var pads: Helipads
+var at := &""  ## The pad whose box she stands at.
 ## The entry of `Profile.hangar` being worked on. May be empty.
 var kept := {}
 
 
 func title() -> String:
-	return Places.title(kept.pad) if not kept.is_empty() else "Hangar"
+	return Places.title(at)
+
+
+func in_hangar() -> bool:
+	return at == Helipads.HANGAR
 
 
 func spec() -> CarSpec:
@@ -17,21 +25,53 @@ func spec() -> CarSpec:
 
 ## Which page of the price list a row belongs on.
 static func group_of(id: StringName) -> StringName:
-	return &"paint" if Livery.SCHEMES.has(id) else &""
+	if Livery.SCHEMES.has(id):
+		return &"paint"
+	return &"scrap" if id == &"scrap" else &"kept" if id.begins_with("out_") else &""
 
 
 func items() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if in_hangar():
+		var guest := pads.visitor_on(at)
+		if guest:
+			var full := pads.hangar.is_full()
+			out.append(_row(&"move", "Keep your %s here" % guest.spec.display_name, "It belongs to %s so far." % Places.title(Helipads.entry_of(guest).pad), 0, &"none" if full else &"owned", "Full" if full else "Take it in"))
+		out.append_array(_kept_rows())
 	if kept.is_empty():
 		return out
+	if in_hangar():
+		var price := pads.price_of_repair(kept)
+		if kept.health <= 0.0:
+			out.append(_row(&"repair", "Rebuild", "What is left of it, and the rest new.", price))
+		else:
+			out.append(_row(&"repair", "Repair", "Skin, glass and engine, back to new." if price > 0 else "Nothing to put right.", price, &"buy" if price > 0 else &"none", "Sound"))
+		out.append(_row(&"scrap", "Yes, give it up", "Nobody pays for a machine without papers. It is gone for good.", 0, &"owned", "Gone"))
+		if kept.health <= 0.0:
+			return out
 	for id in Livery.SCHEMES:
 		var now := Livery.of(kept.get("fittings", {})) == id and (kept.paint as Color).is_equal_approx(Livery.paint(id, spec()))
 		out.append(_row(id, Livery.SCHEMES[id][0], Livery.SCHEMES[id][1], Livery.price(spec()), &"using" if now else &"buy", "Now" if now else ""))
 	return out
 
 
+## Choosing one also puts it on the bench: what the other pages offer is for the one before the doors.
+func _kept_rows() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var all := pads.hangar.entries()
+	for i in all.size():
+		var now := is_same(all[i], kept)
+		out.append(_row(StringName("out_%d" % i), CarSpec.named(all[i].type).display_name, condition_of(all[i]), 0, &"using" if now and all[i].get("outside", false) else &"owned", "Outside" if now else "Put it out"))
+	return out
+
+
 func condition() -> String:
-	return "A wreck" if kept.health <= 0.0 else "%d%% sound, %s" % [roundi(kept.health * 100.0), String(Livery.SCHEMES[Livery.of(kept.get("fittings", {}))][0]).to_lower()]
+	return condition_of(kept)
+
+
+func condition_of(entry: Dictionary) -> String:
+	var livery: String = Livery.SCHEMES[Livery.of(entry.get("fittings", {}))][0].to_lower()
+	return "A wreck" if entry.health <= 0.0 else "%d%% sound, %s" % [roundi(entry.health * 100.0), livery]
 
 
 func _hand_over(id: StringName, _entry: Dictionary) -> void:
@@ -40,4 +80,20 @@ func _hand_over(id: StringName, _entry: Dictionary) -> void:
 		var craft := pads.craft_of(kept)
 		if craft:
 			craft.fit(kept)
+	elif id == &"repair":
+		pads.renew(kept)
+	elif id == &"move":
+		kept = Helipads.entry_of(pads.visitor_on(at))
+		pads.move(kept, at)
+	elif id == &"scrap":
+		pads.put_away(kept)
+		for i in profile.hangar.size():
+			if is_same(profile.hangar[i], kept):
+				profile.hangar.remove_at(i)
+				break
+		var left := pads.hangar.entries()
+		kept = left[0] if not left.is_empty() else {}
+	elif id.begins_with("out_"):
+		kept = pads.hangar.entries()[int(id.trim_prefix("out_"))]
+		pads.hangar.bring_out(kept)
 	pads.game.interface.save_game()

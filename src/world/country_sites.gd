@@ -44,10 +44,12 @@ static func _airstrip(kit: SiteKit) -> void:
 		for k in 6:
 			kit.stripe(side * 138.0 - 5.0, 34.4 + k * 3.2, side * 138.0 + 5.0, 35.9 + k * 3.2, Color(0.74, 0.73, 0.68), 0.075)
 	kit.words("09", Vector3(-124.0, 0.09, 43.0), 1.0, Color(0.74, 0.73, 0.68))
-	kit.paving(60.0, 14.0, 118.0, 32.0, OLD_TARMAC * 0.95, 12, 0.05, 1.0)
+	kit.paving(60.0, 26.5, 84.0, 32.0, OLD_TARMAC * 0.95, 12, 0.05, 1.0)
+	kit.paving(84.0, 14.0, 140.0, 32.0, OLD_TARMAC * 0.95, 12, 0.05, 1.0)
 	kit.paving(84.0, -0.5, 92.0, 14.0, OLD_TARMAC, 12, 0.05, 1.0)
-	_hangar(kit, 62.0, 10.0)
-	_plane(kit, Vector3(104.0, 0.05, 23.0), 25.0)
+	kit.paving(2.0, 14.0, 26.0, 32.0, OLD_TARMAC * 0.9, 12, 0.05, 1.0)  # where the club's own machine stands, see AcreHangar.CLUB
+	_hangar(kit)
+	_plane(kit, Vector3(129.0, 0.05, 22.0), 25.0)
 	# The tower: a hut on legs with glass all round.
 	kit.block(Vector3(44, 0, 18), Vector3(50, 5.4, 24), Color(0.78, 0.74, 0.64))
 	kit.box(Vector3(43.2, 5.4, 17.2), Vector3(50.8, 5.7, 24.8), SiteKit.DARK)
@@ -68,50 +70,64 @@ static func _airstrip(kit: SiteKit) -> void:
 	for i in 5:
 		kit.prop(&"drum", Vector3(58.5 - (i % 3) * 0.8, 0.05, 12.0 + (i / 3) * 0.8), i * 40.0)
 	kit.prop(&"pallets", Vector3(57.5, 0.05, 16.5), 12.0)
-	kit.prop(&"skip", Vector3(114.0, 0.05, 28.5), 80.0)
+	kit.prop(&"skip", Vector3(136.5, 0.05, 29.5), 80.0)
 	for i in 26:  # weeds in the joints
 		kit.prop(&"tuft", Vector3(-146.0 + r.randi_range(0, 10) * 29.2, 0.0, r.randf_range(32.5, 53.5)), r.randf() * 360.0, r.randf_range(0.7, 1.3))
 	kit.fence(Vector3(-149, 0, 1.0), Vector3(82, 0, 1.0), 1.15, SiteKit.WOOD)
 	kit.fence(Vector3(94, 0, 1.0), Vector3(149, 0, 1.0), 1.15, SiteKit.WOOD)
 	LandfallSites.sign_board(kit, Vector3(98.0, 0, 3.0), "AIRSTRIP CLOSED", "NO LANDING")
-	kit.lamp(Vector3(80.0, 0.0, 9.0), 0.0)
-	kit.spot(Vector3(101.0, 0.05, 20.5), 160.0, &"Fixing_Kneeling", &"dockworker", Vector2(10.0, 18.5), 0.8)
-	kit.spot(Vector3(70.5, 0.05, 15.5), 20.0, &"Idle_FoldArms", &"dockworker", Vector2(9.0, 19.0), 0.6, 0, false)
+	kit.lamp(Vector3(80.0, 0.0, 3.6), 0.0)
+	kit.spot(Vector3(126.0, 0.05, 19.5), 160.0, &"Fixing_Kneeling", &"dockworker", Vector2(10.0, 18.5), 0.8)
+	kit.spot(Vector3(70.5, 0.05, 4.6), 0.0, &"Idle_FoldArms", &"dockworker", Vector2(9.0, 19.0), 0.6, 0, false)
 
 
-## A round tin roof over an open front.
-static func _hangar(kit: SiteKit, x0: float, z0: float) -> void:
-	var wide := 20.0
-	var deep := 17.0
+## A round tin roof. The side to the road is boarded up but for a small door; AcreHangar hangs the big ones on the side to the runway.
+static func _hangar(kit: SiteKit) -> void:
+	var x0 := AcreHangar.HALL.position.x
+	var z0 := AcreHangar.HALL.position.y
+	var wide := AcreHangar.HALL.size.x
+	var deep := AcreHangar.HALL.size.y
 	var last := Vector3.ZERO
-	var tin := SiteKit.paint(Color(0.62, 0.64, 0.62), 8)
+	var tin := SiteKit.paint(Color(0.68, 0.65, 0.55), 8)
 	var solid := kit.parts.solid
 	var sky := Vector2(3, 1)
 	var dim := Vector2(3, 0.5)  # inside
-	for i in 13:
-		var a := PI * i / 12.0
-		var p := Vector3(x0 + wide * 0.5 - cos(a) * wide * 0.5, 0.6 + sin(a) * 7.0, 0)
+	for i in 17:
+		var a := PI * i / 16.0
+		var p := Vector3(x0 + wide * 0.5 - cos(a) * wide * 0.5, 0.6 + sin(a) * (AcreHangar.HIGH - 0.6), 0)
 		if i > 0:
 			var from := last + Vector3(0, 0, z0)
 			var to := p + Vector3(0, 0, z0)
 			var back := Vector3(0, 0, deep)
 			solid.quad(kit.xf * from, kit.xf * to, kit.xf * (to + back), kit.xf * (from + back), tin, sky, sky, sky, sky)
-			solid.quad(kit.xf * (from + back), kit.xf * (to + back), kit.xf * to, kit.xf * from, tin, sky, sky, sky, sky)
-			solid.quad(kit.xf * (Vector3(from.x, 0, z0) + back), kit.xf * (Vector3(to.x, 0, z0) + back), kit.xf * (to + back), kit.xf * (from + back), tin, sky, sky, sky, sky)
-			solid.quad(kit.xf * (from + back - Vector3(0, 0, 0.02)), kit.xf * (to + back - Vector3(0, 0, 0.02)), kit.xf * (Vector3(to.x, 0, z0 + deep - 0.02)), kit.xf * (Vector3(from.x, 0, z0 + deep - 0.02)), tin, dim, dim, dim, dim)
+			solid.quad(kit.xf * (from + back), kit.xf * (to + back), kit.xf * to, kit.xf * from, tin, dim, dim, dim, dim)
+			for face: Array in [[z0, sky], [z0 + 0.06, dim]]:  # the boarded side, seen from the road and from inside
+				var low_a := Vector3(from.x, 0, face[0])
+				var low_b := Vector3(to.x, 0, face[0])
+				var high_a := Vector3(from.x, from.y, face[0])
+				var high_b := Vector3(to.x, to.y, face[0])
+				if AcreHangar.DOOR > from.x and AcreHangar.DOOR < to.x:  # the small door
+					low_a.y = 2.2
+					low_b.y = 2.2
+				if face[1] == sky:
+					solid.quad(kit.xf * low_b, kit.xf * low_a, kit.xf * high_a, kit.xf * high_b, tin, sky, sky, sky, sky)
+				else:
+					solid.quad(kit.xf * low_a, kit.xf * low_b, kit.xf * high_b, kit.xf * high_a, tin, dim, dim, dim, dim)
+			var foot := 2.2 if AcreHangar.DOOR > from.x and AcreHangar.DOOR < to.x else 0.0
+			kit.wall(Vector3(from.x, foot, z0), Vector3(to.x, maxf(from.y, to.y), z0 + 0.12), &"metal")
 			var middle := (from + to) * 0.5 + back * 0.5
 			var run := to - from
 			kit.parts.boxes.append([kit.xf * Transform3D(Basis(Vector3.BACK, atan2(run.y, run.x)), middle), Vector3(run.length(), 0.15, deep), &"metal"])
 		last = p
-	kit.wall(Vector3(x0, 0, z0 + deep - 0.1), Vector3(x0 + wide, 7.6, z0 + deep), &"metal")
 	kit.paving(x0, z0 - 0.5, x0 + wide, z0 + deep, SiteKit.CONCRETE, 11, 0.07)
 	for side: float in [0.0, 1.0]:
 		var x := x0 + side * wide
 		kit.block(Vector3(x - 0.12, 0, z0), Vector3(x + 0.12, 0.7, z0 + deep), SiteKit.CONCRETE)
-	kit.block(Vector3(x0 + 1.0, 0.07, z0 + deep - 2.0), Vector3(x0 + 7.0, 1.0, z0 + deep - 1.1), SiteKit.WOOD, 11, &"wood")
-	kit.prop(&"drum", Vector3(x0 + 17.6, 0.07, z0 + 14.8))
-	kit.prop(&"crate", Vector3(x0 + 16.0, 0.07, z0 + 14.4), 12.0)
-	kit.light(Vector3(x0 + 7.0, 6.9, z0 + 6.0), Vector3(x0 + 13.0, 7.0, z0 + 6.3), Color(1.0, 0.92, 0.75), 0.4, 3.0)
+	kit.block(Vector3(x0 + 1.0, 0.07, z0 + 0.4), Vector3(x0 + 7.0, 1.0, z0 + 1.3), SiteKit.WOOD, 11, &"wood")
+	kit.prop(&"drum", Vector3(x0 + wide - 1.4, 0.07, z0 + 1.2))
+	kit.prop(&"crate", Vector3(x0 + wide - 2.8, 0.07, z0 + 1.3), 12.0)
+	for z: float in [7.0, 14.0]:
+		kit.light(Vector3(x0 + wide * 0.5 - 3.0, AcreHangar.HIGH - 0.5, z0 + z), Vector3(x0 + wide * 0.5 + 3.0, AcreHangar.HIGH - 0.4, z0 + z + 0.3), Color(1.0, 0.92, 0.75), 0.4, 3.0)
 
 
 ## A small high-winged machine of nobody's make, one wheel up on blocks.

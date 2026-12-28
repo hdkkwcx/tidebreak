@@ -18,6 +18,7 @@ var ground := Vector3.ZERO  ## What lies below it.
 var over_water := false
 var searchlight := false
 var look_at_point := Vector3.INF  ## Where the searchlight points. Straight ahead and down without one.
+var flown := false  ## Has been in the air since it was put here.
 var fittings: Dictionary[StringName, StringName] = {}  ## Slot -> what is fitted there. Kept with it in the hangar.
 
 var _feel := 0
@@ -55,6 +56,12 @@ func fit(kept: Dictionary) -> void:
 
 func _show_fittings() -> void:
 	model.put(&"band", Livery.band(Livery.of(fittings)))
+	dress(model, flight(), fittings)
+
+
+## Hangs on a model what is fitted, for a machine that flies as well as for one that is only looked at.
+static func dress(_on: VehicleModel, _kind: AircraftSpec, _with: Dictionary) -> void:
+	pass
 
 
 func flight() -> AircraftSpec:
@@ -140,6 +147,7 @@ func _look_down(state: PhysicsDirectBodyState3D) -> void:
 	over_water = hit.is_empty() or hit.position.y < level
 	ground = Vector3(from.x, level, from.z) if over_water else hit.position
 	clearance = maxf(from.y - 0.5 - ground.y, 0.0)
+	flown = flown or clearance > 3.0
 
 
 ## Skids or wheels: a spring under each point it stands on, and the grip of what touches the ground.

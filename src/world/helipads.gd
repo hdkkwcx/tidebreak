@@ -3,12 +3,16 @@ extends Node3D
 ## Ines's own pads. Whatever flies and comes to rest on one of them with nobody after her is hers for good: it is written into
 ## `Profile.hangar`, stands there after loading, and even a wreck can be had back for money.
 ##
+## Beside the pad on Long Acre there is a hangar to buy, `AcreHangar`, with room for three. It counts as one more pad here, whose surface is
+## the whole old runway; the machine whose entry has `outside` set stands before its doors.
+##
 ## A machine of hers carries its entry in `Profile.hangar` as its `berth` meta. Left far behind, it is fetched back to its pad.
 
 const YARD := &"yard_pad"
 const ACRE := &"acre_pad"
+const HANGAR := &"acre_hangar"
 ## What each costs. The first came with the boatyard.
-const PRICES: Dictionary[StringName, int] = {YARD: 0, ACRE: 15000}
+const PRICES: Dictionary[StringName, int] = {YARD: 0, ACRE: 15000, HANGAR: 40000}
 const HALF := 8.0  # half a pad's width
 const TOP := 0.12  # its surface over the ground beside it
 const POST := Vector3(6.9, 0.0, 6.9)  # the box one deals at, in the pad's corner towards the way in
@@ -23,6 +27,7 @@ const REBUILDING := 0.05
 signal kept(entry: Dictionary)
 
 var game: Game
+var hangar: AcreHangar  ## Null without the second island.
 
 var _frames: Dictionary[StringName, Transform3D] = {}  # of the pads whose island is there: the middle of the surface, z towards the way in
 var _wait := 0.0
@@ -106,6 +111,14 @@ func open(id: StringName, frame: Transform3D, materials: CityMaterials, bed: flo
 		add_child(part)
 
 
+## The hangar, which CountrySites has drawn as far as it does not move.
+func open_hangar(airstrip: Transform3D, materials: CityMaterials) -> void:
+	hangar = AcreHangar.new(self, airstrip, materials)
+	add_child(hangar)
+	_frames[HANGAR] = AcreHangar.frame(airstrip)
+	game.places[HANGAR] = airstrip * Transform3D(Basis.IDENTITY, Vector3(88.0, 0.05, 28.0))
+
+
 static func _block(solid: MeshBatch, boxes: Array[Array], xf: Transform3D, low: Vector3, high: Vector3, colour: Color) -> void:
 	solid.box(xf, low, high, colour, 63, 3.0)
 	boxes.append([xf * Transform3D(Basis.IDENTITY, (low + high) * 0.5), high - low])
@@ -120,14 +133,18 @@ func is_hers(pad: StringName) -> bool:
 ## The open pad a place lies on, or an empty name.
 func pad_at(at: Vector3) -> StringName:
 	for id in _frames:
+		if id == HANGAR:
+			continue
 		var local := _frames[id].affine_inverse() * at
 		if absf(local.x) < HALF and absf(local.z) < HALF and local.y > -1.0 and local.y < 5.0:
 			return id
-	return &""
+	return HANGAR if hangar and hangar.holds(at) else &""
 
 
-## What belongs on a pad, as the profile has it, or an empty entry.
+## What belongs on a pad, as the profile has it, or an empty entry. Of those in the hangar it is the one outside.
 func entry_on(pad: StringName) -> Dictionary:
+	if pad == HANGAR and hangar:
+		return hangar.outside()
 	for entry in game.profile.hangar:
 		if entry.pad == pad:
 			return entry
@@ -163,6 +180,8 @@ func refusal(craft: Aircraft, pad: StringName) -> String:
 		return "Not with the constables behind you. Lose them, and it is yours."
 	if game.director.mission and game.interface._is_job_car(craft):
 		return "It belongs to the job. Finish that first."
+	if pad == HANGAR:
+		return "The hangar is full. Three is all it takes." if hangar.is_full() else ""
 	var there := entry_on(pad)
 	if not there.is_empty():
 		return "This pad is kept for your %s." % CarSpec.named(there.type).display_name
@@ -173,6 +192,8 @@ func refusal(craft: Aircraft, pad: StringName) -> String:
 func keep(craft: Aircraft, pad: StringName) -> void:
 	var entry := describe(craft)
 	entry.pad = pad
+	if pad == HANGAR:  # in with the others by the time she comes back, unless there are none
+		entry.outside = hangar.outside().is_empty()
 	game.profile.hangar.append(entry)
 	craft.set_meta(&"berth", entry)
 	game.hud.note(Places.title(pad), "The %s is yours now. It will be here." % craft.spec.display_name)
@@ -184,10 +205,12 @@ func keep(craft: Aircraft, pad: StringName) -> void:
 ## Leaves a new machine on a pad of hers, for trying things out.
 func keep_new(type: StringName, livery := Livery.PLAIN) -> void:
 	for pad in PRICES:
-		if entry_on(pad).is_empty():
+		if game.profile.hangar.filter(func(entry: Dictionary) -> bool: return entry.pad == pad).size() < (AcreHangar.ROOM if pad == HANGAR else 1):
 			if not is_hers(pad):
 				game.profile.pads.append(pad)
 			var entry := {"type": type, "health": 0.8, "pad": pad}
+			if pad == HANGAR:
+				entry.outside = entry_on(pad).is_empty()
 			Livery.note(entry, livery)
 			game.profile.hangar.append(entry)
 			return
@@ -214,6 +237,36 @@ func bring(entry: Dictionary) -> Aircraft:
 	return craft
 
 
+## Takes one of hers out of the world, wherever it is, and writes down its state.
+func put_away(entry: Dictionary) -> void:
+	var craft := craft_of(entry)
+	if craft == null:
+		return
+	entry.merge(describe(craft), true)
+	craft.remove_meta(&"berth")
+	if craft.get_parent():
+		craft.get_parent().remove_child(craft)
+	craft.queue_free()
+
+
+## Gives one of hers another place.
+func move(entry: Dictionary, pad: StringName) -> void:
+	entry.pad = pad
+	if pad == HANGAR:
+		entry.outside = hangar.outside().is_empty()
+	else:
+		entry.erase("outside")
+
+
+## One of hers that stands on a pad where it does not belong, or null.
+func visitor_on(pad: StringName) -> Aircraft:
+	for node in get_tree().get_nodes_in_group("aircraft"):
+		var craft := node as Aircraft
+		if claim(craft) and not craft.wrecked and craft.driver == null and entry_of(craft).pad != pad and pad_at(craft.global_position) == pad:
+			return craft
+	return null
+
+
 func _physics_process(delta: float) -> void:
 	_wait -= delta
 	if _wait > 0.0:
@@ -229,18 +282,20 @@ func _watch_landing(passed: float) -> void:
 	var craft := game.player.car as Aircraft
 	if craft == null:
 		for node in get_tree().get_nodes_in_group("aircraft"):
+			if pad_at(node.global_position) == HANGAR and not node.flown:
+				continue
 			if (node as Aircraft).driver == null and (node as Node3D).global_position.distance_to(game.player.global_position) < 40.0 and not claim(node) and pad_at(node.global_position) != &"":
 				craft = node
 				break
 	var pad := pad_at(craft.global_position) if craft and not craft.wrecked and craft.grounded_wheels > 0 and craft.linear_velocity.length() < 0.6 else &""
-	if pad == &"" or claim(craft):
+	if pad == &"" or claim(craft) or pad == HANGAR and not craft.flown:  # the club's own machine stands there too
 		_still = 0.0
 		_told = false
 		return
 	_still += passed
 	if _still < SETTLED:
 		return
-	var why := refusal(craft, pad) if is_hers(pad) else "This pad is for rent. The box in the corner takes %s marks." % UiStyle.grouped(PRICES[pad])
+	var why := refusal(craft, pad) if is_hers(pad) else ("The hangar here is for sale. The box beside its doors takes %s marks." if pad == HANGAR else "This pad is for rent. The box in the corner takes %s marks.") % UiStyle.grouped(PRICES[pad])
 	if why == "":
 		keep(craft, pad)
 	elif not _told:
@@ -254,6 +309,8 @@ func _tend(entry: Dictionary) -> void:
 	var home := _frames[entry.pad].origin
 	var craft := craft_of(entry)
 	var away := home.distance_to(Aircraft.below(game.player))
+	if entry.pad == HANGAR and not entry.get("outside", false) and craft == null:
+		return  # inside, see AcreHangar
 	if craft == null:
 		if entry.health > 0.0 and away < NEAR and _is_free(home) and (away > POPS or Engine.get_process_frames() < 60 or not game.population._in_view(home)):
 			bring(entry)
@@ -278,8 +335,10 @@ func _is_free(at: Vector3) -> bool:
 # --- What Counters asks ------------------------------------------------------------------------------------------------
 
 func _pad_dealt_at(who: Vector3) -> StringName:
+	if hangar and (hangar.transform * AcreHangar.POST).distance_to(who) < REACH:
+		return HANGAR
 	for id in _frames:
-		if (_frames[id] * POST).distance_to(who) < REACH:
+		if id != HANGAR and (_frames[id] * POST).distance_to(who) < REACH:
 			return id
 	return &""
 
@@ -305,8 +364,12 @@ func prompt() -> Array:
 	if pad == &"":
 		return []
 	if not is_hers(pad):
-		return _priced("Take this pad for good, %s marks", PRICES[pad])
+		return _priced("Take this hangar for good, %s marks" if pad == HANGAR else "Take this pad for good, %s marks", PRICES[pad])
+	if pad == HANGAR:
+		return [&"", "Not with the constables behind you"] if game.heat.level > 0 else [&"interact", "Your hangar"]
 	var entry := entry_on(pad)
+	if entry.is_empty() and visitor_on(pad):
+		return [&"interact", "Keep your %s here from now on" % visitor_on(pad).spec.display_name]
 	if entry.is_empty():
 		return [&"", "Your pad. What you land here is yours"]
 	var name := CarSpec.named(entry.type).display_name
@@ -325,8 +388,17 @@ func _priced(words: String, price: int) -> Array:
 	return [&"interact" if game.profile.money >= price else &"", words % UiStyle.grouped(price)]
 
 
-func shop_for(entry: Dictionary) -> AircraftShop:
+## Mended or rebuilt: a new body in the old one's place has no dents and no holes in its glass.
+func renew(entry: Dictionary) -> void:
+	put_away(entry)
+	entry.health = 1.0
+	if entry.pad != HANGAR or entry.get("outside", false):
+		bring(entry)
+
+
+func shop_for(entry: Dictionary, at := &"") -> AircraftShop:
 	var shop := AircraftShop.new()
+	shop.at = at if at != &"" else StringName(entry.pad)
 	shop.profile = game.profile
 	shop.player = game.player
 	shop.pads = self
@@ -342,22 +414,27 @@ func use() -> void:
 	if not is_hers(pad):
 		if game.profile.spend(PRICES[pad]):
 			game.profile.pads.append(pad)
-			game.hud.note(Places.title(pad), "The pad is yours")
+			game.hud.note(Places.title(pad), "The hangar is yours" if pad == HANGAR else "The pad is yours")
+	elif pad == HANGAR:
+		AudioDirector.play_ui(&"ui_open")
+		var first := hangar.outside()
+		if first.is_empty() and not hangar.entries().is_empty():
+			first = hangar.entries()[0]
+		game.interface.shop_screen.show_shop(shop_for(first, HANGAR))
+		return
 	else:
 		var entry := entry_on(pad)
+		if entry.is_empty():
+			move(entry_of(visitor_on(pad)), pad)
+			AudioDirector.play_ui(&"ui_confirm")
+			game.interface.save_game()
+			return
 		if price_of_repair(entry) == 0:
 			AudioDirector.play_ui(&"ui_open")
 			game.interface.shop_screen.show_shop(shop_for(entry), &"paint")
 			return
 		if not game.profile.spend(price_of_repair(entry)):
 			return
-		var old := craft_of(entry)
-		if old:  # a new body in the old one's place has no dents and no holes in its glass
-			entry.merge(describe(old), true)
-			old.remove_meta(&"berth")
-			old.get_parent().remove_child(old)
-			old.queue_free()
-		entry.health = 1.0
-		bring(entry)
+		renew(entry)
 	AudioDirector.play_ui(&"ui_spend")
 	game.interface.save_game()

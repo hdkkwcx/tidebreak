@@ -139,3 +139,31 @@ func test_no_bin_comes_up_at_her_feet() -> void:
 		check(nearest > 5.0, "a bin comes up %.1f m from her" % nearest)
 	check(most > 0, "none is put out anywhere now")
 	await _close()
+
+
+## Whoever brings an emptied bin back needs room for it behind the lorry. One stood beside the tail, and was left in the road.
+func test_every_bin_can_be_brought_back() -> void:
+	const ROOM := 0.42  # as wide as the loader is with a bin in his hands
+	const ASTRAY := 0.35  # metres by which the lorry may miss its mark
+	await _open(Vector3(250, 8, 230))
+	var graph := _world.game.graph
+	var size := CarSpec.named(&"refuse_lorry").body_size
+	var bins := 0
+	var tightest := INF
+	for base in WayIn.stops(graph, _world.game.player.global_position, 260.0):
+		var stops := _rounds.plan(base.road, base.from_a, 5)
+		for stop in stops:
+			var road := graph.roads[stop.road]
+			var stand := graph.lane_transform(stop.road, stop.from_a, road.lanes - 1, stop.stop_at)
+			stand = stand.translated(stand.basis.x * WayIn.to_kerb(road, _world.game.map.info[stop.road].half_width, size.x))
+			for bin: StreetThing in stop.bins:
+				var handle := stand.affine_inverse() * (bin.global_transform * Vector3(0.0, 0.05, RefuseRound.REACH))
+				var behind := handle.z - size.z * 0.5 - ASTRAY
+				var beside := handle.x - size.x * 0.5
+				tightest = minf(tightest, maxf(behind, beside))
+				bins += 1
+		_rounds._take_away(stops)
+	print("     %d bins, the tightest has %.2f m beside or behind the lorry" % [bins, tightest])
+	check(bins > 40, "only %d bins were put out" % bins)
+	check(tightest > ROOM, "a bin has only %.2f m of room" % tightest)
+	await _close()

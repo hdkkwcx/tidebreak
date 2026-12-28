@@ -48,7 +48,8 @@ func _collect(near: Vector3) -> String:
 		return "its tail did not work, or is up still"
 	for i in bins.size():
 		if not bins[i].is_upright() or bins[i].held or bins[i].global_position.distance_to(homes[i]) > 0.4:
-			return "a bin is not back in its place"
+			return "bin %d of %d is not back in its place: %.1f m off at %v, upright %s, held %s, %d given up" % [i + 1, bins.size(), bins[i].global_position.distance_to(homes[i]),
+				bins[i].global_position.snappedf(0.1), bins[i].is_upright(), bins[i].held, call.left_full if is_instance_valid(call) else -1]
 	if _crews() > 0 or Occupant.of(car) == null or car.get_node_or_null(CallOut.MATE) == null:
 		return "somebody was left behind"
 	var stood := car.global_position

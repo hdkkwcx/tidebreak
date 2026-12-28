@@ -97,7 +97,7 @@ func _set_out() -> void:
 		car.engine_on = true
 		stage = Stage.STANDING
 		return
-	var way := WayIn.search(game.graph, at, Vector2(70.0, 330.0), game.rescue._is_hidden)
+	var way := WayIn.search(game.graph, at, Vector2(70.0, 330.0), game.rescue._is_hidden, game.dispatch.is_ready)
 	if way.is_empty():
 		return
 	_make(way.start)

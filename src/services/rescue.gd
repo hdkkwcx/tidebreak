@@ -124,7 +124,7 @@ func find_way(who: Node3D, past: float) -> Dictionary:
 			stop.at = game.graph.lane_transform(stop.road, stop.from_a, road.lanes - 1, stop.along).origin
 			if past < 0.0 and stop.at.distance_to(at) < -past * 0.8:
 				continue  # the road ends too close to a fire
-			var way := WayIn.search(game.graph, stop, lengths, _is_hidden)
+			var way := WayIn.search(game.graph, stop, lengths, _is_hidden, game.dispatch.is_ready)
 			if not way.is_empty():
 				return way
 	return {}

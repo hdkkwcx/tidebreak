@@ -18,7 +18,7 @@ const DODGE_ROOM := 9.0  # metres it needs before a parked car to swing round it
 const DODGE_PACE := 3.2
 const BESIDE := 0.45  # left between its flank and what it passes
 const SIGHT := 45.0  # clear road it wants to see ahead while it is out of its lane
-const SHORT := 13.0  # so close to its stop the doors may open if somebody has parked there
+const SHORT := 16.0  # so close to its stop the doors may open if somebody has parked there
 const LONGEST := 25.0  # seconds it waits at most for somebody in a doorway
 
 var line: BusLine
@@ -182,7 +182,7 @@ func _wanted_speed(speed: float) -> float:
 	if to_stop > line.track.length - 30.0:
 		to_stop = 0.0  # a little past it
 	wanted = minf(wanted, sqrt(2.0 * EASY * to_stop))
-	if speed < 0.3 and (to_stop < 0.35 or to_stop < SHORT and blocked_for > 5.0 and _is_idle(blocked_by) and _aside == 0.0):
+	if speed < 0.3 and (to_stop < 0.35 or to_stop < SHORT and blocked_for > 2.5 and _is_idle(blocked_by) and _aside == 0.0):
 		_open()
 		arrived.emit()
 		return 0.0
@@ -367,19 +367,17 @@ func _out_of_lane(along: float) -> float:
 
 func _dodging() -> void:
 	if _aside != 0.0:
-		if distance > _dodge.w or distance > _exit:
-			_aside = 0.0
+		if distance > _dodge.w or distance > _exit or blocked_for > 4.0 and distance < _dodge.y and _is_idle(blocked_by):
+			_aside = 0.0  # done, or it does not fit after all
+		return
+	if _backing > 0.0:
 		return
 	if Engine.get_physics_frames() % 24 != 0 or stands() or not _is_idle(blocked_by) or _clear > 24.0:
-		return
-	if _car.speed < 0.3 and _clear < DODGE_ROOM - 2.0 and _backing <= 0.0:
-		if blocked_for > 1.5 and _room_behind(DODGE_ROOM) > DODGE_ROOM - _clear:
-			_backing = DODGE_ROOM - _clear
 		return
 	_swing_out(blocked_by as Car)
 
 
-## Plans a way round it on the left, if the road there is free for long enough.
+## Plans a way round it on the left, if the road there is free for long enough. Backs up first if it stands too close for that.
 func _swing_out(car: Car) -> void:
 	var at := _measure(car)
 	if at.is_empty():
@@ -388,7 +386,7 @@ func _swing_out(car: Car) -> void:
 	var from: float = at.along - at.half - BusLine.NOSE
 	var to: float = at.along + at.half + BusLine.NOSE + 1.0
 	var way := line.legs[leg]
-	if aside > -0.2 or way.lane + aside - BusLine.HALF_WIDE < -way.kerb + 0.15 or to + 9.0 > _exit - _line_before(0) or from - distance < 3.0:
+	if aside > -0.2 or way.lane + aside - BusLine.HALF_WIDE < -way.kerb + 0.15 or to + 9.0 > _exit - _line_before(0):
 		return
 	for node in get_tree().get_nodes_in_group("cars"):
 		var other := node as Car
@@ -401,6 +399,13 @@ func _swing_out(car: Car) -> void:
 		if there.left < aside + BusLine.HALF_WIDE + 0.2 and there.right > aside - BusLine.HALF_WIDE - 0.2 \
 				and there.along > distance - (18.0 if other.linear_velocity.length() > 2.0 else 6.0) and there.along - there.half < to + (SIGHT if comes else 6.0):
 			return
+	if fposmod(stop.halt - where(), line.track.length) < to + 9.0 - distance:
+		return  # its stop comes first
+	if from - distance < 3.0:
+		var back := DODGE_ROOM + distance - from - 3.0
+		if blocked_for > 1.5 and _backing <= 0.0 and _room_behind(back + 1.0) > back:
+			_backing = back
+		return
 	_aside = aside
 	_dodge = Vector4(distance, maxf(from + 1.5, distance + 5.0), to, to + 9.0)
 

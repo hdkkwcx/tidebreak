@@ -156,8 +156,10 @@ func _physics_process(delta: float) -> void:
 	_stuck = _stuck + delta if speed < 0.3 and wanted > 1.0 else 0.0
 	if speed > 4.0:
 		_tries = 0
-	elif _stuck > WEDGED and _tries < 2 and _room_behind(3.0) > 2.0:
-		_tries += 1  # it looks out for cars and people only: this is a post or a wall, met on a bend that it took too wide
+	elif _stuck > WEDGED and _tries < 2 and off_line > 1.0 and _room_behind(3.0) > 2.0:
+		# It looks out for cars and people only: this is a post or a wall, met on a bend that it took too wide. What stands across its lane
+		# is still there after backing off, and whoever sent for the car would only wait longer until it looks for another way.
+		_tries += 1
 		_backing = BACK_UP
 	_held = _held + delta if speed < 0.3 and (distance > _exit_distance() + 1.0 or _booked >= 0 and (_path.is_empty() or distance > _exit_distance() - 1.8)) else 0.0
 	if next_road < 0 and distance > _exit_distance() - 3.0 or _stuck > STUCK_AFTER or _held > STUCK_AFTER:

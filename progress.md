@@ -3,16 +3,18 @@
 Read this first when resuming. Tidebreak is an original open-world action game: its own two islands (Port Maren and
 Skelmar), lead (Ines Varga), story, look and music.
 
-## Where things stand, 26 Dec 2026
+## Where things stand, 27 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
-- **The Mac app in `build/` was made on 27 Dec 2026 from the same files as `main` at 3961185,** with the heavier, steadier Hammerman. Checked: it starts to the title and quits without errors. Not played.
+- **The Mac app in `build/` was made on 27 Dec 2026 at 22:45 from the same files as `main` at 3eff5a8:** all phases of the places, the road through the power station, and the cover at the start. Checked: first start to the title without script errors. Not played.
+  Its first start on this Mac, which knew older builds: cover after 0.9 s, ready after 30 s, never still for more than 3.1 s (the build before took 49 s with an empty window).
+- **The build before it,** now `Tidebreak-27-dec-morning.app`, came from the same files as `main` at 3961185, with the heavier, steadier Hammerman. Checked: it starts to the title and quits without errors. Not played.
   The build before it, of 27 Dec at 02:09, is `Tidebreak-27-dec-early.app`.
 - **The build of 26 Dec 2026 at 23:40** came from `main` at b60eeca. New in it: armour for the two special cars, the twilight sky and coastal water, and a map that redraws less.
   Checked: it starts to the title without errors, and pictures from its own files (title, a street at dusk, the battered supercar). Not played.
   Not in it: the jeweller, the antiques shop and the constabulary, unfinished then (they are in the builds of the next line). Builds before: `Tidebreak-26-dec-evening.app` (20:57), `Tidebreak-previous.app` (09:13). `saved-games-2026-12-26-late` is a copy of the saves.
 - **The Mac app with the open road through the power station** was made on 27 Dec 2026 from `main` at f297f2c: `Tidebreak.app` in `.claude/worktrees/places/build/`. Checked: the first start ran to its end (24 s) without script errors; one engine message at quitting about a camera not released. Not played.
 - **The Mac app with all seven phases of the places** was made on 27 Dec 2026 from `main` at 68bf008: now `Tidebreak-places-phase-7.app` in `.claude/worktrees/places/build/`. Checked: the first start ran to its end (49 s) without script errors. Not played.
-  Builds before it, in the same folder: `Tidebreak-places-phase-4.app`, `-phase-3.app`, `-phase-2.app`. The app in `build/` of the main folder is older and has none of phases 4 to 7.
+  Builds before it, in the same folder: `Tidebreak-places-phase-4.app`, `-phase-3.app`, `-phase-2.app`. The app in `build/` of the main folder is newer.
 - **The Mac app with phase 3 of the places** was made on 27 Dec 2026 from `main` at 5699517: now `Tidebreak-places-phase-3.app` in `.claude/worktrees/places/build/`. It has all that `main` had then, the air base and the heavier Hammerman too.
   Checked: it starts and runs for 75 s without errors. Not played.
 - **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak-places-phase-2.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
@@ -351,6 +353,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 3. Places worth walking into: all phases of `docs/PLACES.md` are built. Next is what the user says after playing them.
 
 ### Waiting for the user
+- **Look at the cover** on the first start of the new app: whether "Preparing the harbour" may stay, or other words.
 - **Drive the road through the power station** in the Ashworks, by day and by night, and play "Pressure Drop" there: the first valve is now in the yard before the turbine hall. Say whether the station still looks like one plant.
 - **Follow a side story** (phone, "Side stories"): ask Cass about the third chair, Suvi about her bells, or Pim about the nine-year score once they are friends. Look at the walls: every house remembers something. Say whether the hints are enough,
   and whether happenings come too often.

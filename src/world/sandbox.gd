@@ -42,5 +42,9 @@ func _ready() -> void:
 	var car := Car.new()
 	car.position = Vector3(46.2, 0.3, 29)
 	add_child(car)
+	for kind: Array in [[&"scooter", 36.0], [&"road_bike", 39.0]]:
+		var bike := Car.create(kind[0])
+		bike.position = Vector3(43.8, 0.1, kind[1])
+		add_child(bike)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

@@ -259,6 +259,8 @@ func _steam() -> void:
 func _engine() -> Vector3:
 	if car is Aircraft:
 		return (car as Aircraft).flight().point(&"engine")
+	if car is Bike:
+		return car.spec.centre_of_mass
 	var front := car.spec.wheel_positions[0].z
 	var rear := car.spec.wheel_positions[2].z
 	return Vector3(0, minf(car.spec.body_size.y * 0.66, 1.5), rear * 0.8 if car.spec.id in REAR_ENGINES else front)
@@ -267,7 +269,7 @@ func _engine() -> Vector3:
 func ignite() -> void:
 	burning = true
 	_fuse = randf_range(5.0, 7.0)
-	_fire = VehicleFx.fire()
+	_fire = VehicleFx.fire(0.45 if car is Bike else 1.0)
 	_fire.position = _engine()
 	add_child(_fire)
 	_fire_light = OmniLight3D.new()

@@ -96,7 +96,7 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
   two laps of 3.9 km up the runway and down the taxiway, from ten to five. Rivals go up to 60 m/s there (`pace`) instead of 34. A stand-in in a sports car came third in 3:44.
   Checkpoints do not save aircraft: her own are kept by `Helipads`, and others go back to the base. Tests: `test_chapter_three`, `test_races_sollen`. **Not played through by a person yet.**
 
-**What was prepared then, built on 28 Dec 2026** (nobody has flown it by hand or listened to it yet; all sounds are borrowed):
+**What was prepared then, built on 28 Dec 2026** (nobody has flown it by hand or listened to it yet; sounds are borrowed, but for the rocket's):
 - **Paint** (`Livery`, `AircraftShop`): eight schemes at the box of any pad or in the hangar, with a preview, for 0.75% of the machine's price.
 - **Her own hangar** (`AcreHangar`, 40,000 marks) in the ruin's old one by the airstrip on Long Acre: sliding doors, room for three with the one outside, a bench to mend, rebuild, paint and fit out. No house or road of Skelmar moved.
 - **A light plane, Tarnmoor Whinchat** (`whinchat`, `Aeroplane`): lifts off after about 150 m, climbs 5.7 m/s, some 200 km/h, glides 1 to 8, warns 1.2 s before it stalls. W and S move the engine lever, Space and C climb and sink, A and D bank.
@@ -117,7 +117,7 @@ Line 7, **Harbour Ring**: 2.4 km through 18 junctions with 12 stops, laid by the
 - **Riding:** 2 marks. She can stand, walk, sit and get off at any stop; the HUD names the next one.
 - **Trouble:** it goes round parked cars, opens short of a blocked stop, makes way for sirens, waits before a closed street, empties at a shot. A bus that has waited ten seconds at a green light goes next (`RoadGraph.asked`).
   No crew sets to work at a bus stop, and one that keeps her own bus waiting makes way.
-- **Weak points:** a car left right at the mouth of a junction is not driven round. The whole lap is not in the tests, as it takes four minutes. Sounds are borrowed (`tram_doors`, `horn_truck`) and not yet heard by the user.
+- **Weak points:** a car left right at the mouth of a junction is not driven round. The whole lap is not in the tests, as it takes four minutes. The horn is borrowed (`horn_truck`).
 - Tests: `test_bus_line`, `test_bus_ride`, `test_bus_streets`, `test_bus_traffic`, `test_bus_troubles`, `test_bus_crews`.
 
 **Measured.** Frame times against `main` without buses, 8:00 with a crowd, eight views: +0.11 ms on average; the one view over the limit (+0.34) was noise (-0.08 with twenty samples each).
@@ -139,6 +139,13 @@ The bus line was merged although `test_rounds` had passed only on GitHub's secon
 Frame times with a crowd and traffic at 8:00, nine viewpoints on both islands, three runs each by turns against the version before: 0.03 ms more on average, 0.29 ms at worst (the harbour, limit 0.3).
 **The stand-in at the helm** in the boat races now turns back for a missed mark like the one in the cars (`RaceCase`): in the quicker Dunlin she cut one corner so close that about every fourth run missed it.
 
+### Sounds of the newer vehicles (chosen by the user by ear, 28 Dec 2026)
+All synthesised. Engines and starts in `tools/audio/engines.py`, the rest in `effects_work.py`. Do not change them without asking.
+- **New:** `single` (scooter, cart), `twin` (road bike), `outboard` (Dunlin), `slow_diesel` (Marthe Elin), each with its own start; `bus_doors`, `refuse_press`, `craft_rocket_away`.
+- **Kept as they were, over a new one:** the bus has the lorry's engine and start, the helicopter's gun sounds like the rifle.
+- Not asked about: box van, off-roader, the aircraft, `horn_truck` for the bus. The user heard the sounds on a page, not in play: how loud the press and the rocket are there was set by figures.
+- Tests: `test_audio` (`test_cars_sound_as_chosen`).
+
 ### Four work vehicles (built 28 Dec 2026)
 Step 2 of the vehicle plan. Drawn in `tools/blender/vehicle_designs_6.py`; bins and boxes in `build_street.py`.
 - **Box van, Dunmarrow Sumpter** (`box_van`, 126 km/h): in traffic, and from 5:30 to 11:30, not on Sundays, it delivers near Ines: parks by a shop, the driver carries one or two boxes to the door and drives on (`Delivery`).
@@ -151,7 +158,7 @@ Step 2 of the vehicle plan. Drawn in `tools/blender/vehicle_designs_6.py`; bins 
   (`CarDelivery.waits_behind`). Found by GitHub: `test_delivery_to_places_2` failed about every second time.
 - **Mended on the way:** crews on foot no longer try to climb ledges too tall for them (`FootWay`), which goes for ambulance and fire crews too.
 - **The draws of Port Maren's traffic** in `test_new_vehicles` were made anew on purpose, as three of the four joined it.
-- **Not checked:** all sounds are borrowed and not yet heard by the user.
+- **Not checked:** the sounds of box van and off-roader are borrowed and not yet heard by the user.
 - **Weak points:** many shops lie on streets where a van may not stop, so deliveries are rare there. `TrafficDriver` looks 1.7 m wide ahead, so other wide vehicles can still brush people beside the lane.
 - Tests: `test_work_vehicles`, `test_off_road`, `test_rounds`, `test_refuse_round`, `test_refuse_skelmar`, `test_refuse_traffic`, `test_refuse_trouble`.
 
@@ -163,7 +170,7 @@ Step 6 of the vehicle plan. Models: `tools/blender/boat_designs_2.py`.
   By the clock she is somewhere at any time; within 600 m she is a real boat with a skipper and a deckhand. She stops for swimmers, goes round boats, and waits during boat races and story jobs with a boat.
   Ines can climb aboard, walk on the deck under way and take the wheel: the crew jumps, it counts as theft, and she makes 18 km/h. Taken or sunk, she is replaced the next day (`Profile.trawler_lost`).
 - `trawler` stays out of `CarSpec.BOATS`: `test_boats` allows 0.25 m between hull and swell, and so deep a hull strays up to 0.54.
-- **Not checked:** the sounds (the patrol car's six and the recorded lorry), a gamepad, "Lee Shore" played beside the trawler.
+- **Not checked:** a gamepad, "Lee Shore" played beside the trawler.
 - **Weak points:** on deck the camera passes through net drum and wheelhouse; gulls look large close to the camera; the far picture has no wake.
 - Tests: `test_more_boats`, `test_trawler`, `test_races_afloat`.
 
@@ -174,7 +181,7 @@ Step 4 of the vehicle plan, first part. **They wait for the user's ride:** nothi
 - **Quillan Thimble** (`scooter`): 0 to 60 in 5.3 s, 86 km/h. **Astrel Whimbrel** (`road_bike`): 0 to 100 in 3.7 s, 233 km/h. Drawn by `tools/blender/build_bikes.py`.
 - **How it works** (`src/vehicles/bike.gd`, a `Car` with two wheels): the bar asks for a bend, the bike tips to the lean that bend needs, and the bend follows from the lean. Minutes of random full keys, dry and wet, made neither fall.
 - **Falling off:** a wall at 40 km/h or a crooked landing throws her (`Player.thrown_off`). She tumbles, gets up and can ride the same bike again. At 80 km/h it costs about half her health, at 170 it is the end.
-- **Not checked:** the feel, the sound (the hatch's old engine and the Shearwater's ten, for now), a gamepad, frame times, police chases, shooting from the saddle.
+- **Not checked:** the feel, a gamepad, frame times, police chases, shooting from the saddle.
 - **To tune:** `BAR_IN`, `BAR_OUT`, `LEAN_PULL_BIKE`, `THROW_AT` and `HURT` in `bike.gd`; `lean_limit`, `lean_speed` and `grip` in the two `.tres` files; `TILT` in `camera_rig.gd`.
 - Tests: `test_bikes`. The names were looked for on the web on 28 Dec 2026; the road bike's first name belonged to a real motorcycle.
 
@@ -465,7 +472,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 - **Ride the bus** from any stop on the waterfront, best at 8 or 17 o'clock: whether they come often enough, whether the ride is smooth, and how doors and engine sound.
 - **Fly** the light plane from the old airstrip on Long Acre, the cargo plane from Sollen, and the armed Dipper: how they answer to keys and gamepad, whether 65,000 marks and eight rockets are right, and how it all sounds.
 - **Ride the scooter and the road bike** in the test block (`godot --path . res://scenes/test_block.tscn`). They come to garage and streets, and riders into traffic, only once they feel right.
-- **Listen** to the new vehicles, whose sounds are all borrowed: bikes, trawler, inflatable, box van, off-roader, refuse lorry, cart.
+- **Listen in play** to the sounds chosen on 28 Dec: bikes, cart, trawler, inflatable, bus doors, the refuse lorry's press, the helicopter's rocket. Say if one is too loud or too soft. Box van and off-roader still have borrowed engines.
 - **Look for the work vehicles** on a weekday between 6 and 11: the refuse lorry on its round, a box van at a shop. Drive the off-roader up the Glassback and the cart along the waterfront. Say whether they come too often or too seldom.
 - **Try the Dunlin** (boatyard, 52,000 marks) and **board the Marthe Elin** (fishing quay before 5:00 or after 15:00, else off the south-west coast). Say whether the inflatable is too fast, and listen to both engines.
 - **Ride the two motorcycles in the test block** (see "Motorcycles, a trial"): say whether leaning, braking, sliding and falling off feel right. They come to the streets after that.

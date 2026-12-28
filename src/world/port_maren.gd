@@ -22,6 +22,7 @@ var trams: TramService  # with the second island
 var school_bus: SchoolBus  # the same
 var lorries: LongLorries  # the same
 var buses: BusService  # Port Maren's line
+var bikes := ParkedBikes.new()  # and motorcycles between the parked cars
 var rounds := Rounds.new()  # vans for the shops and the refuse lorry, on both islands
 var base: FieldBase  # what goes on there
 var bridge: GreatBridge
@@ -128,6 +129,8 @@ func _ready() -> void:
 	rounds.shops = func(at: Vector3, reach: float) -> Array: return (skelmar if skelmar and at.x > FAR_SIDE else city).shops_near(at, reach)
 	rounds.is_lived_in = func(at: Vector3) -> bool: return (skelmar if skelmar and at.x > FAR_SIDE else city).has_houses(at, 26.0)
 	add_child(rounds)
+	bikes.world = self
+	add_child(bikes)
 	city.focus = game.player  # only once she is in the world
 	keepers.game = game
 	game.director.stage.material = city.materials.building
@@ -460,11 +463,12 @@ func _park_near(here: Vector3) -> void:
 	for which: String in ["car", "target"]:
 		if game.profile.job.get(which, {}).has("at"):
 			kept.append(game.profile.job[which].at.origin)
+	bikes.stock(here, kept)
 	for i in _parking_order():
 		if _parked.size() >= MAX_PARKED:
 			return
 		var spot := atlas.parking[i]
-		if _parked.has(i) or spot.origin.distance_to(here) > PARKED_RANGE or not is_loaded(spot.origin) or _has_gone_home(spot.origin):
+		if _parked.has(i) or bikes.takes(i) or spot.origin.distance_to(here) > PARKED_RANGE or not is_loaded(spot.origin) or _has_gone_home(spot.origin):
 			continue
 		if kept.any(func(at: Vector3) -> bool: return spot.origin.distance_to(at) < 6.0):
 			continue

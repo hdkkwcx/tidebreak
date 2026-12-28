@@ -49,6 +49,7 @@ var _jolt := 0.0
 var _before := Vector3.ZERO  # velocity shortly before a crash
 var _closing := 0.0  # metres per second at which another vehicle met it
 var _culprit: Node3D
+var _still := 0.0
 var _alone := 0.0  # seconds rolling without a rider
 var _side := -1.0  # the one it falls on
 var _toppled := 0.0
@@ -124,6 +125,11 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	_float(state, dt)
 	_report_impacts(state)
 	_watch_over(state, ground, dt)
+	# The forces that hold it up would keep it awake for ever.
+	_still = _still + dt if _is_parked() and state.linear_velocity.length() < 0.02 and state.angular_velocity.length() < 0.02 else 0.0
+	if _still > 1.5 and can_sleep:
+		_still = 0.0
+		state.sleeping = true
 
 
 ## What each wheel stands on. A wheel meets a kerb with its front, long before its hub is above it, so it feels at several places.
@@ -476,6 +482,10 @@ func set_up() -> Transform3D:
 
 
 func _process(delta: float) -> void:
+	if can_sleep != _is_parked():  # streets have many of them, and one on its stand has nothing to work out
+		can_sleep = _is_parked()
+		if not can_sleep:
+			sleeping = false
 	var spec_ := bike()
 	var turn := Basis(_axis, -steer_angle)
 	for axle in 2:

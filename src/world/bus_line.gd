@@ -303,7 +303,7 @@ func outline(along: float, more := 0.0) -> PackedVector2Array:
 
 ## How much further back a car has to wait where the bus swings through its place. Like TramLines._hold_back.
 func _hold_back() -> void:
-	const CAR := Vector3(1.0, -4.3, 5.2)
+	const CAR := Vector3(1.25, -4.3, 5.2)  # as wide as a lorry
 	const MOST := 16.0
 	for i in legs.size():
 		var gate := gates[i]
@@ -313,18 +313,21 @@ func _hold_back() -> void:
 		var length := fposmod(gate.leave - gate.enter, track.length) + 9.0
 		var at := 0.0
 		while at < length:
-			swept.append(outline(gate.enter + at, 0.2))
-			at += 1.0
+			swept.append(outline(gate.enter + at, 0.4))  # it does not keep to its track to the inch
+			at += 0.5
 		for road in _map.graph.links[gate.junction]:
 			var facts := _map.graph.roads[road]
 			var forward := facts.b == gate.junction
 			for lane in facts.lanes:
 				if road == legs[i].road and lane == facts.lanes - 1:
 					continue  # its own lane
-				var spot := _map.graph.lane_transform(road, forward, lane, facts.length - TrafficDriver.INSET - 2.5)
 				var back := 0.0
-				while back < MOST and swept.any(func(body: PackedVector2Array) -> bool:
-						return not Geometry2D.intersect_polygons(body, TramLines._outline(spot.translated_local(Vector3(0, 0, back)), CAR.x, CAR.y, CAR.z)).is_empty()):
+				while back < MOST:
+					# Along the lane, which may bend.
+					var spot := _map.graph.lane_transform(road, forward, lane, facts.length - TrafficDriver.INSET - 2.5 - back)
+					var car := TramLines._outline(spot, CAR.x, CAR.y, CAR.z)
+					if not swept.any(func(body: PackedVector2Array) -> bool: return not Geometry2D.intersect_polygons(body, car).is_empty()):
+						break
 					back += 0.5
 				if back > 0.0:
 					setbacks[Vector3i(road, int(forward), lane)] = back

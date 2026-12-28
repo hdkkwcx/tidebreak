@@ -107,3 +107,35 @@ func test_ines_on_a_bin() -> void:
 	bin.reparent(_world.game.rescue)
 	bin.hold(false)
 	await _close()
+
+
+## She waits where the bins are put out, and looks at the sky: none comes up under her feet.
+func test_no_bin_comes_up_at_her_feet() -> void:
+	await _open(Vector3(330, 5, 560))
+	var graph := _world.game.graph
+	var player := _world.game.player
+	var here := graph.nearest_road(player.global_position)
+	var stops := _rounds.plan(here.road, true, 3) + _rounds.plan(here.road, false, 3)
+	check(not stops.is_empty(), "no bins were put out at all")
+	var places: Array[Vector3] = []
+	for stop in stops:
+		places.append((stop.bins[0] as StreetThing).global_position)
+	_rounds._take_away(stops)
+	var most := 0
+	for at in places.slice(0, 4):
+		player.place(Transform3D(Basis.IDENTITY, at + Vector3(0.9, 0.2, 0.9)))
+		player.rig.pitch = 1.0
+		await physics_frames(30)
+		var nearest := INF
+		for i in 6:
+			var again := _rounds.plan(here.road, true, 3) + _rounds.plan(here.road, false, 3)
+			most = maxi(most, again.size())
+			for stop in again:
+				for bin: StreetThing in stop.bins:
+					nearest = minf(nearest, bin.global_position.distance_to(player.global_position))
+			_rounds._take_away(again)
+			await physics_frames(2)
+		print("     the nearest new bin is %.1f m from her" % nearest)
+		check(nearest > 5.0, "a bin comes up %.1f m from her" % nearest)
+	check(most > 0, "none is put out anywhere now")
+	await _close()

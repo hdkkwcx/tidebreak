@@ -276,6 +276,8 @@ func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
 	if not _room_beyond() or _siren_at(junction):
 		return false
 	var path := _way_over()
+	if graph.asked.has(junction) and not _may_go_before(graph.asked[junction], path):
+		return false
 	var crossing: Array = graph.crossing.get_or_add(junction, [])
 	for other: TrafficDriver in crossing:
 		if other._held < OVERSTAYED and not _shares_lane(other) and _meets(path, other._way):
@@ -287,6 +289,11 @@ func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
 	_came_from = Vector2i(road_id * 2 + int(from_a), lane)
 	crossing.append(self)
 	return true
+
+
+## A bus that has waited long for a gap goes before all whose way meets its own.
+func _may_go_before(bus: Variant, path: PackedVector3Array) -> bool:
+	return bus == self or not is_instance_valid(bus) or not _meets(path, (bus as TrafficDriver)._way_over())
 
 
 ## Points along its way through the junction ahead.

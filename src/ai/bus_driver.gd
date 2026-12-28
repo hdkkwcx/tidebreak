@@ -19,6 +19,7 @@ const DODGE_PACE := 3.2
 const BESIDE := 0.45  # left between its flank and what it passes
 const SIGHT := 45.0  # clear road it wants to see ahead while it is out of its lane
 const SHORT := 16.0  # so close to its stop the doors may open if somebody has parked there
+const ASKS_AFTER := 10.0  # seconds it waits for a gap at a junction before the others leave it one
 const LONGEST := 25.0  # seconds it waits at most for somebody in a doorway
 
 var line: BusLine
@@ -42,6 +43,9 @@ var _body_query := PhysicsShapeQueryParameters3D.new()
 var _dodge := Vector4.ZERO  # along the line: begins, is out, begins to go back, is back in its lane
 var _aside := 0.0  # how far to the left it goes for that
 var _tooted := 0.0
+var _over_way := PackedVector3Array()
+var _asks := -1  # the junction where it is next
+var _waited := 0.0
 
 
 ## Takes its place on the line, under way or at a stop with its doors open.
@@ -98,6 +102,8 @@ func _advance_road() -> void:
 	_take_leg()
 	roads_driven += 1
 	_path = PackedVector3Array()
+	_over_way = PackedVector3Array()
+	_waited = 0.0
 	_choose_next()
 
 
@@ -136,6 +142,7 @@ func _physics_process(delta: float) -> void:
 		alarm = maxf(alarm - delta, 0.0)
 		_work_doors(delta)
 		_dodging()
+		_ask(delta)
 	super(delta)
 	if _car.driver:
 		return
@@ -331,6 +338,8 @@ func _room_beyond() -> bool:
 
 ## Both flanks of its way over a junction, for others to compare with theirs.
 func _way_over() -> PackedVector3Array:
+	if not _over_way.is_empty():
+		return _over_way
 	var out := PackedVector3Array()
 	var length := _over + 4.0
 	var count := ceili(length / 2.2)
@@ -339,7 +348,34 @@ func _way_over() -> PackedVector3Array:
 		out.append(at * Vector3(-0.7, 0, 0))
 		out.append(at * Vector3(0.7, 0, 0))
 		out.append(at * Vector3(0.0, 0, -BusLine.NOSE + 1.0))
+	_over_way = out
 	return out
+
+
+## Asks for a gap when it has stood at the head of the queue for long, its light is green and there is room for it on the far side.
+func _ask(delta: float) -> void:
+	var junction := line.gates[leg].junction
+	var to_line := _exit - _line_before(junction) - distance
+	var stuck := _car.speed < 0.5 and not stands() and alarm <= 0.0 and to_line < 3.0 and distance < _exit and _booked != junction and graph.is_open(next_road) \
+			and blocked_by == null and signals != null and signals.may_go(junction, line.gate_heading(leg), road_id)
+	_waited = _waited + delta if stuck else maxf(_waited - delta * 0.1, 0.0)
+	if stuck and _waited > ASKS_AFTER and _room_beyond():
+		if not is_instance_valid(graph.asked.get(junction)):
+			graph.asked[junction] = self
+			_asks = junction
+	elif _asks >= 0:
+		_ask_no_more()
+
+
+func _ask_no_more() -> void:
+	if _asks >= 0 and graph.asked.get(_asks) == self:
+		graph.asked.erase(_asks)
+	_asks = -1
+
+
+func _exit_tree() -> void:
+	super()
+	_ask_no_more()
 
 
 func _toot(delta: float) -> void:

@@ -280,6 +280,11 @@ func pose(along: float) -> Transform3D:
 	return Transform3D(Basis.looking_at(way, Vector3.UP), axle + way * REAR)
 
 
+## The way it points as it comes out of a leg, as TrafficSignals wants to know it.
+func gate_heading(leg: int) -> Vector3:
+	return legs[leg].heading(legs[leg].length)
+
+
 ## The leg a place lies on: up to where the tail is off the junction behind it.
 func leg_at(along: float) -> int:
 	along = fposmod(along, track.length)

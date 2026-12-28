@@ -5,7 +5,9 @@ Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 27 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
-- **The newest Mac app, `build/Tidebreak-28-dec.app`,** was made on 28 Dec 2026 from `main` at 88edd9d: the trawler, the fast inflatable and the four work vehicles; motorcycles are in it, but not yet in the streets or the garage.
+- **The newest Mac app, `build/Tidebreak-28-dec-motorcycles.app`** (1.1 GB), was made on 28 Dec 2026 from the game files of `street-bikes` as merged with pull request 55: the articulated lorry, and motorcycles in the streets, the traffic, the garage and the shops.
+  Checked: first start with an empty data folder, everything loaded after 134 s, no error or warning before it was told to quit. Not played, and its picture was not looked at.
+- **An earlier Mac app of that day, `build/Tidebreak-28-dec.app`,** was made on 28 Dec 2026 from `main` at 88edd9d: the trawler, the fast inflatable and the four work vehicles; motorcycles are in it, but not yet in the streets or the garage.
   Checked with a data folder of its own: first start and a second one without script errors, everything loaded after 5 s on the second. Not played. `Tidebreak.app` beside it is the one before.
 - **The Mac app in `build/` was made on 27 Dec 2026 at 22:45 from the same files as `main` at 3eff5a8:** all phases of the places, the road through the power station, and the cover at the start. Checked: first start to the title without script errors. Not played.
   Its first start on this Mac, which knew older builds: cover after 0.9 s, ready after 30 s, never still for more than 3.1 s (the build before took 49 s with an empty window).
@@ -217,8 +219,12 @@ Step 4 of the vehicle plan. The user rode both in the test block on 28 Dec 2026 
 - **In the traffic** (`RiderDriver`, shares in `BikeSpec.TRAFFIC`): about two near her in Port Maren, one on Skelmar. At a red light a rider passes the standing cars, waits beside the first and is away before it: only where there are lights, never over tram rails,
   beside a crew or on the right of a long vehicle. One who is struck falls, gets up and runs, or is dead (`ThrownRider`), and the police see it as running somebody over. She can pull one off.
 - **Mended for all drivers:** the look ahead cut the corner at the end of a road and missed a bike that stood at the line. One piece of it ends there now (`TrafficDriver._free_way`).
+- **Jams, Port Maren,** five places, 300 s a run at 11:00: 10 in 18 runs with riders, 13 in 18 without; the traffic as fast (7.76 and 7.71 m/s in the last twelve of each). Six runs alone had said 5 against 1. Most are at the junctions of roads 17, 45, 46 and 55, cars nose to nose:
+  the branch `traffic-repairs` is on it. Skelmar: none in six runs each, counted before the last changes to the drivers. In the 18 runs with riders nobody fell by himself and nobody touched anything while passing a queue (18 began to, 13 reached the front).
+- **Frame times** against `main`, 11:00 with a crowd, eight views on both islands, three runs each by turns, graphics chip: 0.06 ms more on average, 0.16 at worst (limit 0.3). Against the version before the lorry: -0.03 on average, 0.03 at worst.
+  That also covers the lorry's last change to the drivers. Short rides with `bench.tscn` showed no more time for physics (4 to 5 ms in both).
 - **Decided by the user on 28 Dec 2026: her own bike keeps steering on slopes as it does.** It runs wide downhill and turns in too far uphill (`aside` in `Bike._integrate_forces`). That is no fault to mend: only the computer's riders have the cure, or they left their lane by up to 10 m.
-- **Not checked:** the feel in the streets, the sound of several at once, a gamepad, police chases, shooting from the saddle.
+- **Not checked:** the feel in the streets, the sound of several at once, pictures of the garage page with a bike, a gamepad, police chases, shooting from the saddle.
 - **Weak points:** bullets pass through riders, as through people in cars; a rider does not come back for his bike; in the turn of a junction one can still be struck from behind.
 - **To tune:** `BikeSpec.TRAFFIC`, `ParkedBikes.MOST`; `CREEP`, `ROOM`, `FAR` and `SIDEWAYS` in `rider_driver.gd`; `KNOCKED_AT`, `BAR_IN`, `BAR_OUT`, `LEAN_PULL_BIKE`, `THROW_AT` and `HURT` in `bike.gd`; the two `.tres` files; `TILT` in `camera_rig.gd`.
 - Tests: `test_bikes`, `_garage`, `_dealer`, `_parked`, `_riders`, `_filtering`, `_hills`. The test block (`godot --path . res://scenes/test_block.tscn`) has both beside a slalom, a ramp and a hill.

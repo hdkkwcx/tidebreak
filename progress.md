@@ -91,7 +91,18 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
   two laps of 3.9 km up the runway and down the taxiway, from ten to five. Rivals go up to 60 m/s there (`pace`) instead of 34. A stand-in in a sports car came third in 3:44.
   Checkpoints do not save aircraft: her own are kept by `Helipads`, and others go back to the base. Tests: `test_chapter_three`, `test_races_sollen`. **Not played through by a person yet.**
 
-What could come next on this base, prepared but not built: helicopters with weapons, planes to fly (the cargo plane has a full `AircraftSpec`), hangars of her own, looks to choose for aircraft (`Profile.hangar` keeps `fittings`).
+**What was prepared then, built on 28 Dec 2026** (nobody has flown it by hand or listened to it yet; all sounds are borrowed):
+- **Paint** (`Livery`, `AircraftShop`): eight schemes at the box of any pad or in the hangar, with a preview, for 0.75% of the machine's price.
+- **Her own hangar** (`AcreHangar`, 40,000 marks) in the ruin's old one by the airstrip on Long Acre: sliding doors, room for three with the one outside, a bench to mend, rebuild, paint and fit out. No house or road of Skelmar moved.
+- **A light plane, Tarnmoor Whinchat** (`whinchat`, `Aeroplane`): lifts off after about 150 m, climbs 5.7 m/s, some 200 km/h, glides 1 to 8, warns 1.2 s before it stalls. W and S move the engine lever, Space and C climb and sink, A and D bank.
+  It stands at the old airstrip and, on open days, at Sollen. Landed on her strip with nobody after her, it is hers.
+- **The cargo plane** can be taken from its stand, which sets off the alarm. It needs Sollen's runway (about 1,040 m to lift off) and is too large to keep. "Last Load" is as it was.
+- **Gun and rockets** (`CraftArms`, `CraftRocket`) for the Dipper, 65,000 marks, fitted and loaded only in the hangar: 360 rounds and 8 rockets. Buildings feel nothing. By a road, or aimed at one, the gun means heat 4 and a rocket heat 5; at Sollen an alarm.
+  Shut near the school and during jobs, races and shifts. There is no police helicopter: heat 4 and 5 bring what they always did.
+- Races used to take any aircraft for a car; now they refuse.
+- **Loading at the planes' speed** (`fly_probe`, on a busy Mac): ground below in every run, up to 425 km/h, median 17 to 19 ms. Once a single frame of 130 ms over Port Maren.
+- **Weak points:** an 8 m building stands 20 m past the strip's east end. Beyond the last island the wind turns a plane round, and over all of Skelmar while the story keeps the bridge shut.
+- To look at: `--show=fly:whinchat:80`, `fly:dipper:60:armed+launch`, `hangar:dipper:wasp:armed`. Tests: `test_aircraft_paint`, `test_hangar`, `test_plane`, `test_cargo_flight`, `test_armed_helicopter`.
 
 ### Round 1 of the vehicle plan, measured together (28 Dec 2026)
 Frame times with a crowd and traffic at 8:00, nine viewpoints on both islands, three runs each by turns against the version before: 0.03 ms more on average, 0.29 ms at worst (the harbour, limit 0.3).
@@ -420,6 +431,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 3. Places worth walking into: all phases of `docs/PLACES.md` are built. Next is what the user says after playing them.
 
 ### Waiting for the user
+- **Fly** the light plane from the old airstrip on Long Acre, the cargo plane from Sollen, and the armed Dipper: how they answer to keys and gamepad, whether 65,000 marks and eight rockets are right, and how it all sounds.
 - **Ride the scooter and the road bike** in the test block (`godot --path . res://scenes/test_block.tscn`). They come to garage and streets, and riders into traffic, only once they feel right.
 - **Listen** to the new vehicles, whose sounds are all borrowed: bikes, trawler, inflatable, box van, off-roader, refuse lorry, cart.
 - **Look for the work vehicles** on a weekday between 6 and 11: the refuse lorry on its round, a box van at a shop. Drive the off-roader up the Glassback and the cart along the waterfront. Say whether they come too often or too seldom.

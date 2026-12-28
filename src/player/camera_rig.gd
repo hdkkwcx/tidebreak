@@ -139,7 +139,10 @@ func _process(delta: float) -> void:
 				travel = -xf.basis.z
 			var weight := 1.0 - exp(-2.8 * delta)
 			yaw = lerp_angle(yaw, atan2(-travel.x, -travel.z), weight)
-			pitch = lerpf(pitch, -0.17, weight)
+			var tilt := -0.17
+			if car is Aeroplane:  # it goes where it looks: see the ground come up, and the sky when it climbs
+				tilt = clampf(-0.14 + atan2(car.linear_velocity.y, maxf(car.speed, 8.0)) * 0.7, -0.55, 0.12)
+			pitch = lerpf(pitch, tilt, weight)
 	elif is_instance_valid(limp):
 		focus = limp.position_now() + Vector3.UP * 0.7
 		wanted_distance = 4.2

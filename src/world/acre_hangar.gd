@@ -13,6 +13,7 @@ const STAND := Vector3(97.0, 0.05, 21.5)  # where the one she has chosen stands 
 const CLUB := Vector3(14.0, 0.05, 23.0)
 const POST := Vector3(86.4, 0.05, 29.4)
 const ROOM := 3  # machines in all, the one outside included
+const WIDEST := 8.2  # half the breadth of what still goes through the doors
 const LEAF := 6.0  # width of a door leaf. There are two to a side, which stand behind each other when open
 const OPENS := 34.0  # metres from the doors within which they stand open
 const PACE := 2.4  # metres a second
@@ -20,6 +21,8 @@ const LINER := 0.4  # metres kept free along the walls
 
 var pads: Helipads
 var open := 0.0  ## Of the doors, 0 to 1.
+
+var club := ParkedPlane.new()  ## The flying club's own machine, for as long as she has none of its kind.
 
 var _leaves: Array[AnimatableBody3D] = []
 var _homes: Array[Vector3] = []
@@ -35,6 +38,11 @@ static func frame(airstrip: Transform3D) -> Transform3D:
 func _init(owner: Helipads, airstrip: Transform3D, materials: CityMaterials) -> void:
 	pads = owner
 	transform = airstrip
+	club.game = pads.game
+	club.where = airstrip * Transform3D(Basis(Vector3.UP, PI), CLUB)
+	club.is_solid = func(_at: Vector3) -> bool: return pads.game.player.global_position.distance_to(club.where.origin) < 300.0
+	club.wanted = func() -> bool: return not pads.game.profile.hangar.any(func(entry: Dictionary) -> bool: return entry.type == club.type)
+	add_child(club)
 	for side: float in [-1.0, 1.0]:
 		for i in 2:
 			_hang_leaf(side, i, materials)

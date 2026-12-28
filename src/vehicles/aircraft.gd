@@ -37,11 +37,13 @@ static func below(who: Node3D) -> Vector3:
 	return under if Vector2(under.x - here.x, under.z - here.z).length() < 60.0 else here  # it has not looked down yet
 
 
-## The right class for a spec. Wings get their own when there are any.
+## The right class for a spec.
 static func make(kind: AircraftSpec) -> Aircraft:
 	match kind.lift:
 		&"rotor":
 			return Helicopter.new()
+		&"wing":
+			return Aeroplane.new()
 	push_error("Nothing flies on " + kind.lift)
 	return Helicopter.new()
 
@@ -178,10 +180,20 @@ func _stand(state: PhysicsDirectBodyState3D, dt: float) -> void:
 		var along := velocity.slide(normal)
 		var hold := mass * 0.25 / dt * 0.3
 		var push := -along * hold
-		if flight().rolls and driver:  # wheels only hold sideways until the brakes are on
-			var ahead := (-xf.basis.z).slide(normal).normalized()
-			push -= ahead * push.dot(ahead) * (1.0 if absf(lean) > 0.05 else 0.7)
+		if flight().rolls:  # wheels only hold sideways until the brakes are on
+			var ahead := _wheel_way(i, xf).slide(normal).normalized()
+			push -= ahead * push.dot(ahead) * _freewheels()
 		state.apply_force(push.limit_length(load * SKID_GRIP), arm)
+
+
+## Where wheel `i` rolls to.
+func _wheel_way(_i: int, xf: Transform3D) -> Vector3:
+	return -xf.basis.z
+
+
+## How freely its wheels turn, 0 with the brakes on to 1.
+func _freewheels() -> float:
+	return 0.0 if driver == null else 1.0 if absf(lean) > 0.05 else 0.7
 
 
 ## Beyond the last island a head wind brings it back, as the current does a boat.

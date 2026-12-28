@@ -554,11 +554,25 @@ func _draw_speed() -> void:
 	_gauges.draw_colored_polygon(PackedVector2Array([Vector2(middle, bottom - 20), Vector2(middle - 8, bottom - 36), Vector2(middle + 8, bottom - 36)]), UiStyle.TEAL)
 	if car is Aircraft:
 		_draw_height(car, right, bottom)
+	if car is Aeroplane:
+		_draw_lever(car, right, bottom)
 	var hull := clampf(car.health / car.spec.health, 0.0, 1.0)
 	if hull < 0.98:
 		var bar := Rect2(right - 300, bottom + 24, 300, 5)
 		_gauges.draw_rect(bar, Color(UiStyle.INK, 0.2))
 		_gauges.draw_rect(Rect2(bar.position, Vector2(300 * hull, 5)), UiStyle.RUST if hull < 0.38 else UiStyle.DIM)
+
+
+## Where the engine's lever stands, over the speed, and a word when the wings are about to let go.
+func _draw_lever(plane: Aeroplane, right: float, bottom: float) -> void:
+	var bar := Rect2(right - 300, bottom - 112, 230, 5)
+	_gauges.draw_rect(bar, Color(UiStyle.INK, 0.2))
+	_gauges.draw_rect(Rect2(bar.position, Vector2(bar.size.x * plane.power, 5)), UiStyle.TEAL)
+	var x := bar.position.x + bar.size.x * plane.power
+	_gauges.draw_rect(Rect2(x - 2.5, bar.position.y - 7, 5, 19), UiStyle.INK)
+	if plane.near_stall > 0.5 and (plane.stalled or fmod(Time.get_ticks_msec() * 0.004, 1.0) < 0.65):
+		UiStyle.plate(_gauges, Rect2(right - 420, bottom - 164, 280, 40), UiStyle.SHADE, 60, 60)
+		UiStyle.write(_gauges, UiStyle.body(), Vector2(right - 280, bottom - 136), "Stalled: let go" if plane.stalled else "Too slow", 24, UiStyle.RUST, 0.5)
 
 
 ## A plumb line beside the speed: the weight sinks towards the ground as she does, and turns red near it when she drops fast.

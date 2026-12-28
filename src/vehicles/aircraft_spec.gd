@@ -2,10 +2,11 @@ class_name AircraftSpec
 extends CarSpec
 ## What makes one aircraft itself, on top of what every vehicle has. `wheel_positions` are the points it stands on.
 
-const KINDS: Array[StringName] = [&"dipper", &"bustard"]
+const KINDS: Array[StringName] = [&"dipper", &"bustard"]  ## Those with a rotor.
+const WINGED: Array[StringName] = [&"whinchat", &"goosander"]
 
 @export_group("In the air")
-@export var lift := &"rotor"  ## What carries it. Aircraft.make() picks the class by this, so wings can join later.
+@export var lift := &"rotor"  ## What carries it, &"rotor" or &"wing". Aircraft.make() picks the class by this.
 @export var top_speed := 66.0  ## Metres per second.
 @export var climb := 11.0
 @export var sink := 9.0
@@ -14,7 +15,11 @@ const KINDS: Array[StringName] = [&"dipper", &"bustard"]
 @export var ceiling := 520.0  ## Metres above the sea where it climbs no more.
 @export var spool_time := 4.5  ## Seconds from a cold start until it can lift off.
 @export var rolls := false  ## Stands on wheels rather than skids.
+@export_group("On wings")
+@export var stall := 23.0  ## Metres per second below which the wings no longer carry it in level flight.
+@export var pull := 3.2  ## Of the propellers, standing still at full power, in metres per second squared.
 @export_group("Rotor")
+## What has wings has half its span here, and the middle of the wing.
 @export var rotor_radius := 4.9
 @export var rotor_hub := Vector3(0, 3.0, 0.1)
 @export var rotor_blades := 4

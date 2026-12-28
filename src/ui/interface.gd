@@ -417,10 +417,21 @@ func show_screen(what: String) -> void:
 				game.profile.boats.append({"type": StringName(parts[1]), "paint": CarSpec.named(StringName(parts[1])).paints[game.profile.boats.size()], "health": 0.92})
 				game.moorings.bring_round(game.profile.boats[-1])
 				return
-			if parts[1] in AircraftSpec.KINDS:
+			if StringName(parts[1]) in AircraftSpec.KINDS + AircraftSpec.WINGED:
 				game.helipads.keep_new(StringName(parts[1]), StringName(parts[2]) if parts.size() > 2 else Livery.PLAIN)  # own:dipper:wasp for its paint
 				return
 			game.profile.garage.append({"type": StringName(parts[1]), "paint": CarSpec.named(StringName(parts[1])).paints[0], "health": 0.92, "tyres": &"cobble"})
+		"done": game.profile.finish(StoryThree.ORDER[-1])  # the story is over, and Sollen has its open days
+		"fly":  # fly:whinchat:80 puts her at its controls so many metres up, under way
+			game.profile.finish(Story.ORDER[-1])  # or the wind over the closed bridge has it
+			var plane := Car.create(StringName(parts[1])) as Aircraft
+			plane.transform = Transform3D(Basis(Vector3.UP, game.player.rig.yaw), game.player.global_position + Vector3.UP * float(parts[2]))
+			game.add_child(plane)
+			game.player.enter_car(plane)
+			plane.spool = 1.0
+			if plane is Aeroplane:
+				(plane as Aeroplane).power = 0.8
+				plane.linear_velocity = -plane.global_basis.z * plane.flight().top_speed * 0.75
 		"hangar":  # hangar:dipper:lifeboat puts one into the hangar on Long Acre, the first of them before its doors; hangar alone opens its page
 			if parts.size() < 2:
 				shop_screen.show_shop(game.helipads.shop_for(game.helipads.hangar.outside(), Helipads.HANGAR))
@@ -625,6 +636,8 @@ func _prompt(hud: Hud) -> void:
 		hud.prompts.append([&"cover", "Leave cover"])
 	elif is_instance_valid(_car_near) and game.player.car == null:
 		hud.prompts.append([&"enter_vehicle", "Get on" if _car_near is Bike else "Take the wheel" if _car_near is Trawler else "Get aboard" if _car_near is Boat or _car_near is Aircraft else "Get in"])
+	elif game.player.car is Aircraft and _flight_hint(game.player.car as Aircraft) != []:
+		hud.prompts.append(_flight_hint(game.player.car as Aircraft))
 	elif game.player.car and _radio_hint > 0.0:
 		hud.prompts.append([&"radio_next", "Radio"])
 	if game.player.nozzle:
@@ -632,6 +645,28 @@ func _prompt(hud: Hud) -> void:
 		hud.prompts.append([&"fire", "Water"])
 	if not game.director.guards.is_empty() and game.player.car == null and game.player.weapon().is_melee():
 		hud.prompts.append([&"fire", "Swing"])
+
+
+## The one thing a pilot needs to know next, as long as it is on the ground or about to be.
+func _flight_hint(craft: Aircraft) -> Array:
+	if craft.wrecked or craft.flooded > 1.0:
+		return []
+	var plane := craft as Aeroplane
+	if plane == null:
+		return [&"fly_rise", "Up"] if craft.grounded_wheels > 0 and craft.is_ready() and _radio_hint > 0.0 else []
+	if plane.stalled:
+		return [&"fly_sink", "Nose down"]
+	if plane.grounded_wheels > 0:
+		if plane.speed > plane.flight().stall * 1.08 and plane.power > 0.5:
+			return [&"fly_rise", "Lift off"]
+		if plane.power < 0.05:
+			return [&"move_back", "Brake"] if plane.speed > 6.0 else [&"move_forward", "Engine up"]
+		return []
+	if plane.power < 0.3 and plane.near_stall > 0.5:
+		return [&"move_forward", "Engine up"]
+	if plane.clearance < 40.0 and plane.power > 0.1 and plane.rise < 0.0:
+		return [&"move_back", "Engine down"]
+	return []
 
 
 ## Announces the end of a mission, which otherwise only shows as money.

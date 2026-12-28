@@ -180,6 +180,10 @@ func refusal(craft: Aircraft, pad: StringName) -> String:
 		return "Not with the constables behind you. Lose them, and it is yours."
 	if game.director.mission and game.interface._is_job_car(craft):
 		return "It belongs to the job. Finish that first."
+	if craft.flight().rotor_radius > AcreHangar.WIDEST:
+		return "The %s is too large for any place of yours." % craft.spec.display_name
+	if pad != HANGAR and craft is Aeroplane:
+		return "A plane cannot get away from a pad again. The old runway on Long Acre has a hangar."
 	if pad == HANGAR:
 		return "The hangar is full. Three is all it takes." if hangar.is_full() else ""
 	var there := entry_on(pad)
@@ -205,6 +209,8 @@ func keep(craft: Aircraft, pad: StringName) -> void:
 ## Leaves a new machine on a pad of hers, for trying things out.
 func keep_new(type: StringName, livery := Livery.PLAIN) -> void:
 	for pad in PRICES:
+		if pad != HANGAR and type in AircraftSpec.WINGED:
+			continue
 		if game.profile.hangar.filter(func(entry: Dictionary) -> bool: return entry.pad == pad).size() < (AcreHangar.ROOM if pad == HANGAR else 1):
 			if not is_hers(pad):
 				game.profile.pads.append(pad)
@@ -262,7 +268,7 @@ func move(entry: Dictionary, pad: StringName) -> void:
 func visitor_on(pad: StringName) -> Aircraft:
 	for node in get_tree().get_nodes_in_group("aircraft"):
 		var craft := node as Aircraft
-		if claim(craft) and not craft.wrecked and craft.driver == null and entry_of(craft).pad != pad and pad_at(craft.global_position) == pad:
+		if claim(craft) and not craft.wrecked and craft.driver == null and entry_of(craft).pad != pad and (pad == HANGAR or not craft is Aeroplane) and pad_at(craft.global_position) == pad:
 			return craft
 	return null
 

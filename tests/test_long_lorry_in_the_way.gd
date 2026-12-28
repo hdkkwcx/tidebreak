@@ -18,7 +18,7 @@ func _ground() -> void:
 	var middle := atlas.graph.lane_transform(_road, _forward, 0, ALONG)
 	_world.load_around(middle.origin)
 	_world.game.player.set_physics_process(false)
-	_world.game.player.place(Transform3D(Basis.IDENTITY, middle * Vector3(60, 30, 0)))
+	_world.game.player.place(Transform3D(Basis.IDENTITY, middle * Vector3(20, 25, 0)))
 	await physics_frames(10)
 
 
@@ -37,6 +37,7 @@ func _leave(along: float, tipped := false) -> Trailer:
 func test_an_ambulance_gets_round_it() -> void:
 	await _ground()
 	var game := _world.game
+	game.population.set_physics_process(false)  # it would take the ambulance off the empty streets
 	for tipped: bool in [false, true]:
 		var trailer := await _leave(ALONG, tipped)
 		var car := Car.create(&"ambulance")
@@ -53,7 +54,7 @@ func test_an_ambulance_gets_round_it() -> void:
 			if (trailer.global_position - car.global_position).dot(game.graph.lane_transform(_road, _forward, 0, ALONG).basis.z) > 12.0:
 				past = i * 0.1
 				break
-		print("     %s: past it after %.0f s, %.0f of %.0f whole" % ["lying" if tipped else "standing", past, car.health if is_instance_valid(car) else 0.0, 1000.0])
+		print("     %s: past it after %.0f s, %.0f of %.0f whole" % ["lying" if tipped else "standing", past, car.health if is_instance_valid(car) else 0.0, car.spec.health if is_instance_valid(car) else 0.0])
 		check(past < 45.0, "the ambulance does not get past a trailer that %s" % ("lies there" if tipped else "stands there"))
 		if is_instance_valid(car):
 			check(car.health > car.spec.health * 0.97, "it scrapes along it")
@@ -95,6 +96,8 @@ func test_it_is_towed_once_nobody_looks() -> void:
 	_world.buses._tow(pair.trailer)
 	await physics_frames(3)
 	check(is_instance_valid(pair.trailer) and pair.tractor.trailer == pair.trailer, "a trailer is towed off its tractor")
+	game.player.place(Transform3D(Basis.IDENTITY, trailer.global_position + Vector3(0, 30, 250)))
+	await physics_frames(3)
 	_world.buses._tow(trailer)
 	await physics_frames(3)
 	check(not is_instance_valid(trailer), "a bus waits for it for ever")

@@ -36,7 +36,6 @@ func test_the_load_goes_in_her_trailer() -> void:
 	check(waiting != null and waiting.spec.id == &"lorry", "no goods lorry waits any more")
 	var tractor := _pair_at(front * Transform3D(Basis.IDENTITY, Vector3(15, 0, 22)))
 	var trailer := tractor.trailer
-	game.player.leave_car()
 	game.player.enter_car(tractor)
 	await physics_frames(20)
 	check(game.director.mission.index == 1, "her trailer is not loaded, step %d" % game.director.mission.index)

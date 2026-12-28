@@ -147,6 +147,60 @@ func test_what_is_left_behind_goes_unseen() -> void:
 	check(get_tree().get_nodes_in_group("trailers").is_empty(), "%d trailers are left where nobody is" % get_tree().get_nodes_in_group("trailers").size())
 
 
+## From a bay in the depot out through the gate, and from the lorry park, without touching anything.
+func test_there_is_room_to_drive_out() -> void:
+	await _open(11.0)
+	_world.lorries.stopped = true
+	var ways := {&"container_depot": [Vector2(19, 42), Vector2(19.5, 30), Vector2(18, 20), Vector2(12.5, 10.5), Vector2(5, 5.5), Vector2(-1, -0.5), Vector2(-6, -8)],
+		&"lorry_park": [Vector2(8.5, 36), Vector2(7, 24), Vector2(2, 12), Vector2(0, 2), Vector2(-3, -6)]}
+	for id: StringName in ways:
+		var yard := await _visit(id, Vector3(-12, 0.3, 14))
+		var front := _site(id)
+		var tractor: Tractor
+		var trailer: Trailer
+		if id == &"container_depot":
+			var bay: TrailerYard.Stand = yard.stands.filter(func(one: TrailerYard.Stand) -> bool: return one.what == &"trailer" and (front.affine_inverse() * one.at.origin).distance_to(Vector3(19, 0.05, 48.3)) < 1.0)[0]
+			trailer = bay.here[0]
+			tractor = yard.stands.filter(func(one: TrailerYard.Stand) -> bool: return one.what == &"tractor")[0].here[0]
+			tractor.global_transform = trailer.global_transform.orthonormalized().translated_local(trailer.spec.kingpin * Vector3(1, 0, 1) - tractor.spec.fifth_wheel * Vector3(1, 0, 1))
+			tractor.linear_velocity = Vector3.ZERO
+			await physics_frames(TICKS)
+			tractor.couple(trailer)
+			await physics_frames(TICKS * 3)
+		else:
+			var pair: TrailerYard.Stand = yard.stands.filter(func(one: TrailerYard.Stand) -> bool: return one.what == &"pair")[0]
+			tractor = pair.here[0]
+			trailer = pair.here[1]
+		var touched := [""]
+		for one: Car in [tractor, trailer]:
+			one.impact.connect(func(strength: float, at: Vector3) -> void: touched[0] += "%s %.1f at %v; " % [one.spec.id, strength, front.affine_inverse() * at])
+		var path: Array = ways[id]
+		var next := 0
+		var frames := 0
+		tractor.engine_on = true
+		while next < path.size() and frames < TICKS * 60:
+			var axle := tractor.global_transform * Vector3(0, 0, LongWay.REAR)
+			var aim: Vector3 = front * Vector3(path[next].x, 0, path[next].y)
+			if Vector2(aim.x - axle.x, aim.z - axle.z).length() < 5.0:
+				next += 1
+				continue
+			var local := tractor.global_transform.affine_inverse() * aim - Vector3(0, 0, LongWay.REAR)
+			tractor.steer = clampf(atan(2.0 * LongWay.BASE * local.x / Vector2(local.x, local.z).length_squared()) / tractor.max_steer, -1.0, 1.0)
+			tractor.handbrake = false
+			tractor.throttle = 0.5 if tractor.speed < 2.5 else 0.0
+			await physics_frames(1)
+			frames += 1
+		print("     out of %s in %.0f s; touched: %s" % [id, frames / 120.0, touched[0]])
+		check(next == path.size(), "%s: it does not get out, it is at %v" % [id, front.affine_inverse() * tractor.global_position])
+		check(touched[0] == "", "%s: it touches %s" % [id, touched[0]])
+		tractor.handbrake = true
+		tractor.throttle = 0.0
+		await physics_frames(TICKS)
+		trailer.queue_free()
+		tractor.queue_free()
+		await physics_frames(5)
+
+
 ## In the garage, sold, or out of a save a tractor is alone, and an older save knows nothing of all this.
 func test_it_is_kept_without_its_trailer() -> void:
 	await _open(11.0)

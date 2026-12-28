@@ -11,7 +11,9 @@ const COMFORT_BRAKING := 3.6
 const CORNER_SPEED := 5.2
 const LOOK := 18.0  # longest straight look along the lane
 const ELBOW := 0.1  # metres it leaves on either side of its body to whoever stands in the street
-const LOOKS_FOR_PEOPLE := 6  # ticks from one look to the next
+const WALKING := 2.0  # m/s at which it passes them: from 3 on, a touch hurts
+const LOOK_FOR_PEOPLE := 5.0  # metres: 18 straight ones cut a bend by 0.4 m, and whoever stands at the edge is missed
+const PEOPLE_EVERY := 6  # ticks from one look to the next
 const STUCK_AFTER := 25.0
 const PATHS_APART := 2.5  # two ways through a junction closer than this cannot be driven at once
 const TIGHTEST := 2.5  # radius of the sharpest turn worth trying: below it a car swings on to the other side and may stay there
@@ -55,6 +57,7 @@ var _query := PhysicsShapeQueryParameters3D.new()
 var _wide := BoxShape3D.new()
 var _wide_query := PhysicsShapeQueryParameters3D.new()
 var _walker := INF  # metres to the next person who stands before any part of its body
+var _passing := 0.0  # metres until its tail is past them
 var _rolls := 0.0  # seconds it has gone forwards though it wants to go back
 var _backing := 0.0  # metres still to go in reverse
 var _facing := 0.0  # seconds spent nose to nose with somebody who does not move either
@@ -279,7 +282,15 @@ func _wanted_speed(speed: float) -> float:
 	var work := _work_ahead()
 	if work < -1.0 and speed < 0.3 and _room_behind(3.0) > 2.0:
 		_backing = minf(-work, 6.0)
-	return minf(wanted, _speed_to_stop(minf(clear, work)))
+	return minf(minf(wanted, _pace_beside_people(speed)), _speed_to_stop(minf(clear, work)))
+
+
+## It does not wait for those who only stand at the edge of its way, or one of them could close the street. It goes by at walking pace.
+func _pace_beside_people(speed: float) -> float:
+	_passing = maxf(_passing - speed * get_physics_process_delta_time(), 0.0)
+	if _walker < 3.0:
+		_passing = _car.body_size.z + 3.0
+	return WALKING if _passing > 0.0 else maxf(_speed_to_stop(_walker - 2.0), WALKING)
 
 
 ## How far before the junction it waits.
@@ -385,18 +396,18 @@ func _speed_to_stop(room: float) -> float:
 
 
 ## Free distance in front of the bumper. Other cars may stand close beside its way, so for them it looks along a narrow strip;
-## people it sees across its whole width, or its corner hits those that it believes to be beside it.
+## `_walker` tells of people across its whole width, or its corner hits those that it believes to be beside it.
 func _clear_ahead(speed: float) -> float:
 	var reach := 5.0 + speed * 1.2 + speed * speed / (2.0 * braking)
-	if (Engine.get_physics_frames() + get_instance_id()) % LOOKS_FOR_PEOPLE == 0:
-		_walker = _free_way(_wide_query, reach)
+	if (Engine.get_physics_frames() + get_instance_id()) % PEOPLE_EVERY == 0:
+		_walker = _free_way(_wide_query, reach, LOOK_FOR_PEOPLE)
 	elif _walker != INF:
 		_walker = maxf(_walker - speed * get_physics_process_delta_time(), 0.0)
-	return minf(_free_way(_query, reach), _walker)
+	return _free_way(_query, reach)
 
 
 ## Looks along the lane in short pieces: on a bend, one long straight look leaves the lane and misses a car standing right in front.
-func _free_way(query: PhysicsShapeQueryParameters3D, reach: float) -> float:
+func _free_way(query: PhysicsShapeQueryParameters3D, reach: float, longest := LOOK) -> float:
 	var nose := _car.body_size.z * 0.5
 	var from := _car.global_position - _car.global_basis.z * (nose + 0.3) + Vector3.UP * 0.8
 	var basis := _car.global_basis.orthonormalized()
@@ -406,7 +417,7 @@ func _free_way(query: PhysicsShapeQueryParameters3D, reach: float) -> float:
 	if not space.intersect_shape(query, 1).is_empty():
 		return 0.0
 	var clear := 0.0
-	var pieces := ceili(reach / LOOK)
+	var pieces := ceili(reach / longest)
 	for i in pieces:
 		var ahead := _sample(distance + nose + reach * (i + 1) / pieces)
 		var to := ahead.origin + Vector3.UP * 0.8

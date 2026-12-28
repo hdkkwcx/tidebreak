@@ -115,6 +115,21 @@ Line 7, **Harbour Ring**: 2.4 km through 18 junctions with 12 stops, laid by the
 - **Weak points:** a car left right at the mouth of a junction is not driven round. The whole lap is not in the tests, as it takes four minutes. Sounds are borrowed (`tram_doors`, `horn_truck`) and not yet heard by the user.
 - Tests: `test_bus_line`, `test_bus_ride`, `test_bus_streets`, `test_bus_traffic`, `test_bus_troubles`, `test_bus_crews`.
 
+**Measured.** Frame times against `main` without buses, 8:00 with a crowd, eight views: +0.11 ms on average; the one view over the limit (+0.34) was noise (-0.08 with twenty samples each).
+Jams in three runs of nine minutes at six places: 3 with buses, 4 without; traffic as fast (6.84 and 6.71 m/s), no bus hit anything.
+The air base adds 0.62 ms in one view right before the hangar (17.9 ms there): a bigger wall in place of sky. Left as it is.
+
+### What hid behind second tries (28 Dec 2026)
+The bus line was merged although `test_rounds` had passed only on GitHub's second try; `main` was red afterwards. Each of these had a cause:
+- **A bus and a box van stood nose to flank at junction 22 for good.** Heavy vehicles braked too softly and stopped up to 3.6 m too far over their line, and the turning bus had 0.2 m of air
+  for cars 2.0 m wide. Now the line allows for the length (`TrafficDriver._line_before`), the pedal for the weight (`_pedal`), and `BusLine._hold_back` for 0.4 m and vehicles 2.5 m wide.
+- **A bus rolled into the refuse crew it was to make room for.** In reverse the pedal was the same on every hill, too weak for 8 t: every heavy vehicle rolled 5 m down instead of going back.
+- **The patrol of the air base stood frozen** where the loaded ground ends (2 of 56). It sets out only where the ground goes on, and is replaced if it stands.
+- **A refuse bin came up under Ines's feet,** and the loader leaves a bin she stands on. New bins keep 6 m away from her.
+- `test_fire_house` let the hose spray at whatever stood beside a random call. It aims along the street now. What it met on GitHub is not known.
+
+`tests/test_waiting_lines.gd` covers the first two for every vehicle in the traffic. The rule in `CLAUDE.md` has changed with this: a second try has to be explained before merging.
+
 ### Round 1 of the vehicle plan, measured together (28 Dec 2026)
 Frame times with a crowd and traffic at 8:00, nine viewpoints on both islands, three runs each by turns against the version before: 0.03 ms more on average, 0.29 ms at worst (the harbour, limit 0.3).
 **The stand-in at the helm** in the boat races now turns back for a missed mark like the one in the cars (`RaceCase`): in the quicker Dunlin she cut one corner so close that about every fourth run missed it.

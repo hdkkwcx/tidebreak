@@ -3,6 +3,7 @@ extends Node3D
 ## Sends out what comes to the streets every morning, on both islands: a van to one of the shops near Ines, seldom, and the refuse
 ## lorry on working days. One at a time, from out of sight, and none while she is on a job or in a race.
 
+const FROM_HER := 6.0  # metres to a new bin: behind her back it would come up under her feet
 const LENGTHS := Vector2(70.0, 260.0)  # metres of the drive to the first stop
 const SHOPS_OPEN := Vector2(5.5, 11.5)  # hours in which vans deliver, every day but Sunday
 const REFUSE := Vector2(6.0, 11.0)  # and in which the refuse lorry goes round, Monday to Friday
@@ -223,7 +224,7 @@ func _put_out(stop: Dictionary, spec: CarSpec) -> Array[StreetThing]:
 			continue
 		var lane := game.graph.lane_transform(stop.road, stop.from_a, road.lanes - 1, stop.along - back)
 		var at := lane * Vector3(facts.half_width + FROM_KERB - road.lane_width * (road.lanes - 0.5), 0.0, 0.0)
-		if game.population._in_view(at) or not _is_free(at, lane.basis.x):
+		if game.population._in_view(at) or at.distance_to(Aircraft.below(game.player)) < FROM_HER or not _is_free(at, lane.basis.x):
 			continue
 		var bin := StreetThing.create(&"Bin", game.population.rng.randi_range(0, StreetThing.LIDS.size() - 1))
 		game.rescue.add_child(bin)

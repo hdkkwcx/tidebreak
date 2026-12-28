@@ -5,7 +5,7 @@ Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 27 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
-- **The newest Mac app, `build/Tidebreak-28-dec-motorcycles.app`** (1.1 GB), was made on 28 Dec 2026 from the game files of `street-bikes` as merged with pull request 55: the articulated lorry, and motorcycles in the streets, the traffic, the garage and the shops.
+- **The newest Mac app, `build/Tidebreak-28-dec-motorcycles.app`** (1.1 GB), was made on 28 Dec 2026 from the same files as `main` at 1ca8392: the articulated lorry, and motorcycles in the streets, the traffic, the garage and the shops.
   Checked: first start with an empty data folder, everything loaded after 134 s, no error or warning before it was told to quit. Not played, and its picture was not looked at.
 - **An earlier Mac app of that day, `build/Tidebreak-28-dec.app`,** was made on 28 Dec 2026 from `main` at 88edd9d: the trawler, the fast inflatable and the four work vehicles; motorcycles are in it, but not yet in the streets or the garage.
   Checked with a data folder of its own: first start and a second one without script errors, everything loaded after 5 s on the second. Not played. `Tidebreak.app` beside it is the one before.
@@ -173,6 +173,9 @@ The bus line was merged although `test_rounds` had passed only on GitHub's secon
 
 Jams at six places of the bus line, six runs of nine minutes each: 8 before (1, 2, 0, 5, 0, 0) and 8 after (2, 5, 0, 0, 0, 1). The runs differ so much that three are too few to compare by.
 Both runs with 5 had them at one junction, the one by (-40, 320): cars from its side roads stand face to face in the middle. It did that before the buses too; the cause is not looked for.
+
+**To do: `test_fire_house` fails now and then** ("137 marks a minute at the first grade", then 141; the test allows 75 to 135): on `main` at 14:20 UTC on 28 Dec 2026 (GitHub run 52313928619) and with pull request 55, both times passed on the second try.
+On the Mac the three shifts gave 90, 109 and 103. The cause is not looked for: either some calls are quicker than the pay reckons with, or the limit is too narrow for the calls that can come.
 
 **`test_bus_people` failed now and then** ("hurt 5"): mended on 28 Dec 2026, see "Traffic gets free again".
 

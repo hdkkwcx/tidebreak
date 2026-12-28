@@ -429,6 +429,22 @@
 				"spot/buoy_bell_3.ogg"
 			]
 		},
+		"bus_doors": {
+			"level": -22,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 5.0,
+			"reach": 55,
+			"voices": 4,
+			"pitch": 0.02,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/bus_doors_1.wav",
+				"foley/bus_doors_2.wav"
+			]
+		},
 		"cab_radio": {
 			"level": -22,
 			"bus": "Effects",
@@ -690,6 +706,22 @@
 				"foley/coin_1.wav",
 				"foley/coin_2.wav",
 				"foley/coin_3.wav"
+			]
+		},
+		"craft_rocket_away": {
+			"level": -11,
+			"bus": "Effects",
+			"volume": -2,
+			"unit": 18.0,
+			"reach": 520,
+			"voices": 5,
+			"pitch": 0.03,
+			"priority": 3,
+			"category": "impact",
+			"loop": false,
+			"files": [
+				"impact/craft_rocket_away_1.wav",
+				"impact/craft_rocket_away_2.wav"
 			]
 		},
 		"dart_hit": {
@@ -1619,6 +1651,201 @@
 				"foley/engine_four_start.wav"
 			]
 		},
+		"engine_outboard_coast_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_outboard_coast_0.wav"
+			]
+		},
+		"engine_outboard_coast_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_outboard_coast_1.wav"
+			]
+		},
+		"engine_outboard_coast_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_outboard_coast_2.wav"
+			]
+		},
+		"engine_outboard_coast_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_outboard_coast_3.wav"
+			]
+		},
+		"engine_outboard_coast_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_outboard_coast_4.wav"
+			]
+		},
+		"engine_outboard_coast_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_outboard_coast_5.wav"
+			]
+		},
+		"engine_outboard_load_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_outboard_load_0.wav"
+			]
+		},
+		"engine_outboard_load_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_outboard_load_1.wav"
+			]
+		},
+		"engine_outboard_load_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_outboard_load_2.wav"
+			]
+		},
+		"engine_outboard_load_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_outboard_load_3.wav"
+			]
+		},
+		"engine_outboard_load_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_outboard_load_4.wav"
+			]
+		},
+		"engine_outboard_load_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_outboard_load_5.wav"
+			]
+		},
+		"engine_outboard_start": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 6.0,
+			"reach": 70,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/engine_outboard_start.wav"
+			]
+		},
 		"engine_quiet_real_start": {
 			"level": -18,
 			"bus": "Effects",
@@ -1632,6 +1859,201 @@
 			"loop": false,
 			"files": [
 				"foley/engine_quiet_real_start.wav"
+			]
+		},
+		"engine_single_coast_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_single_coast_0.wav"
+			]
+		},
+		"engine_single_coast_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_single_coast_1.wav"
+			]
+		},
+		"engine_single_coast_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_single_coast_2.wav"
+			]
+		},
+		"engine_single_coast_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_single_coast_3.wav"
+			]
+		},
+		"engine_single_coast_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_single_coast_4.wav"
+			]
+		},
+		"engine_single_coast_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_single_coast_5.wav"
+			]
+		},
+		"engine_single_load_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_single_load_0.wav"
+			]
+		},
+		"engine_single_load_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_single_load_1.wav"
+			]
+		},
+		"engine_single_load_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_single_load_2.wav"
+			]
+		},
+		"engine_single_load_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_single_load_3.wav"
+			]
+		},
+		"engine_single_load_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_single_load_4.wav"
+			]
+		},
+		"engine_single_load_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_single_load_5.wav"
+			]
+		},
+		"engine_single_start": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 6.0,
+			"reach": 70,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/engine_single_start.wav"
 			]
 		},
 		"engine_six_coast_0": {
@@ -1827,6 +2249,201 @@
 			"loop": false,
 			"files": [
 				"foley/engine_six_start.wav"
+			]
+		},
+		"engine_slow_diesel_coast_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_slow_diesel_coast_0.wav"
+			]
+		},
+		"engine_slow_diesel_coast_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_slow_diesel_coast_1.wav"
+			]
+		},
+		"engine_slow_diesel_coast_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_slow_diesel_coast_2.wav"
+			]
+		},
+		"engine_slow_diesel_coast_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_slow_diesel_coast_3.wav"
+			]
+		},
+		"engine_slow_diesel_coast_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_slow_diesel_coast_4.wav"
+			]
+		},
+		"engine_slow_diesel_coast_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_slow_diesel_coast_5.wav"
+			]
+		},
+		"engine_slow_diesel_load_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_slow_diesel_load_0.wav"
+			]
+		},
+		"engine_slow_diesel_load_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_slow_diesel_load_1.wav"
+			]
+		},
+		"engine_slow_diesel_load_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_slow_diesel_load_2.wav"
+			]
+		},
+		"engine_slow_diesel_load_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_slow_diesel_load_3.wav"
+			]
+		},
+		"engine_slow_diesel_load_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_slow_diesel_load_4.wav"
+			]
+		},
+		"engine_slow_diesel_load_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_slow_diesel_load_5.wav"
+			]
+		},
+		"engine_slow_diesel_start": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 6.0,
+			"reach": 70,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/engine_slow_diesel_start.wav"
 			]
 		},
 		"engine_stop_real": {
@@ -2233,6 +2850,201 @@
 			"loop": false,
 			"files": [
 				"foley/engine_truck_real_start.wav"
+			]
+		},
+		"engine_twin_coast_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_twin_coast_0.wav"
+			]
+		},
+		"engine_twin_coast_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_twin_coast_1.wav"
+			]
+		},
+		"engine_twin_coast_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_twin_coast_2.wav"
+			]
+		},
+		"engine_twin_coast_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_twin_coast_3.wav"
+			]
+		},
+		"engine_twin_coast_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_twin_coast_4.wav"
+			]
+		},
+		"engine_twin_coast_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_twin_coast_5.wav"
+			]
+		},
+		"engine_twin_load_0": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_twin_load_0.wav"
+			]
+		},
+		"engine_twin_load_1": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_twin_load_1.wav"
+			]
+		},
+		"engine_twin_load_2": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_twin_load_2.wav"
+			]
+		},
+		"engine_twin_load_3": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_twin_load_3.wav"
+			]
+		},
+		"engine_twin_load_4": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_twin_load_4.wav"
+			]
+		},
+		"engine_twin_load_5": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 130,
+			"voices": 8,
+			"pitch": 0.0,
+			"priority": 3,
+			"category": "engine",
+			"loop": true,
+			"files": [
+				"engine/engine_twin_load_5.wav"
+			]
+		},
+		"engine_twin_start": {
+			"level": -18,
+			"bus": "Effects",
+			"volume": -1,
+			"unit": 6.0,
+			"reach": 70,
+			"voices": 4,
+			"pitch": 0.01,
+			"priority": 2,
+			"category": "foley",
+			"loop": false,
+			"files": [
+				"foley/engine_twin_start.wav"
 			]
 		},
 		"exhaust_pop": {
@@ -3046,6 +3858,21 @@
 				"interface/radio_tune_1.wav",
 				"interface/radio_tune_2.wav",
 				"interface/radio_tune_3.wav"
+			]
+		},
+		"refuse_press": {
+			"level": -20,
+			"bus": "Effects",
+			"volume": 0,
+			"unit": 7.0,
+			"reach": 110,
+			"voices": 4,
+			"pitch": 0.0,
+			"priority": 2,
+			"category": "machine",
+			"loop": true,
+			"files": [
+				"machine/refuse_press.ogg"
 			]
 		},
 		"ricochet": {
@@ -4485,6 +5312,166 @@
 				{
 					"load": "engine_ten_load_5",
 					"coast": "engine_ten_coast_5"
+				}
+			]
+		},
+		"single": {
+			"name": "Small single",
+			"idle": 1500,
+			"redline": 8800,
+			"base": 3600,
+			"rpms": [
+				1500,
+				2400,
+				3600,
+				5100,
+				6900,
+				8800
+			],
+			"layers": [
+				{
+					"load": "engine_single_load_0",
+					"coast": "engine_single_coast_0"
+				},
+				{
+					"load": "engine_single_load_1",
+					"coast": "engine_single_coast_1"
+				},
+				{
+					"load": "engine_single_load_2",
+					"coast": "engine_single_coast_2"
+				},
+				{
+					"load": "engine_single_load_3",
+					"coast": "engine_single_coast_3"
+				},
+				{
+					"load": "engine_single_load_4",
+					"coast": "engine_single_coast_4"
+				},
+				{
+					"load": "engine_single_load_5",
+					"coast": "engine_single_coast_5"
+				}
+			]
+		},
+		"twin": {
+			"name": "Motorcycle twin",
+			"idle": 1250,
+			"redline": 11500,
+			"base": 3600,
+			"rpms": [
+				1250,
+				2200,
+				3600,
+				5500,
+				8000,
+				11500
+			],
+			"layers": [
+				{
+					"load": "engine_twin_load_0",
+					"coast": "engine_twin_coast_0"
+				},
+				{
+					"load": "engine_twin_load_1",
+					"coast": "engine_twin_coast_1"
+				},
+				{
+					"load": "engine_twin_load_2",
+					"coast": "engine_twin_coast_2"
+				},
+				{
+					"load": "engine_twin_load_3",
+					"coast": "engine_twin_coast_3"
+				},
+				{
+					"load": "engine_twin_load_4",
+					"coast": "engine_twin_coast_4"
+				},
+				{
+					"load": "engine_twin_load_5",
+					"coast": "engine_twin_coast_5"
+				}
+			]
+		},
+		"outboard": {
+			"name": "Outboard",
+			"idle": 750,
+			"redline": 6200,
+			"base": 2300,
+			"rpms": [
+				750,
+				1400,
+				2300,
+				3400,
+				4700,
+				6200
+			],
+			"layers": [
+				{
+					"load": "engine_outboard_load_0",
+					"coast": "engine_outboard_coast_0"
+				},
+				{
+					"load": "engine_outboard_load_1",
+					"coast": "engine_outboard_coast_1"
+				},
+				{
+					"load": "engine_outboard_load_2",
+					"coast": "engine_outboard_coast_2"
+				},
+				{
+					"load": "engine_outboard_load_3",
+					"coast": "engine_outboard_coast_3"
+				},
+				{
+					"load": "engine_outboard_load_4",
+					"coast": "engine_outboard_coast_4"
+				},
+				{
+					"load": "engine_outboard_load_5",
+					"coast": "engine_outboard_coast_5"
+				}
+			]
+		},
+		"slow_diesel": {
+			"name": "Slow boat diesel",
+			"idle": 420,
+			"redline": 1500,
+			"base": 740,
+			"rpms": [
+				420,
+				560,
+				740,
+				960,
+				1220,
+				1500
+			],
+			"layers": [
+				{
+					"load": "engine_slow_diesel_load_0",
+					"coast": "engine_slow_diesel_coast_0"
+				},
+				{
+					"load": "engine_slow_diesel_load_1",
+					"coast": "engine_slow_diesel_coast_1"
+				},
+				{
+					"load": "engine_slow_diesel_load_2",
+					"coast": "engine_slow_diesel_coast_2"
+				},
+				{
+					"load": "engine_slow_diesel_load_3",
+					"coast": "engine_slow_diesel_coast_3"
+				},
+				{
+					"load": "engine_slow_diesel_load_4",
+					"coast": "engine_slow_diesel_coast_4"
+				},
+				{
+					"load": "engine_slow_diesel_load_5",
+					"coast": "engine_slow_diesel_coast_5"
 				}
 			]
 		},

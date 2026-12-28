@@ -250,7 +250,7 @@ func test_engine_sweeps_idle_to_redline() -> void:
 	camera.make_current()
 	var driver := Node3D.new()
 	add_child(driver)
-	check(EngineSound.characters().size() == 7, "%d engine characters" % EngineSound.characters().size())
+	check(EngineSound.characters().size() == 11, "%d engine characters" % EngineSound.characters().size())
 	for character: StringName in EngineSound.characters():
 		var car := DrivenCar.new()
 		car.freeze = true
@@ -304,14 +304,14 @@ func test_guns_sound_as_chosen() -> void:
 		check(near == chosen[weapon][0] and bank[near].far == chosen[weapon][1] and bank.has(bank[near].far), "%s sounds like %s and %s" % [weapon, near, bank[near].far])
 
 
-## The user picked these by ear too, on 25 Dec 2026. A change here needs asking.
+## The user picked these by ear too, on 25 Dec 2026, and bikes, boats, cart and bus on 28 Dec. A change here needs asking.
 func test_cars_sound_as_chosen() -> void:
 	var engines := {&"hatch": &"four_real", &"saloon": &"four_real", &"van": &"diesel", &"pickup": &"diesel", &"taxi": &"diesel", &"lorry": &"truck_real",
 		&"farm_truck": &"truck_real", &"coupe": &"six", &"sports": &"six", &"patrol": &"six",
 		&"ambulance": &"diesel", &"fire_engine": &"truck_real", &"school_bus": &"truck_real", &"estate": &"four_real",  # not asked about: they have the van's, the lorry's and the saloon's
 		&"supercar": &"ten", &"rocket_truck": &"truck_real",
 		&"field_car": &"diesel", &"troop_lorry": &"truck_real", &"armoured_car": &"truck_real",
-		&"box_van": &"diesel", &"trail_car": &"four_real", &"refuse_lorry": &"truck_real", &"delivery_cart": &"four", &"city_bus": &"truck_real", &"tractor": &"truck_real"}  # the ten: chosen by ear on 26 Dec 2026; the truck was not asked about
+		&"box_van": &"diesel", &"trail_car": &"four_real", &"refuse_lorry": &"truck_real", &"delivery_cart": &"single", &"city_bus": &"truck_real", &"tractor": &"truck_real"}  # the ten: chosen by ear on 26 Dec 2026; the truck was not asked about
 	var starts := {&"hatch": &"engine_four_real_start", &"saloon": &"engine_quiet_real_start", &"van": &"engine_diesel_real_start", &"lorry": &"engine_truck_real_start",
 		&"coupe": &"engine_six_start"}
 	for id: StringName in CarSpec.IDS:
@@ -324,6 +324,12 @@ func test_cars_sound_as_chosen() -> void:
 		var start := sound.start_id if sound.start_id != &"" else StringName("engine_%s_start" % sound.character)
 		check(AudioDirector.has_sound(start) and start == starts.get(id, start), "%s starts with %s" % [id, start])
 		car.free()
+	var others := {&"scooter": &"single", &"road_bike": &"twin", &"dunlin": &"outboard", &"trawler": &"slow_diesel"}
+	for id: StringName in others:
+		check(GameAudio.ENGINES[id] == others[id] and not GameAudio.STARTS.has(id), "%s runs on %s" % [id, GameAudio.ENGINES[id]])
+		check(AudioDirector.has_sound(StringName("engine_%s_start" % others[id])), "%s has no start" % id)
+	for id: StringName in [&"bus_doors", &"refuse_press", &"craft_rocket_away"]:
+		check(AudioDirector.has_sound(id), "%s is missing" % id)
 	for id: StringName in [&"car_door_open", &"car_door_open_b", &"car_door_close", &"car_door_close_b", &"glass_break", &"glass_hit", &"impact_light", &"impact_medium",
 			&"impact_heavy", &"impact_wall", &"impact_prop", &"engine_stop"]:
 		check(AudioDirector.has_sound(StringName(id + "_real")) and not AudioDirector.has_sound(id), "%s is not the chosen one" % id)

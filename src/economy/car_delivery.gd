@@ -394,7 +394,7 @@ func _stops() -> Array[Dictionary]:
 ## A drive to her that starts out of sight and keeps off one road if need be: {start, first, lane, along, legs, road, stop_at, stop}, or empty.
 func _find_way(lengths: Vector2, moving: Car = null, avoid := -1) -> Dictionary:
 	for stop in _stops().filter(func(at: Dictionary) -> bool: return at.road != avoid).slice(0, 6):
-		var way := WayIn.search(game.graph, stop, lengths, _is_hidden.bind(moving), avoid)
+		var way := WayIn.search(game.graph, stop, lengths, _is_hidden.bind(moving), game.dispatch.is_ready, avoid)
 		if not way.is_empty():
 			return way
 	return {}

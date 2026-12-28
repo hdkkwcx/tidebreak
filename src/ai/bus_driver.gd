@@ -65,6 +65,7 @@ func _ready() -> void:
 	super()
 	braking = 2.4
 	_probe.size = Vector3(2.3, 1.1, 0.4)
+	_wide.size = Vector3((BusLine.HALF_WIDE + ELBOW) * 2.0, 1.1, 0.4)
 	_body.size = Vector3(BusLine.HALF_WIDE * 2.0 + 0.1, 1.3, BusLine.NOSE * 2.0 - 0.3)
 	_body_query.shape = _body
 	_body_query.collision_mask = 0b100
@@ -201,7 +202,7 @@ func _wanted_speed(speed: float) -> float:
 func _open() -> void:
 	doing = Doing.OPENING
 	clock = 0.0
-	AudioDirector.play_at(&"tram_doors", _car.global_position + Vector3.UP * 1.5, 0.0, 1.15)
+	AudioDirector.play_at(&"bus_doors", _car.global_position + Vector3.UP * 1.5)
 
 
 ## How far they are open, 0 to 1.
@@ -225,7 +226,7 @@ func _work_doors(delta: float) -> void:
 			if enough and alarm <= 0.0 and _yield < 0.4:
 				doing = Doing.CLOSING
 				clock = 0.0
-				AudioDirector.play_at(&"tram_doors", _car.global_position + Vector3.UP * 1.5, 0.0, 1.3)
+				AudioDirector.play_at(&"bus_doors", _car.global_position + Vector3.UP * 1.5, 0.0, 1.06)
 		Doing.CLOSING:
 			if (held_open or alarm > 0.0) and clock < 0.8:
 				doing = Doing.OPENING
@@ -265,36 +266,14 @@ func _clear_ahead(speed: float) -> float:
 		_clear -= speed * get_physics_process_delta_time()
 		return _clear + 2.2 - GAP
 	_next_look = LOOK_EVERY
-	var found: Node3D
-	var free := 0.0
 	var reach := 7.0 + speed * 1.2 + speed * speed / (2.0 * braking)
+	var free := _look(_query, reach)
+	var found := _met
+	var walker := _look(_wide_query, minf(reach, free + 0.4))  # people also before its corners
+	if _met and walker < free:
+		free = walker
+		found = _met
 	var space := _car.get_world_3d().direct_space_state
-	var here := _car.global_transform.orthonormalized()
-	var nose := Vector3(0, 0.95, -BusLine.NOSE - 0.25)
-	var from := here * nose
-	_query.transform = Transform3D(here.basis, from)
-	_query.motion = Vector3.ZERO
-	var hits := space.intersect_shape(_query, 1)
-	if hits.is_empty():
-		while free < reach and found == null:
-			var piece := 4.0
-			var next := _sample(distance + free + piece)
-			var to := next * nose
-			_query.transform = Transform3D(here.basis, from)
-			_query.motion = to - from
-			var share := space.cast_motion(_query)
-			free += share[0] * piece
-			if share[0] < 1.0:
-				_query.transform.origin += _query.motion * minf(share[1] + 0.02, 1.0)
-				_query.motion = Vector3.ZERO
-				hits = space.intersect_shape(_query, 1)
-				if hits.is_empty():
-					break
-				found = hits[0].collider
-			here = next
-			from = to
-	else:
-		found = hits[0].collider
 	if _aside != 0.0 or absf(line.gates[leg].turn) > 0.3 and distance > _exit - 4.0 or distance < INSET + 9.0:
 		var beside := _beside(space, minf(1.0 + speed * 0.5, free), free)
 		if beside.x < free:
@@ -307,6 +286,41 @@ func _clear_ahead(speed: float) -> float:
 	return _clear + 2.2 - GAP
 
 
+## Free metres along the track, at most `reach`. `_met` is what ends them.
+func _look(query: PhysicsShapeQueryParameters3D, reach: float) -> float:
+	_met = null
+	var free := 0.0
+	var space := _car.get_world_3d().direct_space_state
+	var here := _car.global_transform.orthonormalized()
+	var nose := Vector3(0, 0.95, -BusLine.NOSE - 0.25)
+	var from := here * nose
+	query.transform = Transform3D(here.basis, from)
+	query.motion = Vector3.ZERO
+	var hits := space.intersect_shape(query, 1)
+	if not hits.is_empty():
+		_met = hits[0].collider
+		return 0.0
+	while free < reach:
+		var piece := 4.0
+		var next := _sample(distance + free + piece)
+		var to := next * nose
+		query.transform = Transform3D(here.basis, from)
+		query.motion = to - from
+		var share := space.cast_motion(query)
+		free += share[0] * piece
+		if share[0] < 1.0:
+			query.transform.origin += query.motion * minf(share[1] + 0.02, 1.0)
+			query.motion = Vector3.ZERO
+			hits = space.intersect_shape(query, 1)
+			if not hits.is_empty():
+				_met = hits[0].collider
+			break
+		here = next
+		from = to
+	return free
+
+
+var _met: Node3D
 var _touched: Node3D
 
 

@@ -401,13 +401,14 @@ func _behind(back: float) -> Transform3D:
 
 ## Engines may run but nobody moves until the horn.
 func _hold_all(on: bool) -> void:
-	for car: Car in _rivals + [game.player.car]:
+	for car: Variant in _rivals + [game.player.car]:  # untyped, as a wreck may have been taken away
 		if is_instance_valid(car):
 			car.axis_lock_linear_x = on
 			car.axis_lock_linear_z = on
 			car.axis_lock_angular_y = on
 	for driver in _drivers:
-		driver.set("waiting", on)
+		if is_instance_valid(driver):
+			driver.set("waiting", on)
 
 
 ## On Skelmar nobody else drives along the course while the race is on: no new traffic is put there or turns into it, and what is

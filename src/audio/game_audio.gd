@@ -10,9 +10,9 @@ const ENGINES := {
 	&"ambulance": &"diesel", &"fire_engine": &"truck_real", &"school_bus": &"truck_real", &"estate": &"four_real",
 	&"supercar": &"ten", &"rocket_truck": &"truck_real",
 	&"field_car": &"diesel", &"troop_lorry": &"truck_real", &"armoured_car": &"truck_real",
-	&"tern": &"four", &"warden": &"six", &"dunlin": &"six", &"trawler": &"truck_real",
-	&"scooter": &"four", &"road_bike": &"ten",
-	&"box_van": &"diesel", &"trail_car": &"four_real", &"refuse_lorry": &"truck_real", &"delivery_cart": &"four", &"city_bus": &"truck_real", &"tractor": &"truck_real",
+	&"tern": &"four", &"warden": &"six", &"dunlin": &"outboard", &"trawler": &"slow_diesel",
+	&"scooter": &"single", &"road_bike": &"twin",
+	&"box_van": &"diesel", &"trail_car": &"four_real", &"refuse_lorry": &"truck_real", &"delivery_cart": &"single", &"city_bus": &"truck_real", &"tractor": &"truck_real",
 }
 ## Starts that differ from the one named after the engine.
 const STARTS := {&"saloon": &"engine_quiet_real_start", &"pickup": &"engine_diesel_real_start", &"van": &"engine_diesel_real_start", &"taxi": &"engine_diesel_real_start",

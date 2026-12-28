@@ -18,10 +18,16 @@ Skelmar), lead (Ines Varga), story, look and music.
 - **The Mac app with the open road through the power station** was made on 27 Dec 2026 from `main` at f297f2c: now `Tidebreak-station-road.app` in `.claude/worktrees/places/build/`. Checked: the first start ran to its end (24 s) without script errors; one engine message at quitting about a camera not released. Not played.
 - **The Mac app with all seven phases of the places** was made on 27 Dec 2026 from `main` at 68bf008: now `Tidebreak-places-phase-7.app` in `.claude/worktrees/places/build/`. Checked: the first start ran to its end (49 s) without script errors. Not played.
   Builds before it, in the same folder: `Tidebreak-places-phase-4.app`, `-phase-3.app`, `-phase-2.app`. The app in `build/` of the main folder is newer.
+- **The Mac app with the air base and the buses** was made on 28 Dec 2026 from `main` at c627f14: `build/Tidebreak-28-dec-buses-2.app`. `Tidebreak-28-dec-buses.app` (17d5709) has the faults told under "What hid behind second tries": do not play that one.
+  `Tidebreak-28-dec-air-base.app` (dc1e3ab) is the one before the buses.
 - **The Mac app with phase 3 of the places** was made on 27 Dec 2026 from `main` at 5699517: now `Tidebreak-places-phase-3.app` in `.claude/worktrees/places/build/`. It has all that `main` had then, the air base and the heavier Hammerman too.
   Checked: it starts and runs for 75 s without errors. Not played.
 - **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak-places-phase-2.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
   Mac was busy; Windows stays frozen, and the zip of 25 Dec in `build/` is unchanged. Its data was run on the Mac without a picture; the `.exe` has never been started, and the new light of the rooms was never seen on Windows.
+- **Nobody is sent over ground that is not loaded** (28 Dec 2026): a van drove over the edge of the loaded streets and fell out of the world (`test_rounds`: "the round ended by itself"). Only the stop and the start were looked at, not the way between.
+  `WayIn.search` now looks at the whole way, which goes for rounds, ambulance, fire engine, school bus and cars from the garage. Until the ground is there no way is found, and they ask again. Test: `test_no_way_leads_over_missing_ground`.
+- **Every bin can be brought back** (28 Dec 2026): about one refuse round in ten left an emptied bin in the road (`test_refuse_round`: "a bin is not back in its place"). It had stood beside the lorry's tail, 3.6 m behind the middle, where the loader gets past with free hands
+  but not with a bin. That place is no longer used. Test: `test_every_bin_can_be_brought_back`.
 - **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off, 2 runs in 18; since the drivers were mended on 27 Dec 1 in 18, somebody 4.9 m from the fire), `test_field_forces` (the patrol got only 9 to 15 m;
   mended 27 Dec: it set out towards a stop behind it and backed off the ground that was there; 6 of 6 since),
   `test_races_skelmar_drives` (Low Water: Pelle held up; once, with the Mac very busy, then 4 of 4 passed), `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
@@ -53,7 +59,8 @@ Skelmar), lead (Ines Varga), story, look and music.
     - *How to measure:* a copy of the app with another `CFBundleIdentifier` and, in an `override.cfg` beside its data, `config/use_custom_user_dir`: then both the caches of macOS and those of Godot are empty, and the saves are never touched. One start at a time.
   - The time on a Mac that knows an older build hangs on which build that was: 11 to 12 s after phase 3 of the places, 30 s in the one run after the builds of 27 Dec.
   - Left: while the city is built the cover stands still for up to 15 s on that very first start. To check a build, still let the first start run to its end.
-- **Found on the way, not mended:** `src/tools/fight_probe.gd` does not compile any more (`_spawn_guards` wants a place now).
+- **Races end cleanly** (28 Dec 2026): a rival's wreck that had been taken away stopped `Races._hold_all()` with a script error, and whoever was still held at the start stayed held, her car too. Test: `test_a_rival_who_is_gone_holds_nobody_up`.
+  "The Old Runway" failed on GitHub because an old aircraft wreck stood where the race turns off (moved in 5c565db): 11 runs of 11 were clean since. `fight_probe.gd` compiles again.
 - Parts 2, 3 and 5 of the older work list are done. So is part 4 (sound): the user chose the car sounds by ear on 25 Dec 2026.
 - The bridge to Skelmar opens when the first story is finished. Chapter two starts from there.
 - Fixed on 25 Dec 2026: opening the phone started a looping ring that nothing stopped. It opens with the usual interface sound now, and ringing somebody
@@ -91,7 +98,7 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
   two laps of 3.9 km up the runway and down the taxiway, from ten to five. Rivals go up to 60 m/s there (`pace`) instead of 34. A stand-in in a sports car came third in 3:44.
   Checkpoints do not save aircraft: her own are kept by `Helipads`, and others go back to the base. Tests: `test_chapter_three`, `test_races_sollen`. **Not played through by a person yet.**
 
-**What was prepared then, built on 28 Dec 2026** (nobody has flown it by hand or listened to it yet; all sounds are borrowed):
+**What was prepared then, built on 28 Dec 2026** (nobody has flown it by hand or listened to it yet; sounds are borrowed, but for the rocket's):
 - **Paint** (`Livery`, `AircraftShop`): eight schemes at the box of any pad or in the hangar, with a preview, for 0.75% of the machine's price.
 - **Her own hangar** (`AcreHangar`, 40,000 marks) in the ruin's old one by the airstrip on Long Acre: sliding doors, room for three with the one outside, a bench to mend, rebuild, paint and fit out. No house or road of Skelmar moved.
 - **A light plane, Tarnmoor Whinchat** (`whinchat`, `Aeroplane`): lifts off after about 150 m, climbs 5.7 m/s, some 200 km/h, glides 1 to 8, warns 1.2 s before it stalls. W and S move the engine lever, Space and C climb and sink, A and D bank.
@@ -112,12 +119,25 @@ Line 7, **Harbour Ring**: 2.4 km through 18 junctions with 12 stops, laid by the
 - **Riding:** 2 marks. She can stand, walk, sit and get off at any stop; the HUD names the next one.
 - **Trouble:** it goes round parked cars, opens short of a blocked stop, makes way for sirens, waits before a closed street, empties at a shot. A bus that has waited ten seconds at a green light goes next (`RoadGraph.asked`).
   No crew sets to work at a bus stop, and one that keeps her own bus waiting makes way.
-- **Weak points:** a car left right at the mouth of a junction is not driven round. The whole lap is not in the tests, as it takes four minutes. Sounds are borrowed (`tram_doors`, `horn_truck`) and not yet heard by the user.
+- **Weak points:** a car left right at the mouth of a junction is not driven round. The whole lap is not in the tests, as it takes four minutes. The horn is borrowed (`horn_truck`).
 - Tests: `test_bus_line`, `test_bus_ride`, `test_bus_streets`, `test_bus_traffic`, `test_bus_troubles`, `test_bus_crews`.
 
 **Measured.** Frame times against `main` without buses, 8:00 with a crowd, eight views: +0.11 ms on average; the one view over the limit (+0.34) was noise (-0.08 with twenty samples each).
 Jams in three runs of nine minutes at six places: 3 with buses, 4 without; traffic as fast (6.84 and 6.71 m/s), no bus hit anything.
 The air base adds 0.62 ms in one view right before the hangar (17.9 ms there): a bigger wall in place of sky. Left as it is.
+
+### The articulated lorry (built 28 Dec 2026)
+A tractor (`tractor`, Dunmarrow Bosun, 7.4 t) and a box trailer (`trailer`, Holdfast, 9.7 m, 13 t) on a joint: `Tractor`, `Trailer`, drawn by `tools/blender/vehicle_designs_8.py`. How it connects is in `docs/INTERFACES.md`.
+- **Take one** at Sound Freight in Landfall (two tractors, three trailers) or at the lorry park, where a coupled pair stands. Back under the trailer's front and stop: the interact key couples and uncouples, and a hint says how far off the pin is.
+- **Driving:** 0 to 50 in 12 s, 100 km/h at most, 49 m to stop from 80. The trailer cuts in on bends and folds up if she overdoes it. In reverse the steering key sets the angle of the fold; let go, and the tractor straightens the pair.
+- **Long Haul** can be done with her own trailer, for the same pay.
+- **In the traffic of Skelmar** (`LongDriver`, `LongLorries`, `LongWay`): two by day, one at night, only over the 190 of 330 turns that they fit through. None in Port Maren, where 129 of 190 would fit.
+  Jams in six runs of 375 s at five junctions: 2 with (0, 0, 2, 0, 0, 0), 6 without (4, 0, 1, 1, 0, 0); the rest of the traffic as fast (8.67 and 8.62 m/s). One bump at 2 m/s.
+  Frame times against `main`, 11:00 with a crowd, eight views, three runs each: -0.03 ms on average, +0.02 at worst.
+- **A trailer is in the group `vehicles`, not in `cars`:** whoever looks for things in the way asks for `vehicles`; `cars` are those one can get into. It must not go into `CarSpec.IDS`.
+- **Not checked:** the feel, the sound, a gamepad. **Weak points:** the white sides glow in full sun; the driver is hard to see at night; fire engine, bus, police and races take a trailer for an obstacle, but only the ambulance was tried against one.
+- **To tune:** `tractor.tres`, `trailer.tres`, the fold angle in `tractor.gd`, the camera's distance and `OVER_LOAD` in `camera_rig.gd`.
+- Tests: `test_long_lorry`, `_yard`, `_streets`, `_junctions`, `_landfall`, `_haul`, `_in_the_way`.
 
 ### What hid behind second tries (28 Dec 2026)
 The bus line was merged although `test_rounds` had passed only on GitHub's second try; `main` was red afterwards. Each of these had a cause:
@@ -126,13 +146,27 @@ The bus line was merged although `test_rounds` had passed only on GitHub's secon
 - **A bus rolled into the refuse crew it was to make room for.** In reverse the pedal was the same on every hill, too weak for 8 t: every heavy vehicle rolled 5 m down instead of going back.
 - **The patrol of the air base stood frozen** where the loaded ground ends (2 of 56). It sets out only where the ground goes on, and is replaced if it stands.
 - **A refuse bin came up under Ines's feet,** and the loader leaves a bin she stands on. New bins keep 6 m away from her.
+- **Traffic ran over whoever stood just beside the strip a driver looks at** (`test_fire_house`, without a failed check: the shift was gone and the test waited for it). The strip was 1.7 m wide whatever he drove, 2.3 m for the bus,
+  so within about 15 cm outside it people were brushed at full speed, and that kills. Filmed in figures: a van at 50 km/h, 49 m of free road before it, Ines 1.34 m from its middle. `TrafficDriver` and `BusDriver` now look for people
+  across the whole width and 0.1 m on either side (`_wide_query`); for cars the strip stays narrow, or they would stop for everything parked. Tests: `test_traffic_people`, `test_bus_people`.
+- **The blind driver of `test_fire_house` met a bus:** the line goes past the gate, engine and bus stood locked together, and by the code the bus line may tow the engine after 25 s (the lock was seen, the towing not). No buses in that test now.
 - `test_fire_house` let the hose spray at whatever stood beside a random call. It aims along the street now. What it met on GitHub is not known.
+
+Jams at six places of the bus line, six runs of nine minutes each: 8 before (1, 2, 0, 5, 0, 0) and 8 after (2, 5, 0, 0, 0, 1). The runs differ so much that three are too few to compare by.
+Both runs with 5 had them at one junction, the one by (-40, 320): cars from its side roads stand face to face in the middle. It did that before the buses too; the cause is not looked for.
 
 `tests/test_waiting_lines.gd` covers the first two for every vehicle in the traffic. The rule in `CLAUDE.md` has changed with this: a second try has to be explained before merging.
 
 ### Round 1 of the vehicle plan, measured together (28 Dec 2026)
 Frame times with a crowd and traffic at 8:00, nine viewpoints on both islands, three runs each by turns against the version before: 0.03 ms more on average, 0.29 ms at worst (the harbour, limit 0.3).
 **The stand-in at the helm** in the boat races now turns back for a missed mark like the one in the cars (`RaceCase`): in the quicker Dunlin she cut one corner so close that about every fourth run missed it.
+
+### Sounds of the newer vehicles (chosen by the user by ear, 28 Dec 2026)
+All synthesised. Engines and starts in `tools/audio/engines.py`, the rest in `effects_work.py`. Do not change them without asking.
+- **New:** `single` (scooter, cart), `twin` (road bike), `outboard` (Dunlin), `slow_diesel` (Marthe Elin), each with its own start; `bus_doors`, `refuse_press`, `craft_rocket_away`.
+- **Kept as they were, over a new one:** the bus has the lorry's engine and start, the helicopter's gun sounds like the rifle.
+- Not asked about: box van, off-roader, the aircraft, `horn_truck` for the bus. The user heard the sounds on a page, not in play: how loud the press and the rocket are there was set by figures.
+- Tests: `test_audio` (`test_cars_sound_as_chosen`).
 
 ### Four work vehicles (built 28 Dec 2026)
 Step 2 of the vehicle plan. Drawn in `tools/blender/vehicle_designs_6.py`; bins and boxes in `build_street.py`.
@@ -146,7 +180,7 @@ Step 2 of the vehicle plan. Drawn in `tools/blender/vehicle_designs_6.py`; bins 
   (`CarDelivery.waits_behind`). Found by GitHub: `test_delivery_to_places_2` failed about every second time.
 - **Mended on the way:** crews on foot no longer try to climb ledges too tall for them (`FootWay`), which goes for ambulance and fire crews too.
 - **The draws of Port Maren's traffic** in `test_new_vehicles` were made anew on purpose, as three of the four joined it.
-- **Not checked:** all sounds are borrowed and not yet heard by the user.
+- **Not checked:** the sounds of box van and off-roader are borrowed and not yet heard by the user.
 - **Weak points:** many shops lie on streets where a van may not stop, so deliveries are rare there. `TrafficDriver` looks 1.7 m wide ahead, so other wide vehicles can still brush people beside the lane.
 - Tests: `test_work_vehicles`, `test_off_road`, `test_rounds`, `test_refuse_round`, `test_refuse_skelmar`, `test_refuse_traffic`, `test_refuse_trouble`.
 
@@ -158,7 +192,7 @@ Step 6 of the vehicle plan. Models: `tools/blender/boat_designs_2.py`.
   By the clock she is somewhere at any time; within 600 m she is a real boat with a skipper and a deckhand. She stops for swimmers, goes round boats, and waits during boat races and story jobs with a boat.
   Ines can climb aboard, walk on the deck under way and take the wheel: the crew jumps, it counts as theft, and she makes 18 km/h. Taken or sunk, she is replaced the next day (`Profile.trawler_lost`).
 - `trawler` stays out of `CarSpec.BOATS`: `test_boats` allows 0.25 m between hull and swell, and so deep a hull strays up to 0.54.
-- **Not checked:** the sounds (the patrol car's six and the recorded lorry), a gamepad, "Lee Shore" played beside the trawler.
+- **Not checked:** a gamepad, "Lee Shore" played beside the trawler.
 - **Weak points:** on deck the camera passes through net drum and wheelhouse; gulls look large close to the camera; the far picture has no wake.
 - Tests: `test_more_boats`, `test_trawler`, `test_races_afloat`.
 
@@ -169,7 +203,7 @@ Step 4 of the vehicle plan, first part. **They wait for the user's ride:** nothi
 - **Quillan Thimble** (`scooter`): 0 to 60 in 5.3 s, 86 km/h. **Astrel Whimbrel** (`road_bike`): 0 to 100 in 3.7 s, 233 km/h. Drawn by `tools/blender/build_bikes.py`.
 - **How it works** (`src/vehicles/bike.gd`, a `Car` with two wheels): the bar asks for a bend, the bike tips to the lean that bend needs, and the bend follows from the lean. Minutes of random full keys, dry and wet, made neither fall.
 - **Falling off:** a wall at 40 km/h or a crooked landing throws her (`Player.thrown_off`). She tumbles, gets up and can ride the same bike again. At 80 km/h it costs about half her health, at 170 it is the end.
-- **Not checked:** the feel, the sound (the hatch's old engine and the Shearwater's ten, for now), a gamepad, frame times, police chases, shooting from the saddle.
+- **Not checked:** the feel, a gamepad, frame times, police chases, shooting from the saddle.
 - **To tune:** `BAR_IN`, `BAR_OUT`, `LEAN_PULL_BIKE`, `THROW_AT` and `HURT` in `bike.gd`; `lean_limit`, `lean_speed` and `grip` in the two `.tres` files; `TILT` in `camera_rig.gd`.
 - Tests: `test_bikes`. The names were looked for on the web on 28 Dec 2026; the road bike's first name belonged to a real motorcycle.
 
@@ -460,7 +494,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 - **Ride the bus** from any stop on the waterfront, best at 8 or 17 o'clock: whether they come often enough, whether the ride is smooth, and how doors and engine sound.
 - **Fly** the light plane from the old airstrip on Long Acre, the cargo plane from Sollen, and the armed Dipper: how they answer to keys and gamepad, whether 65,000 marks and eight rockets are right, and how it all sounds.
 - **Ride the scooter and the road bike** in the test block (`godot --path . res://scenes/test_block.tscn`). They come to garage and streets, and riders into traffic, only once they feel right.
-- **Listen** to the new vehicles, whose sounds are all borrowed: bikes, trawler, inflatable, box van, off-roader, refuse lorry, cart.
+- **Listen in play** to the sounds chosen on 28 Dec: bikes, cart, trawler, inflatable, bus doors, the refuse lorry's press, the helicopter's rocket. Say if one is too loud or too soft. Box van and off-roader still have borrowed engines.
 - **Look for the work vehicles** on a weekday between 6 and 11: the refuse lorry on its round, a box van at a shop. Drive the off-roader up the Glassback and the cart along the waterfront. Say whether they come too often or too seldom.
 - **Try the Dunlin** (boatyard, 52,000 marks) and **board the Marthe Elin** (fishing quay before 5:00 or after 15:00, else off the south-west coast). Say whether the inflatable is too fast, and listen to both engines.
 - **Ride the two motorcycles in the test block** (see "Motorcycles, a trial"): say whether leaning, braking, sliding and falling off feel right. They come to the streets after that.

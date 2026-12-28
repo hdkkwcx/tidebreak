@@ -21,8 +21,13 @@ Skelmar), lead (Ines Varga), story, look and music.
   mended 27 Dec: it set out towards a stop behind it and backed off the ground that was there; 6 of 6 since),
   `test_races_skelmar_drives` (Low Water: Pelle held up; once, with the Mac very busy, then 4 of 4 passed), `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
   `test_delivery_to_places_3` (stopped 7 m short). The last two failed once each on GitHub on 26 Dec 2026 and passed on the second try.
-- **The first start of a new Mac build is slow:** Metal prepares the shaders, and the window stands still meanwhile. Two tries were cut off at 60 and 25 s before one got through; later starts are quick.
-  To check a build, let the first start run to its end. A cure would be to show the cover first and prepare the shaders behind it; not looked into.
+- **The first start of a new Mac build** (27 Dec 2026, `Opening`, pull request 37): the cover stands at once, and behind it the shaders are made ready one by one with a line that fills. Measured with copies that had an app ID and a data folder of their own,
+  three first starts each, on a Mac that never ran the game: first picture after 8 s (before: 104 to 108 s of empty window), longest standstill 15 s (before 97 to 101), ready after 131 s (before 126 to 130).
+  **The wait itself is no shorter:** it is macOS compiling, on all cores. Later starts are as before: cover after 0.8 s, title after 2.9.
+  - The skin (`SSS_STRENGTH`) switches Godot to another way of drawing. Coming late, it had everything before it compiled again, 59 s in one piece, so it is first on the list. Without that light the whole start would be 3 s shorter: not worth it.
+  - **Godot's shader baker is no help here:** it needs Apple's Metal tools, which come with Xcode and are not on this Mac. Without them it saved 7 s and logged "Not enough bytes for uniform in shader container". It also does nothing in a `--headless` export.
+  - Left: while the city is built the cover stands still for up to 15 s on that very first start. To check a build, still let the first start run to its end.
+- **Found on the way, not mended:** `src/tools/fight_probe.gd` does not compile any more (`_spawn_guards` wants a place now).
 - Parts 2, 3 and 5 of the older work list are done. So is part 4 (sound): the user chose the car sounds by ear on 25 Dec 2026.
 - The bridge to Skelmar opens when the first story is finished. Chapter two starts from there.
 - Fixed on 25 Dec 2026: opening the phone started a looping ring that nothing stopped. It opens with the usual interface sound now, and ringing somebody

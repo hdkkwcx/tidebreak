@@ -80,9 +80,16 @@ func words() -> Array:
 	for one: Trailer in get_tree().get_nodes_in_group("trailers"):
 		if one.pin().distance_to(tractor.plate()) < LOOKS and one.pin().distance_to(tractor.global_position) < LOOKS:
 			match tractor.refusal(one):
-				"far", "moving": return [&"", "Back the plate under the trailer's nose"]
+				"far", "moving": return [&"", _way_to(tractor, one)]
 				"askew": return [&"", "Too far askew to couple"]
 	return []
+
+
+## The plate is out of the driver's sight, so the hint says where the pin is.
+static func _way_to(tractor: Tractor, to: Trailer) -> String:
+	var at := tractor.global_transform.affine_inverse() * to.pin() - tractor.spec.fifth_wheel
+	var side := "" if absf(at.x) < Tractor.NEAR.x * 0.7 else ", %.1f m to the %s" % [absf(at.x), "right" if at.x > 0.0 else "left"]
+	return "The trailer's pin is %.1f m %s%s" % [absf(at.z), "behind" if at.z > 0.0 else "ahead", side]
 
 
 func use() -> void:

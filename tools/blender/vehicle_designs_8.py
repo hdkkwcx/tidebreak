@@ -5,7 +5,8 @@ The trailer has no shell: `make` hands its parts to build_vehicles.py. src/vehic
 """
 from vehicle_designs_7 import *  # noqa: F403
 
-SKY = Look("dfe3e0", 0.0, 0.42)
+SKY = Look("c9cec9", 0.0, 0.5)
+ROOF = Look("7d8583", 0.0, 0.75)  # she looks at it all the time she drives, so it must not glare
 GREASE = Look("1c1a17", 0.35, 0.38)
 REFLECT_W, REFLECT_R = Look("e8e6dc", 0.0, 0.3), Look("a81c1c", 0.0, 0.3)
 RUBBER = Look("101112", 0.0, 0.8)
@@ -177,6 +178,7 @@ def _trailer(v):
     whole, half = v.w("Body"), v.h("Body")
     y0, y1, mid = TR_FLOOR + 0.05, TR_TOP, (TR_FLOOR + TR_TOP) / 2
     box(whole, (0, (y0 + y1) / 2, 0), (TR_X * 2 - 0.05, y1 - y0 - 0.03, TR_L * 2 - 0.08), SKY, 0.01)
+    box(whole, (0, y1 - 0.017, 0), (TR_X * 2 - 0.10, 0.016, TR_L * 2 - 0.12), ROOF, 0.003)
     # The carrier's wave: a band in the lorry's paint that climbs towards the back.
     wave = [(-TR_L + 0.08, 1.30), (TR_L - 0.08, 1.30), (TR_L - 0.08, 2.75)] + [(TR_L - 0.08 - t * (2 * TR_L - 0.16), 2.75 - 1.05 * smooth(0, 1, t) - 0.10 * math.sin(t * math.pi * 2)) for t in np.linspace(0.06, 1, 6 if v.far else 22)]
     prism(half, np.array(wave), "x", TR_X - 0.030, TR_X - 0.016, PAINT_LOOK)
@@ -228,7 +230,7 @@ def _trailer_details(v):
     revolve(whole, [(0.001, -0.085), (0.036, -0.082), (0.036, -0.055), (0.026, -0.05), (0.026, -0.02), (0.045, 0.0)], STEEL, "y", (0, TR_FLOOR, KINGPIN), 14)
     for z in np.arange(-TR_L + 0.55, TR_L - 0.3, 0.60):  # posts, and hoops over the roof
         box(half, (TR_X - 0.012, 3.12, z), (0.024, 0.98, 0.045), SKY, 0.008)
-        box(whole, (0, y1 - 0.012, z), (TR_X * 2 - 0.12, 0.024, 0.05), SKY, 0.008)
+        box(whole, (0, y1 - 0.012, z), (TR_X * 2 - 0.12, 0.024, 0.05), ROOF, 0.008)
     for x in (0.0, 0.40, 0.80):
         box(half, (x, 2.72, -TR_L + 0.022), (0.045, 1.70, 0.022), SKY, 0.008)
     for facing in ("left", "right"):

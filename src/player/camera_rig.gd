@@ -117,7 +117,7 @@ func _process(delta: float) -> void:
 		focus = xf.origin + Vector3.UP * 1.45
 		wanted_distance = 6.4 + clampf(car.speed * 0.03, 0.0, 1.6)
 		if car is not Boat:  # over and behind a lorry's load box, not up against it
-			wanted_distance += maxf(car.whole_length() - 5.5, 0.0) * 1.3
+			wanted_distance += maxf(car.whole_length() - 5.5, 0.0) * (1.3 if car.whole_length() == car.body_size.z else 1.5)
 			focus.y += maxf(car.body_size.y - 2.3, 0.0) * 2.0
 		if car is Bike:  # small, so nearer, and lower
 			focus = xf.origin + Vector3.UP * 1.3

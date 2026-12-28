@@ -69,7 +69,7 @@ func test_the_key_couples_and_parts() -> void:
 	tractor.global_transform = ahead.translated_local(trailer.spec.kingpin * Vector3(1, 0, 1) - tractor.spec.fifth_wheel * Vector3(1, 0, 1) + Vector3(0.1, 0.05, -4.0))
 	tractor.linear_velocity = Vector3.ZERO
 	await physics_frames(TICKS)
-	check(_hint() == "Back the plate under the trailer's nose", "the hint is '%s'" % _hint())
+	check(_hint().begins_with("The trailer's pin is ") and _hint().contains(" m behind"), "the hint is '%s'" % _hint())
 	_press()
 	check(tractor.trailer == null, "it couples from afar")
 	Input.action_press("brake", 0.5)

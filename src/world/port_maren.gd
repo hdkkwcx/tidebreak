@@ -87,7 +87,7 @@ func _ready() -> void:
 	game.population.signals = signals
 	game.population.is_wet = func(at: Vector3) -> bool: return atlas.height(at.x, at.z) < -0.3
 	game.population.make_car = func() -> Car: return Car.create(CarSpec.random(_rng).id)
-	game.population.make_car_of = func(mix: StringName) -> Car: return Car.create(CarSpec.random(_rng, mix).id)
+	game.population.make_car_of = func(mix: StringName) -> Car: return Car.create(BikeSpec.or_car(_rng, mix))
 	var life := game.population.life
 	life.district_at = atlas.district_at
 	life.spots_near = func(at: Vector3, reach: float) -> Array: return city_at(at).spots_near(at, reach)  # Port Maren has them at the bus stops
@@ -274,6 +274,9 @@ func _welcome(island: SkelmarCity) -> void:
 				game.counters.others[&"lift"] = lift
 		trams = TramService.new(game, day, map.trams, atlas.regions[-1])
 		add_child(trams)
+		for line: TramLines.Line in map.trams.lines.values():
+			for leg in line.legs:
+				game.graph.railed[atlas.regions[-1].first_road + leg.road] = true
 		var yard := TrailerYard.of(map, game)
 		yard.is_loaded = is_loaded
 		game.yard = yard

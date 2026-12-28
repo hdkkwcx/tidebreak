@@ -43,6 +43,7 @@ var asked: Dictionary[int, Node] = {}  # per junction, the bus that has waited s
 
 ## Stop lines further back than usual, for the sake of trams that turn: (road, 1 if from its a, lane) -> metres.
 var setbacks: Dictionary[Vector3i, float] = {}
+var railed: Dictionary[int, bool] = {}  # roads with tram rails in them
 var shut: Dictionary[int, bool] = {}  # roads nobody may choose to drive now
 var barred: Dictionary[int, bool] = {}  # roads no civil driver ever uses, like those of the air base
 

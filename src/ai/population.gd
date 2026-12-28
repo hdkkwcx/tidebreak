@@ -298,7 +298,7 @@ func _spawn_car() -> bool:
 	car.transform = spot.translated(Vector3.UP * 0.3)
 	add_child(car)
 	car.linear_velocity = -spot.basis.z * road.speed_limit * 0.6
-	var driver := TrafficDriver.new()
+	var driver := RiderDriver.new() if car is Bike else TrafficDriver.new()
 	driver.graph = graph
 	driver.signals = signals
 	driver.pace = rng.randf_range(0.82, 1.05)

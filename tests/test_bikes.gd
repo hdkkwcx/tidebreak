@@ -131,11 +131,12 @@ func test_sleeps_on_its_stand_and_wakes() -> void:
 		await physics_frames(20)
 		car.linear_velocity = Vector3(-6, 0, 0)
 		await physics_frames(TICKS * 4)
-		check(bike.fallen and bike.global_basis.y.y < 0.5, "%s sleeps through being run into" % type)
+		check(bike.fallen, "%s sleeps through being run into" % type)
+		car.queue_free()  # until then it is pushed along on the bumper
+		await physics_frames(TICKS * 3)
+		check(bike.global_basis.y.y < 0.5, "%s does not lie down" % type)
 		var rider := Node3D.new()
 		_world.add_child(rider)
-		car.queue_free()
-		await physics_frames(TICKS * 3)
 		bike.driver = rider
 		await physics_frames(TICKS * 2)
 		check(not bike.sleeping and not bike.fallen, "%s does not get up from sleep" % type)

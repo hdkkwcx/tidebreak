@@ -40,7 +40,7 @@ INK = Look("16302f", 0.0, 0.5)
 PANE = Look("0d1512", 0.0, 0.04, slot=GLASS)
 CLEAR = Look("dfe8ea", 0.0, 0.03, slot=GLASS)
 MIRROR = Look("aeb9c0", 1.0, 0.03)
-DIAL = Look("9fd0cc", 0.0, 0.2, RUNNING)
+DIAL = Look("4a5a50", 0.0, 0.2, RUNNING)  # dark, or it outshines the headlamp at night
 HEAD_LAMP = Look("fff6e2", 0.0, 0.2, HEAD)
 RING_LAMP = Look("ffffff", 0.0, 0.2, RUNNING)
 TAIL_LAMP = Look("ff1c12", 0.0, 0.25, TAIL)
@@ -296,9 +296,10 @@ def draw_road_bike(b):
         box(b.part("Fork"), b.along(0.120, 0, 0.055) + euler(x=-52) @ [0, 0, 0.0115], (0.134, 0.070, 0.002), DIAL, 0.0005, 1, euler(x=-52))
     cowl = [(-0.655, 0.025, 0.780, 0.830, 2.2), (-0.630, 0.080, 0.745, 0.885, 2.5), (-0.57, 0.115, 0.725, 0.940, 2.6), (-0.49, 0.105, 0.750, 0.965, 2.5), (-0.445, 0.080, 0.790, 0.960, 2.4)]
     b.loft("Fork", cowl, PAINT_LOOK, 0.02, 10.0)
-    b.pair("Fork", lambda p: (box(p, (0.043, 0.838, -0.645), (0.064, 0.030, 0.030), HEAD_LAMP, 0.012, b.few(3, 1), euler(y=-20, z=10)),
-                              box(p, (0.040, 0.794, -0.647), (0.056, 0.008, 0.020), RING_LAMP, 0.004, 1, euler(y=-18, z=-8)),
-                              box(p, (0.043, 0.838, -0.636), (0.076, 0.044, 0.030), GLOSS, 0.014, b.few(3, 1), euler(y=-20, z=10))))
+    # One broad lamp across the cowl with a thin strip over it: two of them made a face.
+    box(b.part("Fork"), (0, 0.836, -0.650), (0.146, 0.052, 0.034), GLOSS, 0.016, b.few(3, 1))
+    box(b.part("Fork"), (0, 0.836, -0.657), (0.128, 0.036, 0.034), HEAD_LAMP, 0.014, b.few(3, 1))
+    box(b.part("Fork"), (0, 0.872, -0.644), (0.104, 0.007, 0.024), RING_LAMP, 0.003, 1)
     glass = Part()
     u, v = np.linspace(-1, 1, b.few(11, 4)), np.linspace(0, 1, b.few(6, 2))
     uu, vv = np.meshgrid(u, v, indexing="ij")

@@ -17,8 +17,6 @@ static var folder := UNIVERSAL
 const HAT_CUT := 0.5
 const HELMET := "res://assets/vehicles/helmet.glb"
 const HELMET_PAINT := Color(0.78, 0.77, 0.72, 0.1)
-const LOOSE_HAIR: Array[String] = ["hair_long", "hair_bob"]  ## Hangs out below a helmet.
-const HELMET_CUT := 0.02  ## Of their height: all but the lengths that hang below the ears.
 const NEAR := 16.0  ## metres up to which every frame is animated and feet are placed
 const FAR := 30.0  ## metres beyond which the merged mesh is used
 ## Where in each gait the feet come down, as a share of its loop, read off the ankle heights in the clips.
@@ -294,9 +292,16 @@ func is_still() -> bool:
 func lay_out(seconds: float, was := Transform3D.IDENTITY) -> void:
 	if not is_still():
 		return
-	var moved := skeleton.global_transform.affine_inverse() * was if was != Transform3D.IDENTITY else was
 	for i in skeleton.get_bone_count():
-		_lay_from.append((moved if skeleton.get_bone_parent(i) < 0 else Transform3D.IDENTITY) * skeleton.get_bone_pose(i))
+		_lay_from.append(skeleton.get_bone_pose(i))
+	if was != Transform3D.IDENTITY:  # the root comes along at once, and the hips turn about themselves, not about a root metres away
+		var moved := skeleton.global_transform.affine_inverse() * was
+		for i in skeleton.get_bone_count():
+			var parent := skeleton.get_bone_parent(i)
+			if parent >= 0 and skeleton.get_bone_parent(parent) < 0:
+				_lay_from[i] = skeleton.get_bone_rest(parent).affine_inverse() * moved * skeleton.get_bone_pose(parent) * skeleton.get_bone_pose(i)
+		for i in skeleton.get_parentless_bones():
+			_lay_from[i] = skeleton.get_bone_rest(i)
 	ragdoll.queue_free()
 	ragdoll = null
 	_animation.play(&"LayToIdle", 0.0)
@@ -345,7 +350,7 @@ func hand_attachment() -> Node3D:
 	return _grip
 
 
-## Puts a motorcycle helmet on, or takes it off. Whatever hair would show through it goes under it.
+## Puts a motorcycle helmet on, or takes it off. All her hair goes under it.
 func wear_helmet(on: bool) -> void:
 	if on == (_helmet != null):
 		return
@@ -360,15 +365,12 @@ func wear_helmet(on: bool) -> void:
 		_helmet.add_child(shell)
 		shell.set_instance_shader_parameter(&"paint", HELMET_PAINT)
 		for i in _full.size():
-			if pieces[i].begins_with("hat_") or pieces[i].begins_with("hair_") and not pieces[i] in LOOSE_HAIR:
+			if pieces[i].begins_with("hat_") or pieces[i].begins_with("hair_"):
 				_tucked.append(_full[i])
 	else:
 		_helmet.queue_free()
 		_helmet = null
 		_tucked.clear()
-	for i in _full.size():
-		if pieces[i] in LOOSE_HAIR:
-			_full[i].set_instance_shader_parameter("hat_cut", HELMET_CUT if on else HAT_CUT if _hatted() else 2.0)
 	_show_full(_merged == null or not _merged.visible)
 
 

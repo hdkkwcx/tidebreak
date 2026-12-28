@@ -379,10 +379,14 @@ func test_a_wall_throws_her() -> void:
 			await _roll(bike, kmh)
 			var lowest := 9.0
 			var fastest := 0.0
+			var adrift := 0.0  # of her body from where she gets up: a step, if the wall is too close to stand there
 			for i in TICKS * 9:
 				if ines.car:  # keep the pace that no key holds
 					bike.linear_velocity.z = minf(bike.linear_velocity.z, -kmh / 3.6) if bike.global_position.z > -26.0 else bike.linear_velocity.z
 				await physics_frames(1)
+				if ines._up_again >= 0.0 and ines._up_again < Player.LAID:
+					var bones := ines._model.skeleton
+					adrift = maxf(adrift, (bones.global_transform * bones.get_bone_global_pose(bones.find_bone("pelvis")).origin).distance_to(ines.global_position))
 				if ines._model.ragdoll and not ines._model.ragdoll._parts.is_empty():
 					lowest = minf(lowest, ines._model.ragdoll.position_now().y)
 					fastest = maxf(fastest, ines._model.ragdoll.pace())
@@ -396,6 +400,7 @@ func test_a_wall_throws_her() -> void:
 			check(not ines.is_thrown() and ines._model.ragdoll == null, title + ": she does not get up")
 			check(lowest > -0.1 and absf(ines.global_position.y) < 0.15, "%s: she is at height %.2f, body as low as %.2f" % [title, ines.global_position.y, lowest])
 			check(ines.global_position.z > -29.5, "%s: she went through the wall to %v" % [title, ines.global_position])
+			check(adrift > 0.0 and adrift < 1.2, "%s: her body floats %.1f m from where she gets up" % [title, adrift])
 			check(fastest < 30.0, "%s: flung away at %.0f m/s" % [title, fastest])
 			check(ines.health.current < 100.0 if kmh > 60.0 else true, title + ": it costs nothing")
 			check(bike.global_basis.y.y < 0.6, "%s: the bike still stands, %.2f" % [title, bike.global_basis.y.y])
@@ -452,3 +457,41 @@ func test_jumping_off_at_speed() -> void:
 	await physics_frames(TICKS)
 	check(not ines.is_thrown() and ines._model.ragdoll == null and ines.global_position.distance_to(Vector3(50, 0, 50)) < 0.5, "moving her does not end her tumble")
 	check(bike.fallen, "the bike rides on without her")
+
+
+## The garage writes a bike down like any car, and brings a bike back.
+func test_written_down_and_brought_back() -> void:
+	for type in TYPES:
+		await _plain()
+		var bike := await _bike(type, Vector3.ZERO, false)
+		bike.health = bike.spec.health * 0.6
+		var kept: Dictionary = JSON.parse_string(JSON.stringify({"kept": CarShop.describe(bike).merged({"paint": 0}, true)})).kept
+		kept.type = StringName(kept.type)
+		kept.paint = bike.paint
+		kept.tyres = StringName(kept.tyres)
+		var again := CarShop.bring_out(kept, Transform3D(Basis.IDENTITY, Vector3(5, 0.05, 0)), _world)
+		await physics_frames(TICKS)
+		check(again is Bike and again.spec.id == type, "%s comes back as something else" % type)
+		check(absf(again.health / again.spec.health - 0.6) < 0.01 and again.paint == bike.paint, "%s comes back in another state" % type)
+		check(not (again as Bike).fallen and again.global_position.distance_to(Vector3(5, 0, 0)) < 0.2, "%s does not stand where it was put, %v" % [type, again.global_position])
+
+
+## Hair of any style goes under the helmet, and is back when she gets off.
+func test_helmet() -> void:
+	await _plain()
+	var pair := await _with_ines(&"scooter")
+	var bike: Bike = pair[0]
+	var ines: Player = pair[1]
+	for style: String in ["knot", "swept", "parted", "bob", "long", "buns", "buzzed"]:
+		var look := CharacterLooks.ines()
+		look.hair = style
+		ines.dress(look)
+		await physics_frames(3)
+		var before: int = ines._model._full.filter(func(piece: MeshInstance3D) -> bool: return piece.visible).size()
+		ines.enter_car(bike)
+		await physics_frames(3)
+		check(ines._model._helmet != null and not ines._model._tucked.is_empty(), style + ": no helmet, or the hair is not under it")
+		check(ines._model._tucked.all(func(piece: MeshInstance3D) -> bool: return not piece.visible), style + ": hair shows through the helmet")
+		ines.leave_car()
+		await physics_frames(3)
+		check(ines._model._helmet == null and ines._model._full.filter(func(piece: MeshInstance3D) -> bool: return piece.visible).size() == before, style + ": she is not as she was")

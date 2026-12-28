@@ -74,6 +74,7 @@ var _settling := 0  # physics ticks until she is solid again after being moved
 var _reminded := 0.0  # seconds until the school's rule is mentioned again
 var _action := 0.0  # time left on a one-off clip such as a punch
 var _thrown := -1.0  # seconds since a motorcycle threw her, or below 0
+var _lain := 0.0  # seconds she has been still since then
 var _up_again := -1.0  # seconds since she stopped tumbling
 var _rng := RandomNumberGenerator.new()
 
@@ -748,6 +749,7 @@ func thrown_off(way: Vector3, hurt: float) -> void:
 	_let_go_of(old)
 	place(seat)
 	_thrown = 0.0
+	_lain = 0.0
 	_up_again = -1.0
 	_model.go_limp((way + Vector3.UP * minf(way.length() * 0.12, 2.0)).limit_length(THROWN_FASTEST))
 	_model.ragdoll.spare(old)
@@ -785,7 +787,8 @@ func _tumble(delta: float) -> void:
 		_model.wear_helmet(false)
 		_end_tumble()
 		return
-	if _thrown > THROWN_LONGEST or _thrown > THROWN_FIRST and limp.pace() < 0.7:
+	_lain = _lain + delta if limp.pace() < 0.7 else 0.0  # for a while, or the top of a bounce would count
+	if _thrown > THROWN_LONGEST or _thrown > THROWN_FIRST and _lain > 0.3:
 		limp.rest()
 	if _model.is_still():
 		var was := _model.skeleton.global_transform

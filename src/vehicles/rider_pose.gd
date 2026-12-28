@@ -17,6 +17,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 	# The back curls over the tank and the neck brings the eyes back to the road.
 	_bow(skeleton, "spine_02", pitch, minf(spec.recline + 6.0, 0.0) * 0.55)
 	_bow(skeleton, "neck_01", pitch, -minf(spec.recline + 6.0, 0.0) * 1.1)
+	if not bike.fallen:
+		_bow(skeleton, "neck_01", to_rig.basis.z.normalized(), rad_to_deg(bike.lean) * 0.4)  # eyes level with the road in a bend
 	for side: String in ["L", "R"]:
 		var out := -1.0 if side == "L" else 1.0
 		var grip := bike.on_fork(spec.bar * Vector3(out, 1, 1) + Vector3(out * 0.005, 0.035, 0.085))

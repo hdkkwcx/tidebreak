@@ -22,7 +22,7 @@ var camera := Camera3D.new()
 var current := 0
 var car: Car
 var tram: TramModel  ## Shown instead of a car.
-var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40", "player": "0", "boom": "0", "slide": "0", "doors": "0", "gates": "0", "town": "", "burn": "0"}
+var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40", "player": "0", "boom": "0", "slide": "0", "doors": "0", "gates": "0", "town": "", "burn": "0", "trailer": "0", "fold": "0"}
 var _sun := DirectionalLight3D.new()
 
 
@@ -69,6 +69,12 @@ func show_car(id: String) -> void:
 		car.paint = Color(options.paint, 0.5)
 	car.position = Vector3(0, 0.02, 0)
 	add_child(car)
+	if options.trailer == "1" and car is Tractor:  # with its trailer, folded by some degrees
+		var box := Car.create(&"trailer") as Trailer
+		box.paint = car.paint
+		add_child(box)
+		(car as Tractor).couple(box, true)
+		(car as Tractor)._bring_along(deg_to_rad(float(options.fold)))
 	car.steer = float(options.steer)
 	car.model.open_gates(float(options.gates))
 	car.model.lower_ramp(float(options.gates))

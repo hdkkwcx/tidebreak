@@ -41,7 +41,7 @@ def draw_bosun(v):
     line(v, "LightsFront", [(1.12, 0.70), (1.14, 0.84)], "front", 0.045, AMBER, -0.014)
     b.recess(rounded([(-2.49, 0.58, 0.02), (-2.29, 0.58, 0.02), (-2.29, 0.72, 0.02), (-2.49, 0.72, 0.02)], 0.06), "side", 0.10, BLACK, TRIM)
     v.plate("BumperF", 0.70, "BSN 4402", "front")
-    # A band in the carrier's cream round the bunk, with the name on it.
+    # A band in the carrier's cream round the bunk.
     b.tint(rounded([(-1.20, 1.30), (0.2, 1.30), (0.2, 1.62), (-1.10, 1.62)], 0.09), "side", SKY)
     v.handles([("DoorL", split - 0.15, 1.40)])
     v.mirror(-2.25, v.y(-2.25, 0.46), (0.18, 0.52, 0.12), TRIM, 0.14)
@@ -56,8 +56,8 @@ def _bosun_roof(v):
     side = np.array([(-2.18, 2.98), (-1.70, 3.28), (-1.15, 3.50), (-0.78, 3.56), (-0.78, 2.93), (-2.0, 2.93)])
     prism(half, side, "x", 0.93, 0.975, PAINT_LOOK)
     top = np.array([(-0.80, 3.545), (-1.15, 3.485), (-1.70, 3.265), (-2.17, 2.975)])
-    sheet(whole, top, -0.95, 0.95, PAINT_LOOK)
-    sheet(whole, (top - [0.0, 0.02])[::-1], -0.95, 0.95, UNDER)
+    sheet(whole, top[::-1], -0.95, 0.95, PAINT_LOOK)
+    sheet(whole, top - [0.0, 0.02], -0.95, 0.95, UNDER)
     if v.far:
         return
     for x in (0.0, 0.36, 0.72):
@@ -69,9 +69,6 @@ def _bosun_roof(v):
             lambda q, p, s=s: np.concatenate([p[..., :1], p[..., 1:2], p[..., 2:] + 0.16 * np.clip(p[..., :1] * s / 0.84 + 0.5, 0, 1) ** 2], -1))
         revolve(whole, [(0.012, 0.10), (0.018, 0.0), (0.030, -0.16), (0.062, -0.22)], CHROME, "z", (s * 1.02, 2.99, -1.70), 14)
     tube(half, [(1.125, 1.22, -1.14), (1.165, 1.25, -1.14), (1.165, 1.95, -1.14), (1.125, 1.98, -1.14)], 0.012, TRIM, 7)
-    for facing in ("left", "right"):
-        at = v.b.at((-0.93, 1.46), "side")[0][0] + 0.006
-        v.letters("Body", "HOLDFAST", (at * (-1 if facing == "left" else 1), 1.46, -0.95), 0.085, facing, INK, 1.0)
 
 
 def _bosun_chassis(v):

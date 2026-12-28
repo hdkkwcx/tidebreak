@@ -12,7 +12,7 @@ const QUICK := 60  # ms; shaders that take less were ready before, and more are 
 ## everything prepared before would be compiled again, a minute in one piece.
 const SHADERS: Array[String] = ["src/player/shaders/skin.gdshader",
 	"shaders/beam.gdshader", "shaders/boat_wake.gdshader", "shaders/building.gdshader", "shaders/far_light.gdshader", "shaders/furniture.gdshader",
-	"shaders/glass.gdshader", "shaders/glow.gdshader", "shaders/hull_lid.gdshader", "shaders/leaves.gdshader", "shaders/meadow.gdshader",
+	"shaders/glass.gdshader", "shaders/glow.gdshader", "shaders/gulls.gdshader", "shaders/hull_lid.gdshader", "shaders/leaves.gdshader", "shaders/meadow.gdshader",
 	"shaders/rain_drop.gdshader", "shaders/rain_veil.gdshader", "shaders/road.gdshader", "shaders/rocket_flame.gdshader", "shaders/room.gdshader",
 	"shaders/room_far.gdshader", "shaders/rotor_disc.gdshader", "shaders/sign.gdshader", "shaders/skyline.gdshader", "shaders/steam.gdshader",
 	"shaders/terrain.gdshader", "shaders/tram_rail.gdshader", "shaders/water.gdshader", "src/combat/weapon.gdshader",

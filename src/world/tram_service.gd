@@ -659,11 +659,17 @@ func _board() -> void:
 			tram.remove_meta(&"let_out")
 
 
-## Something has stood on the track for long. People are rung away, and cars nobody watches are towed.
+## Something has stood on the track for long. People are rung away, drivers who came from elsewhere back up, and cars nobody watches are
+## towed. A van on its round or a fire engine is none of the ordinary traffic: it and the tram used to wait for each other.
 func make_way(tram: Tram, who: Node3D) -> void:
 	if who is Pedestrian:
 		(who as Pedestrian).flee(tram.global_position)
-	elif who is Car and tram.blocked_for > 25.0 and (who as Car) in game.population.cars and (who as Car).driver == null:
+		return
+	if who is Car and (who as Car).driver == null and tram.global_basis.z.dot((who as Car).global_basis.z) < 0.5:
+		for child in who.get_children():
+			if child is TrafficDriver:
+				(child as TrafficDriver).give_way()
+	if who is Car and tram.blocked_for > 25.0 and (who as Car) in game.population.cars and (who as Car).driver == null:
 		game.population._on_stranded(who)
 	elif who is Trailer and tram.blocked_for > 25.0:
 		game.population.tow_trailer(who as Trailer)

@@ -150,6 +150,47 @@ func test_it_waits_for_a_car_and_for_her() -> void:
 	await _end()
 
 
+## A van on its round is none of the ordinary traffic, which is taken away where nobody looks. It stood nose to nose with a tram until it
+## gave up its round.
+func test_a_van_backs_up_for_a_tram() -> void:
+	var world := await _start(6, 11.0)
+	await _empty_streets()
+	var tram := _send(6, [70.0, 75.0, 60.0])
+	check(tram != null, "no tram could be sent")
+	if tram:
+		var graph := world.game.graph
+		var at := tram.line.track.pose(tram.along + 40.0)
+		var near := graph.nearest_road(at.origin)
+		var road := graph.roads[near.road]
+		var from_a := graph.lane_transform(near.road, true, 0, near.along).basis.z.dot(at.basis.z) < 0.0  # towards the tram
+		var along: float = near.along if from_a else road.length - near.along
+		var van := Car.create(&"box_van")
+		van.transform = Transform3D(at.basis.rotated(Vector3.UP, PI), at.origin + Vector3.UP * 0.4)
+		world.add_child(van)
+		Occupant.seat(van, CharacterModel.create(CharacterModel.random_look(world.game.population.rng, &"courier")))
+		var driver := TrafficDriver.new()
+		driver.graph = graph
+		van.add_child(driver)
+		driver.start(near.road, from_a, 0, along)
+		van.linear_velocity = Vector3.ZERO
+		van.handbrake = true
+		driver.set_physics_process(false)  # it stands there when the tram comes
+		await physics_frames(120 * 14)
+		check(tram.speed == 0.0 and tram.blocked_by == van, "the tram does not stand before the van")
+		driver.set_physics_process(true)
+		var from := tram.along
+		var free := INF
+		for tick in 60 * 10:
+			await physics_frames(12)
+			var gone := fposmod(tram.along - from, tram.line.track.length)
+			if gone > 25.0 and gone < 400.0:
+				free = tick * 0.1
+				break
+		print("     the tram is past it after %.0f s" % free)
+		check(free < 45.0 and is_instance_valid(van), "van and tram stand against each other")
+	await _end()
+
+
 ## A car that waits at the stop line can only go once the junction is free, so a tram behind it must not hold the junction.
 func test_it_leaves_the_junction_to_a_car_in_front() -> void:
 	var world := await _start(6, 11.0)

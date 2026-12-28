@@ -261,6 +261,46 @@ func test_cars_nose_to_nose_get_free_again() -> void:
 	check(knocks[0] < 2.0, "they ran into each other, %.1f m/s" % knocks[0])
 
 
+## A car on its way round a corner comes up against one that waits at the line there. They do not point straight at each other, and used
+## to stand like that until somebody took one of them away.
+func test_whoever_turns_and_whoever_waits_at_the_line_get_past_each_other() -> void:
+	for closed_in: bool in [false, true]:  # with somebody right behind the one that turns, the other has to make room
+		var graph := _crossing()
+		var turns := _towards(graph, 0, 91.0, 3)
+		var waits := _towards(graph, 3, 91.0, 2)
+		var turner := turns.get_parent() as Car
+		var waiter := waits.get_parent() as Car
+		var nose := waiter.global_position - waiter.global_basis.z * (waiter.body_size.z * 0.5 + 0.35)
+		var heading := Vector3(sin(deg_to_rad(22.0)), 0.0, -cos(deg_to_rad(22.0)))  # half round to the east, 112 degrees from the way the other points
+		turner.global_transform = Transform3D(Basis.looking_at(heading), nose - heading * (turner.body_size.z * 0.5 + 0.35))
+		turns.distance = 96.0
+		turner.linear_velocity = Vector3.ZERO
+		waiter.linear_velocity = Vector3.ZERO
+		var cars: Array[Car] = [turner, waiter]
+		var behind: Car
+		if closed_in:
+			behind = Car.new()
+			behind.handbrake = true
+			behind.transform = Transform3D(turner.global_basis, turner.global_position - heading * (turner.body_size.z + 1.0))
+			add_child(behind)
+		var from := cars.map(func(car: Car) -> Vector3: return car.global_position)
+		var knocks := [0.0]
+		for car in cars:
+			car.impact.connect(func(strength: float, _at: Vector3) -> void: knocks[0] = maxf(knocks[0], strength))
+		var free := INF
+		for tick in TICKS * 45:
+			await physics_frames(1)
+			if range(2).all(func(i: int) -> bool: return not is_instance_valid(cars[i]) or cars[i].global_position.distance_to(from[i]) > 20.0):
+				free = float(tick) / TICKS
+				break
+		print("     free after %.0f s%s" % [free, ", closed in from behind" if closed_in else ""])
+		check(free < 40.0, "they stand nose to side for good%s" % (", closed in from behind" if closed_in else ""))
+		check(knocks[0] < 2.0, "they ran into each other, %.1f m/s" % knocks[0])
+		for child in get_children():
+			child.queue_free()
+		await physics_frames(3)
+
+
 ## Backing up is not for a mere queue, and nobody backs into whoever stands behind.
 func test_nobody_backs_up_in_a_queue_or_into_somebody() -> void:
 	var graph := _loop()

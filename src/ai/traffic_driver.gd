@@ -21,6 +21,7 @@ const PATIENCE := Vector2(4.0, 14.0)  # seconds nose to nose with another before
 const BACK_UP := 7.5  # metres it backs up then
 const WORK_ROOM := 9.5  # metres kept free behind an ambulance or a fire engine whose crew is out
 const SIREN_REACH := 45.0  # metres from a junction at which others leave it to a car with a siren
+const HALTED := 2.0  # seconds after which one that stands in a junction is not on its way any more
 const OVERSTAYED := 10.0  # seconds a car may stand in a junction before the others stop waiting for it
 
 ## Service vehicles at the roadside with their crew at work behind them. Nobody drives up close.
@@ -259,6 +260,13 @@ func _back_up(delta: float) -> void:
 		_car.handbrake = true
 
 
+## Something that cannot go round it asks for room, such as a tram.
+func give_way() -> void:
+	if _backing <= 0.0 and absf(_car.speed) < 0.3 and _room_behind(3.0) > 2.0:
+		_leave_junction()
+		_backing = BACK_UP
+
+
 ## Free distance behind the bumper, as far as `reach`.
 func _room_behind(reach: float) -> float:
 	var basis := _car.global_basis.orthonormalized()
@@ -354,12 +362,13 @@ func _way_over() -> PackedVector3Array:
 	return path
 
 
-## Once it has overstayed, the others have stopped waiting for this car. Whether one of them is on its way across now.
+## Once it has overstayed, the others have stopped waiting for this car. Whether one of them is on its way across now. One that has come
+## to a stand does not count: it may be this very car that it cannot get past.
 func _others_cross() -> bool:
 	if _booked < 0:
 		return false
 	for other: TrafficDriver in graph.crossing.get(_booked, []):
-		if other != self and other.standing() < OVERSTAYED and not _shares_lane(other) and _meets(_way, other._way):
+		if other != self and other.standing() < HALTED and not _shares_lane(other) and _meets(_way, other._way):
 			return true
 	return false
 

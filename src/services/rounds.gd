@@ -54,6 +54,8 @@ func _physics_process(delta: float) -> void:
 				call.make_way()
 			elif game.delivery.waits_behind(call.car):
 				call.make_way("a car on its way to her")
+			elif game.buses and game.buses.waits_behind(call.car):
+				call.make_way("her bus")
 			return
 		call = null
 		_pause = game.population.rng.randf_range(PAUSE.x, PAUSE.y)
@@ -289,7 +291,7 @@ func stop_on(id: int, from_a: bool, along: float, spec: CarSpec, in_lane := fals
 	if along - long * 0.5 < maxf(before, TrafficDriver.INSET) + (QUEUE if in_lane and kerb < StreetRound.OFF_LANE else TAIL) or along + maxf(long * 0.5, 0.0) + HEAD > road.length - maxf(after, TrafficDriver.INSET):
 		return {}
 	var spot := graph.lane_transform(id, from_a, road.lanes - 1, along)
-	if not game.dispatch.is_ready.call(spot.origin):
+	if not game.dispatch.is_ready.call(spot.origin) or game.buses and game.buses.is_stop(spot.origin):
 		return {}
 	var stand := spot.translated(spot.basis.x * kerb)
 	if on_rails(spot.origin) or on_rails(stand.origin) or absf(spot.basis.z.y) > 0.1:

@@ -104,6 +104,17 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
 - **Weak points:** an 8 m building stands 20 m past the strip's east end. Beyond the last island the wind turns a plane round, and over all of Skelmar while the story keeps the bridge shut.
 - To look at: `--show=fly:whinchat:80`, `fly:dipper:60:armed+launch`, `hangar:dipper:wasp:armed`. Tests: `test_aircraft_paint`, `test_hangar`, `test_plane`, `test_cargo_flight`, `test_armed_helicopter`.
 
+### The bus of Port Maren (built 28 Dec 2026)
+Line 7, **Harbour Ring**: 2.4 km through 18 junctions with 12 stops, laid by the turns a 10 m bus can take (`BusLine`). No house, lamp or parked car moved: `plan_print` gives the same fingerprint.
+- **The bus** (`city_bus`, Dunmarrow Ostler, `vehicle_designs_7.py`): two doors to the kerb, 19 seats, an inside to walk about in (`BusCabin`, a body of its own on physics layer 7).
+- **Service** (`BusService`): 1 bus at night, 6 in the rush hours. By the timetable each has its place at any time; only those near Ines are real ones, driven through the traffic (`BusDriver`), and none comes or goes in her sight.
+  A late one stays late. A lap at 8 o'clock with her aboard took 628 s, 579 by the timetable.
+- **Riding:** 2 marks. She can stand, walk, sit and get off at any stop; the HUD names the next one.
+- **Trouble:** it goes round parked cars, opens short of a blocked stop, makes way for sirens, waits before a closed street, empties at a shot. A bus that has waited ten seconds at a green light goes next (`RoadGraph.asked`).
+  No crew sets to work at a bus stop, and one that keeps her own bus waiting makes way.
+- **Weak points:** a car left right at the mouth of a junction is not driven round. The whole lap is not in the tests, as it takes four minutes. Sounds are borrowed (`tram_doors`, `horn_truck`) and not yet heard by the user.
+- Tests: `test_bus_line`, `test_bus_ride`, `test_bus_streets`, `test_bus_traffic`, `test_bus_troubles`, `test_bus_crews`.
+
 ### Round 1 of the vehicle plan, measured together (28 Dec 2026)
 Frame times with a crowd and traffic at 8:00, nine viewpoints on both islands, three runs each by turns against the version before: 0.03 ms more on average, 0.29 ms at worst (the harbour, limit 0.3).
 **The stand-in at the helm** in the boat races now turns back for a missed mark like the one in the cars (`RaceCase`): in the quicker Dunlin she cut one corner so close that about every fourth run missed it.
@@ -431,6 +442,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 3. Places worth walking into: all phases of `docs/PLACES.md` are built. Next is what the user says after playing them.
 
 ### Waiting for the user
+- **Ride the bus** from any stop on the waterfront, best at 8 or 17 o'clock: whether they come often enough, whether the ride is smooth, and how doors and engine sound.
 - **Fly** the light plane from the old airstrip on Long Acre, the cargo plane from Sollen, and the armed Dipper: how they answer to keys and gamepad, whether 65,000 marks and eight rockets are right, and how it all sounds.
 - **Ride the scooter and the road bike** in the test block (`godot --path . res://scenes/test_block.tscn`). They come to garage and streets, and riders into traffic, only once they feel right.
 - **Listen** to the new vehicles, whose sounds are all borrowed: bikes, trawler, inflatable, box van, off-roader, refuse lorry, cart.

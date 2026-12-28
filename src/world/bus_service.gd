@@ -21,6 +21,7 @@ const HEARS := 28.0  # metres at which a driver takes a shot as meant for his bu
 const VIOLENT: Array[StringName] = [&"assault", &"assaulting_constable", &"killing", &"gunfire"]
 const FRIGHT := 14.0  # seconds a bus stands after something has happened
 const GIVES_UP := 40.0  # seconds stuck before it is taken out where nobody sees it
+const STOP_KEPT := 20.0  # metres round a stop where no crew sets to work
 const REST := 45.0  # seconds without a new bus after one is lost
 
 
@@ -40,6 +41,7 @@ class Bus:
 	var full := 0.4  # how many of its places are taken
 	var let_out := false
 	var stuck := 0.0
+	var waited := 0.0  # standing, though not at a stop
 	var jumped := 0.0  # until the next passenger gets out in a fright
 
 	func along() -> float:
@@ -135,6 +137,7 @@ func _plan(delta: float) -> void:
 		bus.run.along = bus.along()
 		bus.run.seconds = line.seconds_at(bus.run.along)
 		bus.run.full = bus.full
+		bus.waited = bus.waited + delta if absf(bus.car.speed) < 0.3 and not bus.driver.stands() else 0.0
 		var at := bus.car.global_position
 		var away := at.distance_to(here)
 		if bus != rider and (away > FADES_AT or away > UNSEEN and not is_loaded.call(at)):
@@ -238,6 +241,21 @@ func _race_on() -> bool:
 		if leg.road in game.races.line.roads:
 			return true
 	return false
+
+
+## Whether the bus she rides in has been standing behind this one for a while. A crew at work then makes way, see Rounds.
+func waits_behind(other: Car) -> bool:
+	return rider != null and rider in real and is_instance_valid(other) and is_behind(rider, other)
+
+
+static func is_behind(bus: Bus, other: Car) -> bool:
+	var local := bus.car.global_transform.affine_inverse() * other.global_position
+	return bus.waited > CarDelivery.BEHIND_CREW and local.z < 0.0 and local.length() < CarDelivery.CREW_REACH
+
+
+## Whether something that stands here for a while would be in the way of a bus at its stop.
+func is_stop(at: Vector3) -> bool:
+	return line.stops.any(func(stop: BusLine.Stop) -> bool: return stop.at.origin.distance_to(at) < STOP_KEPT)
 
 
 # --- Real or not ---------------------------------------------------------------------------------------------------

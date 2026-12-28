@@ -25,7 +25,7 @@ Read `progress.md` first: state of play, next work list, weak points, capture op
 
 ## Code rules
 - Metres, Y up, forward is -Z, sea level is y = 0, traffic drives on the right. Physics runs at 120 Hz with interpolation.
-- Physics layers: 1 world, 2 characters, 3 vehicles, 4 props, 5 hitboxes, 6 triggers.
+- Physics layers: 1 world, 2 characters, 3 vehicles, 4 props, 5 hitboxes, 6 triggers, 7 the inside of a bus.
 - Type everything. Keep comments short, and say why rather than what.
 - Move the player with `player.place(transform)`, never by setting her position: a jump in one tick counts as speed and launches cars.
 - Add new particle effects to `WarmUp._draw_all()`, or the first use stalls the game.

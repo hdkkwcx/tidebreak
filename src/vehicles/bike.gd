@@ -28,6 +28,7 @@ const FEEL: Array[float] = [0.0, 0.45, 0.75, 0.93, -0.6]  ## Where round the whe
 
 const THROW_AT := 5.6  ## Metres per second lost at once against something upright: 20 km/h into a wall.
 const THROW_LANDING := 9.5  ## The same straight down.
+const KNOCKED_AT := 2.4  ## The same for a rider of the computer's whom another vehicle strikes.
 const LAND_CROOKED := deg_to_rad(44.0)  ## Coming down further off the slope of the ground than this throws her.
 const TIP_AT := 1.6  ## Knocks a bike off its stand.
 const RIDERLESS := 3.0  ## Metres per second at which it does not stay up by itself.
@@ -46,6 +47,8 @@ var _loads: Array[float] = [0.0, 0.0]
 var _airborne := 0.0
 var _jolt := 0.0
 var _before := Vector3.ZERO  # velocity shortly before a crash
+var _closing := 0.0  # metres per second at which another vehicle met it
+var _culprit: Node3D
 var _alone := 0.0  # seconds rolling without a rider
 var _side := -1.0  # the one it falls on
 var _toppled := 0.0
@@ -168,6 +171,11 @@ func bend_limit() -> float:
 
 func lock() -> float:
 	return minf(max_steer, atan(wheelbase() * bend_limit() / maxf(speed * speed, 0.1)))
+
+
+## Its key asks for a bend rather than for an angle.
+func steer_for(angle: float) -> float:
+	return clampf(tan(angle) / (body_size.z * BASE_SHARE) * wheelbase() / tan(lock()), -1.0, 1.0)
 
 
 ## From the key to the bar: the bend that is asked for, and the angle of the front wheel that gives the one it leans for.
@@ -348,23 +356,42 @@ func _report_impacts(state: PhysicsDirectBodyState3D) -> void:
 		var strength := state.get_contact_impulse(i).length() / mass
 		var upward := absf(state.get_contact_local_normal(i).y)
 		_jolt += strength * lerpf(1.0, THROW_AT / THROW_LANDING, smoothstep(0.5, 0.9, upward))
+		var other := state.get_contact_collider_object(i) as Car
+		if other and strength > 0.0 and driver == null and engine_on:
+			_met(other, state.get_contact_local_normal(i), other.linear_velocity)
+
+
+## A vehicle has touched one that the computer rides. Whoever came at it answers for that; whoever it ran into does not.
+func _met(other: Car, normal: Vector3, way: Vector3) -> void:
+	_closing = maxf(_closing, absf((way - _before).dot(normal)))
+	if way.dot(global_position - other.global_position) > 1.5 * global_position.distance_to(other.global_position):
+		_culprit = other.answerable()
 
 
 ## Sees when she cannot stay on, and when it cannot stay up.
 func _watch_over(state: PhysicsDirectBodyState3D, ground: Vector3, dt: float) -> void:
 	if _jolt < 0.5:
 		_before = state.linear_velocity
+	if _jolt < 0.02:
+		_closing = 0.0
+		_culprit = null
 	if fallen:
 		return
 	var up := state.transform.basis.y
 	_toppled = _toppled + dt if up.y < 0.3 else 0.0
-	if driver == null:
-		_alone = _alone + dt if absf(speed) > RIDERLESS and not engine_on else 0.0
+	var crooked := _airborne > 0.25 and ground != Vector3.ZERO and up.angle_to(ground.normalized()) > LAND_CROOKED
+	if driver == null and engine_on:
+		if _jolt > (KNOCKED_AT if _closing > 0.0 else THROW_AT) or crooked or _toppled > 0.25 or damage.burning:
+			var lost := (_before - state.linear_velocity).length()
+			_fall()
+			engine_on = false  # or it would get up again by itself
+			_shed.call_deferred(_before, maxf(lost, _closing), _closing > 0.0, _culprit)
+	elif driver == null:
+		_alone = _alone + dt if absf(speed) > RIDERLESS else 0.0
 		if _jolt > TIP_AT or _alone > 0.35 or _toppled > 0.2:
 			_fall()
 	else:
 		_alone = 0.0
-		var crooked := _airborne > 0.25 and ground != Vector3.ZERO and up.angle_to(ground.normalized()) > LAND_CROOKED
 		if _jolt > THROW_AT or crooked or _toppled > 0.25:
 			_fall()
 			_throw_off.call_deferred(_before, (_before - state.linear_velocity).length())
@@ -375,6 +402,19 @@ func _fall() -> void:
 	fallen = true
 	_side = 1.0 if lean > 0.05 else -1.0
 	physics_material_override.friction = 0.62
+
+
+## Somebody whom the computer had riding comes off. Population makes a person of them again.
+func _shed(way: Vector3, lost: float, struck: bool, by: Node3D) -> void:
+	var rider := Occupant.remove(self)
+	if rider == null:
+		return
+	var info := DamageInfo.make(maxf(lost - HURT_FROM, 0.0) * HURT, &"fall", global_position, Vector3.UP)
+	if struck:  # as hard as for somebody on foot
+		info = DamageInfo.make(lost * lost * VehicleDamage.STRUCK, &"vehicle", global_position, way.normalized(), by if is_instance_valid(by) else null)
+	Events.rider_thrown.emit(self, rider, way, info)
+	if rider.get_parent() == null:
+		rider.free()
 
 
 ## She goes on the way she was going. Also when she lets go herself, from too fast to step off.
@@ -396,7 +436,7 @@ func _stand_up(state: PhysicsDirectBodyState3D, dt: float) -> void:
 	if _rise < 0.0:
 		_rise = 0.0
 		_rise_from = state.transform
-		_rise_to = _upright(state)
+		_rise_to = _upright(state.transform, state.get_space_state())
 		physics_material_override.friction = 0.35
 	_rise = minf(_rise + dt / RISING, 1.0)
 	var share := smoothstep(0.0, 1.0, _rise)
@@ -417,17 +457,22 @@ func _stand_up(state: PhysicsDirectBodyState3D, dt: float) -> void:
 
 
 ## Where it would stand: over the place its middle lies at, on the slope of the ground there.
-func _upright(state: PhysicsDirectBodyState3D) -> Transform3D:
-	var middle := state.transform * center_of_mass
+func _upright(from: Transform3D, space: PhysicsDirectSpaceState3D) -> Transform3D:
+	var middle := from * center_of_mass
 	_ray.from = middle + Vector3.UP * 0.6
 	_ray.to = middle + Vector3.DOWN * 3.0
-	var hit := state.get_space_state().intersect_ray(_ray)
+	var hit := space.intersect_ray(_ray)
 	var up: Vector3 = hit.normal if not hit.is_empty() and hit.normal.y > 0.7 else Vector3.UP
 	var foot: Vector3 = hit.position if not hit.is_empty() else middle + Vector3.DOWN * 0.4
-	var ahead := -state.transform.basis.z.slide(up)
+	var ahead := -from.basis.z.slide(up)
 	if ahead.length() < 0.1:
-		ahead = state.transform.basis.y.slide(up)
+		ahead = from.basis.y.slide(up)
 	return Transform3D(Basis.looking_at(ahead.normalized(), up), foot + up * 0.02)
+
+
+## Where another one of its kind would stand in its place, whether it lies there or not.
+func set_up() -> Transform3D:
+	return _upright(global_transform, get_world_3d().direct_space_state) if fallen else transform
 
 
 func _process(delta: float) -> void:

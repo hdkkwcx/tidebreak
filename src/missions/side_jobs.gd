@@ -289,8 +289,14 @@ func _seat_rider(car: Car) -> void:
 	seat_beside(_rider, car)
 
 
+## On a motorcycle they sit behind her.
 static func seat_beside(rider: CharacterModel, car: Car) -> void:
+	Occupant.let_go(rider)
+	rider.wear_helmet(false)
 	rider.reparent(car, false)
+	if car is Bike:
+		Occupant.take_behind(car, rider)
+		return
 	var seat := car.global_transform.affine_inverse() * car.seat_transform()
 	seat.origin.x = -seat.origin.x
 	rider.transform = seat
@@ -319,6 +325,8 @@ func _physics_process(_delta: float) -> void:
 	if step.has("aboard") and is_instance_valid(_rider) and game.player.car == null and _rider.get_parent() is Car:
 		if game.player.global_position.distance_to(_rider.global_position) > 25.0:
 			mission.fail("Your passenger found another way home")
+		elif _rider.get_parent() is Bike and (_rider.get_parent() as Bike).fallen:
+			mission.fail("Your passenger will never sit on one of those again")
 
 
 # ---- a long haul with a trailer --------------------------------------------------------------------------------------

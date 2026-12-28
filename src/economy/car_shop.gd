@@ -37,7 +37,7 @@ func items() -> Array[Dictionary]:
 		out.append(_row(&"store", "Leave it here", "It is only lent to you. They want it back as it is.", 0, &"none", "Not yours"))
 	elif is_instance_valid(car) and not car.wrecked:
 		var hurt := damage_share()
-		out.append(_row(&"repair", "Repair", "Panels, glass and engine, back to new." if hurt > 0.0 else "Nothing to put right.", repair_price(), &"buy" if hurt > 0.0 else &"none", "Sound"))
+		out.append(_row(&"repair", "Repair", ("Frame, fork and engine, back to new." if car is Bike else "Panels, glass and engine, back to new.") if hurt > 0.0 else "Nothing to put right.", repair_price(), &"buy" if hurt > 0.0 else &"none", "Sound"))
 		for id: StringName in TYRES:
 			var fitted := tyres_of(car) == id and not Tuning.is_worn(Tuning.of(car), &"tyres")
 			out.append(_row(id, TYRES[id][0], TYRES[id][1], TYRES[id][2], &"using" if fitted else &"buy", "Fitted" if fitted else ""))
@@ -59,6 +59,15 @@ func items() -> Array[Dictionary]:
 			continue
 		out.append(_row(StringName("take_%d" % i), CarSpec.named(kept.type).display_name, condition(kept), 0, &"none" if away else &"owned", "Out" if away else "Take out"))
 	return out
+
+
+## What stands over the list of what is hers.
+func kept_title() -> String:
+	return title_of(profile.garage)
+
+
+static func title_of(garage: Array[Dictionary]) -> String:
+	return "Your cars and bikes" if garage.any(func(kept: Dictionary) -> bool: return BikeSpec.KINDS.has(kept.type)) else "Your cars"
 
 
 ## A car of a firm's, out for a shift or to be tried.
@@ -160,7 +169,7 @@ func _renew() -> void:
 	var next := Car.create(old.spec.id)
 	next.paint = old.paint
 	next.town = old.town
-	next.transform = old.transform
+	next.transform = (old as Bike).set_up() if old is Bike else old.transform
 	next.handbrake = true
 	var inside := player.car == old
 	if inside:

@@ -30,7 +30,7 @@ func show_offer(offer: Dictionary, back := Callable()) -> void:
 	words("It comes with papers: you can trade it in here for up to half of what you paid, and have it built up again after a wreck for a tenth.", 23)
 	var full := dealer.bays_full()
 	var bays := dealer.game.profile.garage.size()
-	words("Your four bays at Coldwell are full, and a car with papers needs one. Trade one in, or take one out for good, and then come back." if full else "%d of %d bays at Coldwell are taken. This car gets the next." % [bays, CarShop.ROOM], 23, UiStyle.BUFF if full else UiStyle.DIM)
+	words("Your four bays at Coldwell are full, and whatever has papers needs one. Trade one in, or take one out for good, and then come back." if full else "%d of %d bays at Coldwell are taken. This %s gets the next." % [bays, CarShop.ROOM, spec.noun()], 23, UiStyle.BUFF if full else UiStyle.DIM)
 	gap(8)
 	var why := dealer.refusal(offer)
 	var buy := ShopRow.new()

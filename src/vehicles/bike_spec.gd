@@ -4,6 +4,8 @@ extends CarSpec
 ## (front, front, rear, rear), so that whatever reads axles from it goes on working. Points are in the bike's own space, upright.
 ## `seat` is the rider's hip joint and `recline` below 0 leans the rider forward. The figures of the model are in tools/blender/build_bikes.py.
 
+const KINDS: Array[StringName] = [&"scooter", &"road_bike"]
+
 @export_group("Two wheels")
 @export var lean_limit := 42.0  ## Degrees. The grip of the tyres and the road may allow less.
 @export var lean_speed := 1.0  ## How quickly it tips into a bend.
@@ -17,3 +19,7 @@ extends CarSpec
 @export var pegs := Vector3(0.20, 0.44, 0.30)  ## The rider's right ankle.
 @export var swing := Vector3(0, 0.425, 0.195)  ## Pivot of the rear arm.
 @export var stand_lean := 9.0  ## Degrees it leans to the left on its stand.
+
+
+func noun() -> String:
+	return "bike"

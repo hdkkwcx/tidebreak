@@ -142,7 +142,7 @@ func car_at(side: StringName) -> Car:
 
 
 func _can_carry(car: Variant) -> bool:
-	if not is_instance_valid(car) or car is Boat or car is Aircraft or car.is_queued_for_deletion() or not car.is_inside_tree() or car.wrecked or car.flooded > SUNK:
+	if not is_instance_valid(car) or car is Boat or car is Aircraft or car is Bike or car.is_queued_for_deletion() or not car.is_inside_tree() or car.wrecked or car.flooded > SUNK:
 		return false
 	# What is not hers to keep for longer than a job or a shift takes no crates.
 	return car.driver in [null, game.player] and not game.interface._is_job_car(car) and car != game.director.stage.wheels and not car.has_meta(&"on_duty")

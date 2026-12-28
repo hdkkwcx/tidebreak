@@ -116,7 +116,7 @@ func show_home() -> void:
 	if not game.masts.found().is_empty():
 		_list_row("Skelmar Long Wave", "%d of %d masts work" % [game.masts.count(), game.masts.all.size()], "", show_masts)
 	var stored := game.profile.garage.size()
-	_list_row("Your cars", "%d at %s" % [stored, CarDelivery.WORKS] if stored > 0 else "None at the garage", "", show_cars)
+	_list_row(CarShop.title_of(game.profile.garage), "%d at %s" % [stored, CarDelivery.WORKS] if stored > 0 else "None at the garage", "", show_cars)
 	_list_row("Special cars", "%s, %d marks a call" % [CarDelivery.HIRE, CarDelivery.CALL_PRICE], "", show_specials)
 	var book := game.town.book
 	var carried := 0
@@ -344,7 +344,7 @@ func show_silent(i: int) -> void:
 
 ## Cars in the garage, any of which can be driven to her.
 func show_cars() -> void:
-	page("Your cars", CarDelivery.WORKS, show_home)
+	page(CarShop.title_of(game.profile.garage), CarDelivery.WORKS, show_home)
 	var first: Button
 	if game.profile.garage.is_empty():
 		words("No cars in the bays. Leave one at the garage, and they will drive it to you when you ring.", 23)

@@ -37,6 +37,8 @@ var _doors: Array = []
 var _path_boxes: Array[AABB] = []  # the room round each footpath from which its people can be met
 
 const AWAITED := &"awaited"  # meta on whoever an ambulance or a fire engine is coming for: they stay until it is over
+const LIES := &"lies"  # meta on a motorcycle whose rider came off: since when
+const LEFT_LYING := 40.0  # seconds before such a one is fetched, once nobody looks
 const ATTEMPTS := 10
 const SURVEY_STEP := 18.0
 const SPOT_REACH := 115.0
@@ -49,6 +51,7 @@ const CORNER := 14.0  # how far apart two pavements may end for someone to walk 
 
 func _ready() -> void:
 	signals.graph = graph
+	Events.rider_thrown.connect(_on_rider_thrown)
 
 
 func _physics_process(delta: float) -> void:
@@ -260,6 +263,12 @@ func _recycle() -> void:
 		elif car.driver == null and not car.has_meta(AWAITED) and car.global_position.distance_to(_here) > car_ring.y * 1.25:
 			cars.remove_at(i)
 			car.queue_free()
+		elif car.has_meta(LIES):
+			if car.driver:
+				car.remove_meta(LIES)
+			elif signals.time - float(car.get_meta(LIES)) > LEFT_LYING and not _in_view(car.global_position):
+				cars.remove_at(i)
+				car.queue_free()
 	for i in range(people.size() - 1, -1, -1):
 		if not is_instance_valid(people[i]):
 			people.remove_at(i)
@@ -403,6 +412,17 @@ func turn_out(car: Car, model: CharacterModel, calm := false) -> void:
 	take_in(person)
 	if not calm:
 		person.flee(car.global_position)
+
+
+## Someone comes off a motorcycle. The bike stays where it lies, for a while.
+func _on_rider_thrown(bike: Bike, model: CharacterModel, way: Vector3, blow: DamageInfo) -> void:
+	bike.set_meta(LIES, signals.time)
+	var person := ThrownRider.new()
+	person.rng.seed = rng.randi()
+	person.model = model
+	add_child(person)
+	take_in(person)
+	person.come_off(bike, way, blow)
 
 
 ## Someone who is here already becomes one of the crowd, and walks on along the nearest pavement.

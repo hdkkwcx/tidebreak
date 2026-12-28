@@ -30,3 +30,23 @@ static func _meets_kerb(body: CharacterBody3D, usual: float, delta: float) -> bo
 	var top := body.get_world_3d().direct_space_state.intersect_ray(
 			PhysicsRayQueryParameters3D.create(above, above + Vector3.DOWN * (TALLEST + 0.04), 1, [body.get_rid()]))
 	return not top.is_empty() and top.normal.y > 0.8 and top.position.y > feet - 0.02
+
+
+## On the ground under the hips of a limp body, or as near to there as its owner has room to stand.
+static func where_it_lies(body: CharacterBody3D, capsule: CapsuleShape3D, hips: Vector3, feet: Vector3) -> Transform3D:
+	var space := body.get_world_3d().direct_space_state
+	var room := PhysicsShapeQueryParameters3D.new()
+	room.shape = capsule
+	room.collision_mask = 0b101
+	room.exclude = [body.get_rid()]
+	var facing := Basis.looking_at(feet, Vector3.UP)
+	for out: float in [0.0, 0.5, 1.0, 1.6, 2.4]:
+		for turn in 8 if out > 0.0 else 1:
+			var over := hips + feet * 0.23 + Vector3.FORWARD.rotated(Vector3.UP, turn * TAU / 8.0) * out + Vector3.UP * 0.9
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(over, over + Vector3.DOWN * 4.0, 0b101, [body.get_rid()]))
+			if hit.is_empty() or hit.normal.y < 0.6 or hit.collider is Bike:
+				continue
+			room.transform = Transform3D(Basis.IDENTITY, hit.position + Vector3.UP * (capsule.height * 0.5 + 0.12))
+			if space.intersect_shape(room, 1).is_empty():
+				return Transform3D(facing, hit.position + Vector3.UP * 0.03)
+	return Transform3D(facing, body.global_position + Vector3.UP * 0.1)

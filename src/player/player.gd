@@ -797,7 +797,7 @@ func _tumble(delta: float) -> void:
 		limp.rest()
 	if _model.is_still():
 		var was := _model.skeleton.global_transform
-		_come_to(_where_she_lies(hips, limp.lies_towards()))
+		_come_to(Footing.where_it_lies(self, _capsule, hips, limp.lies_towards()))
 		_model.lay_out(LAID, was)
 		_up_again = 0.0
 
@@ -818,26 +818,6 @@ func _end_tumble() -> void:
 	rig.limp = null
 	if car == null:
 		_settling = maxi(_settling, 1)
-
-
-## On the ground under her hips, or as near to there as she has room to stand.
-func _where_she_lies(hips: Vector3, feet: Vector3) -> Transform3D:
-	var space := get_world_3d().direct_space_state
-	var room := PhysicsShapeQueryParameters3D.new()
-	room.shape = _capsule
-	room.collision_mask = 0b101
-	room.exclude = [get_rid()]
-	var facing := Basis.looking_at(feet, Vector3.UP)
-	for out: float in [0.0, 0.5, 1.0, 1.6, 2.4]:
-		for turn in 8 if out > 0.0 else 1:
-			var over := hips + feet * 0.23 + Vector3.FORWARD.rotated(Vector3.UP, turn * TAU / 8.0) * out + Vector3.UP * 0.9
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(over, over + Vector3.DOWN * 4.0, 0b101, [get_rid()]))
-			if hit.is_empty() or hit.normal.y < 0.6 or hit.collider is Bike:
-				continue
-			room.transform = Transform3D(Basis.IDENTITY, hit.position + Vector3.UP * (_capsule.height * 0.5 + 0.12))
-			if space.intersect_shape(room, 1).is_empty():
-				return Transform3D(facing, hit.position + Vector3.UP * 0.03)
-	return Transform3D(facing, global_position + Vector3.UP * 0.1)
 
 
 ## Moves her somewhere at once. A solid body moved in one tick counts as extremely fast and would fling

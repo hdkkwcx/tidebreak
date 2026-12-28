@@ -98,7 +98,7 @@ func _physics_process(delta: float) -> void:
 
 	var speed := maxf(_car.speed, 0.0)
 	_yield = lerpf(_yield, 1.0 if _siren_near() else 0.0, 1.0 - exp(-2.0 * delta))
-	_car.steer = clampf(_wheel(speed) * (1.0 + speed * 0.055) / _car.max_steer, -1.0, 1.0)
+	_car.steer = _car.steer_for(_wheel(speed))
 	_car.handbrake = false
 	if _backing > 0.0:
 		_back_up(delta)
@@ -151,7 +151,7 @@ func _wheel(speed: float) -> float:
 	var lane_point := _sample(distance + ahead)
 	var local := _car.global_transform.affine_inverse() * (lane_point.origin + lane_point.basis.x * _yield * 1.1)
 	var angle := atan2(local.x, maxf(-local.z, 0.1))
-	return atan(2.0 * _car.body_size.z * 0.61 * sin(angle) / ahead)
+	return atan(2.0 * _car.body_size.z * Car.BASE_SHARE * sin(angle) / ahead)
 
 
 ## True while somebody with a siren on comes up from behind.
@@ -217,7 +217,7 @@ func _back_up(delta: float) -> void:
 	var reach := 5.0
 	var behind := _sample(maxf(distance - reach, 0.0)).origin
 	var local := _car.global_transform.affine_inverse() * behind
-	var wheel := atan(2.0 * _car.body_size.z * 0.61 * sin(atan2(local.x, maxf(local.z, 0.1))) / reach)
+	var wheel := atan(2.0 * _car.body_size.z * Car.BASE_SHARE * sin(atan2(local.x, maxf(local.z, 0.1))) / reach)
 	_car.steer = clampf(wheel / _car.max_steer, -1.0, 1.0)
 	_car.throttle = 0.0
 	# Tail uphill, it has to push its own weight as well, or it rolls down into whoever it makes room for.

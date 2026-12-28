@@ -164,7 +164,7 @@ Jams at six places of the bus line, six runs of nine minutes each: 8 before (1, 
 Both runs with 5 had them at one junction, the one by (-40, 320): cars from its side roads stand face to face in the middle. It did that before the buses too; the cause is not looked for.
 
 **To do: `test_bus_people` fails now and then, on `main` too** ("1.55 m off its middle: hurt 5"): 3 of 10 runs on the code of `main`, 5 of 10 with the motorcycles, which have no part in it. The cause is known: whoever stands at the very edge can be caught by the side of the bus
-and be drawn along. `TrafficDriver._pace_beside_people` counts its own length in metres driven and then speeds up while she is still beside it, and from 3 m/s on a touch hurts. It should go by whether somebody is still there.
+and be drawn along. `TrafficDriver._pace_beside_people` counts its own length in metres driven and then speeds up while she is still beside it, and from 3 m/s on a touch hurts. It should go by whether somebody is still there: being mended on the branch `traffic-repairs`.
 
 `tests/test_waiting_lines.gd` covers the first two for every vehicle in the traffic. The rule in `CLAUDE.md` has changed with this: a second try has to be explained before merging, unless the same failure happens on `main` too.
 

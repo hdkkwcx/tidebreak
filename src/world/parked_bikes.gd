@@ -135,7 +135,7 @@ func stock(here: Vector3, kept: Array[Vector3]) -> void:
 	for place in _near(here):
 		if _here.has(place) or place.at[0].origin.distance_to(here) > RANGE or not world.is_loaded(place.at[0].origin):
 			continue
-		if kept.any(func(at: Vector3) -> bool: return at.distance_to(place.at[0].origin) < 6.0):
+		if kept.any(func(at: Vector3) -> bool: return at.distance_to(place.at[0].origin) < 6.0) or place.at.any(func(at: Transform3D) -> bool: return world.rounds.is_kept_free(at.origin)):
 			continue
 		if world.is_inside_tree() and Engine.get_process_frames() > 30 and world.game.population._in_view(place.at[0].origin):
 			continue

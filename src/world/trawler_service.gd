@@ -18,7 +18,6 @@ const VEER := 0.3  # metres to the side for each metre ahead
 const DEEP := 3.4
 const PATIENCE := 7.0  # seconds before a thing that does not move is one to go round
 const ALMOST_LEFT := 260.0
-const CREW_ROOM := Vector2(1.5, -2.2)
 
 ## What the two of them do, by the leg of the day: {at, turn, clip, high}.
 const HELM := {"at": Vector2(0, -2.94), "turn": 0.0, "clip": &"Driving", "high": 0.0}
@@ -237,8 +236,9 @@ func _away(at: Vector3) -> float:
 # --- As a real boat -----------------------------------------------------------------------------------------------
 
 func _make_real() -> void:
+	var at := place()
 	trawler = Car.create(&"trawler") as Trawler
-	trawler.transform = place_of_picture()
+	trawler.transform = at
 	trawler.crewed = true
 	trawler.engine_on = true
 	game.add_child(trawler)
@@ -258,12 +258,6 @@ func _make_real() -> void:
 		hand.send(POSTS[leg()][i], true)
 		crew.append(hand)
 	_guide(1.0, 0.0)
-
-
-func place_of_picture() -> Transform3D:
-	var at := _course()
-	at.origin.y = Sea.height(at.origin.x, at.origin.z) - CarSpec.named(&"trawler").draft
-	return at
 
 
 func _unmake() -> void:
@@ -295,8 +289,6 @@ func _tend(delta: float) -> void:
 	if hers:
 		trawler.show_gear(false, false)
 		_gulls.visible = false
-		if trawler.wrecked and game.player.car != trawler:
-			_lose()
 		return
 	if trawler.wrecked or crew.any(func(hand: Deckhand) -> bool: return not is_instance_valid(hand) or hand.mood in [Pedestrian.Mood.FLEE, Pedestrian.Mood.DOWN]):
 		_abandon()
@@ -461,7 +453,7 @@ func _abandon() -> void:
 			hand.over_the_side(berth * Vector3(-1.4 - i, 0.1, 2.0 + i * 1.5), -berth.basis.x * 3.0, game.population)
 		else:
 			var side := -1.0 if i == 0 else 1.0
-			hand.over_the_side(at * Vector3(side * 4.0, 4.4, CREW_ROOM.y + i * 6.0), at.basis.x * side * 3.0 + Vector3.UP * 2.0 + trawler.linear_velocity, game.population)
+			hand.over_the_side(at * Vector3(side * 4.0, 4.4, -2.2 + i * 6.0), at.basis.x * side * 3.0 + Vector3.UP * 2.0 + trawler.linear_velocity, game.population)
 	crew.clear()
 	if game.profile.trawler_lost < 0:
 		game.profile.trawler_lost = game.profile.day
@@ -480,11 +472,6 @@ func _wait_for_another() -> void:
 	hers = false
 	game.profile.trawler_lost = -1
 	_settle()
-
-
-func _lose() -> void:
-	if game.profile.trawler_lost < 0:
-		game.profile.trawler_lost = game.profile.day
 
 
 # --- The gangway --------------------------------------------------------------------------------------------------

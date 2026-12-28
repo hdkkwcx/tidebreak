@@ -52,6 +52,22 @@ func test_she_outruns_the_others_and_stops_sooner() -> void:
 	check(stops.dunlin < 43.0, "she needs %.0f m to stop" % stops.dunlin)
 
 
+func test_both_new_boats_float_level() -> void:
+	for kind: StringName in [&"dunlin", &"trawler"]:
+		var boat := _boat(kind, Vector3(300, 0, 1000))
+		await _sail(TICKS * 3)
+		var worst := 0.0
+		var tilt := 0.0
+		for i in 40:
+			await _sail(12)
+			worst = maxf(worst, absf(boat.position.y + boat.spec.draft - Sea.height(boat.position.x, boat.position.z)))
+			tilt = maxf(tilt, boat.global_basis.y.angle_to(Vector3.UP))
+		print("%s strays %.2f m from the water and rolls %.0f degrees" % [kind, worst, rad_to_deg(tilt)])
+		var most := 0.25 if kind == &"dunlin" else 0.45  # 19 metres of hull reach over a whole wave and cannot follow each one
+		check(worst < most and tilt < deg_to_rad(9.0), "%s strays %.2f m, rolls %.0f degrees" % [kind, worst, rad_to_deg(tilt)])
+		boat.queue_free()
+
+
 func test_she_answers_the_helm() -> void:
 	var boat := _boat(&"dunlin", Vector3(60, 0, 940))
 	await _sail(TICKS)

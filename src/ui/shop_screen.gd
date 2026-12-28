@@ -108,7 +108,7 @@ func _list(focus := &"") -> void:
 			_door(&"sell", "Sell it", "Teodor knows someone who pays %s marks." % UiStyle.grouped(yard.worth()))
 		if yard.profile.boats.size() > 1 or yard.visitor and not yard.profile.boats.is_empty():
 			_door(&"kept", "Your boats", "%d of %d places taken." % [yard.profile.boats.size(), BoatShop.ROOM])
-		_door(&"new", "Boats for sale", "Three kinds, ready for the water.")
+		_door(&"new", "Boats for sale", "Four kinds, ready for the water.")
 	gap(8)
 	var leaving := button("Leave" if _group == &"" else "Back", go_back, 25)
 	(first if first else (column.get_child(1) as Control if column.get_child(1) is Button else leaving)).grab_focus()

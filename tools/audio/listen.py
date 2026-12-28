@@ -21,6 +21,7 @@ import build
 import engines
 import engines_recorded
 import music
+import vehicle_trial  # noqa: F401  (registers the sounds on trial)
 from catalogue import SOUNDS
 from dsp import SR, db, limit, loudness
 
@@ -29,10 +30,26 @@ OUT = Path(__file__).resolve().parents[2] / "captures" / "listen"
 SOUNDS_OUT = OUT / "sounds"
 # Shots as the game fires them: name, old sound, new sound, seconds between shots, shots.
 GUNS = []  # settled on 24 Dec 2026; add the next pairs here
-# Group, name, old sound, new sound, seconds from one to the next. Every variation is heard once.
-SINGLE = []  # settled on 25 and 26 Dec 2026, like the engines below
-# Name, old and new character.
-DRIVES = []
+# Group, name, old sound, new sound, seconds from one to the next, the pitch the game plays the old one at, times over. Every variation is heard once.
+SINGLE = [
+    ("Doors, press and arms", "City bus: doors", "tram_doors", "bus_doors", 2.4, 1.15, 1),
+    ("Doors, press and arms", "Refuse lorry: the press at work", "tram_motor", "refuse_press", 5.0, 1.7, 1),
+    ("Doors, press and arms", "Armed helicopter: a burst from the gun", "rifle_real", "craft_gun", .075, 1.0, 5),
+    ("Doors, press and arms", "Armed helicopter: a rocket leaves", "rocket_light", "craft_rocket_away", 2.2, 1.25, 1),
+    ("Starting", "Scooter and delivery cart: start", "engine_four_start", "engine_single_start", 2.4, 1.0, 1),
+    ("Starting", "Road bike: start", "engine_ten_start", "engine_twin_start", 2.4, 1.0, 1),
+    ("Starting", "Inflatable: start", "engine_six_start", "engine_outboard_start", 2.4, 1.0, 1),
+    ("Starting", "Trawler: start", "engine_truck_real_start", "engine_slow_diesel_start", 2.4, 1.0, 1),
+    ("Starting", "City bus: start", "engine_truck_real_start", "engine_bus_diesel_start", 2.4, 1.0, 1),
+]
+# Name, old and new character, and whether it has gears to go through.
+DRIVES = [
+    ("Scooter and delivery cart", "four", "single", False),
+    ("Road bike", "ten", "twin", True),
+    ("Inflatable (Dunlin)", "six", "outboard", False),
+    ("Trawler", "truck_real", "slow_diesel", False),
+    ("City bus", "truck_real", "bus_diesel", True),
+]
 
 
 def salvo(files, gap, shots):
@@ -48,10 +65,11 @@ def salvo(files, gap, shots):
     return out * .7
 
 
-def in_turn(files, gap):
-    """Every variation once."""
-    takes = [sf.read(file)[0] for file in files]
-    out = np.zeros(int(gap * (len(files) - 1) * SR) + max(int(2.4 * SR), *(len(x) for x in takes)))
+def in_turn(files, gap, pitch=1.0, times=1):
+    """Every variation once, or several times over."""
+    takes = [sf.read(file)[0] for file in files] * times
+    takes = [np.interp(np.arange(0, len(x) - 1, pitch), np.arange(len(x)), x) for x in takes]
+    out = np.zeros(int(gap * (len(takes) - 1) * SR) + max(int(2.4 * SR), *(len(x) for x in takes)))
     for i, x in enumerate(takes):
         out[int(i * gap * SR):][:len(x)] += x
     return out * .8
@@ -69,11 +87,13 @@ def prepare(ids):
     return [build.render((id, i)) for id in ids for i in range(SOUNDS[id].variations)]
 
 
-def trip():
+def trip(gears=True):
     """A drive in steps of 1/120 s: how far up the rev range the car is, 0 to 1, and how far the pedal is down."""
     step = 1 / 120
     #         until, revs at the end, pedal. A jump in revs is a change of gear, as Car changes them.
     legs = [(1.6, 0, 0), (3.6, .92, 1), (3.6, .50, 1), (6.0, .92, 1), (6.0, .58, 1), (8.8, .88, 1), (12.0, .22, 0), (12.6, 0, 0), (14.4, 0, 0)]
+    if not gears:
+        legs = [(1.6, 0, 0), (5.0, .9, 1), (8.0, .92, 1), (11.4, .15, 0), (12.6, 0, 0), (14.4, 0, 0)]
     goal = np.interp(np.arange(0, legs[-1][0], step), [0] + [t + 1e-6 * i for i, (t, _, _) in enumerate(legs)], [0] + [r for _, r, _ in legs])
     pedal = np.array([next(p for t, _, p in legs if now < t) for now in np.arange(len(goal)) * step])
     part, now = np.zeros(len(goal)), 0.0
@@ -83,10 +103,10 @@ def trip():
     return part, pedal, step
 
 
-def drive(id):
+def drive(id, gears=True):
     """The trip in one of our engines, mixed the way EngineSound does it: one pitch for all loops, neighbours sharing the sound."""
     spec = {**engines.CHARACTERS, **engines_recorded.CHARACTERS}[id]
-    part, pedal, step = trip()
+    part, pedal, step = trip(gears)
     revs, effort, now_revs, now_effort = [], [], spec["idle"], 0.0
     for p, asked in zip(part, pedal):
         now_revs += (spec["idle"] + p * (spec["redline"] - spec["idle"]) - now_revs) * (1 - np.exp(-step / .03))
@@ -142,15 +162,15 @@ def main():
     bank = json.loads((AUDIO / "bank.json").read_text())["sounds"]
     rows = []
     # One process per character: its loops are made together.
-    jobs = [[id for id in SOUNDS if id.startswith(f"engine_{name}_")] for _, _, name in DRIVES]
-    jobs.append([id for _, _, *pair, _ in SINGLE for id in pair if not (AUDIO / build.files_of(SOUNDS[id])[0]).exists() and not any(id in job for job in jobs)])
+    jobs = [[id for id in SOUNDS if id.startswith(f"engine_{name}_")] for _, _, name, _ in DRIVES]
+    jobs.append([id for _, _, *pair, _, _, _ in SINGLE for id in pair if not (AUDIO / build.files_of(SOUNDS[id])[0]).exists() and not any(id in job for job in jobs)])
     with ProcessPoolExecutor(3) as pool:
         for lines in pool.map(prepare, jobs):
             print(*lines, sep="\n", flush=True)
-    for title, old, new in DRIVES:
-        rows.append(("Engines: idle, up through three gears, coast, idle", title, *(write(f"drive_{id}", drive(id)) for id in (old, new))))
-    for group, title, old, new, gap in SINGLE:
-        rows.append((group, title, *(write(f"{new}_{side}", in_turn(files_of(id), gap)) for side, id in (("old", old), ("new", new)))))
+    for title, old, new, gears in DRIVES:
+        rows.append(("Engines: idle, full throttle, coast, idle", title, *(write(f"drive_{new}_{id}", drive(id, gears)) for id in (old, new))))
+    for group, title, old, new, gap, pitch, times in SINGLE:
+        rows.append((group, title, *(write(f"{new}_{side}", in_turn(files_of(id), gap, pitch if side == "old" else 1.0, times)) for side, id in (("old", old), ("new", new)))))
     for title, old, new, gap, shots in GUNS:
         for where, suffix in (("close by", ""), ("across the harbour", "_far")):
             pair = [write(f"{new}{suffix}_{side}", salvo(bank[id + suffix]["files"], gap, shots)) for side, id in (("old", old), ("new", new))]

@@ -3,6 +3,7 @@ extends RefCounted
 ## Where a car can stop near a place, and a drive to there that starts out of sight. Cars from the garage, ambulances and fire engines use it.
 
 const SHARPEST := 2.3  # radians; no driver takes a tighter turn
+const STEP := 10.0  # metres between the places looked at along a road
 
 
 ## Both lanes of the roads near a place, nearest first: {road, from_a, along, at}. `past` moves the stop so many metres on.
@@ -33,8 +34,9 @@ static func stops(graph: RoadGraph, here: Vector3, reach: float, past := 0.0) ->
 
 
 ## A drive to a stop: {start, first, lane, along, legs, road, stop_at, stop}, or empty. Searches backwards from the stop, so that no
-## driver ever has to turn round in the road. `hidden` says whether a car may appear at a place, `avoid` names a road to keep off.
-static func search(graph: RoadGraph, stop: Dictionary, lengths: Vector2, hidden: Callable, avoid := -1) -> Dictionary:
+## driver ever has to turn round in the road. `hidden` says whether a car may appear at a place, `solid` whether the ground is loaded
+## there: whoever drives over an edge of it falls out of the world. `avoid` names a road to keep off.
+static func search(graph: RoadGraph, stop: Dictionary, lengths: Vector2, hidden: Callable, solid: Callable, avoid := -1) -> Dictionary:
 	# Each entry is a road to be driven whole, but for the first, and the metres from its far end to the stop.
 	var open: Array[Dictionary] = [{"road": stop.road, "from_a": stop.from_a, "end": stop.along, "after": 0.0, "legs": [] as Array[Dictionary]}]
 	var seen := {}
@@ -45,16 +47,17 @@ static func search(graph: RoadGraph, stop: Dictionary, lengths: Vector2, hidden:
 			continue
 		seen[key] = true
 		var road := graph.roads[next.road]
+		var edge := _edge(graph, next, solid)
 		var along: float = next.end - maxf(lengths.x - next.after, 0.0)
-		while along >= TrafficDriver.INSET and next.after + next.end - along <= lengths.y:
+		while along >= edge and along >= TrafficDriver.INSET and next.after + next.end - along <= lengths.y:
 			var lane := road.lanes - 1
 			var start := graph.lane_transform(next.road, next.from_a, lane, along)
 			if hidden.call(start.origin):
 				return {"start": start.translated(Vector3.UP * 0.3), "first": {"road": next.road, "from_a": next.from_a}, "lane": lane, "along": along,
 					"legs": next.legs, "road": stop.road, "stop_at": stop.along, "stop": stop.at}
-			along -= 10.0
+			along -= STEP
 		var driven: float = next.after + next.end
-		if driven > lengths.y:
+		if driven > lengths.y or edge > 0.0:
 			continue
 		var junction := road.a if next.from_a else road.b
 		var into := -graph.lane_transform(next.road, next.from_a, 0, TrafficDriver.INSET).basis.z
@@ -71,6 +74,17 @@ static func search(graph: RoadGraph, stop: Dictionary, lengths: Vector2, hidden:
 			open.append({"road": id, "from_a": from_a, "end": other.length - TrafficDriver.INSET, "after": driven + TrafficDriver.INSET, "legs": legs})
 		open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.after < b.after)
 	return {}
+
+
+## How far back from the end of a stretch the ground is there, in metres along its road: 0 if it is there all the way.
+static func _edge(graph: RoadGraph, stretch: Dictionary, solid: Callable) -> float:
+	var lane := graph.roads[stretch.road].lanes - 1
+	var along: float = stretch.end
+	while along > 0.0:
+		if not solid.call(graph.lane_transform(stretch.road, stretch.from_a, lane, along).origin):
+			return along + STEP
+		along -= STEP
+	return 0.0
 
 
 ## How far to the right of its lane a car of this width stands when it is drawn in to the kerb.

@@ -39,6 +39,32 @@ SPECS = {
         offsets=[0, .075, .2, .275, .4, .475, .6, .675, .8, .875], uneven=.10, width=.024, jitter=.03, knock=0.0, whistle=0.0,
         pipe=[(74, .07, .9), (150, .055, .9), (262, .045, 1.0), (430, .035, 1.0), (690, .026, .95), (1080, .018, .75), (1650, .012, .5), (2700, .007, .28)],
         intake=(320, 1100, .7), ticks=.14, push=2.3, dark=5200),
+    # These four, their starts too, chosen by the user by ear on 28 Dec 2026: do not change them without asking.
+    # afloat: how much of the exhaust comes up through water.
+    # One cylinder, one bang every other turn, a small silencer and a lot of valve gear.
+    "single": dict(
+        name="Small single", rpms=[1500, 2400, 3600, 5100, 6900, 8800], base=3600, idle=1500, redline=8800,
+        offsets=[0], uneven=0, width=.045, jitter=.05, knock=0.0, whistle=0.0,
+        pipe=[(118, .05, .8), (236, .04, 1.0), (395, .03, .9), (640, .022, .7), (1050, .014, .5), (1700, .009, .3), (2600, .006, .16)],
+        intake=(420, 1300, .55), ticks=.42, push=1.3, dark=4600),
+    # Two cylinders that fire 270 and 450 degrees apart: a loping beat low down, a hard bark high up.
+    "twin": dict(
+        name="Motorcycle twin", rpms=[1250, 2200, 3600, 5500, 8000, 11500], base=3600, idle=1250, redline=11500,
+        offsets=[0, .375], uneven=.12, width=.036, jitter=.035, knock=0.0, whistle=0.0,
+        pipe=[(82, .07, 1.0), (165, .055, 1.0), (280, .042, .95), (450, .032, .95), (720, .024, .8), (1150, .016, .6), (1850, .01, .4), (2900, .006, .22)],
+        intake=(300, 1000, .8), ticks=.22, push=2.2, dark=5200),
+    # Six cylinders whose exhaust leaves under water: a hum with a bubbling edge.
+    "outboard": dict(
+        name="Outboard", rpms=[750, 1400, 2300, 3400, 4700, 6200], base=2300, idle=750, redline=6200,
+        offsets=[0, .1667, .3333, .5, .6667, .8333], uneven=.10, width=.055, jitter=.05, knock=0.0, whistle=0.0,
+        pipe=[(88, .05, 1.0), (176, .04, .9), (300, .03, .7), (480, .022, .45), (800, .014, .25)],
+        intake=(380, 1500, .75), ticks=.12, push=1.5, dark=2600, afloat=.7),
+    # Four big slow cylinders one can count, and a funnel.
+    "slow_diesel": dict(
+        name="Slow boat diesel", rpms=[420, 560, 740, 960, 1220, 1500], base=740, idle=420, redline=1500,
+        offsets=[0, .25, .5, .75], uneven=.22, width=.030, jitter=.05, knock=.7, whistle=.0,
+        pipe=[(46, .11, .6), (92, .09, .8), (150, .07, 1.1), (240, .05, 1.1), (390, .03, .8), (640, .018, .5), (1000, .012, .25)],
+        intake=(160, 700, .5), ticks=.3, push=2.2, dark=2900, afloat=.18),
     "electric": dict(name="Electric", rpms=[900, 2200, 4200, 7000, 10500, 14500], base=5000, idle=0, redline=15000),
 }
 CHARACTERS = {id: dict(name=s["name"], idle=s["idle"], redline=s["redline"], base=s["base"], rpms=s["rpms"],
@@ -145,6 +171,18 @@ def motor(r, revs, load, ring):
     return out + rush * (.10 + .22 * speed) + np.sin(TAU * revs * round(8500 / max(rpm / 60, 12))) * .02 * load
 
 
+def _bubbles(r, x, spec, load):
+    """Exhaust that breaks the surface: the hum trembles, and gulps of gas come up beside it."""
+    share = spec.get("afloat", 0) * (1.0 - .45 * load)  # under way the wake carries most of it off
+    if share <= 0:
+        return x
+    n = len(x)
+    quick = max(4, int(26 * n / SR))
+    x = x * (1 - share * .55 * (1 - ring_lfo(n, r, 0, 1, max(2, quick // 4), quick)))
+    gulps = ring_shape(n, band(180, 950, 2, -3), r) * ring_lfo(n, r, 0, 1, quick // 2, quick * 2) ** 2.5
+    return x + gulps / (np.std(gulps) + 1e-9) * np.std(x) * share * .55
+
+
 def loop(id, rpm, load):
     def make(r, i):
         spec = SPECS[id]
@@ -153,6 +191,7 @@ def loop(id, rpm, load):
         n = round(whole * per_minute / rpm * SR)
         phase_now = np.arange(n) * whole / n
         x = motor(r, phase_now, load, True) if id == "electric" else combustion(r, spec, phase_now, load, True)
+        x = _bubbles(r, x, spec, load)
         for _ in range(3):
             x = limit(np.r_[x, x, x] * db(LEVEL - loudness(x)), -2.0)[n:2 * n]
         return signal.resample(x, whole * round(per_minute / spec["base"] * SR))
@@ -186,7 +225,7 @@ def _start(id):
     return make
 
 
-for _id in ("four", "six", "diesel", "ten"):
+for _id in ("four", "six", "diesel", "ten", "single", "twin", "outboard", "slow_diesel"):
     sound(f"engine_{_id}_start", "foley", level=-18, unit=6.0, reach=70, pitch=0.01)(_start(_id))
 
 

@@ -219,7 +219,7 @@ func _let_stand(bin: StreetThing) -> void:
 
 func _start_hum() -> void:
 	_stop_hum()
-	_hum = AudioDirector.play_at(&"tram_motor", behind(0.0, -0.3), -9.0, 1.7)
+	_hum = AudioDirector.play_at(&"refuse_press", behind(0.0, -0.3), -8.0)
 
 
 func _stop_hum() -> void:

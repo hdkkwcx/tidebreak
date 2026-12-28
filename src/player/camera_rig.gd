@@ -5,6 +5,7 @@ extends Node3D
 const MOUSE_SENSITIVITY := 0.0024
 const PAD_SPEED := Vector2(3.2, 2.2)
 const CLEARANCE := 0.22
+const TILT := 0.07  ## Share of a motorcycle's lean that the view takes up.
 const CABIN := AABB(Vector3(-1.02, 0.55, -5.25), Vector3(2.04, 2.05, 10.5))  # room for the camera in a tram
 
 static var look_scale := 1.0
@@ -12,6 +13,7 @@ static var look_invert := false
 
 var target: Node3D
 var car: Car
+var limp: CharacterRagdoll  # her body while she tumbles: the view goes along with it
 var cabin: Node3D  # the tram she rides in: the view moves and turns with it and stays between its walls
 var _swell := 0.0
 var aiming := false
@@ -25,6 +27,7 @@ var _since_look := 10.0
 var _climb := Vector2.ZERO  # recoil still to come, yaw and pitch
 var _punch := 0.0
 var _punch_side := 1.0
+var _tilt := 0.0  # with a motorcycle, a little
 var _cabin_was := Transform3D.IDENTITY
 var _cabin_now := Transform3D.IDENTITY
 var _in_cabin := false
@@ -89,7 +92,8 @@ func _recoil(delta: float) -> void:
 	_punch *= exp(-11.0 * delta)
 	# Along and about the line of sight only, so the crosshair stays true.
 	camera.position.z = _punch * 0.055
-	camera.rotation.z = _punch * 0.011 * _punch_side
+	_tilt = lerpf(_tilt, -(car as Bike).lean * TILT if car is Bike and not (car as Bike).fallen else 0.0, 1.0 - exp(-5.0 * delta))
+	camera.rotation.z = _punch * 0.011 * _punch_side + _tilt
 
 
 func _process(delta: float) -> void:
@@ -113,9 +117,12 @@ func _process(delta: float) -> void:
 		if car is not Boat:  # over and behind a lorry's load box, not up against it
 			wanted_distance += maxf(car.body_size.z - 5.5, 0.0) * 1.3
 			focus.y += maxf(car.body_size.y - 2.3, 0.0) * 2.0
+		if car is Bike:  # small, so nearer, and lower
+			focus = xf.origin + Vector3.UP * 1.3
+			wanted_distance = 4.3 + clampf(car.speed * 0.035, 0.0, 1.9)
 		if car is Boat:  # further off for a longer hull, and steady while the boat bobs
 			_swell = lerpf(_swell, xf.origin.y, 1.0 - exp(-2.5 * delta)) if absf(_swell - xf.origin.y) < 3.0 else xf.origin.y
-			focus.y = _swell + 2.1
+			focus.y = _swell + 2.1 + maxf(car.spec.draft - 0.66, 0.0) * 2.6
 			wanted_distance += (car.body_size.z - 4.4) * 0.8
 		if car is Aircraft:
 			var craft := car as Aircraft
@@ -133,6 +140,9 @@ func _process(delta: float) -> void:
 			var weight := 1.0 - exp(-2.8 * delta)
 			yaw = lerp_angle(yaw, atan2(-travel.x, -travel.z), weight)
 			pitch = lerpf(pitch, -0.17, weight)
+	elif is_instance_valid(limp):
+		focus = limp.position_now() + Vector3.UP * 0.7
+		wanted_distance = 4.2
 	else:
 		focus = target.get_global_transform_interpolated().origin + Vector3.UP * 1.52
 		if aiming:

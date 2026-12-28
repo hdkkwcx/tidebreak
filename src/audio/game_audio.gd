@@ -10,13 +10,15 @@ const ENGINES := {
 	&"ambulance": &"diesel", &"fire_engine": &"truck_real", &"school_bus": &"truck_real", &"estate": &"four_real",
 	&"supercar": &"ten", &"rocket_truck": &"truck_real",
 	&"field_car": &"diesel", &"troop_lorry": &"truck_real", &"armoured_car": &"truck_real",
-	&"tern": &"four", &"warden": &"six",
+	&"tern": &"four", &"warden": &"six", &"dunlin": &"six", &"trawler": &"truck_real",
+	&"scooter": &"four", &"road_bike": &"ten",
+	&"box_van": &"diesel", &"trail_car": &"four_real", &"refuse_lorry": &"truck_real", &"delivery_cart": &"four",
 }
 ## Starts that differ from the one named after the engine.
 const STARTS := {&"saloon": &"engine_quiet_real_start", &"pickup": &"engine_diesel_real_start", &"van": &"engine_diesel_real_start", &"taxi": &"engine_diesel_real_start",
-	&"ambulance": &"engine_diesel_real_start", &"estate": &"engine_quiet_real_start"}
+	&"ambulance": &"engine_diesel_real_start", &"box_van": &"engine_diesel_real_start", &"estate": &"engine_quiet_real_start"}
 ## Cars that see hard work: their catches rattle more and their doors fall shut more softly.
-const WORN: Array[StringName] = [&"hatch", &"pickup", &"van", &"lorry", &"farm_truck"]
+const WORN: Array[StringName] = [&"hatch", &"pickup", &"van", &"lorry", &"farm_truck", &"box_van", &"delivery_cart"]
 ## Chosen by the user by ear: "real" ones are recordings.
 const SHOTS := {&"pistol": &"pistol_shot", &"smg": &"smg_real", &"shotgun": &"shotgun_shot", &"rifle": &"rifle_real"}
 
@@ -82,6 +84,8 @@ static func equip(car: Car) -> void:
 
 
 static func door(car: Car, opens: bool) -> void:
+	if car is Bike:
+		return
 	var worn := car.spec != null and WORN.has(car.spec.id)
 	AudioDirector.play_at(StringName("car_door_%s_%s" % ["open" if opens else "close", "b_real" if worn else "real"]), car.global_position)
 

@@ -17,6 +17,7 @@ var city := City.new()
 var skelmar: SkelmarCity  # null until it is ready
 var sollen: SollenCity  # the third island, null until it is ready
 var way_out: SollenWay  # the road there, with the second island
+var trawler: TrawlerService
 var trams: TramService  # with the second island
 var school_bus: SchoolBus  # the same
 var rounds := Rounds.new()  # vans for the shops and the refuse lorry, on both islands
@@ -110,6 +111,8 @@ func _ready() -> void:
 	load_around(start)
 	add_child(game)
 	game.helipads.open(Helipads.YARD, Helipads.yard_frame(), city.materials, WorldMap.QUAY_HEIGHT + 9.0)
+	trawler = TrawlerService.new(game, day)
+	add_child(trawler)
 	gates = BridgeGates.new(bridge, game)
 	add_child(gates)
 	rounds.game = game
@@ -395,6 +398,8 @@ func _surface(at: Vector3) -> StringName:
 	var room := atlas.interior_at(at)
 	if room != &"":
 		return &"wood" if room == KeeperRoom.PLACE or atlas.interiors[room].get("boards", false) or Interiors.has(room) and Interiors.spec_of(room).floor == &"boards" else &"stone"
+	if trawler and trawler.holds(at):
+		return &"metal"
 	var below := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 0.5, 1))
 	if not below.is_empty() and below.collider.has_meta(&"underfoot"):
 		return below.collider.get_meta(&"underfoot")

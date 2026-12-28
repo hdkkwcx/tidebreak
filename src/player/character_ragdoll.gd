@@ -66,6 +66,7 @@ func _make(bones: Skeleton3D, part: Array, size: float) -> PhysicalBone3D:
 	body.angular_damp = 4.0
 	body.collision_layer = 0
 	body.collision_mask = 0b1101
+	PhysicsServer3D.body_set_enable_continuous_collision_detection(body.get_rid(), true)  # thrown off at speed, or a floor may be missed
 	if part[0] in ["pelvis"]:
 		body.joint_type = PhysicalBone3D.JOINT_TYPE_NONE
 	else:
@@ -133,9 +134,7 @@ func _physics_process(delta: float) -> void:
 		fastest = maxf(fastest, body.linear_velocity.length())
 	_quiet = _quiet + delta if fastest < STILL else 0.0
 	if _quiet > 0.5 or _age > LONGEST:
-		_resting = true
-		# The skeleton only holds the limp pose while modifiers run, and falls back to the clip afterwards.
-		modification_processed.connect(_rest, CONNECT_ONE_SHOT)
+		rest()
 
 
 ## Keeps the final pose without any physics cost.
@@ -158,6 +157,33 @@ func _finish(poses: Array[Transform3D]) -> void:
 	for i in poses.size():
 		bones.set_bone_pose(i, poses[i])
 	settled.emit()
+
+
+## Lets it lie as it is from now on. The skeleton only holds the limp pose while modifiers run, and falls back to the clip afterwards.
+func rest() -> void:
+	if not _resting:
+		_resting = true
+		modification_processed.connect(_rest, CONNECT_ONE_SHOT)
+
+
+## Never touches this body, such as the motorcycle it was sitting on.
+func spare(what: PhysicsBody3D) -> void:
+	for body in _parts:
+		body.add_collision_exception_with(what)
+
+
+## Metres per second of the hips.
+func pace() -> float:
+	return 0.0 if _parts.is_empty() else _parts[0].linear_velocity.length()
+
+
+## The way its feet point from its head, along the ground.
+func lies_towards() -> Vector3:
+	var bones := get_skeleton()
+	var at := bones.global_transform
+	var way := at * bones.get_bone_global_pose(bones.find_bone("pelvis")).origin - at * bones.get_bone_global_pose(bones.find_bone("Head")).origin
+	way.y = 0.0
+	return way.normalized() if way.length() > 0.05 else Vector3.FORWARD
 
 
 func is_resting() -> bool:

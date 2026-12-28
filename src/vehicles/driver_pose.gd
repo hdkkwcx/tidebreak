@@ -17,7 +17,7 @@ var _bones := {}
 static func seat_in(which: Car, person: Node3D) -> DriverPose:
 	for skeleton: Skeleton3D in person.find_children("*", "Skeleton3D", true, false):
 		if skeleton.find_bone("hand_l") >= 0:
-			var pose := DriverPose.new()
+			var pose := RiderPose.new() if which is Bike else DriverPose.new()
 			pose.car = which
 			skeleton.add_child(pose)
 			return pose

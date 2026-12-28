@@ -108,7 +108,7 @@ func _aim(on: bool) -> void:
 			_beams.append(beam)
 	for i in 2:
 		var beam := _beams[i]
-		beam.visible = i == 0 or mine
+		beam.visible = i == 0 or mine and car.spec.headlamp.x > 0.0  # a motorcycle has one, in the middle
 		beam.shadow_enabled = mine
 		beam.position = car.spec.headlamp * Vector3((1.0 if i == 0 else -1.0) if mine else 0.0, 1, 1) + Vector3(0, 0, -0.28)
 		beam.spot_range = 48.0 if mine else 26.0

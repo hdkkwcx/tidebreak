@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/dunlin.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"dunlin"
+display_name = "Skerrow Dunlin"
+price = 52000
+traffic_weight = 0.0
+health = 950.0
+paints = Array[Color]([Color(0.78, 0.22, 0.04, 0.1), Color(0.72, 0.72, 0.68, 0.1), Color(0.05, 0.2, 0.24, 0.1), Color(0.8, 0.6, 0.08, 0.1)])
+body_size = Vector3(2.5, 1.0, 6.4)
+wheel_positions = Array[Vector3]([Vector3(-0.86, 0.0, -2.0), Vector3(0.86, 0.0, -2.0), Vector3(-0.86, 0.0, 2.2), Vector3(0.86, 0.0, 2.2)])
+seat = Vector3(0, 1.45, 0.60)
+recline = 4.0
+steering = Vector3(0, 1.56, 0.10)
+column = -48.0
+pedals = Vector2(0.64, 0.58)
+headlamp = Vector3(0.05, 1.50, -0.75)
+mass = 880.0
+centre_of_mass = Vector3(0, 0.40, 0.2)
+drag_area = 1.2
+engine_power = 190000.0
+max_drive_force = 8800.0
+idle_rpm = 750.0
+redline_rpm = 6200.0
+max_steer = 0.5
+draft = 0.4
+hull_drag = Vector2(60, 7.3)
+turn_rate = 1.2
+wheel_radius = 0.335
+wheel_width = 0.225
+beacons = false
+front_drive_share = 0.0
+ride_frequency = 1.55
+damping = 0.42
+travel = 0.3
+anti_roll = 10000.0
+grip = 1.06
+rear_grip = 1.02
+brake_force = 16500.0
+gear_ratios = Array[float]([3.6, 2.2, 1.5, 1.12, 0.86])
+final_drive = 3.6
+model = ExtResource("2")

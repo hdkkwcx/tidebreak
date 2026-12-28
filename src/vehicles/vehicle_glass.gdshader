@@ -5,7 +5,7 @@ render_mode blend_mix, depth_draw_never, cull_back;
 #include "res://src/vehicles/vehicle_dents.gdshaderinc"
 
 instance uniform vec4 wear : instance_index(12) = vec4(0.0);  // unused, unused, soot, dirt
-instance uniform float cracked : instance_index(13) = 0.0;
+instance uniform float cracked : instance_index(14) = 0.0;  // not 13: a windscreen on a fork shares its mesh with lamps
 
 varying vec3 local;
 varying float crumple;

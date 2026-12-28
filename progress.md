@@ -29,6 +29,27 @@ Skelmar), lead (Ines Varga), story, look and music.
   **The wait itself is no shorter:** it is macOS compiling, on all cores. Later starts are as before: cover after 0.8 s, title after 2.9.
   - The skin (`SSS_STRENGTH`) switches Godot to another way of drawing. Coming late, it had everything before it compiled again, 59 s in one piece, so it is first on the list. Without that light the whole start would be 3 s shorter: not worth it.
   - **Godot's shader baker is no help here:** it needs Apple's Metal tools, which come with Xcode and are not on this Mac. Without them it saved 7 s and logged "Not enough bytes for uniform in shader container". It also does nothing in a `--headless` export.
+  - **Can the wait be shorter? Looked into on 27 Dec 2026, and left as it is by the user's decision** (pull request 40, closed; the branch `shorter-first-start` holds the five lines for `export_presets.cfg`):
+    - *Where the time goes.* macOS keeps two caches, `libraries` (shader text turned into Metal code) and `functions` (that code fitted to the chip). Runs up to a few seconds after the title: 131 s with both empty, 122 with only the first empty,
+      15 with only the second, 7 with both full. So the text costs about 115 s and the chip 8. Drawing the shaders on the city's own meshes instead of a box would save only in those 8: not done.
+    - *Why so much.* With motion vectors (MetalFX) or skin in view Godot compiles 22 versions of every world shader, 5 basic and 17 more, before the first picture. The game uses a few. No project setting was found that leaves the others out.
+    - *The switch.* `GODOT_MTL_SHADER_LOAD_STRATEGY=lazy` compiles only what is used, as Godot always does on iOS. It has to be in the app's `Info.plist` (`application/additional_plist_content`, `LSEnvironment`), and holds when the app is started from the Finder or with `open`.
+
+      | | without | with |
+      |---|---|---|
+      | Ready, a Mac that never ran the game (3 runs without; 4 with) | 130 to 131 s | 54 s |
+      | Ready, a Mac that knows an older build (phase 3 of the places; 3 runs each) | 10.8, 11.4, 12.3 s | 14.9, 14.9, 15.1 s |
+      | Title, later starts | 2.9 s | 2.9 s |
+      | GPU time, mean of the eight views of `still.tscn` (3 runs each) | 17.74 ms | 17.99 ms |
+
+    - *Why it was left out.* It saves 77 s once on each new Mac, but costs 0.25 ms on every frame (0.12 to 0.31 by view, the same in whatever order the versions ran), and new builds start 3 s later on a Mac that knows the game.
+    - *Likely cause of that cost,* read in the source of Godot 4.8 and not proven: in `drivers/metal/rendering_device_driver_metal.cpp` all stages of a shader share one `MTLCompileOptions`, and `setPreserveInvariance` is changed for each. Lazy loading reads it
+      later, when it may hold another stage's value. **If a later Godot mends this, try the switch again:** measure `still.tscn` with and without the variable first.
+    - *Otherwise harmless:* three still views looked the same (flicker in motion was not looked for), and 15 views on all three islands by day, by night and in a storm, right after such a first start, had no frame over 32 ms.
+    - *Four shaders at a time* behind the cover instead of one: about 1 s less, and a line that jumps. Not done.
+    - *Not tried:* the shader baker with Apple's Metal tools. It could save most of the 115 s, but needs Xcode here, and probably macOS 14 for the players, as Godot skips the main shaders for 13. Only worth it if the Mac app goes to others.
+    - *How to measure:* a copy of the app with another `CFBundleIdentifier` and, in an `override.cfg` beside its data, `config/use_custom_user_dir`: then both the caches of macOS and those of Godot are empty, and the saves are never touched. One start at a time.
+  - The time on a Mac that knows an older build hangs on which build that was: 11 to 12 s after phase 3 of the places, 30 s in the one run after the builds of 27 Dec.
   - Left: while the city is built the cover stands still for up to 15 s on that very first start. To check a build, still let the first start run to its end.
 - **Found on the way, not mended:** `src/tools/fight_probe.gd` does not compile any more (`_spawn_guards` wants a place now).
 - Parts 2, 3 and 5 of the older work list are done. So is part 4 (sound): the user chose the car sounds by ear on 25 Dec 2026.
@@ -69,6 +90,29 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
   Checkpoints do not save aircraft: her own are kept by `Helipads`, and others go back to the base. Tests: `test_chapter_three`, `test_races_sollen`. **Not played through by a person yet.**
 
 What could come next on this base, prepared but not built: helicopters with weapons, planes to fly (the cargo plane has a full `AircraftSpec`), hangars of her own, looks to choose for aircraft (`Profile.hangar` keeps `fittings`).
+
+### Two more boats (built 28 Dec 2026)
+Step 6 of the vehicle plan. Models: `tools/blender/boat_designs_2.py`.
+- **Skerrow Dunlin** (`dunlin`), a fast inflatable, 52,000 marks at the boatyard: 98 km/h, 0 to 54 km/h in 1.7 s, stops from top speed in 39 m (the Gannet: 87 km/h, 2.3 s, 37 m). The police have none.
+  In "Round the Skerries" she left everyone behind, so one rival brings a Dunlin when Ines does, and only then. Stand-ins of equal skill come 3 s apart (`test_races_afloat`).
+- **The trawler Marthe Elin** (`trawler`, 19 m; `TrawlerDay`, `TrawlerService`, `Trawler`): leaves the fishing quay at 5:00, tows two legs off the south-west coast, is home by 15:00 and lies there overnight.
+  By the clock she is somewhere at any time; within 600 m she is a real boat with a skipper and a deckhand. She stops for swimmers, goes round boats, and waits during boat races and story jobs with a boat.
+  Ines can climb aboard, walk on the deck under way and take the wheel: the crew jumps, it counts as theft, and she makes 18 km/h. Taken or sunk, she is replaced the next day (`Profile.trawler_lost`).
+- `trawler` stays out of `CarSpec.BOATS`: `test_boats` allows 0.25 m between hull and swell, and so deep a hull strays up to 0.54.
+- **Not checked:** the sounds (the patrol car's six and the recorded lorry), a gamepad, "Lee Shore" played beside the trawler.
+- **Weak points:** on deck the camera passes through net drum and wheelhouse; gulls look large close to the camera; the far picture has no wake.
+- Tests: `test_more_boats`, `test_trawler`, `test_races_afloat`.
+
+### Motorcycles, a trial in the test block (28 Dec 2026)
+Step 4 of the vehicle plan, first part. **They wait for the user's ride:** nothing of them is in the islands' streets, garage or shops yet.
+- **Try them:** `godot --path . res://scenes/test_block.tscn` (both stand left of the start, a slalom straight ahead, a small ramp and a hill to its right), or `res://scenes/sandbox.tscn` with traffic and HUD.
+  F gets on and off and picks a fallen bike up, W throttle, S brake and then push back, A and D lean, Space locks the rear wheel. Getting off above 25 km/h is a fall.
+- **Quillan Thimble** (`scooter`): 0 to 60 in 5.3 s, 86 km/h. **Astrel Whimbrel** (`road_bike`): 0 to 100 in 3.7 s, 233 km/h. Drawn by `tools/blender/build_bikes.py`.
+- **How it works** (`src/vehicles/bike.gd`, a `Car` with two wheels): the bar asks for a bend, the bike tips to the lean that bend needs, and the bend follows from the lean. Minutes of random full keys, dry and wet, made neither fall.
+- **Falling off:** a wall at 40 km/h or a crooked landing throws her (`Player.thrown_off`). She tumbles, gets up and can ride the same bike again. At 80 km/h it costs about half her health, at 170 it is the end.
+- **Not checked:** the feel, the sound (the hatch's old engine and the Shearwater's ten, for now), a gamepad, frame times, police chases, shooting from the saddle.
+- **To tune:** `BAR_IN`, `BAR_OUT`, `LEAN_PULL_BIKE`, `THROW_AT` and `HURT` in `bike.gd`; `lean_limit`, `lean_speed` and `grip` in the two `.tres` files; `TILT` in `camera_rig.gd`.
+- Tests: `test_bikes`. The names were looked for on the web on 28 Dec 2026; the road bike's first name belonged to a real motorcycle.
 
 ### Two special cars by phone (built 26 Dec 2026, the Hammerman rebuilt on 27 Dec after the user's first drive)
 Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire brings it to the nearest road. Nobody else has one: not in traffic, at the kerb, in shops, side jobs or rivals' hands.
@@ -354,6 +398,8 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 3. Places worth walking into: all phases of `docs/PLACES.md` are built. Next is what the user says after playing them.
 
 ### Waiting for the user
+- **Try the Dunlin** (boatyard, 52,000 marks) and **board the Marthe Elin** (fishing quay before 5:00 or after 15:00, else off the south-west coast). Say whether the inflatable is too fast, and listen to both engines.
+- **Ride the two motorcycles in the test block** (see "Motorcycles, a trial"): say whether leaning, braking, sliding and falling off feel right. They come to the streets after that.
 - **Look at the cover** on the first start of the new app: whether "Preparing the harbour" may stay, or other words.
 - **Drive the road through the power station** in the Ashworks, by day and by night, and play "Pressure Drop" there: the first valve is now in the yard before the turbine hall. Say whether the station still looks like one plant.
 - **Follow a side story** (phone, "Side stories"): ask Cass about the third chair, Suvi about her bells, or Pim about the nine-year score once they are friends. Look at the walls: every house remembers something. Say whether the hints are enough,

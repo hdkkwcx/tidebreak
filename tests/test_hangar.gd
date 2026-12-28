@@ -189,3 +189,31 @@ func test_an_old_save_with_aircraft_on_pads() -> void:
 	check(game.profile.save(path) == OK, "it cannot be saved again")
 	var again := Profile.restore(path)
 	check(again.hangar.size() == 2 and again.hangar[0].pad == Helipads.HANGAR and again.hangar[0].outside and again.pads.size() == 2, "something is lost on the way back")
+
+
+## The race of the old runway comes along here and turns off at the end: neither the wreck nor what waits for her may stand on its way.
+func test_the_race_has_its_way() -> void:
+	var game := await _fresh()
+	_entry(&"bustard", true)
+	await _seconds(2.0)
+	var plot := game.helipads.hangar.transform.affine_inverse()
+	var line := game.races.line_of(&"old_runway")
+	var room := SphereShape3D.new()
+	room.radius = 1.4
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = room
+	query.collision_mask = 0b1111
+	var looked := 0
+	for i in line.points.size():
+		var here := plot * line.points[i]
+		if absf(here.x) > 148.0 or here.z < 4.0 or here.z > 56.0:
+			continue
+		var aside := (line.points[mini(i + 1, line.points.size() - 1)] - line.points[maxi(i - 1, 0)]).normalized().cross(Vector3.UP)
+		for off: float in [-5.0, -2.5, 0.0, 2.5, 5.0]:
+			var ground := game.helipads.hangar.transform.origin.y
+			var at := line.points[i] + aside * off
+			query.transform.origin = Vector3(at.x, ground + 2.2, at.z)
+			looked += 1
+			for found in game.get_world_3d().direct_space_state.intersect_shape(query, 4):
+				check(false, "%s stands on the way at %s" % [found.collider, (plot * at).round()])
+	check(looked > 100, "only %d places looked at" % looked)

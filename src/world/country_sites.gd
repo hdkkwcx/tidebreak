@@ -47,9 +47,9 @@ static func _airstrip(kit: SiteKit) -> void:
 	kit.paving(60.0, 26.5, 84.0, 32.0, OLD_TARMAC * 0.95, 12, 0.05, 1.0)
 	kit.paving(84.0, 14.0, 140.0, 32.0, OLD_TARMAC * 0.95, 12, 0.05, 1.0)
 	kit.paving(84.0, -0.5, 92.0, 14.0, OLD_TARMAC, 12, 0.05, 1.0)
-	kit.paving(2.0, 14.0, 26.0, 32.0, OLD_TARMAC * 0.9, 12, 0.05, 1.0)  # where the club's own machine stands, see AcreHangar.CLUB
+	kit.paving(-16.0, 12.0, 26.0, 32.0, OLD_TARMAC * 0.9, 12, 0.05, 1.0)  # where the club's own machine stands, see AcreHangar.CLUB
 	_hangar(kit)
-	_plane(kit, Vector3(129.0, 0.05, 22.0), 25.0)
+	_plane(kit, Vector3(-5.0, 0.05, 20.0), 25.0)  # not at the east end: the race of the old runway turns off there
 	# The tower: a hut on legs with glass all round.
 	kit.block(Vector3(44, 0, 18), Vector3(50, 5.4, 24), Color(0.78, 0.74, 0.64))
 	kit.box(Vector3(43.2, 5.4, 17.2), Vector3(50.8, 5.7, 24.8), SiteKit.DARK)
@@ -70,14 +70,14 @@ static func _airstrip(kit: SiteKit) -> void:
 	for i in 5:
 		kit.prop(&"drum", Vector3(58.5 - (i % 3) * 0.8, 0.05, 12.0 + (i / 3) * 0.8), i * 40.0)
 	kit.prop(&"pallets", Vector3(57.5, 0.05, 16.5), 12.0)
-	kit.prop(&"skip", Vector3(136.5, 0.05, 29.5), 80.0)
+	kit.prop(&"skip", Vector3(-13.5, 0.05, 17.0), 80.0)
 	for i in 26:  # weeds in the joints
 		kit.prop(&"tuft", Vector3(-146.0 + r.randi_range(0, 10) * 29.2, 0.0, r.randf_range(32.5, 53.5)), r.randf() * 360.0, r.randf_range(0.7, 1.3))
 	kit.fence(Vector3(-149, 0, 1.0), Vector3(82, 0, 1.0), 1.15, SiteKit.WOOD)
 	kit.fence(Vector3(94, 0, 1.0), Vector3(149, 0, 1.0), 1.15, SiteKit.WOOD)
 	LandfallSites.sign_board(kit, Vector3(98.0, 0, 3.0), "AIRSTRIP CLOSED", "NO LANDING")
 	kit.lamp(Vector3(80.0, 0.0, 3.6), 0.0)
-	kit.spot(Vector3(126.0, 0.05, 19.5), 160.0, &"Fixing_Kneeling", &"dockworker", Vector2(10.0, 18.5), 0.8)
+	kit.spot(Vector3(-8.0, 0.05, 17.5), 160.0, &"Fixing_Kneeling", &"dockworker", Vector2(10.0, 18.5), 0.8)
 	kit.spot(Vector3(70.5, 0.05, 4.6), 0.0, &"Idle_FoldArms", &"dockworker", Vector2(9.0, 19.0), 0.6, 0, false)
 
 

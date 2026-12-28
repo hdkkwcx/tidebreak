@@ -3,11 +3,12 @@ extends Shop
 ## Tidebreak Boatyard: Teodor sells boats, mends and paints them, and keeps three of Ines's at the jetty.
 
 const ROOM := 3
-const STOCK: Array[StringName] = [&"tern", &"auk", &"gannet"]
+const STOCK: Array[StringName] = [&"tern", &"auk", &"gannet", &"dunlin"]
 const ABOUT := {
 	&"tern": "Open workboat. Light, quick to turn, forgives most things.",
 	&"auk": "Crab boat with a wheelhouse. Slow, and shrugs off a ramming.",
-	&"gannet": "Varnished runabout. The fastest thing on this side of the island.",
+	&"gannet": "Varnished runabout. Quick, and the handsomest thing on this side of the island.",
+	&"dunlin": "Rigid inflatable. Nothing afloat here is faster. Wet, loud, and you stand.",
 }
 const PAPERS := 0.18  # share of a boat's price for papers that say it was always hers
 const SECOND_HAND := 0.55
@@ -25,7 +26,7 @@ func title() -> String:
 
 ## Starts with the boat she came in, or one of her own.
 func pick_first() -> void:
-	var boat := player.car as Boat
+	var boat := player.car as Boat if player.car is not Trawler else null  # nobody has papers for that one
 	if boat == null:
 		boat = _visiting()
 	if boat and Moorings.slip_of(boat).is_empty():
@@ -168,7 +169,7 @@ func _sell() -> void:
 func _visiting() -> Boat:
 	for node in player.get_tree().get_nodes_in_group("boats"):
 		var boat := node as Boat
-		if boat.driver == null and not boat.wrecked and Moorings.slip_of(boat).is_empty() and boat.has_meta(&"taken"):
+		if boat is not Trawler and boat.driver == null and not boat.wrecked and Moorings.slip_of(boat).is_empty() and boat.has_meta(&"taken"):
 			var near := Berths.nearest(boat.global_position)
 			if near.id == Berths.YARD and near.away < 6.0:
 				return boat

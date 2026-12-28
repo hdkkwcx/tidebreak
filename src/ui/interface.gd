@@ -165,7 +165,7 @@ func save_game() -> bool:
 func _where_to_wake() -> Vector3:
 	var here := Aircraft.below(game.player)
 	var craft := game.player.car as Aircraft
-	if not game.player.car is Boat and not game.player.swimming and not (craft and craft.over_water):
+	if not game.player.car is Boat and not game.player.swimming and game.player.on_deck == null and not (craft and craft.over_water):
 		return here
 	var best := Berths.landing(Berths.YARD)
 	for id in Berths.JETTIES:
@@ -610,7 +610,7 @@ func _prompt(hud: Hud) -> void:
 	if game.player.cover and not game.player.aiming:
 		hud.prompts.append([&"cover", "Leave cover"])
 	elif is_instance_valid(_car_near) and game.player.car == null:
-		hud.prompts.append([&"enter_vehicle", "Get on" if _car_near is Bike else "Get aboard" if _car_near is Boat or _car_near is Aircraft else "Get in"])
+		hud.prompts.append([&"enter_vehicle", "Get on" if _car_near is Bike else "Take the wheel" if _car_near is Trawler else "Get aboard" if _car_near is Boat or _car_near is Aircraft else "Get in"])
 	elif game.player.car and _radio_hint > 0.0:
 		hud.prompts.append([&"radio_next", "Radio"])
 	if game.player.nozzle:

@@ -91,6 +91,18 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
 
 What could come next on this base, prepared but not built: helicopters with weapons, planes to fly (the cargo plane has a full `AircraftSpec`), hangars of her own, looks to choose for aircraft (`Profile.hangar` keeps `fittings`).
 
+### Two more boats (built 28 Dec 2026)
+Step 6 of the vehicle plan. Models: `tools/blender/boat_designs_2.py`.
+- **Skerrow Dunlin** (`dunlin`), a fast inflatable, 52,000 marks at the boatyard: 98 km/h, 0 to 54 km/h in 1.7 s, stops from top speed in 39 m (the Gannet: 87 km/h, 2.3 s, 37 m). The police have none.
+  In "Round the Skerries" she left everyone behind, so one rival brings a Dunlin when Ines does, and only then. Stand-ins of equal skill come 3 s apart (`test_races_afloat`).
+- **The trawler Marthe Elin** (`trawler`, 19 m; `TrawlerDay`, `TrawlerService`, `Trawler`): leaves the fishing quay at 5:00, tows two legs off the south-west coast, is home by 15:00 and lies there overnight.
+  By the clock she is somewhere at any time; within 600 m she is a real boat with a skipper and a deckhand. She stops for swimmers, goes round boats, and waits during boat races and story jobs with a boat.
+  Ines can climb aboard, walk on the deck under way and take the wheel: the crew jumps, it counts as theft, and she makes 18 km/h. Taken or sunk, she is replaced the next day (`Profile.trawler_lost`).
+- `trawler` stays out of `CarSpec.BOATS`: `test_boats` allows 0.25 m between hull and swell, and so deep a hull strays up to 0.54.
+- **Not checked:** the sounds (the patrol car's six and the recorded lorry), a gamepad, "Lee Shore" played beside the trawler.
+- **Weak points:** on deck the camera passes through net drum and wheelhouse; gulls look large close to the camera; the far picture has no wake.
+- Tests: `test_more_boats`, `test_trawler`, `test_races_afloat`.
+
 ### Motorcycles, a trial in the test block (28 Dec 2026)
 Step 4 of the vehicle plan, first part. **They wait for the user's ride:** nothing of them is in the islands' streets, garage or shops yet.
 - **Try them:** `godot --path . res://scenes/test_block.tscn` (both stand left of the start, a slalom straight ahead, a small ramp and a hill to its right), or `res://scenes/sandbox.tscn` with traffic and HUD.
@@ -386,6 +398,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 3. Places worth walking into: all phases of `docs/PLACES.md` are built. Next is what the user says after playing them.
 
 ### Waiting for the user
+- **Try the Dunlin** (boatyard, 52,000 marks) and **board the Marthe Elin** (fishing quay before 5:00 or after 15:00, else off the south-west coast). Say whether the inflatable is too fast, and listen to both engines.
 - **Ride the two motorcycles in the test block** (see "Motorcycles, a trial"): say whether leaning, braking, sliding and falling off feel right. They come to the streets after that.
 - **Look at the cover** on the first start of the new app: whether "Preparing the harbour" may stay, or other words.
 - **Drive the road through the power station** in the Ashworks, by day and by night, and play "Pressure Drop" there: the first valve is now in the yard before the turbine hall. Say whether the station still looks like one plant.

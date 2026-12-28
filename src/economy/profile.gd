@@ -11,6 +11,7 @@ var weapons: Dictionary[StringName, Dictionary] = {}
 var garage: Array[Dictionary] = []
 ## Boats kept at the yard: {type, paint: Color, health: 0 to 1}. They lie at its jetty.
 var boats: Array[Dictionary] = []
+var trawler_lost := -1  ## The day on which the Marthe Elin was taken or sunk. The next one brings another.
 ## Aircraft kept at her pads: {type, paint: Color, health: 0 to 1, fittings: slot -> what is fitted, pad}. Health 0 is a wreck that can be rebuilt.
 var hangar: Array[Dictionary] = []
 var pads: Array[StringName] = []  # pads she has paid for, see Helipads
@@ -69,7 +70,7 @@ func save(path: String) -> Error:
 	var data := {
 		"version": VERSION, "money": money, "weapons": weapons, "cars": [], "finished": finished, "outfit": outfit,
 		"position": position, "hour": hour, "day": day, "weather": weather, "seconds_played": seconds_played,
-		"garage": garage, "boats": boats, "hangar": hangar, "pads": pads, "found": found, "field": field, "races": races, "letters": letters, "letter_gifts": letter_gifts, "masts": masts, "masts_found": masts_found, "mast_gifts": mast_gifts, "wardrobe": wardrobe, "armour": armour, "read": read, "job": job, "town": town,
+		"garage": garage, "boats": boats, "trawler_lost": trawler_lost, "hangar": hangar, "pads": pads, "found": found, "field": field, "races": races, "letters": letters, "letter_gifts": letter_gifts, "masts": masts, "masts_found": masts_found, "mast_gifts": mast_gifts, "wardrobe": wardrobe, "armour": armour, "read": read, "job": job, "town": town,
 	}
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:
@@ -102,6 +103,7 @@ static func restore(path: String) -> Profile:
 		for type: StringName in data.cars:
 			profile.garage.append({"type": type, "paint": Color.TRANSPARENT, "health": 1.0, "tyres": &"harbour"})
 		profile.boats.assign(data.get("boats", []))
+		profile.trawler_lost = data.get("trawler_lost", -1)
 		profile.hangar.assign(data.get("hangar", []))
 		profile.pads.assign(data.get("pads", []))
 		profile.found.assign(data.get("found", []))

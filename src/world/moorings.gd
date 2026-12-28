@@ -42,7 +42,7 @@ func _physics_process(delta: float) -> void:
 
 ## Ropes for a boat left beside a jetty.
 func tie_up(boat: Boat) -> void:
-	if not boat.wrecked and Berths.nearest(boat.global_position).away < REACH:
+	if not boat is Trawler and not boat.wrecked and Berths.nearest(boat.global_position).away < REACH:
 		boat.moor()
 
 
@@ -131,7 +131,8 @@ func _is_left(at: Vector3) -> bool:
 
 func is_free(at: Vector3) -> bool:
 	for node in get_tree().get_nodes_in_group("boats"):
-		if (node as Node3D).global_position.distance_to(at) < 5.0 and not node.is_queued_for_deletion():
+		var room := 5.0 if (node as Boat).body_size.z < 10.0 else 13.0  # a ship takes up more of the jetty
+		if (node as Boat).global_position.distance_to(at) < room and not node.is_queued_for_deletion():
 			return false
 	return true
 

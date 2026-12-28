@@ -388,9 +388,14 @@ func _clear_ahead(speed: float) -> float:
 	if not space.intersect_shape(_query, 1).is_empty():
 		return 0.0
 	var clear := 0.0
-	var pieces := ceili(reach / LOOK)
-	for i in pieces:
-		var ahead := _sample(distance + nose + reach * (i + 1) / pieces)
+	var step := reach / ceili(reach / LOOK)
+	var to_exit := _exit_distance() - distance - nose
+	var looked := 0.0
+	while looked < reach - 0.01:
+		# One piece ends where the lane does: straight on to the road round the corner it would pass beside whoever stands at the line.
+		var until := minf(looked + step, reach)
+		looked = to_exit if looked < to_exit - 0.5 and until > to_exit else until
+		var ahead := _sample(distance + nose + looked)
 		var to := ahead.origin + Vector3.UP * 0.8
 		_query.transform = Transform3D(basis, from)
 		_query.motion = to - from

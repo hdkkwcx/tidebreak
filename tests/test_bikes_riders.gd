@@ -174,3 +174,39 @@ func test_pulling_one_off() -> void:
 	check(not bike.fallen and bike.driver == _game.player and bike.find_children("*", "RiderDriver", false, false).is_empty(), "two ride it")
 	Events.crime_committed.disconnect(note)
 	await _end()
+
+
+## A car on its way to a junction sees a bike that stands at the line, from wherever it looks. It once looked past it, to the road round
+## the corner.
+func test_a_narrow_one_at_the_line_is_seen() -> void:
+	await _start()
+	var graph := _game.graph
+	var looks := 0
+	for road in graph.roads.size():
+		if graph.roads[road].length < 60.0:
+			continue
+		var last := graph.roads[road].length - TrafficDriver.INSET
+		var bike := Car.create(&"scooter") as Bike
+		bike.transform = graph.lane_transform(road, true, 0, last - 1.5).translated(Vector3.UP * 0.15)
+		bike.freeze = true
+		_game.population.add_child(bike)
+		var car := Car.create(&"saloon")
+		car.freeze = true
+		_game.population.add_child(car)
+		var driver := TrafficDriver.new()
+		driver.graph = graph
+		car.add_child(driver)
+		driver.set_physics_process(false)
+		for away: float in [8.0, 10.0, 12.0, 14.0]:
+			car.global_transform = graph.lane_transform(road, true, 0, last - 1.5 - away).translated(Vector3.UP * 0.3)
+			await physics_frames(2)
+			driver.start(road, true, 0, last - 1.5 - away)
+			var gap := away - (car.body_size.z + bike.body_size.z) * 0.5
+			var seen := driver._clear_ahead(6.1)
+			looks += 1
+			check(seen < gap + 0.8, "road %d: from %.0f m it sees %.1f m of free road, and there are %.1f" % [road, away, seen, gap])
+		car.free()
+		bike.free()
+	print("    %d looks" % looks)
+	check(looks >= 16, "only %d looks" % looks)
+	await _end()

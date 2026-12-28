@@ -100,7 +100,9 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	speed = state.linear_velocity.dot(forward)
 	# Of the rear wheel: in a tight bend the middle moves askew without anything sliding.
 	var tail := state.get_velocity_at_local_position(xf.basis * spec.wheel_positions[REAR_LEFT])
-	var aside := xf.basis.x.slide(Vector3.UP).normalized()
+	# Leaning on a slope, the first of these is not square to its nose: it runs wide downhill and turns in too far uphill. Hers was tried and
+	# approved like that, so it stays. Whoever the computer has riding could not keep to his lane with it.
+	var aside := xf.basis.x.slide(Vector3.UP).normalized() if driver else forward.cross(Vector3.UP).normalized()
 	slide = atan2(tail.dot(aside), speed) if speed > 4.0 else 0.0
 	_front_way = atan2(state.get_velocity_at_local_position(xf.basis * spec.wheel_positions[FRONT_LEFT]).dot(aside), maxf(speed, 1.0))
 	lean = atan2(-xf.basis.x.y, xf.basis.y.y)

@@ -10,7 +10,7 @@ func _init() -> void:
 func _deliver(near: Vector3) -> String:
 	await _stand(near)
 	var game := _world.game
-	if not _rounds.send(&"box_van"):
+	if not await _send(&"box_van"):
 		return "no van came"
 	var call := _rounds.call as Delivery
 	var run := [call]  # an array, because the call is freed on the way and a lambda may not hold it then
@@ -18,7 +18,9 @@ func _deliver(near: Vector3) -> String:
 	var car := call.car
 	if game.population._in_view(car.global_position):
 		return "it appeared in her sight"
-	var drive := await _until(func() -> bool: return call.stage != CallOut.Stage.DRIVING, 100.0)
+	var drive := await _until(func() -> bool: return not is_instance_valid(run[0]) or run[0].stage != CallOut.Stage.DRIVING, 100.0)
+	if not is_instance_valid(run[0]):
+		return "it was gone before it got there"
 	if call.stage != CallOut.Stage.WORKING:
 		return "it did not get there: %s" % call.trouble
 	var facts := game.map.info[call.way.road]
@@ -85,10 +87,12 @@ func test_deliveries_on_skelmar() -> void:
 ## Ines gets in while the driver is at the door: he runs, his carton lies where he let go of it, and nothing is left behind.
 func test_the_van_can_be_taken() -> void:
 	await _open(Vector3(250, 8, 230))
-	check(_rounds.send(&"box_van"), "no van came")
+	check(await _send(&"box_van"), "no van came")
 	var call := _rounds.call as Delivery
 	var car := call.car
-	await _until(func() -> bool: return call._carton != null, 60.0)
+	if not await _until_round(call, func() -> bool: return call._carton != null, 60.0):
+		await _close()
+		return
 	await physics_frames(TICKS)
 	check(call._carton != null and call.crew.size() == 1, "the driver has nothing in hand")
 	var driver := call.crew[0]
@@ -115,7 +119,7 @@ func test_it_keeps_out_of_jobs_and_races() -> void:
 	check(_rounds.is_busy(), "it sets out during a race")
 	_world.game.races.running = &""
 	_world.game.population.max_cars = 0
-	check(_rounds.send(&"box_van"), "no van came")
+	check(await _send(&"box_van"), "no van came")
 	await physics_frames(60)
 	_world.game.races.running = &"test"
 	var gone := await _until(func() -> bool: return not is_instance_valid(_rounds.call) or _rounds.call.stage == CallOut.Stage.OVER, 90.0)

@@ -19,6 +19,7 @@ const AGAIN := 6.0  # seconds until it looks again where it found nothing
 const TAIL := 9.0  # metres kept from the junction behind, so that whoever waits does not stand in it
 const HEAD := 20.0  # and from the one ahead, to come out from the kerb before it
 const FROM_RAILS := 4.6
+const CARRY := 13.0  # metres from the middle of the van to the door
 const PASTS: Array[float] = [4.5, 1.5, 8.0, -2.0, 11.5, -5.5]  # metres the vehicle stops beyond the door
 
 var game: Game
@@ -262,8 +263,8 @@ func way_to(door: Transform3D) -> Dictionary:
 			continue  # across the road
 		for past in PASTS:
 			var stop := stop_on(base.road, base.from_a, base.along + past, spec)
-			if stop.is_empty():
-				continue
+			if stop.is_empty() or stop.at.distance_to(door.origin) > CARRY:
+				continue  # round the corner there may be steps or a fence between the two
 			var way := WayIn.search(game.graph, stop, LENGTHS, game.rescue._is_hidden)
 			if not way.is_empty():
 				return way

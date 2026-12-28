@@ -12,7 +12,7 @@ func test_in_traffic() -> void:
 	var population := _world.game.population
 	population.max_cars = 26
 	await physics_frames(TICKS * 8)
-	check(_rounds.send(&"refuse_lorry"), "no lorry came")
+	check(await _send(&"refuse_lorry"), "no lorry came")
 	var run := [_rounds.call]
 	var car: Car = run[0].car
 	var stuck := {}

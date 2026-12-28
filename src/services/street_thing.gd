@@ -49,7 +49,7 @@ static func create(what: StringName, colour := 0) -> StreetThing:
 ## Taken in hand: nothing moves it any more but whoever holds it.
 func hold(on: bool) -> void:
 	held = on
-	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	freeze_mode = RigidBody3D.FREEZE_MODE_STATIC  # a kinematic one flings whoever stands on it when it changes hands
 	freeze = on
 	collision_layer = 0 if on else 1 << 3
 	collision_mask = 0 if on else 0b1111
@@ -63,6 +63,18 @@ func put_down(at: Vector3, ahead: Vector3) -> void:
 	hold(false)
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+
+
+## Whether somebody stands on top of it.
+func bears() -> bool:
+	var size: Vector3 = SIZES[kind]
+	var room := BoxShape3D.new()
+	room.size = Vector3(size.x, 0.3, size.z)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = room
+	query.collision_mask = 1 << 1
+	query.transform = global_transform.translated_local(Vector3.UP * (size.y + 0.2))
+	return not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 func is_upright() -> bool:

@@ -144,7 +144,7 @@ func _empty(who: CrewMember, bin: StreetThing, number: int) -> Array:
 	var stuck := _give_up.bind(who, number)
 	var at_home := func() -> Vector3: return home.origin
 	return [
-		{"reach": func() -> Array: return [handle, home * Vector3(0.25, 0.05, REACH + 0.35)], "close": 0.45, "pace": WALK, "face": at_home, "clip": &"Interact", "seconds": 0.5, "finish": _take.bind(who, bin), "otherwise": stuck},
+		{"reach": func() -> Array: return [handle, home * Vector3(0.25, 0.05, REACH + 0.35)], "close": 0.45, "pace": WALK, "face": at_home, "clip": &"Interact", "seconds": 0.5, "finish": _take.bind(who, bin, number), "otherwise": stuck},
 		{"face": at_home, "clip": &"Walk_Carry", "seconds": 0.45, "each": _swing_to.bind(_in_hand())},
 		{"reach": func() -> Array: return [behind(0.0, 1.45), behind(0.0, 1.9), behind(0.35, 1.7)], "wide": 0.42, "close": 0.5, "pace": WALK, "pushes": true, "face": tail, "clip": &"Walk_Carry", "seconds": 0.5, "finish": _hook.bind(who, bin), "otherwise": stuck},
 		{"face": tail, "clip": &"Interact", "seconds": 0.5, "each": _swing_to.bind(Transform3D(Basis.IDENTITY, HOOKED))},
@@ -172,7 +172,10 @@ func _swing_to(share: float, goal: Transform3D) -> void:
 		_taken.transform = _from.interpolate_with(goal, smoothstep(0.0, 1.0, share))
 
 
-func _take(who: CrewMember, bin: StreetThing) -> void:
+func _take(who: CrewMember, bin: StreetThing, number: int) -> void:
+	if bin.bears():
+		_steps[who] = _give_up(who, number)
+		return
 	_taken = bin
 	who.pushes = true
 	_give(bin, who)

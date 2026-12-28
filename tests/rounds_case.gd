@@ -31,6 +31,15 @@ func _open(at: Vector3, hour := 8.0, day := 1) -> void:
 	await _stand(at)
 
 
+## Sends one out. It looks at a few streets at a time, and the game too asks again and again.
+func _send(what: StringName) -> bool:
+	for i in 20:
+		if _rounds.send(what):
+			return true
+		await physics_frames(1)
+	return false
+
+
 ## Puts Ines on the ground at a place, with everything round it there.
 func _stand(at: Vector3) -> void:
 	_world.load_around(at)
@@ -62,6 +71,14 @@ func _until(condition: Callable, seconds: float) -> float:
 			return tick * 6.0 / TICKS
 		await physics_frames(6)
 	return INF
+
+
+## The same for something that a round comes to. False, and a failure, if the round ended by itself before that.
+func _until_round(call: StreetRound, condition: Callable, seconds: float) -> bool:
+	var run := [call]  # an array, because a lambda may not hold a call that has been freed
+	await _until(func() -> bool: return not is_instance_valid(run[0]) or condition.call(), seconds)
+	check(is_instance_valid(run[0]), "the round ended by itself")
+	return is_instance_valid(run[0])
 
 
 func _crews() -> int:

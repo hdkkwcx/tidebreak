@@ -126,6 +126,10 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `CallOut` is one such drive. Its crew works through lists of steps (dictionaries, described at the top of the file); a subclass fills `_steps` in `_begin_work()` and
   says in `_pack_up()` how to stop half way. `CrewMember` is a `Pedestrian` on duty: `way`, `doing`, `facing`, `pushes`, `ducks`. `FootWay.between(...)` finds a way on foot, a
   few squares a tick: call `advance()` until it says true.
+- `PortMaren.rounds` (`Rounds`): what comes to the streets every morning, one at a time and never during a job or a race. `due()` says what may come at this hour, `send(what)`
+  sends it at once. `StreetRound` is a `CallOut` without a siren, driven by a `RoundDriver`: `Delivery` (a van to a shop) and `RefuseRound` (the lorry, `Rounds.plan` lays out its
+  stops and bins). `StreetThing` is a carton or a bin: `hold`, `put_down`, `open`. A loader on a moving vehicle has `CharacterModel.aboard` set, so that the feet stay on the step.
+- A vehicle with three wheels has two front mounts less than 0.1 m from the middle: they share one wheel, see `VehicleModel._add_wheels`.
 - Whoever they come for carries the meta `Population.AWAITED` and is not recycled. `TrafficDriver.kept_clear` lists vehicles whose crew is out: traffic stops well behind them.
 - `CarSpec.frailty`: share of every knock, bullet and blast that a vehicle feels, 1 without armour. `VehicleDamage` applies it, so pass the full amount.
 - `VehicleDamage`: a wreck burns for `BURNS` seconds, or up to `BURNS_AWAITED` while `awaited` is set. `douse(share)` brings `heat` down from 1 to 0.

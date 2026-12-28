@@ -7,7 +7,7 @@ extends RoundsCase
 func _collect(near: Vector3) -> String:
 	await _stand(near)
 	var game := _world.game
-	if not _rounds.send(&"refuse_lorry"):
+	if not await _send(&"refuse_lorry"):
 		return "no lorry came"
 	var call := _rounds.call as RefuseRound
 	var run := [call]  # an array, because the call is freed on the way and a lambda may not hold it then

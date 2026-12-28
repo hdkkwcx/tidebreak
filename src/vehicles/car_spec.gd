@@ -76,6 +76,7 @@ static var _kept: Dictionary[StringName, CarSpec] = {}  # held on to, or every d
 @export var draft := 0.0  ## How deep a boat sits. 0 for everything with wheels.
 @export var hull_drag := Vector2(60.0, 13.0)  ## Newtons per m/s and per (m/s)^2 ahead; sets the top speed.
 @export var turn_rate := 0.95  ## Radians a second at full helm.
+@export var helm := 3.6  ## How soon she answers it. Less for heavy ones, which take their time to turn and to stop turning.
 
 
 func is_boat() -> bool:

@@ -170,7 +170,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var wanted := -steer_angle / max_steer * spec.turn_rate * way * lerpf(1.0, 0.72, smoothstep(10.0, 20.0, ahead))
 		var spin := state.angular_velocity
 		var inertia := mass * (spec.body_size.z ** 2 + spec.body_size.x ** 2) / 12.0
-		state.apply_torque(Vector3.UP * (wanted - spin.y) * inertia * 3.6 * wet)
+		state.apply_torque(Vector3.UP * (wanted - spin.y) * inertia * spec.helm * wet)
 		var up := xf.basis.y
 		if up.y < 0.35:  # knocked over: rolled back up about her length, whichever side is nearer
 			state.apply_torque(forward * (-1.0 if xf.basis.x.y > 0.0 else 1.0) * -1.0 * mass * RIGHTING * 3.4)

@@ -127,6 +127,8 @@ func _process(delta: float) -> void:
 		if car is Aircraft:
 			var craft := car as Aircraft
 			focus = xf.origin + Vector3.UP * (craft.flight().rotor_hub.y * 0.8)
+			if craft.arms:  # it has to see past itself
+				focus.y += 2.3
 			wanted_distance = craft.body_size.z * 1.05 + 3.2 + clampf(absf(car.speed) * 0.05, 0.0, 3.5)
 		wanted_fov = 64.0 + clampf(absf(car.speed) * 0.32, 0.0, 16.0) + car.burn * 7.0
 		shoulder = 0.0
@@ -139,7 +141,10 @@ func _process(delta: float) -> void:
 				travel = -xf.basis.z
 			var weight := 1.0 - exp(-2.8 * delta)
 			yaw = lerp_angle(yaw, atan2(-travel.x, -travel.z), weight)
-			pitch = lerpf(pitch, -0.17, weight)
+			var tilt := -0.17
+			if car is Aeroplane:  # it goes where it looks: see the ground come up, and the sky when it climbs
+				tilt = clampf(-0.14 + atan2(car.linear_velocity.y, maxf(car.speed, 8.0)) * 0.7, -0.55, 0.12)
+			pitch = lerpf(pitch, tilt, weight)
 	elif is_instance_valid(limp):
 		focus = limp.position_now() + Vector3.UP * 0.7
 		wanted_distance = 4.2

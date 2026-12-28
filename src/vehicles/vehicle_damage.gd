@@ -311,29 +311,34 @@ func explode() -> void:
 
 
 func _blast(centre: Vector3) -> void:
+	burst(get_world_3d().direct_space_state, centre, _culprit if is_instance_valid(_culprit) else null, [car.get_rid()], car.driver)
+
+
+## Throws aside and hurts everything round a place, whoever sits in the middle of it most. Buildings feel nothing.
+static func burst(space: PhysicsDirectSpaceState3D, centre: Vector3, by: Node3D, spared: Array[RID], inside: Node3D = null) -> void:
 	var sphere := SphereShape3D.new()
 	sphere.radius = BLAST_RADIUS
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = sphere
 	query.transform = Transform3D(Basis.IDENTITY, centre)
 	query.collision_mask = 0b1110
-	query.exclude = [car.get_rid()]
+	query.exclude = spared
 	var reached: Array[Node3D] = []
-	for found in get_world_3d().direct_space_state.intersect_shape(query, 64):
+	for found in space.intersect_shape(query, 64):
 		var body := found.collider as Node3D
 		if body and body not in reached:
 			reached.append(body)
-	if car.driver and car.driver not in reached:
-		reached.append(car.driver)
+	if inside and inside not in reached:
+		reached.append(inside)
 	for body in reached:
 		var away := body.global_position + Vector3.UP * 0.5 - centre
-		var strength := 1.0 if body == car.driver else clampf(1.15 - away.length() / BLAST_RADIUS, 0.0, 1.0)
+		var strength := 1.0 if body == inside else clampf(1.15 - away.length() / BLAST_RADIUS, 0.0, 1.0)
 		if strength <= 0.0:
 			continue
 		if body is RigidBody3D:
 			body.apply_impulse((away.normalized() + Vector3.UP * 0.6) * minf(body.mass, 1200.0) * 7.0 * strength)
 		if body.has_method("take_damage"):
-			body.take_damage(DamageInfo.make(BLAST_DAMAGE * strength * (2.2 if body is Car else 1.0), &"fire", centre, away.normalized(), _culprit if is_instance_valid(_culprit) else null))
+			body.take_damage(DamageInfo.make(BLAST_DAMAGE * strength * (2.2 if body is Car else 1.0), &"fire", centre, away.normalized(), by))
 
 
 ## A person struck by the moving car.

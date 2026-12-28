@@ -47,6 +47,7 @@ const TITLES := {
 	&"power_station": ["Power station", &"steam", "Power station"],
 	&"yard_pad": ["Boatyard pad", &"pad", "Helipad"],
 	&"acre_pad": ["Long Acre pad", &"pad", "Helipad"],
+	&"acre_hangar": ["Long Acre hangar", &"pad", "Hangar"],
 	&"northshore_jetty": ["Northshore jetty", &"bollard", "Jetty"],
 	&"westshore_jetty": ["West shore jetty", &"bollard", "Jetty"],
 	&"north_quay_jetty": ["Yacht jetties", &"bollard", "Jetty"],

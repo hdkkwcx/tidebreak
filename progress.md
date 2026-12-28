@@ -34,7 +34,21 @@ Skelmar), lead (Ines Varga), story, look and music.
   but not with a bin. That place is no longer used. Test: `test_every_bin_can_be_brought_back`.
 - **Nobody parks where the shops' van is about to stand** (28 Dec 2026): it chose a free kerb, cars came up there while it was on its way, and it had to unload in the lane. Past two long parked ones the driver found no way to the shop (`test_rounds`: "crew 0 cannot get from ...").
   `Rounds.is_kept_free` keeps the place clear until it leaves. Test: `test_nobody_parks_where_the_van_is_to_stand`. In the tests of the rounds Ines now stands beside the road: in it, she held the van up.
-  **Not mended:** a tram and a van on its round may stand against each other until the van gives up after 130 s (1 of 96 deliveries on Skelmar, at junction 130). `TramService.make_way` moves only ordinary traffic. Handed to whoever works on the traffic.
+- **Traffic gets free again** (28 Dec 2026, branch `traffic-repairs`; all in `TrafficDriver` unless told otherwise):
+  - *A post:* past the sharp bend from road 55 into 17 (Port Maren) cars swing wide, and their nose came up against a post at the far kerb. Drivers look for cars and people only, so they pushed on, and everybody behind them stood. After 3 s without getting anywhere they back off, twice at most, and only when off their lane: before something across the lane it would only cost time (`test_car_delivery` showed it).
+    **Left:** they still swing that wide there. A wider bend, or the post moved, would be the real cure; other posts were not looked for.
+  - *Lost for good:* behind the start of its road a car took the same metres off its place 120 times a second (-36,000 m was seen) and stood for ever. One such car stood in 6 of the 16 long jams counted below.
+  - *Nose to side:* a car that turns and one that waits at the line there often stand at 95 to 155 degrees. That counts as nose to nose now. And nobody waits any longer for somebody whom he blocks himself.
+  - *Tram and van:* a van on its round backs up when a tram stands before it (`TramService.make_way`, `give_way()`). Before, it stood until the round was given up (1 of 96 deliveries on Skelmar, at junction 130).
+  - *People beside the body:* walking pace lasts as long as somebody is there, not for a fixed distance. `test_bus_people` ("hurt 5") had failed in 3 of 10 runs on `main`; 20 of 20 passed since. The light hits on Ines at fires were partly this, partly the test, which puts her down before moving cars.
+  - **Counted** in Port Maren, runs of 300 s with the motorcycles in, 12 before and 24 after. Per 12 runs: jams of 20 s 16 and 6.5, of 12 s 28 and 12; runs with a long one 6 of 12 and 9 of 24. One run held 8 of the 16, and the two dozens after gave 4 and 9 long ones: a sign, no proof.
+    What is left: a sharp corner where the one that waits has somebody close behind, and a second try at the post.
+  - Tests: `test_traffic`, `test_trams`, `test_bus_people`; each new one fails without its repair.
+- **To do: the junction by (-500, 715), Port Maren (53: roads 86, 87, 96)** (counted 28 Dec 2026 with cars sent for to "The Long Way Round"; on `main` just as on `traffic-repairs`):
+  - *It locks for good* in 5 of 40 runs on `main` and 6 of 40 with the repairs: cars from all sides stand in the middle, most hold the junction as booked and nobody has room to back up. The refuse lorry is there in most of them, 1 to 4 m off its lane in the bend of road 96. Nobody is taken away while Ines can see him.
+  - *The garage's driver swings 5 m wide* into road 96 and meets whoever comes: 10 of 438 cars arrived with more than a tenth of damage on `main`, 6 of 452 with the repairs. Hence `test_delivery_to_places` ("race_long_way: 22 m away, health 882") failed once on GitHub (run 52338539218) and passed on the second try.
+  - Both may have one cause with the post at 55 into 17: bends sharper than the cars can turn.
+- **Known causes of second tries:** `test_refuse_traffic` (cars knotted in a junction, also on `main` before 28 Dec 2026, see above) and `test_races_skelmar` (cross traffic drives onto the course at one of 14 junctions. Whether side roads should wait during a race is for the user to decide).
 - **`test_pursuit` fails now and then** ("the driver did not run", 3 of 360 on `main` at 29ad09d, 8 of 360 with the lorry): the test turns a driver out of a car that still rolls at 37 km/h, and the next car in the lane beside it knocks them down.
 - **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off, 2 runs in 18; since the drivers were mended on 27 Dec 1 in 18, somebody 4.9 m from the fire), `test_field_forces` (the patrol got only 9 to 15 m;
   mended 27 Dec: it set out towards a stop behind it and backed off the ground that was there; 6 of 6 since),
@@ -168,8 +182,7 @@ Both runs with 5 had them at one junction, the one by (-40, 320): cars from its 
 **To do: `test_fire_house` fails now and then** ("137 marks a minute at the first grade", then 141; the test allows 75 to 135): on `main` at 14:20 UTC on 28 Dec 2026 (GitHub run 52313928619) and with pull request 55, both times passed on the second try.
 On the Mac the three shifts gave 90, 109 and 103. The cause is not looked for: either some calls are quicker than the pay reckons with, or the limit is too narrow for the calls that can come.
 
-**To do: `test_bus_people` fails now and then, on `main` too** ("1.55 m off its middle: hurt 5"): 3 of 10 runs on the code of `main`, 5 of 10 with the motorcycles, which have no part in it. The cause is known: whoever stands at the very edge can be caught by the side of the bus
-and be drawn along. `TrafficDriver._pace_beside_people` counts its own length in metres driven and then speeds up while she is still beside it, and from 3 m/s on a touch hurts. It should go by whether somebody is still there: being mended on the branch `traffic-repairs`.
+**`test_bus_people` failed now and then** ("hurt 5"): mended on 28 Dec 2026, see "Traffic gets free again".
 
 `tests/test_waiting_lines.gd` covers the first two for every vehicle in the traffic. The rule in `CLAUDE.md` has changed with this: a second try has to be explained before merging, unless the same failure happens on `main` too.
 
@@ -223,7 +236,7 @@ Step 4 of the vehicle plan. The user rode both in the test block on 28 Dec 2026 
   beside a crew or on the right of a long vehicle. One who is struck falls, gets up and runs, or is dead (`ThrownRider`), and the police see it as running somebody over. She can pull one off.
 - **Mended for all drivers:** the look ahead cut the corner at the end of a road and missed a bike that stood at the line. One piece of it ends there now (`TrafficDriver._free_way`).
 - **Jams, Port Maren,** five places, 300 s a run at 11:00: 10 in 18 runs with riders, 13 in 18 without; the traffic as fast (7.76 and 7.71 m/s in the last twelve of each). Six runs alone had said 5 against 1. Most are at the junctions of roads 17, 45, 46 and 55, cars nose to nose:
-  the branch `traffic-repairs` is on it. Skelmar: none in six runs each, counted before the last changes to the drivers. In the 18 runs with riders nobody fell by himself and nobody touched anything while passing a queue (18 began to, 13 reached the front).
+  mended since, see "Traffic gets free again". Skelmar: none in six runs each, counted before the last changes to the drivers. In the 18 runs with riders nobody fell by himself and nobody touched anything while passing a queue (18 began to, 13 reached the front).
 - **Frame times** against `main`, 11:00 with a crowd, eight views on both islands, three runs each by turns, graphics chip: 0.06 ms more on average, 0.16 at worst (limit 0.3). Against the version before the lorry: -0.03 on average, 0.03 at worst.
   That also covers the lorry's last change to the drivers. Short rides with `bench.tscn` showed no more time for physics (4 to 5 ms in both).
 - **Decided by the user on 28 Dec 2026: her own bike keeps steering on slopes as it does.** It runs wide downhill and turns in too far uphill (`aside` in `Bike._integrate_forces`). That is no fault to mend: only the computer's riders have the cure, or they left their lane by up to 10 m.

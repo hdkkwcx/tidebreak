@@ -261,6 +261,46 @@ func test_cars_nose_to_nose_get_free_again() -> void:
 	check(knocks[0] < 2.0, "they ran into each other, %.1f m/s" % knocks[0])
 
 
+## A car on its way round a corner comes up against one that waits at the line there. They do not point straight at each other, and used
+## to stand like that until somebody took one of them away.
+func test_whoever_turns_and_whoever_waits_at_the_line_get_past_each_other() -> void:
+	for closed_in: bool in [false, true]:  # with somebody right behind the one that turns, the other has to make room
+		var graph := _crossing()
+		var turns := _towards(graph, 0, 91.0, 3)
+		var waits := _towards(graph, 3, 91.0, 2)
+		var turner := turns.get_parent() as Car
+		var waiter := waits.get_parent() as Car
+		var nose := waiter.global_position - waiter.global_basis.z * (waiter.body_size.z * 0.5 + 0.35)
+		var heading := Vector3(sin(deg_to_rad(22.0)), 0.0, -cos(deg_to_rad(22.0)))  # half round to the east, 112 degrees from the way the other points
+		turner.global_transform = Transform3D(Basis.looking_at(heading), nose - heading * (turner.body_size.z * 0.5 + 0.35))
+		turns.distance = 96.0
+		turner.linear_velocity = Vector3.ZERO
+		waiter.linear_velocity = Vector3.ZERO
+		var cars: Array[Car] = [turner, waiter]
+		var behind: Car
+		if closed_in:
+			behind = Car.new()
+			behind.handbrake = true
+			behind.transform = Transform3D(turner.global_basis, turner.global_position - heading * (turner.body_size.z + 1.0))
+			add_child(behind)
+		var from := cars.map(func(car: Car) -> Vector3: return car.global_position)
+		var knocks := [0.0]
+		for car in cars:
+			car.impact.connect(func(strength: float, _at: Vector3) -> void: knocks[0] = maxf(knocks[0], strength))
+		var free := INF
+		for tick in TICKS * 45:
+			await physics_frames(1)
+			if range(2).all(func(i: int) -> bool: return not is_instance_valid(cars[i]) or cars[i].global_position.distance_to(from[i]) > 20.0):
+				free = float(tick) / TICKS
+				break
+		print("     free after %.0f s%s" % [free, ", closed in from behind" if closed_in else ""])
+		check(free < 40.0, "they stand nose to side for good%s" % (", closed in from behind" if closed_in else ""))
+		check(knocks[0] < 2.0, "they ran into each other, %.1f m/s" % knocks[0])
+		for child in get_children():
+			child.queue_free()
+		await physics_frames(3)
+
+
 ## Backing up is not for a mere queue, and nobody backs into whoever stands behind.
 func test_nobody_backs_up_in_a_queue_or_into_somebody() -> void:
 	var graph := _loop()
@@ -318,3 +358,43 @@ func test_a_car_that_overstayed_lets_the_others_through() -> void:
 	check(car.global_position.distance_to(from) > 4.0, "each waits for the other")
 	pass_.leave()
 	pass_.free()
+
+
+## One that has backed up past the start of its road still knows where it is, and drives on from there.
+func test_a_car_behind_the_start_of_its_road_finds_back() -> void:
+	var graph := _loop()
+	var driver := _spawn(graph, 0, 10.0)
+	var car := driver.get_parent() as Car
+	car.global_position += car.global_basis.z * 14.0
+	car.linear_velocity = Vector3.ZERO
+	car.handbrake = true
+	driver._backing = 3.0
+	var least := 0.0
+	for tick in TICKS * 3:
+		await physics_frames(1)
+		least = minf(least, driver.distance)
+	check(least > -1.0, "it believes to be %.0f m behind the start" % -least)
+	await physics_frames(TICKS * 9)
+	check(driver.road_id == 0 and driver.distance > 20.0 and driver.off_line < 0.6, "after 12 s it is at %.0f m, %.1f m off its lane" % [driver.distance, driver.off_line])
+
+
+## Out of a sharp bend a car swings wide, and its nose came up against a post at the far kerb. It pushed on, and everybody behind it stood too.
+func test_a_car_against_a_post_backs_off_and_goes_round() -> void:
+	var graph := _loop()
+	var driver := _spawn(graph, 0, 14.0)
+	var car := driver.get_parent() as Car
+	car.global_position -= car.global_basis.x * 4.5
+	var post := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.3, 4.0, 0.3)
+	shape.shape = box
+	post.add_child(shape)
+	post.position = car.global_position + car.global_basis * Vector3(-0.35, 1.5, -car.body_size.z * 0.5 - 0.3)
+	add_child(post)
+	var from := car.global_position
+	await physics_frames(TICKS * 3)
+	check(car.global_position.distance_to(from) < 0.8, "it is not held up by the post")
+	await physics_frames(TICKS * 20)
+	print("     %.0f m on after 23 s" % car.global_position.distance_to(from))
+	check(car.global_position.distance_to(from) > 25.0 or driver.road_id != 0, "it still stands before the post")

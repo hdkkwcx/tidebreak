@@ -31,6 +31,12 @@ func test_it_hurts_nobody() -> void:
 		print("     %.2f m off its middle: up to %.1f m/s, stands with its nose %.1f m before her, hurt %.0f" % [off, fast, -local.z - BusLine.NOSE, hit[0]])
 		check(fast > 3.0, "%.2f m off: it never got going" % off)
 		check(hit[0] == 0.0 and (past if at_edge else stood > 10 and -local.z > BusLine.NOSE + HERS), "%.2f m off its middle: hurt %.0f, she is at %s from it" % [off, hit[0], local.snappedf(0.1)])
+		if at_edge and past:
+			var on := 0.0
+			for i in 60:
+				await physics_frames(12)
+				on = maxf(on, bus.car.speed)
+			check(on > 4.0, "%.2f m off: it goes on at %.1f m/s for good" % [off, on])
 		_world.game.player.health.hurt.disconnect(hurt)
 		_world.game.player.health.revive()
 	await _end()

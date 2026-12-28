@@ -57,7 +57,8 @@ Skelmar), lead (Ines Varga), story, look and music.
     - *How to measure:* a copy of the app with another `CFBundleIdentifier` and, in an `override.cfg` beside its data, `config/use_custom_user_dir`: then both the caches of macOS and those of Godot are empty, and the saves are never touched. One start at a time.
   - The time on a Mac that knows an older build hangs on which build that was: 11 to 12 s after phase 3 of the places, 30 s in the one run after the builds of 27 Dec.
   - Left: while the city is built the cover stands still for up to 15 s on that very first start. To check a build, still let the first start run to its end.
-- **Found on the way, not mended:** `src/tools/fight_probe.gd` does not compile any more (`_spawn_guards` wants a place now).
+- **Races end cleanly** (28 Dec 2026): a rival's wreck that had been taken away stopped `Races._hold_all()` with a script error, and whoever was still held at the start stayed held, her car too. Test: `test_a_rival_who_is_gone_holds_nobody_up`.
+  "The Old Runway" failed on GitHub because an old aircraft wreck stood where the race turns off (moved in 5c565db): 11 runs of 11 were clean since. `fight_probe.gd` compiles again.
 - Parts 2, 3 and 5 of the older work list are done. So is part 4 (sound): the user chose the car sounds by ear on 25 Dec 2026.
 - The bridge to Skelmar opens when the first story is finished. Chapter two starts from there.
 - Fixed on 25 Dec 2026: opening the phone started a looping ring that nothing stopped. It opens with the usual interface sound now, and ringing somebody

@@ -148,7 +148,8 @@ The bus line was merged although `test_rounds` had passed only on GitHub's secon
 - **A refuse bin came up under Ines's feet,** and the loader leaves a bin she stands on. New bins keep 6 m away from her.
 - **Traffic ran over whoever stood just beside the strip a driver looks at** (`test_fire_house`, without a failed check: the shift was gone and the test waited for it). The strip was 1.7 m wide whatever he drove, 2.3 m for the bus,
   so within about 15 cm outside it people were brushed at full speed, and that kills. Filmed in figures: a van at 50 km/h, 49 m of free road before it, Ines 1.34 m from its middle. `TrafficDriver` and `BusDriver` now look for people
-  across the whole width and 0.1 m on either side (`_wide_query`); for cars the strip stays narrow, or they would stop for everything parked. Tests: `test_traffic_people`, `test_bus_people`.
+  across the whole width and 0.1 m on either side (`_wide_query`), and pass those who stand outside the strip at walking pace (`_pace_beside_people`): a touch hurts from 3 m/s on. Whoever stands in the strip is waited for, as before.
+  The first version waited for everybody, and a refuse lorry stood for ever before Ines's shoulder at the kerb: GitHub's second try showed it (`test_refuse_round`). Tests: `test_traffic_people`, `test_bus_people`.
 - **The blind driver of `test_fire_house` met a bus:** the line goes past the gate, engine and bus stood locked together, and by the code the bus line may tow the engine after 25 s (the lock was seen, the towing not). No buses in that test now.
 - `test_fire_house` let the hose spray at whatever stood beside a random call. It aims along the street now. What it met on GitHub is not known.
 

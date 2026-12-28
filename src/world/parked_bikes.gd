@@ -29,7 +29,8 @@ var _along: Dictionary[int, Array] = {}  # road: its places on the pavement
 var _close: Array[Place] = []  # those near her when she was last at `_asked`
 var _asked := Vector3.INF
 var _parking := 0
-var _here: Dictionary[Place, Array] = {}  # the bikes of the places filled now, null for one that had no room
+var _here: Dictionary[Place, Array] = {}  # the bikes of the places filled now
+var _left: Array = []  # bikes whose place is far behind: she rode them here, or they are still near her
 
 
 ## Whether a parking place is theirs, so that no car is put there.
@@ -121,16 +122,13 @@ func _is_wanted(at: Vector3) -> bool:
 func stock(here: Vector3, kept: Array[Vector3]) -> void:
 	var count := 0
 	for place: Place in _here.keys():
-		var gone := place.at[0].origin.distance_to(here) > RANGE * 1.3
-		for bike: Variant in _here[place]:
-			if not is_instance_valid(bike) or (bike as Bike).driver != null:
-				continue
-			if gone and (bike as Bike).global_position.distance_to(here) > RANGE * 1.2 and not (bike as Bike).has_meta(&"bay"):
-				(bike as Bike).queue_free()
-			else:
-				count += 1
-		if gone:
+		if place.at[0].origin.distance_to(here) > RANGE * 1.3:
+			_left.append_array(_here[place])
 			_here.erase(place)
+		else:
+			count += _here[place].filter(func(bike: Variant) -> bool: return is_instance_valid(bike) and (bike as Bike).driver == null).size()
+	_left = _left.filter(func(bike: Variant) -> bool: return is_instance_valid(bike) and not _is_cleared(bike, here))
+	count += _left.filter(func(bike: Bike) -> bool: return bike.driver == null).size()
 	_fetch_fallen()
 	if count >= MOST:
 		return
@@ -145,6 +143,14 @@ func stock(here: Vector3, kept: Array[Vector3]) -> void:
 		count += place.at.size()
 		if count >= MOST:
 			return
+
+
+## Takes one away that nobody rides, that is not hers for good and that she is far from.
+func _is_cleared(bike: Bike, here: Vector3) -> bool:
+	if bike.driver != null or bike.has_meta(&"bay") or bike.global_position.distance_to(here) <= RANGE * 1.2:
+		return false
+	bike.queue_free()
+	return true
 
 
 func _near(here: Vector3) -> Array[Place]:

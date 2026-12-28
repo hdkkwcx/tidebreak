@@ -97,6 +97,37 @@ func test_one_run_over_is_fetched() -> void:
 	check(not is_instance_valid(bike), "it lies there for ever")
 
 
+## One she has ridden off on stays where she leaves it as long as she is near, and no longer.
+func test_one_left_far_from_its_place_is_cleared() -> void:
+	var world := await _open()
+	var player := world.game.player
+	var spot := map_street(world)
+	world.load_around(spot.origin)
+	player.place(spot.translated(Vector3.UP * 0.3))
+	await physics_frames(TICKS * 2)
+	var bike := world.bikes.get_children().filter(func(one: Bike) -> bool: return one.driver == null and not one.fallen)[0] as Bike
+	player.enter_car(bike)
+	await physics_frames(TICKS)
+	var far := Transform3D.IDENTITY
+	for road in world.atlas.graph.roads.size():
+		var there := world.atlas.graph.lane_transform(road, true, 0, world.atlas.graph.roads[road].length * 0.5)
+		if there.origin.distance_to(spot.origin) > ParkedBikes.RANGE * 3.0 and there.origin.distance_to(spot.origin) < ParkedBikes.RANGE * 5.0:
+			far = there
+			break
+	world.load_around(far.origin)
+	bike.global_transform = far.translated(Vector3.UP * 0.2)
+	bike.linear_velocity = Vector3.ZERO
+	await physics_frames(TICKS * 2)
+	check(is_instance_valid(bike) and player.car == bike, "it was taken away under her")
+	player.leave_car()
+	await physics_frames(TICKS * 3)
+	check(is_instance_valid(bike), "it is gone while she stands beside it")
+	world.load_around(spot.origin)
+	player.place(spot.translated(Vector3.UP * 0.3))
+	await physics_frames(TICKS * 2)
+	check(not is_instance_valid(bike), "nobody ever clears it away")
+
+
 ## The middle of a street with several places of theirs.
 func map_street(world: PortMaren) -> Transform3D:
 	var best := Transform3D.IDENTITY

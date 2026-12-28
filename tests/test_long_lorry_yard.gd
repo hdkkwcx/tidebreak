@@ -169,3 +169,28 @@ func test_it_climbs_slowly() -> void:
 		check(tractor.speed < (24.0 if rise < 0.08 else 17.0), "it storms up a slope of %.0f%%: %.1f m/s" % [rise * 100.0, tractor.speed])
 		check(tractor.trailer == trailer and worst_gap < 0.05, "%.3f m apart" % worst_gap)
 		await clear()
+
+
+## Held fast in the middle of a bend, folded, and let go again: they go on as they stood.
+func test_frozen_and_thawed() -> void:
+	ground()
+	pair()
+	await hold(6.0, 0.7, 0.0, 1.0)
+	var bend := tractor.fold()
+	var from := tractor.global_position
+	for one: Car in [tractor, trailer]:
+		one.linear_velocity = Vector3.ZERO
+		one.angular_velocity = Vector3.ZERO
+		one.freeze = true
+	await physics_frames(TICKS * 3)
+	check(tractor.global_position.distance_to(from) < 0.1 and absf(tractor.fold() - bend) < 0.05, "they move %.2f m though they are held" % tractor.global_position.distance_to(from))
+	tractor.freeze = false
+	trailer.freeze = false
+	fastest = 0.0
+	worst_gap = 0.0
+	await hold(3.0, 0.0, 0.0, 0.0, true)
+	print("     thawed: fastest %.2f m/s, %.3f m apart, folded %.0f degrees" % [fastest, worst_gap, rad_to_deg(tractor.fold())])
+	check(fastest < 0.6 and worst_gap < 0.03, "a jolt of %.2f m/s when they are let go, %.3f m apart" % [fastest, worst_gap])
+	await hold(3.0, 1.0, 0.0)
+	check(tractor.speed > 2.0 and tractor.trailer == trailer, "it does not go on, %.1f m/s" % tractor.speed)
+	await clear()

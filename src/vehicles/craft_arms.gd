@@ -246,7 +246,7 @@ func _raise_hell(game: Game, level: int) -> void:
 	if game.field and (SollenMap.off_shore(at) < 250.0 or SollenMap.off_shore(aim_point) <= 0.0):
 		game.field.garrison.sound_alarm()
 		return
-	if near_people(game, craft.ground if not craft.over_water else aim_point):
+	if near_people(game, aim_point) or not craft.over_water and near_people(game, craft.ground):  # from the fields into a town counts too
 		game.heat.raise_to(level, craft.ground)
 		game.heat.spotted(craft.ground)
 

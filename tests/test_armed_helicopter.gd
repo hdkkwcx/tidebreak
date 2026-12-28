@@ -176,6 +176,33 @@ func test_boats_and_the_open_sea() -> void:
 	check(game.heat.level == 0, "somebody heard it out there")
 
 
+## Whoever hangs over an empty field and fires into a street is not alone out there.
+func test_from_the_fields_into_a_town() -> void:
+	var game := await _fresh()
+	var craft := await _hang(game)
+	var strip := game.helipads.hangar.transform
+	var field := Vector3.INF
+	var street := Vector3.INF
+	for i in 400:
+		var at := strip * Vector3((i % 20 - 10) * 60.0, 0.0, (i / 20 - 10) * 60.0)
+		if CraftArms.near_people(game, at):
+			street = at if street == Vector3.INF else street
+		elif Sea.depth(at.x, at.z) <= 0.0:
+			field = at if field == Vector3.INF else field
+	check(field != Vector3.INF and street != Vector3.INF, "the test found no field or no street")
+	craft.freeze = true
+	craft.set_physics_process(false)
+	craft.arms.set_physics_process(false)
+	craft.over_water = false
+	craft.ground = field
+	craft.arms.aim_point = field
+	craft.arms._raise_hell(game, 4)
+	check(game.heat.level == 0, "somebody heard it in the empty fields")
+	craft.arms.aim_point = street
+	craft.arms._raise_hell(game, 4)
+	check(game.heat.level == 4, "heat %d after shots into a street" % game.heat.level)
+
+
 func test_where_and_when_they_stay_shut() -> void:
 	var game := await _fresh()
 	var craft := await _hang(game)

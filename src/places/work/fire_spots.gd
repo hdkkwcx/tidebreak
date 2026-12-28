@@ -26,7 +26,7 @@ static func _suits(game: Game, base: Vector3, at: Vector3, before: Array[Vector3
 	var away := at.distance_to(base)
 	if away < NEAR or away > FAR * wider or (at.x > PortMaren.FAR_SIDE) != (base.x > PortMaren.FAR_SIDE):
 		return false
-	if game.map.places.has(&"power_station"):  # the road beside it runs in under its yard
+	if game.map.places.has(&"power_station"):  # no fire breaks out between its steam pipes
 		var yard: Vector3 = (game.map.places[&"power_station"] as Transform3D).affine_inverse() * at
 		if absf(yard.x) < 52.0 and yard.z > -4.0 and yard.z < 78.0:
 			return false

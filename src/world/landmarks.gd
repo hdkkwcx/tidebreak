@@ -781,6 +781,8 @@ func _cabin_at(distance: float) -> Transform3D:
 
 # --- Ashworks ----------------------------------------------------------------------------------------------------
 
+## The road from A2 to A5 cuts through the plot in a hollow of its own: hall and stacks stand on one side of it, the separators on the
+## other, and the pipes go over it.
 func _power_station() -> void:
 	var front: Transform3D = _map.places[&"power_station"]
 	var solid := MeshBatch.new()
@@ -789,24 +791,24 @@ func _power_station() -> void:
 	var boxes: Array[Array] = []
 	var silver := MeshBatch.tint(Color(0.70, 0.72, 0.72), 11)
 	var sheet := MeshBatch.tint(Color(0.42, 0.52, 0.52), 8)
-	_solid_box(solid, boxes, front, Vector3(-47, -5.0, 1.0), Vector3(47, 0.06, 73), MeshBatch.tint(Color(0.62, 0.62, 0.62), 12))
+	_yard(solid, boxes, front, Rect2(-47, 1, 94, 72), _map.road_between("A2", "A5"))
 	# Turbine hall: buttressed box with a long lantern along the ridge.
-	_solid_box(solid, boxes, front, Vector3(-42, 0, 10), Vector3(2, 15, 30), sheet, 63 - 8)
+	_solid_box(solid, boxes, front, Vector3(-42, 0, 22), Vector3(2, 15, 42), sheet, 63 - 8)
 	for i in 10:
 		var x := -42.0 + i * 44.0 / 9.0
-		for z: float in [9.0, 31.0]:
-			solid.box(front, Vector3(x - 0.6, 0, z - 1.0), Vector3(x + 0.6, 12.0, z + 1.0), _basalt, 63 - 8, 0.0)
-	for z: float in [9.92, 30.08]:
-		var flip := z < 20.0
+		for z: float in [21.0, 43.0]:
+			_solid_box(solid, boxes, front, Vector3(x - 0.6, 0, z - 1.0), Vector3(x + 0.6, 12.0, z + 1.0), _basalt, 63 - 8)
+	for z: float in [21.92, 42.08]:
+		var flip := z < 32.0
 		for i in 9:
 			var x := -42.0 + (i + 0.5) * 44.0 / 9.0
 			var a := Vector3(x + (1.6 if flip else -1.6), 3.0, z)
 			var b := Vector3(x - (1.6 if flip else -1.6), 3.0, z)
 			_pane(glass, front * a, front * b, front * (b + Vector3.UP * 8.0), front * (a + Vector3.UP * 8.0), 3.2, 3.2, 1.0)
-	solid.box(front, Vector3(-43, 15, 9), Vector3(3, 15.8, 31), _concrete, 63, 9.0)
-	_solid_box(solid, boxes, front, Vector3(-39, 15.8, 17), Vector3(-1, 18.6, 23), silver)
+	solid.box(front, Vector3(-43, 15, 21), Vector3(3, 15.8, 43), _concrete, 63, 9.0)
+	_solid_box(solid, boxes, front, Vector3(-39, 15.8, 29), Vector3(-1, 18.6, 35), silver)
 	# Three flared cooling stacks.
-	var stacks: Array[Vector3] = [Vector3(-30, 0, 52), Vector3(-8, 0, 52), Vector3(14, 0, 52)]
+	var stacks: Array[Vector3] = [Vector3(-30, 0, 62), Vector3(-8, 0, 62), Vector3(14, 0, 62)]
 	for stack in stacks:
 		var hub := Transform3D(front.basis, front * stack)
 		var rings := [[0.0, 8.4], [5.0, 7.5], [11.0, 6.5], [18.0, 5.7], [24.0, 5.5], [29.0, 5.9]]
@@ -826,7 +828,7 @@ func _power_station() -> void:
 		_plume(hub * Vector3(0, 26, 0), 15.0, 70.0)
 	# Steam separators and the pipework that feeds the hall.
 	for i in 5:
-		var hub := Transform3D(front.basis, front * Vector3(12 + i * 7.0, 0, 20))
+		var hub := Transform3D(front.basis, front * Vector3(16.5 + i * 6.8, 0, 7.5))
 		solid.column(hub, 1.7, 1.7, 1.5, 11.0, 14, silver, false, 0.0)
 		solid.column(hub, 1.7, 0.4, 11.0, 12.2, 14, silver, true, 5.0)
 		solid.column(hub, 0.5, 1.7, 0.6, 1.5, 14, silver, false, 0.0)
@@ -834,24 +836,102 @@ func _power_station() -> void:
 			var a := TAU * leg / 4.0 + 0.78
 			solid.rod(hub * Vector3(cos(a) * 1.6, 0, sin(a) * 1.6), hub * Vector3(cos(a) * 1.6, 3.0, sin(a) * 1.6), 0.14, _dark, 5)
 		boxes.append([hub * Transform3D(Basis.IDENTITY, Vector3(0, 6, 0)), Vector3(3.2, 12, 3.2)])
-		solid.rod(hub * Vector3(0, 9.5, 1.6), hub * Vector3(0, 9.5, 6.0), 0.4, silver, 9)
+		solid.rod(hub * Vector3(0, 9.3, 1.6), hub * Vector3(0, 9.3, 6.5), 0.4, silver, 9)
+	# Three lines lead over the road, above the wires along it, and turn into the hall between its buttresses.
 	for lane in 3:
-		var y := 9.5 - lane * 1.3
-		var z := 26.0 + lane * 1.2
-		solid.rod(front * Vector3(2, y, z), front * Vector3(43, y, z), 0.42, silver if lane != 1 else _rust, 10)
-	for x in range(6, 44, 6):
-		solid.box(front, Vector3(x - 0.2, 0, 25.2), Vector3(x + 0.2, 9.0, 25.6), _green, 63 - 8, 0.0)
-		solid.box(front, Vector3(x - 0.2, 0, 29.0), Vector3(x + 0.2, 9.0, 29.4), _green, 63 - 8, 0.0)
-		solid.box(front, Vector3(x - 0.25, 6.0, 25.2), Vector3(x + 0.25, 6.3, 29.4), _green, 63, 5.0)
-	# Wellhead line looping away up the slope behind.
-	var path: Array[Vector3] = [Vector3(43, 9.5, 26), Vector3(45, 9.5, 40), Vector3(45, 3, 44), Vector3(45, 3, 72)]
+		var y := 9.3 + lane * 1.3
+		var z := 14.0 + lane * 1.2
+		var turn := -5.3 - lane * 4.9
+		var colour := silver if lane != 1 else _rust
+		solid.rod(front * Vector3(44.5, y, z), front * Vector3(turn, y, z), 0.42, colour, 10)
+		solid.rod(front * Vector3(turn, y, z), front * Vector3(turn, y, 22.2), 0.42, colour, 10)
+		for x: float in [turn, 44.5]:
+			solid.box(front, Vector3(x - 0.5, y - 0.5, z - 0.5), Vector3(x + 0.5, y + 0.5, z + 0.5), silver, 63, 5.0)
+	for x: float in [-13.5, -4.5, 21.5, 28.0, 34.5, 41.0]:
+		for z: float in [12.9, 17.3]:
+			_solid_box(solid, boxes, front, Vector3(x - 0.2, 0, z - 0.2), Vector3(x + 0.2, 13.0 if x in [-4.5, 21.5] else 12.5, z + 0.2), _green, 63 - 8)
+		solid.box(front, Vector3(x - 0.25, 8.5, 12.9), Vector3(x + 0.25, 8.8, 17.3), _green, 63, 5.0)
+	# Between two of the frames there is the road: a pair of lattice girders carries the pipes across it.
+	for z: float in [12.9, 17.3]:
+		for y: float in [8.65, 12.9]:
+			solid.box(front, Vector3(-4.7, y - 0.15, z - 0.12), Vector3(21.7, y + 0.15, z + 0.12), _green, 63, 5.0)
+		for i in 8:
+			var x := -4.5 + i * 3.25
+			solid.rod(front * Vector3(x, 8.65 if i % 2 else 12.9, z), front * Vector3(x + 3.25, 12.9 if i % 2 else 8.65, z), 0.09, _green, 5)
+	for i in range(1, 8):
+		solid.box(front, Vector3(-4.58 + i * 3.25, 8.6, 12.9), Vector3(-4.42 + i * 3.25, 8.7, 17.3), _green, 63, 5.0)
+	# Wellhead line looping away from the hall and into the ground at the back.
+	var path: Array[Vector3] = [Vector3(-42, 9.5, 38), Vector3(-45.5, 9.5, 38), Vector3(-45.5, 3, 46), Vector3(-45.5, 3, 71), Vector3(-45.5, -0.5, 71)]
 	for i in path.size() - 1:
 		solid.rod(front * path[i], front * path[i + 1], 0.42, silver, 10)
+		if i:
+			solid.box(front, path[i] - Vector3.ONE * 0.5, path[i] + Vector3.ONE * 0.5, silver, 63, 5.0)
 	for i in 6:
-		_glow_box(glow, front, Vector3(-40 + i * 8.0, 13.2, 8.6), Vector3(-39 + i * 8.0, 13.5, 8.9), Color(1, 0.7, 0.4), 0.3, 6.0)
+		_glow_box(glow, front, Vector3(-40 + i * 8.0, 13.2, 20.6), Vector3(-39 + i * 8.0, 13.5, 20.9), Color(1, 0.7, 0.4), 0.3, 6.0)
 	for stack in stacks:
 		_glow_box(glow, front, stack + Vector3(-0.25, 29, 5.6), stack + Vector3(0.25, 29.5, 6.1), Color(1, 0.12, 0.08), 0.5, 5.0)
 	_place(solid, glass, glow, boxes)
+
+
+## A paved yard with a road through it. Beside the road it ends in walls that go down to the pavement, with a parapet where that is
+## far enough to fall. `plot` in the space of front, x and z.
+func _yard(solid: MeshBatch, boxes: Array[Array], front: Transform3D, plot: Rect2, road: int) -> void:
+	var into := front.affine_inverse()
+	var middle := PackedVector2Array()
+	for point in _map.graph.roads[road].points:
+		var at := into * point
+		middle.append(Vector2(at.x, at.z))
+	var corners := PackedVector2Array([plot.position, Vector2(plot.end.x, plot.position.y), plot.end, Vector2(plot.position.x, plot.end.y)])
+	var paving := MeshBatch.new()
+	var stone := MeshBatch.tint(Color(0.62, 0.62, 0.62), 12)
+	var parts: Array[PackedVector2Array] = [corners]
+	for lane in Geometry2D.offset_polyline(middle, _map.info[road].reach() + 0.5, Geometry2D.JOIN_MITER, Geometry2D.END_BUTT):
+		var left: Array[PackedVector2Array] = []
+		for part in parts:
+			left.append_array(Geometry2D.clip_polygons(part, lane))
+		parts = left
+	for part in parts:
+		var top := func(p: Vector2) -> Vector3: return front * Vector3(p.x, 0.06, p.y)
+		var order := Geometry2D.triangulate_polygon(part)
+		for i in range(0, order.size(), 3):
+			var a: Vector3 = top.call(part[order[i]])
+			var b: Vector3 = top.call(part[order[i + 1]])
+			var c: Vector3 = top.call(part[order[i + 2]])
+			if (b - a).cross(c - a).y < 0.0:
+				var other := b
+				b = c
+				c = other
+			paving.quad(a, b, c, c, stone, Vector2(3.06, 1), Vector2(3.06, 1), Vector2(3.06, 1), Vector2(3.06, 1))
+		var turns := 1.0 if Geometry2D.is_polygon_clockwise(part) else -1.0
+		for i in part.size():
+			var from := part[i]
+			var to := part[(i + 1) % part.size()]
+			if turns < 0.0:
+				var other := from
+				from = to
+				to = other
+			var a: Vector3 = top.call(from)
+			var b: Vector3 = top.call(to)
+			var low_a := minf(_map.height(a.x, a.z) - 1.5, front.origin.y - 5.0)
+			var low_b := minf(_map.height(b.x, b.z) - 1.5, front.origin.y - 5.0)
+			var under := Vector2(0.4, 1)
+			var over := Vector2(4.0, 1)
+			paving.quad(Vector3(a.x, low_a, a.z), Vector3(b.x, low_b, b.z), b, a, stone, under, under, over, over)
+			var half := (from + to) * 0.5
+			var floor_there := _map.height(((a + b) * 0.5).x, ((a + b) * 0.5).z)
+			if plot.grow(-0.2).has_point(half) and from.distance_to(to) > 0.3 and front.origin.y - floor_there > 0.45:
+				var along := (to - from).normalized()
+				var run := Transform3D(front.basis * Basis(Vector3(along.x, 0, along.y), Vector3.UP, Vector3(along.x, 0, along.y).cross(Vector3.UP)), (a + b) * 0.5)
+				var long := from.distance_to(to) * 0.5 + 0.05
+				_solid_box(solid, boxes, run, Vector3(-long, -0.1, -0.35), Vector3(long, 0.85, 0.06), _concrete)
+	solid.merge(paving)
+	var body := StaticBody3D.new()
+	body.collision_mask = 0
+	body.set_meta(&"underfoot", &"stone")
+	var ground := ConcavePolygonShape3D.new()
+	ground.set_faces(paving.faces())
+	City._shape(body, ground, Transform3D.IDENTITY)
+	add_child(body)
 
 
 func _plume(at: Vector3, wide: float, high: float) -> void:

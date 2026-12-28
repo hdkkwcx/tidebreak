@@ -188,8 +188,8 @@ func _wanted_speed(speed: float) -> float:
 	var to_stop := fposmod(stop.halt - at, line.track.length)
 	if to_stop > line.track.length - 30.0:
 		to_stop = 0.0  # a little past it
-	wanted = minf(wanted, sqrt(2.0 * EASY * to_stop))
-	if speed < 0.3 and (to_stop < 0.35 or to_stop < SHORT and blocked_for > 2.5 and _is_idle(blocked_by) and _aside == 0.0):
+	wanted = minf(wanted, sqrt(2.0 * EASY * maxf(to_stop - 0.6, 0.0)))  # so heavy, it always rolls on a little
+	if speed < 0.3 and (to_stop < 0.9 or to_stop < SHORT and blocked_for > 2.5 and _is_idle(blocked_by) and _aside == 0.0):
 		_open()
 		arrived.emit()
 		return 0.0

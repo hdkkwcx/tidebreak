@@ -110,6 +110,24 @@ func test_required_places_are_beside_roads() -> void:
 		check(absf(at.y - map.height(at.x, at.z)) < 0.5, "%s floats %.2f m" % [place, at.y - map.height(at.x, at.z)])
 
 
+## LotPlan looks at twelve points of a plot, so a road can slip between them under a large one. This looks every two metres.
+func test_no_plot_lies_over_a_road() -> void:
+	var maps: Dictionary[String, WorldMap] = {"Port Maren": _world(), "Skelmar": SkelmarMap.plan(7)}
+	for island: String in maps:
+		var map := maps[island]
+		for lot in map.lots:
+			if lot.place == &"power_station":
+				continue  # built round the road through its yard: see test_power_station
+			var worst := INF
+			var across := maxi(ceili((lot.width - 2.0) / 2.0), 1)
+			var back := maxi(ceili((lot.depth - 2.0) / 2.0), 1)
+			for i in across + 1:
+				for j in back + 1:
+					var p := lot.transform * Vector3(lerpf(1.0 - lot.width * 0.5, lot.width * 0.5 - 1.0, float(i) / across), 0, lerpf(1.0, lot.depth - 1.0, float(j) / back))
+					worst = minf(worst, map.road_clearance(p.x, p.z))
+			check(worst > -1.0, "%s: plot %d (%s %s) at (%.0f, %.0f) lies %.1f m over a road" % [island, lot.id, lot.style, lot.place, lot.transform.origin.x, lot.transform.origin.z, -worst])
+
+
 func test_all_districts_exist() -> void:
 	var map := _world()
 	var seen := {}

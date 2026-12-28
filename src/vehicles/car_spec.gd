@@ -39,6 +39,7 @@ static var _kept: Dictionary[StringName, CarSpec] = {}  # held on to, or every d
 @export var steering := Vector3(-0.38, 0.93, -0.28)  ## Centre of the steering wheel.
 @export var column := -24.0  ## Degrees the steering wheel is tilted.
 @export var pedals := Vector2(0.38, -0.62)  ## Height and z of the driver's ankles.
+@export var get_in := Vector3.ZERO  ## Where one gets in at the wheel, if passengers have doors of their own. Zero: near its middle or its cab.
 @export var headlamp := Vector3(0.7, 0.65, -2.2)  ## Right lamp; the left mirrors it.
 @export var beacons := false
 @export var beacon_z := 0.0  ## Where along the roof they are.

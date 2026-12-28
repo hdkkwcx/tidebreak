@@ -22,6 +22,7 @@ recline = 8.0
 steering = Vector3(-0.62, 1.29, -4.08)
 column = -58.0
 pedals = Vector2(0.62, -4.38)
+get_in = Vector3(-1.9, 0, -3.9)
 headlamp = Vector3(0.93, 0.60, -5.0)
 beacons = false
 mass = 8200.0

@@ -33,6 +33,7 @@ var next_lane := 0
 var pace := 1.0  # personal share of the speed limit
 var roads_driven := 0
 var off_line := 0.0
+var braking := COMFORT_BRAKING  # m/s2 it uses for all that it sees coming
 
 var _car: Car
 var _stuck := 0.0
@@ -91,15 +92,8 @@ func _physics_process(delta: float) -> void:
 		_choose_next()  # it was closed after this car had picked it
 
 	var speed := maxf(_car.speed, 0.0)
-	# Look less far ahead in junctions, so tight turns are followed instead of cut.
-	var in_turn := distance > _exit_distance() - 3.0 or distance < INSET + 4.0
-	var ahead := 2.6 + speed * (0.24 if in_turn else 0.55)
-	var lane_point := _sample(distance + ahead)
 	_yield = lerpf(_yield, 1.0 if _siren_near() else 0.0, 1.0 - exp(-2.0 * delta))
-	var local := _car.global_transform.affine_inverse() * (lane_point.origin + lane_point.basis.x * _yield * 1.1)
-	var angle := atan2(local.x, maxf(-local.z, 0.1))
-	var wheel := atan(2.0 * _car.body_size.z * 0.61 * sin(angle) / ahead)
-	_car.steer = clampf(wheel * (1.0 + speed * 0.055) / _car.max_steer, -1.0, 1.0)
+	_car.steer = clampf(_wheel(speed) * (1.0 + speed * 0.055) / _car.max_steer, -1.0, 1.0)
 	_car.handbrake = false
 	if _backing > 0.0:
 		_back_up(delta)
@@ -137,6 +131,17 @@ func _physics_process(delta: float) -> void:
 		_stuck = 0.0
 		_held = 0.0
 		stranded.emit()
+
+
+## The angle of the front wheels that leads back to the lane some way ahead.
+func _wheel(speed: float) -> float:
+	# Look less far ahead in junctions, so tight turns are followed instead of cut.
+	var in_turn := distance > _exit_distance() - 3.0 or distance < INSET + 4.0
+	var ahead := 2.6 + speed * (0.24 if in_turn else 0.55)
+	var lane_point := _sample(distance + ahead)
+	var local := _car.global_transform.affine_inverse() * (lane_point.origin + lane_point.basis.x * _yield * 1.1)
+	var angle := atan2(local.x, maxf(-local.z, 0.1))
+	return atan(2.0 * _car.body_size.z * 0.61 * sin(angle) / ahead)
 
 
 ## True while somebody with a siren on comes up from behind.
@@ -234,17 +239,17 @@ func _wanted_speed(speed: float) -> float:
 		var turn := out.angle_to(into)
 		if turn > 0.3:
 			var corner := lerpf(CORNER_SPEED * 1.6, CORNER_SPEED, clampf((turn - 0.3) / 1.2, 0.0, 1.0))
-			wanted = minf(wanted, sqrt(corner * corner + 2.0 * COMFORT_BRAKING * maxf(to_exit, 0.0)))
+			wanted = minf(wanted, sqrt(corner * corner + 2.0 * braking * maxf(to_exit, 0.0)))
 		var junction := road.b if from_a else road.a
-		var line := 2.5 + float(graph.setbacks.get(Vector3i(road_id, int(from_a), lane), 0.0))
+		var line := _line_before(junction)
 		if signals and to_exit > -1.0 and not signals.may_go(junction, out, road_id):
 			# Carry on if it is too late to stop comfortably.
-			if speed * speed / (2.0 * COMFORT_BRAKING * 1.5) < to_exit + 3.5 - line:
+			if speed * speed / (2.0 * braking * 1.5) < to_exit + 3.5 - line:
 				wanted = minf(wanted, _speed_to_stop(to_exit - line))
 				_give_up(junction)
 		elif to_exit > line - 0.7 and speed < 0.3 and clear <= 0.0:  # past its line it is in the way itself, and keeps its claim
 			_give_up(junction)  # whoever stands in front may be waiting for this very car
-		elif to_exit > -1.0 and to_exit < 3.5 + line + speed * speed / (2.0 * COMFORT_BRAKING) and not _may_cross(junction, to_exit, speed):
+		elif to_exit > -1.0 and to_exit < 3.5 + line + speed * speed / (2.0 * braking) and not _may_cross(junction, to_exit, speed):
 			wanted = minf(wanted, _speed_to_stop(to_exit - line))
 	if _held >= OVERSTAYED and _others_cross():
 		return 0.0
@@ -252,6 +257,11 @@ func _wanted_speed(speed: float) -> float:
 	if work < -1.0 and speed < 0.3 and _room_behind(3.0) > 2.0:
 		_backing = minf(-work, 6.0)
 	return minf(wanted, _speed_to_stop(minf(clear, work)))
+
+
+## How far before the junction it waits.
+func _line_before(_junction: int) -> float:
+	return 2.5 + float(graph.setbacks.get(Vector3i(road_id, int(from_a), lane), 0.0))
 
 
 ## Books the way through a junction. Refused while someone is crossing it, or when there is no room to get out on the far side.
@@ -265,10 +275,7 @@ func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
 		return false
 	if not _room_beyond() or _siren_at(junction):
 		return false
-	var path := PackedVector3Array()
-	var gap := _gap()
-	for i in 9:
-		path.append(_sample(_exit_distance() + (gap + 3.0) * i / 8.0).origin)
+	var path := _way_over()
 	var crossing: Array = graph.crossing.get_or_add(junction, [])
 	for other: TrafficDriver in crossing:
 		if other._held < OVERSTAYED and not _shares_lane(other) and _meets(path, other._way):
@@ -280,6 +287,15 @@ func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
 	_came_from = Vector2i(road_id * 2 + int(from_a), lane)
 	crossing.append(self)
 	return true
+
+
+## Points along its way through the junction ahead.
+func _way_over() -> PackedVector3Array:
+	var path := PackedVector3Array()
+	var gap := _gap()
+	for i in 9:
+		path.append(_sample(_exit_distance() + (gap + 3.0) * i / 8.0).origin)
+	return path
 
 
 ## Once it has overstayed, the others have stopped waiting for this car. Whether one of them is on its way across now.
@@ -335,13 +351,13 @@ func _room_beyond() -> bool:
 
 ## Drivers brake earlier on a wet road.
 func _speed_to_stop(room: float) -> float:
-	return sqrt(2.0 * COMFORT_BRAKING * Weather.grip() * room) if room > 0.0 else 0.0
+	return sqrt(2.0 * braking * Weather.grip() * room) if room > 0.0 else 0.0
 
 
 ## Free distance in front of the bumper. Looks along the lane in short pieces: on a bend, one long straight look
 ## leaves the lane and misses a car standing right in front.
 func _clear_ahead(speed: float) -> float:
-	var reach := 5.0 + speed * 1.2 + speed * speed / (2.0 * COMFORT_BRAKING)
+	var reach := 5.0 + speed * 1.2 + speed * speed / (2.0 * braking)
 	var nose := _car.body_size.z * 0.5
 	var from := _car.global_position - _car.global_basis.z * (nose + 0.3) + Vector3.UP * 0.8
 	var basis := _car.global_basis.orthonormalized()

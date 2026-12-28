@@ -244,7 +244,7 @@ func _run_over() -> void:
 				person.jump_aside(way)
 		var inverse := car.global_transform.affine_inverse()
 		for person: Node3D in walkers:
-			if person.global_position.distance_squared_to(car.global_position) > 20.0 or person.get("car") != null:
+			if person.global_position.distance_squared_to(car.global_position) > 20.0 or person.get("car") != null or person.get("aboard") == car:
 				continue
 			var local := inverse * person.global_position
 			if absf(local.x) < car.body_size.x * 0.5 + 0.35 and absf(local.z) < car.body_size.z * 0.5 + 0.45 and absf(local.y) < 1.6:

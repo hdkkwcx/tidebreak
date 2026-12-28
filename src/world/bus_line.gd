@@ -8,20 +8,21 @@ extends RefCounted
 ## Junctions along the line; the last leads back to the first. Round this way it turns left all but twice, which a long bus does best.
 const WAY: Array[String] = ["0:-58", "0:-32", "0:-8", "0:18", "0:44", "0:70", "1:78", "2:78", "3:78", "3:58", "3:40", "3:22", "2:22", "2:10", "2:-10",
 	"2:-34", "2:-62", "1:-62"]
-## [name, from, to, metres along]
+## [name, from, to, metres along, middle of its shelter, middle of its bench]. The last two are metres ahead of the middle of the bus.
+## No lamp, tree or bench of the street stands before a door of a bus here; captured from the finished pavements, see test_bus_line.
 const STOPS: Array[Array] = [
-	["Boatyard", "0:-58", "0:-32", 66.0],
-	["Fish Steps", "0:-32", "0:-8", 62.0],
-	["Cable Car", "0:-8", "0:18", 62.0],
-	["Ferry Terminal", "0:18", "0:44", 66.0],
-	["East Quay", "0:44", "0:70", 66.0],
-	["Hospital", "3:78", "3:58", 95.0],
-	["The Exchange", "3:58", "3:40", 86.0],
-	["Tower Walk", "3:40", "3:22", 86.0],
-	["High Terrace", "2:10", "2:-10", 82.0],
-	["Barber's Row", "2:-10", "2:-34", 98.0],
-	["Wash Lane", "2:-34", "2:-62", 114.0],
-	["Fire House", "2:-62", "1:-62", 40.0],
+	["Boatyard", "0:-58", "0:-32", 52.0, 1.7, NAN],
+	["Fish Steps", "0:-32", "0:-8", 50.0, 1.7, NAN],
+	["Cable Car", "0:-8", "0:18", 50.0, 1.7, NAN],
+	["Ferry Terminal", "0:18", "0:44", 57.0, 1.7, NAN],
+	["East Quay", "0:44", "0:70", 56.0, 1.7, NAN],
+	["Hospital", "3:78", "3:58", 101.0, 1.7, NAN],
+	["The Exchange", "3:58", "3:40", 80.5, -5.0, NAN],
+	["Tower Walk", "3:40", "3:22", 98.0, NAN, NAN],
+	["High Terrace", "2:10", "2:-10", 82.0, NAN, 4.45],
+	["Barber's Row", "2:-10", "2:-34", 95.0, NAN, 2.4],
+	["Wash Lane", "2:-34", "2:-62", 114.0, NAN, -4.6],
+	["Fire House", "2:-62", "1:-62", 35.0, NAN, 1.9],
 ]
 const NAME := "Harbour Ring"
 const NUMBER := 7
@@ -57,6 +58,9 @@ class Stop:
 	var number := 0  # its place in the order of the line
 	var along: float  # the middle of a bus that stands there, on the leg
 	var halt: float  # the same on the line
+	var shelter := NAN  # metres ahead, or none
+	var bench := NAN
+	var flag := 5.4  # its sign, just ahead of the front door
 	var at: Transform3D  # that middle on the road; -Z is the way the buses go, so +X is the pavement
 
 	## A place on the pavement: metres ahead of the middle of the bus, and out from the kerb.
@@ -144,6 +148,8 @@ func _add_stop(row: Array) -> void:
 			stop.name = row[0]
 			stop.leg = legs[i]
 			stop.along = row[3]
+			stop.shelter = row[4]
+			stop.bench = row[5]
 			stop.number = stops.size()
 			stops.append(stop)
 

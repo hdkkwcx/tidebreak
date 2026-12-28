@@ -31,7 +31,7 @@ const CURRENT_RANGE := 1150.0  # beyond this the sea carries her back
 
 var rig := CameraRig.new()
 var car: Car
-var aboard: Node3D  # the tram she rides in. TramService sets it and moves her along with carry().
+var aboard: Node3D  # the tram or bus she rides in. TramService or BusService sets it and moves her along with carry().
 var crouching := false
 var aiming := false
 var health := Health.new()
@@ -662,6 +662,8 @@ func nearest_car() -> Car:
 			distance = maxf(distance - 1.0, absf(candidate.global_position.y - global_position.y) - 2.0)
 		elif candidate is Trawler:  # taken at the wheel and nowhere else
 			distance = 0.0 if (candidate as Trawler).at_wheel(global_position) else INF
+		elif candidate.spec.get_in != Vector3.ZERO:
+			distance = candidate.to_global(candidate.spec.get_in).distance_to(global_position)
 		elif candidate is not Boat and candidate.body_size.z > 6.0:  # the cab of a lorry is far from its middle
 			distance = candidate.to_global(candidate.spec.seat * Vector3(0, 0, 1)).distance_to(global_position)
 		if distance < best_distance and candidate.driver == null:
@@ -865,6 +867,8 @@ func carry(by: Transform3D) -> void:
 	var turned := by.basis.get_euler().y
 	global_transform = Transform3D(Basis(Vector3.UP, turned) * global_basis, by * global_position)
 	velocity = velocity.rotated(Vector3.UP, turned)
+	if is_seated():
+		_stood = Transform3D(Basis(Vector3.UP, turned) * _stood.basis, by * _stood.origin)
 	if cover:
 		_leave_cover()
 	if _climb_to.is_finite():
@@ -882,6 +886,8 @@ func _exit_spot(from: Car) -> Vector3:
 	query.collision_mask = 0b101
 	query.exclude = [from.get_rid(), get_rid()]
 	var along := from.spec.seat.z if from is Aircraft else 0.1
+	if from.spec.get_in != Vector3.ZERO:
+		along = from.spec.get_in.z
 	for local: Vector3 in [Vector3(-side, 0.35, along), Vector3(side, 0.35, along)]:
 		var spot := from.global_transform * local
 		query.transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * 0.92)

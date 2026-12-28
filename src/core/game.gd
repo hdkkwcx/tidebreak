@@ -39,6 +39,7 @@ var masts := Masts.new()  # of Skelmar's radio
 var counters := Counters.new()
 var town := Town.new()  # rooms to spend time in, and what the town remembers of her
 var rescue := Rescue.new()  # ambulances and fire engines
+var buses: BusService  # Port Maren's line, once the city runs it
 var field: FieldBase  # the air base, once its island is there
 
 ## Set by the city: makes sure the ground exists before someone is moved there.

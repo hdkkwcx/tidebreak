@@ -947,6 +947,8 @@ func _build_near(chunk: Chunk) -> void:
 		if map.chunk_of((line[0] + line[1]) * 0.5) == chunk.key:
 			_stairs(chunk, solid, line)
 	_furnish(chunk)
+	if map.buses:
+		BusStops.draw(parts, map, chunk)
 	var mesh := ArrayMesh.new()
 	solid.add_to(mesh, materials.building)
 	parts.glass.add_to(mesh, materials.glass)

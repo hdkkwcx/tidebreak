@@ -20,6 +20,7 @@ var way_out: SollenWay  # the road there, with the second island
 var trawler: TrawlerService
 var trams: TramService  # with the second island
 var school_bus: SchoolBus  # the same
+var buses: BusService  # Port Maren's line
 var rounds := Rounds.new()  # vans for the shops and the refuse lorry, on both islands
 var base: FieldBase  # what goes on there
 var bridge: GreatBridge
@@ -87,7 +88,7 @@ func _ready() -> void:
 	game.population.make_car_of = func(mix: StringName) -> Car: return Car.create(CarSpec.random(_rng, mix).id)
 	var life := game.population.life
 	life.district_at = atlas.district_at
-	life.spots_near = func(at: Vector3, reach: float) -> Array: return skelmar.spots_near(at, reach) if skelmar else []
+	life.spots_near = func(at: Vector3, reach: float) -> Array: return city_at(at).spots_near(at, reach)  # Port Maren has them at the bus stops
 	life.is_deserted = game.town.is_deserted
 	life.doors_near = func(at: Vector3, reach: float) -> Array: return skelmar.doors_near(at, reach) if skelmar else []
 
@@ -115,6 +116,11 @@ func _ready() -> void:
 	add_child(trawler)
 	gates = BridgeGates.new(bridge, game)
 	add_child(gates)
+	if city.map.buses:
+		buses = BusService.new(game, day, city.map.buses)
+		buses.is_loaded = is_loaded
+		game.buses = buses
+		add_child(buses)
 	rounds.game = game
 	rounds.hour = func() -> float: return day.hour
 	rounds.day = func() -> int: return game.profile.day

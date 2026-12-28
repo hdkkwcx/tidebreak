@@ -51,8 +51,8 @@ static func _flag(parts: CityParts, stop: BusLine.Stop) -> void:
 	TramWay._box(parts, xf, Vector3(0.04, 2.25, -0.035), Vector3(0.80, 2.30, 0.035), TEAL)
 	for way: float in [90.0, -90.0]:
 		var z := 0.04 * signf(way)
-		TramWay._words(parts, xf, str(BusLine.NUMBER), Vector3(0.24, 2.79, z), 0.30, INK, 0.8, way)
-		TramWay._words(parts, xf, "BUS", Vector3(0.56, 2.79, z), 0.16, INK, 0.8, way)
+		TramWay._words(parts, xf, str(BusLine.NUMBER), Vector3(0.42 - 0.22 * signf(way), 2.79, z), 0.28, INK, 0.8, way)
+		TramWay._words(parts, xf, "BUS", Vector3(0.42 + 0.14 * signf(way), 2.79, z), 0.15, INK, 0.8, way)
 		TramWay._words(parts, xf, stop.name, Vector3(0.42, 2.44, z), minf(0.11, 1.05 / stop.name.length()), INK, 0.0, way)
 	# The case with the times.
 	TramWay._box(parts, xf, Vector3(0.03, 1.02, -0.03), Vector3(0.42, 1.68, 0.03), TEAL)

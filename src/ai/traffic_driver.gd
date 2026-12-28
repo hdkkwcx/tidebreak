@@ -118,7 +118,7 @@ func _physics_process(delta: float) -> void:
 
 	if _is_nose_to_nose(speed):
 		_facing += delta
-		var astray := off_line > 1.0 or here.basis.z.dot(_car.global_basis.z) < 0.8
+		var astray := off_line > 1.0 or here.basis.z.dot(_car.global_basis.z) < 0.8 or is_crossing()
 		if _facing > (PATIENCE.x if astray else PATIENCE.y) and _room_behind(3.0) > 2.0:
 			_facing = 0.0
 			_leave_junction()
@@ -195,7 +195,20 @@ func _work_ahead() -> float:
 	return room
 
 
+## Whether it is past the end of its lane, on its way over the junction.
+func is_crossing() -> bool:
+	return next_road >= 0 and distance > _exit_distance() + 1.0
+
+
+static func _crosses(car: Car) -> bool:
+	for child in car.get_children():
+		if child is TrafficDriver:
+			return (child as TrafficDriver).is_crossing()
+	return false
+
+
 ## Whether it stands before another car that stands and points its way. Whoever waits in a queue, or before a wreck, does not count.
+## Where one of the two is turning they need not point straight at each other: a nose often ends up against whoever waits at the line.
 func _is_nose_to_nose(speed: float) -> bool:
 	if speed > 0.3 or _car.speed < -0.3:
 		return false
@@ -218,8 +231,10 @@ func _is_nose_to_nose(speed: float) -> bool:
 		found = space.intersect_shape(_query, 2)
 	for hit in found:
 		var other := hit.collider as Car
-		if other and other.engine_on and other.linear_velocity.length() < 0.5 and other.global_basis.z.dot(basis.z) < -0.5:
-			return true
+		if other and other.engine_on and other.linear_velocity.length() < 0.5:
+			var facing := other.global_basis.z.dot(basis.z)
+			if facing < -0.5 or facing < -0.1 and (is_crossing() or _crosses(other)):
+				return true
 	return false
 
 

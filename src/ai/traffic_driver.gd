@@ -4,6 +4,8 @@ extends Node
 
 signal stranded  # dead end or stuck: the traffic manager should recycle this car
 
+const LINE_FITS := 2.3  # half the length of the car that the waiting lines are laid out for
+const USUAL_BRAKES := 11.0  # m/s2 a saloon can do
 const INSET := 8.0  # lanes stop this far from a junction's centre
 const COMFORT_BRAKING := 3.6
 const CORNER_SPEED := 5.2
@@ -36,6 +38,7 @@ var off_line := 0.0
 var braking := COMFORT_BRAKING  # m/s2 it uses for all that it sees coming
 
 var _car: Car
+var _pedal := 0.22  # how hard it brakes for each m/s too much: a heavy one has to press harder
 var _stuck := 0.0
 var _held := 0.0  # seconds spent standing inside a junction, or over the line with the right to cross it
 var _booked := -1  # the junction this car has the right to cross
@@ -47,6 +50,7 @@ var _room_query := PhysicsShapeQueryParameters3D.new()
 var _yield := 0.0  # how far it has pulled over for a siren, 0 to 1
 var _probe := BoxShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
+var _rolls := 0.0  # seconds it has gone forwards though it wants to go back
 var _backing := 0.0  # metres still to go in reverse
 var _facing := 0.0  # seconds spent nose to nose with somebody who does not move either
 
@@ -62,6 +66,7 @@ func start(road: int, forward: bool, on_lane: int, along: float) -> void:
 func _ready() -> void:
 	_car = get_parent() as Car
 	_car.engine_on = true
+	_pedal = 0.22 * maxf(USUAL_BRAKES * _car.mass / _car.brake_force, 1.0)
 	_probe.size = Vector3(1.7, 0.9, 0.4)
 	_query.shape = _probe
 	_query.collision_mask = 0b110
@@ -120,7 +125,7 @@ func _physics_process(delta: float) -> void:
 		_car.handbrake = true
 	else:
 		_car.throttle = clampf(error * 0.35 + 0.05, 0.0, 0.7) if error > 0.0 else 0.0
-		_car.brake = clampf(-error * 0.22, 0.0, 1.0) if error < -0.4 and speed > 0.8 else 0.0
+		_car.brake = clampf(-error * _pedal, 0.0, 1.0) if error < -0.4 and speed > 0.8 else 0.0
 
 	# Clear of the junction once the tail is off it.
 	if _booked >= 0 and _path.is_empty() and distance > INSET + _car.body_size.z * 0.5 - 1.0:
@@ -210,9 +215,13 @@ func _back_up(delta: float) -> void:
 	var wheel := atan(2.0 * _car.body_size.z * 0.61 * sin(atan2(local.x, maxf(local.z, 0.1))) / reach)
 	_car.steer = clampf(wheel / _car.max_steer, -1.0, 1.0)
 	_car.throttle = 0.0
-	_car.brake = 0.45 if _car.speed > -1.6 else 0.0
+	# Tail uphill, it has to push its own weight as well, or it rolls down into whoever it makes room for.
+	var weight := _car.mass * 9.8 * maxf(_car.global_basis.z.y, 0.0) / (_car.max_drive_force * 0.5)
+	_car.brake = minf(0.45 + weight, 1.0) if _car.speed > -1.6 else 0.0
 	_stuck = 0.0
-	if _backing <= 0.0 or _room_behind(1.6) < 1.0:
+	_rolls = _rolls + delta if _car.speed > 0.1 else 0.0
+	if _backing <= 0.0 or _room_behind(1.6) < 1.0 or _rolls > 1.5:  # too steep for it
+		_rolls = 0.0
 		_backing = 0.0
 		_car.brake = 0.0
 		_car.handbrake = true
@@ -261,7 +270,7 @@ func _wanted_speed(speed: float) -> float:
 
 ## How far before the junction it waits.
 func _line_before(_junction: int) -> float:
-	return 2.5 + float(graph.setbacks.get(Vector3i(road_id, int(from_a), lane), 0.0))
+	return 2.5 + maxf(_car.body_size.z * 0.5 - LINE_FITS, 0.0) + float(graph.setbacks.get(Vector3i(road_id, int(from_a), lane), 0.0))
 
 
 ## Books the way through a junction. Refused while someone is crossing it, or when there is no room to get out on the far side.

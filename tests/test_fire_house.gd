@@ -461,6 +461,7 @@ func test_an_empty_tank_and_a_fire_nobody_comes_to() -> void:
 	game.player.leave_car()
 	await _hold_at_the_back(shift)
 	shift.hose.tank = 0.4
+	game.player.rig.yaw = engine.global_rotation.y  # along the street: the call is anywhere, and beside her may be a wall
 	game.player.rig.pitch = 0.6
 	Input.action_press("fire")  # opening it is enough to raise it
 	await physics_frames(20)

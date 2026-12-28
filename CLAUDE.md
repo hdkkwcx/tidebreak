@@ -10,7 +10,9 @@ where Codex cuts it off.
   begin the work only when the user says "start".
 - Work on a branch, run the tests, push the branch and open a pull request. `main` changes only that way.
 - **Merge your own pull request once all its tests have passed** (decided by the user on 26 Dec 2026): `gh pr merge <number> --merge --match-head-commit <commit>`.
-  Never merge with a test failed or unfinished, and never change the rules of `main` to get something in. If a file passed only on the second try, say so.
+  Never merge with a test failed or unfinished, and never change the rules of `main` to get something in.
+  **If a file passed only on the second try, find out why it failed the first time before you merge** (decided by the user on 28 Dec 2026), and write the cause in the pull request.
+  "It passes here" is not a cause. If you cannot find one, do not merge: tell the user what you know.
 - Leave other agents' pull requests to them.
 - Commit with the no-reply address set in this repository, never the user's own.
 - Update `progress.md` when a piece of work is finished, also for merged pull requests.

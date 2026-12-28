@@ -2,6 +2,7 @@ class_name FieldForces
 extends Node
 ## What the garrison drives and flies: a car on its round, and in an alarm the cars that bring more men, the armoured car and the helicopter.
 
+const PATROL_WAITS := 12  # looks after which a patrol that cannot go on is taken off
 const PATROL := [Vector2(-190, 200), Vector2(-190, -300), Vector2(-380, -380), Vector2(-376, 300)]
 const YARD := Vector2(-190, 100)
 const RING := Vector2(80.0, 330.0)
@@ -14,6 +15,7 @@ const FAR := 420.0
 
 var garrison: Garrison
 var patrol: Car
+var _patrol_waits := 0  # looks in a row at which it stood where the ground ends
 var cars: Array[Car] = []
 var chaser: Aircraft
 var pilot: ChasePilot
@@ -82,6 +84,10 @@ func _recycle(here: Vector3) -> void:
 		patrol = null
 	if patrol:
 		patrol.freeze = not garrison.base.is_solid.call(patrol.global_position)  # it waits where the ground ends
+		_patrol_waits = _patrol_waits + 1 if patrol.freeze else 0
+		if _patrol_waits > PATROL_WAITS and not seen.call(patrol.global_position):
+			patrol.queue_free()  # another one may find a way round
+			patrol = null
 	if chaser and not is_instance_valid(chaser):
 		chaser = null
 	if chaser and chaser.driver != null:
@@ -109,7 +115,9 @@ func _start_patrol(here: Vector3) -> void:
 	driver.stops = _points(PATROL)
 	driver.rng.seed = _rng.randi()
 	patrol.add_child(driver)
-	driver.set_out()
+	if not driver.set_out():
+		patrol.queue_free()
+		patrol = null  # another place, next time
 
 
 func _send(type: StringName, here: Vector3) -> bool:

@@ -91,6 +91,20 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
 
 What could come next on this base, prepared but not built: helicopters with weapons, planes to fly (the cargo plane has a full `AircraftSpec`), hangars of her own, looks to choose for aircraft (`Profile.hangar` keeps `fittings`).
 
+### Four work vehicles (built 28 Dec 2026)
+Step 2 of the vehicle plan. Drawn in `tools/blender/vehicle_designs_6.py`; bins and boxes in `build_street.py`.
+- **Box van, Dunmarrow Sumpter** (`box_van`, 126 km/h): in traffic, and from 5:30 to 11:30, not on Sundays, it delivers near Ines: parks by a shop, the driver carries one or two boxes to the door and drives on (`Delivery`).
+- **Off-roader, Brannoch Bracken** (`trail_car`, 157 km/h, 7.3 s): open, four driven wheels. Climbs 30 degrees, dry and wet, where hatch, saloon, pickup and van give up at once.
+- **Refuse lorry, Dunmarrow Raker** (`refuse_lorry`): Monday to Friday, 6 to 11 h, in both towns, three to five stops. The loader rides on the step, fetches the bins, has them tipped and puts them back (`RefuseRound`).
+  If Ines takes it, both men run. It is in nobody's ordinary traffic.
+- **Three-wheeled cart, Quillan Cockle** (`delivery_cart`, 50 km/h): one wheel in front. In the physics it still has four, the front two 12 cm apart, so no other car changed.
+- **When** (`Rounds`): one at a time, from out of sight, never during a job or a race. To tune: `PAUSE`, `FIRST`.
+- **Mended on the way:** crews on foot no longer try to climb ledges too tall for them (`FootWay`), which goes for ambulance and fire crews too.
+- **The draws of Port Maren's traffic** in `test_new_vehicles` were made anew on purpose, as three of the four joined it.
+- **Not checked:** all sounds are borrowed and not yet heard by the user.
+- **Weak points:** many shops lie on streets where a van may not stop, so deliveries are rare there. `TrafficDriver` looks 1.7 m wide ahead, so other wide vehicles can still brush people beside the lane.
+- Tests: `test_work_vehicles`, `test_off_road`, `test_rounds`, `test_refuse_round`, `test_refuse_skelmar`, `test_refuse_traffic`, `test_refuse_trouble`.
+
 ### Two more boats (built 28 Dec 2026)
 Step 6 of the vehicle plan. Models: `tools/blender/boat_designs_2.py`.
 - **Skerrow Dunlin** (`dunlin`), a fast inflatable, 52,000 marks at the boatyard: 98 km/h, 0 to 54 km/h in 1.7 s, stops from top speed in 39 m (the Gannet: 87 km/h, 2.3 s, 37 m). The police have none.
@@ -398,6 +412,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 3. Places worth walking into: all phases of `docs/PLACES.md` are built. Next is what the user says after playing them.
 
 ### Waiting for the user
+- **Look for the work vehicles** on a weekday between 6 and 11: the refuse lorry on its round, a box van at a shop. Drive the off-roader up the Glassback and the cart along the waterfront. Say whether they come too often or too seldom.
 - **Try the Dunlin** (boatyard, 52,000 marks) and **board the Marthe Elin** (fishing quay before 5:00 or after 15:00, else off the south-west coast). Say whether the inflatable is too fast, and listen to both engines.
 - **Ride the two motorcycles in the test block** (see "Motorcycles, a trial"): say whether leaning, braking, sliding and falling off feel right. They come to the streets after that.
 - **Look at the cover** on the first start of the new app: whether "Preparing the harbour" may stay, or other words.

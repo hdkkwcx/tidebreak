@@ -126,20 +126,21 @@ func uncouple() -> void:
 
 ## Opens the jaws now, whatever the trailer does then.
 func part(torn := false) -> void:
-	if trailer == null:
-		return
-	if _joint.is_valid():
+	if _joint.is_valid():  # also when the trailer has been deleted under it, which leaves `trailer` as good as null
 		PhysicsServer3D.free_rid(_joint)
 	_joint = RID()
+	if not is_instance_valid(trailer):
+		trailer = null
+		letting_go = false
+		return
 	var from := trailer
 	trailer = null
 	letting_go = false
-	if is_instance_valid(from):
-		var down := from.legs
-		from.drop_legs()
-		if is_inside_tree() and not is_queued_for_deletion():
-			from.legs = down  # they go on down by themselves
-			from._level()
+	var down := from.legs
+	from.drop_legs()
+	if is_inside_tree() and not is_queued_for_deletion():
+		from.legs = down  # they go on down by themselves
+		from._level()
 	parted.emit(from, torn)
 
 
@@ -162,7 +163,7 @@ func _level() -> void:
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	super(state)
 	_was = state.transform
-	if trailer and not is_instance_valid(trailer):
+	if _joint.is_valid() and not is_instance_valid(trailer):
 		part()
 	var share := 1.0 - trailer.legs if trailer else 0.0
 	if _load != share:

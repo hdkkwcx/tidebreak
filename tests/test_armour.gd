@@ -125,9 +125,6 @@ func test_all_others_are_as_they_were() -> void:
 		var type := StringName(file.get_basename())
 		if type in [&"supercar", &"rocket_truck", &"armoured_car"]:
 			continue
-		var plans := CarSpec.named(type) as AircraftSpec
-		if plans and plans.lift == &"wing":  # the cargo plane: drawn and planned, but nobody can take its controls yet
-			continue
 		var car := Car.create(type)
 		car.position = Vector3(0, 40, 0)
 		_world.add_child(car)

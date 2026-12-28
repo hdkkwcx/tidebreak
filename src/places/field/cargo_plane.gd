@@ -2,7 +2,7 @@ class_name CargoPlane
 extends AnimatableBody3D
 ## The cargo plane of Sollen Field. It comes in from the south on a timetable, rolls out, taxies to its stand, unloads, and leaves the way it
 ## came. On the ground it moves like something on rails but looks where it goes: it brakes for whatever stands in its way, and shot at
-## enough it stays where it is. Nobody can fly it yet; its spec already says how it would.
+## enough it stays where it is. Standing, it can be taken: from then on it is an Aeroplane, see FieldTimetable.take().
 
 signal halted  ## Held up on the ground for good: by damage, or by something that does not move.
 signal landed

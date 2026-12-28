@@ -1,7 +1,7 @@
 class_name FieldDesks
 extends Node
 ## What she can use on Sollen Field, by the same button as the counters: the switch of the field lights, a drawer in the registry, the racks of
-## the armoury and the rail of uniforms.
+## the armoury, the rail of uniforms, and the cockpit of the cargo plane.
 
 const REACH := 1.9
 const UNIFORM := &"field"
@@ -29,12 +29,16 @@ func is_near(at: Vector3) -> bool:
 	for id in spots:
 		if spots[id].distance_to(at) < REACH:
 			_at = id
+	if _at == &"" and base.timetable.can_be_taken(at):
+		_at = &"plane"
 	return _at != &""
 
 
 func prompt() -> Array:
 	var profile := base.game.profile
 	match _at:
+		&"plane":
+			return [&"interact", "Climb into the cargo plane"]
 		&"switch":
 			return [&"interact", "Put the field lights %s" % ("out" if base.lights.burning else "on")]
 		&"drawer":
@@ -49,6 +53,8 @@ func prompt() -> Array:
 func use() -> void:
 	var game := base.game
 	match _at:
+		&"plane":
+			base.timetable.take()
 		&"switch":
 			base.lights.burning = not base.lights.burning
 			AudioDirector.play_ui(&"ui_confirm")

@@ -55,6 +55,11 @@ func _physics_process(delta: float) -> void:
 			craft.queue_free()
 
 
+## One of the field's that was taken from somewhere else than its own stands.
+func look_after(craft: Car) -> void:
+	_astray.append(craft)
+
+
 func _tend(i: int, here: Vector3) -> void:
 	var stand := stands[i].origin
 	var away := stand.distance_to(here)

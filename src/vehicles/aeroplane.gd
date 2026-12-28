@@ -22,6 +22,8 @@ var stalled := false
 var near_stall := 0.0  ## 0 to 1. From about a half the horn sounds.
 var attack := 0.0  ## Degrees between the wing and the air.
 
+var ramp := 0.0  ## Of one that has a hold: how far it is down, 0 to 1.
+
 var _props: Array[MeshInstance3D] = []
 var _discs: Array[MeshInstance3D] = []
 var _angle := randf() * TAU
@@ -248,3 +250,10 @@ func _process(delta: float) -> void:
 		var look := _discs[i].material_override as ShaderMaterial
 		look.set_shader_parameter(&"blur", blur)
 		look.set_shader_parameter(&"turn", _angle if blur < 0.98 else fmod(Time.get_ticks_msec() * 0.0034, TAU))
+	var gear: MeshInstance3D = model.extras.get(&"Gear")
+	if gear:
+		gear.visible = clearance < 60.0 or grounded_wheels > 0
+	var hatch: MeshInstance3D = model.extras.get(&"Ramp")
+	if hatch:
+		ramp = move_toward(ramp, 0.0, delta * 0.2 if is_powered() else 0.0)
+		hatch.rotation.x = ramp * CargoPlane.RAMP_DOWN

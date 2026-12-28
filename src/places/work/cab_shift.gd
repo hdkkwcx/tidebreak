@@ -90,7 +90,7 @@ func begin() -> void:
 func _stand() -> Transform3D:
 	var gate: Transform3D = game.map.interiors[&"cab_office"].door
 	var spot := gate * Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 6.0))
-	for other: Node3D in get_tree().get_nodes_in_group("cars").filter(func(one: Node) -> bool: return not one.has_meta(LENT)):
+	for other: Node3D in get_tree().get_nodes_in_group("vehicles").filter(func(one: Node) -> bool: return not one.has_meta(LENT)):
 		var at := gate.affine_inverse() * other.global_position
 		if absf(at.x) < 3.4 and at.z > -7.0 and at.z < 12.0 and absf(at.y) < 3.0:
 			return kerb_before(&"cab_office")

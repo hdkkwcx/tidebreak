@@ -526,6 +526,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			game.buses.sit_down()
 			return
+		if game.yard and game.yard.offered() != &"":
+			get_viewport().set_input_as_handled()
+			game.yard.use()
+			return
 		if _ladder:
 			get_viewport().set_input_as_handled()
 			game.player.take_ladder(_ladder)
@@ -638,6 +642,9 @@ func _prompt(hud: Hud) -> void:
 	var counter := game.counters.offered()
 	if counter != &"":
 		hud.prompts.append(game.counters.prompt(counter))
+	var hitch: Array = game.yard.words() if game.yard and shop == &"" and race == &"" and counter == &"" else []
+	if not hitch.is_empty():
+		hud.prompts.append(hitch)
 	if game.letters.offered() >= 0:
 		hud.prompts.append([&"interact", "Open the old letter box"])
 	if game.masts.offered() >= 0:

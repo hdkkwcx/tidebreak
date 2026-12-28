@@ -41,6 +41,7 @@ var town := Town.new()  # rooms to spend time in, and what the town remembers of
 var rescue := Rescue.new()  # ambulances and fire engines
 var buses: BusService  # Port Maren's line, once the city runs it
 var field: FieldBase  # the air base, once its island is there
+var yard: TrailerYard  # tractors and trailers, once Skelmar is there
 
 ## Set by the city: makes sure the ground exists before someone is moved there.
 var floor_at := func(_at: Vector3) -> float: return -40.0  ## Ground level, set by the city.

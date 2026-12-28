@@ -166,6 +166,8 @@ static func containers(kit: SiteKit) -> void:
 		kit.rod(Vector3(x, 9.4, 26.5), Vector3(x, 6.6, 26.5), 0.03, SiteKit.DARK, 3)
 	kit.block(Vector3(w - 10.0, 0, 4.0), Vector3(w - 3.0, 2.9, 9.0), Color(0.50, 0.60, 0.61), 8, &"metal")
 	kit.pane(Vector3(w - 6.5, 1.7, 3.96), 4.0, 1.1, Vector3.FORWARD, 0.33)
+	for x: float in [13.0, 17.0, 21.0, 25.0, 29.0, 33.0]:  # bays for trailers, see TrailerYard
+		kit.stripe(x - 0.07, d - 12.0, x + 0.07, d - 1.0)
 	mast(kit, Vector3(w - 11.0, 0, 11.0))
 	mast(kit, Vector3(-w + 4.0, 0, 9.0))
 	for i in 5:

@@ -373,6 +373,8 @@ func _check() -> void:
 func _tow(what: Variant) -> void:  # untyped, as it may be gone by now
 	if is_instance_valid(what) and what is Car and what in game.population.cars and (what as Car).driver == null:
 		game.population._on_stranded(what)
+	elif is_instance_valid(what) and what is Trailer:
+		game.population.tow_trailer(what as Trailer)
 
 
 ## It is out of service for good, whatever the reason. The passengers get off as soon as it stands, and then it is a car like any other.

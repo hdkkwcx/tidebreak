@@ -61,7 +61,7 @@ func _mind_astray(here: Vector3) -> void:
 
 
 func _is_free() -> bool:
-	for node in get_tree().get_nodes_in_group("cars"):
+	for node in get_tree().get_nodes_in_group("vehicles"):
 		if (node as Node3D).global_position.distance_to(where.origin) < 7.0 and not node.is_queued_for_deletion():
 			return false
 	return game.player.global_position.distance_to(where.origin) > 6.0

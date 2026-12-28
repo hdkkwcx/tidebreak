@@ -42,4 +42,5 @@ Read `progress.md` first: state of play, next work list, weak points, capture op
 - Outside assets must be CC0 (fonts may be SIL OFL) and listed in `docs/CREDITS.md`.
 - No passwords, tokens or personal data in Git, and no private e-mail address in commits: the repository is public.
 - Never weaken, skip or delete a test to make it pass.
-- `main` changes only by pull request with passing tests; GitHub refuses anything else. Make a branch, push it, `gh pr create`, wait for `gh pr checks <number> --watch`, then `gh pr merge <number> --merge`.
+- `main` changes only by pull request with passing tests; GitHub refuses anything else. Make a branch, push it, `gh pr create`, wait for `gh pr checks <number> --watch`, then `gh pr merge <number> --merge --author-email "$(git config user.email)"`.
+  The last part keeps your private address out of the merge commit: check first that `git config user.email` ends in `users.noreply.github.com`.

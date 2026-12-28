@@ -2,7 +2,7 @@
 
 blender -b --python-exit-code 1 -P tools/blender/build_vehicles.py -- [id ...]
 
-The cars are drawn in vehicle_designs.py, vehicle_designs_2.py, vehicle_designs_3.py to vehicle_designs_7.py; the tram has its own script, build_tram.py.
+The cars are drawn in vehicle_designs.py, vehicle_designs_2.py, vehicle_designs_3.py to vehicle_designs_8.py; the tram has its own script, build_tram.py.
 All makers, models, badges, faces and liveries here are invented for this game.
 Output: assets/vehicles/<id>.glb with nodes Body, Glass, Interior, Wheel, LightsFront, LightsRear, the loose
 panels Hood, Trunk, DoorL, DoorR, BumperF, BumperR, a one-mesh Far version, and Hull* collision points. A design may add
@@ -701,7 +701,8 @@ if __name__ == "__main__":
     from vehicle_designs_5 import FIELD_DESIGNS
     from vehicle_designs_6 import WORK_DESIGNS
     from vehicle_designs_7 import BUS_DESIGNS
+    from vehicle_designs_8 import LONG_DESIGNS
     wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for design in DESIGNS + MORE_DESIGNS + SERVICE_DESIGNS + SPECIAL_DESIGNS + FIELD_DESIGNS + WORK_DESIGNS + BUS_DESIGNS:
+    for design in DESIGNS + MORE_DESIGNS + SERVICE_DESIGNS + SPECIAL_DESIGNS + FIELD_DESIGNS + WORK_DESIGNS + BUS_DESIGNS + LONG_DESIGNS:
         if not wanted or design["id"] in wanted:
             build(design)

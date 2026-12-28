@@ -45,7 +45,7 @@ static func material(name: String) -> Material:
 ## Reads the hulls of every kind of car ahead of time, or the first of each kind on the road causes a short stall.
 static func warm_up() -> void:
 	var nowhere: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
-	for id in CarSpec.IDS:
+	for id: StringName in CarSpec.IDS + [&"trailer"]:
 		var model := VehicleModel.new()
 		model.build(CarSpec.named(id).model, nowhere)
 		model.free()

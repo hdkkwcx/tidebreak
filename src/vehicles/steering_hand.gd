@@ -20,7 +20,7 @@ func turn(car: Car, wish: float, delta: float) -> float:
 	var pace := absf(car.speed)
 	var lock := car.lock()
 	var slide := car.slide if car.grounded_wheels > 1 else 0.0
-	var usable := _bend(car, pace) + TYRE_SLIP
+	var usable := _bend(car, pace) + TYRE_SLIP * pow(car.cornering() / car.grip, 2.0)
 	if wish * slide > 0.0:  # steering into the slide herself, she may have all it takes
 		usable += absf(slide)
 	var most := lerpf(minf(usable / lock, 1.0), 1.0, loose)
@@ -34,4 +34,4 @@ func turn(car: Car, wish: float, delta: float) -> float:
 ## The angle of the front wheels that follows the tightest bend the tyres hold at a speed.
 func _bend(car: Car, pace: float) -> float:
 	var pressed := 9.8 + car.spec.downforce * pace * pace / car.mass
-	return atan(car.wheelbase() * car.grip * Weather.grip() * pressed / maxf(pace * pace, 1.0))
+	return atan(car.wheelbase() * car.cornering() * Weather.grip() * pressed / maxf(pace * pace, 1.0))

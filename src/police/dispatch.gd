@@ -319,7 +319,7 @@ func _seat_officer(car: Car) -> void:
 
 
 func _is_clear(at: Vector3, room: float) -> bool:
-	for node in get_tree().get_nodes_in_group("cars"):
+	for node in get_tree().get_nodes_in_group("vehicles"):
 		if (node as Node3D).global_position.distance_to(at) < room:
 			return false
 	return true

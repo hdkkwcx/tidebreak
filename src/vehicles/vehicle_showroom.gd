@@ -4,7 +4,7 @@ extends Node3D
 ## Every picture: godot --path . res://scenes/vehicle_showroom.tscn -- --batch=captures/vehicles [--car=saloon] [--views=front,side]
 ## Interactive: open the scene, left and right change vehicle.
 
-const IDS := ["hatch", "saloon", "coupe", "sports", "pickup", "van", "taxi", "patrol", "lorry", "farm_truck", "tourer", "ambulance", "fire_engine", "school_bus", "estate", "supercar", "rocket_truck", "field_car", "troop_lorry", "armoured_car", "box_van", "trail_car", "refuse_lorry", "delivery_cart", "city_bus", "scooter", "road_bike", "dunlin", "trawler", "tram", "dipper", "bustard", "whinchat", "goosander"]
+const IDS := ["hatch", "saloon", "coupe", "sports", "pickup", "van", "taxi", "patrol", "lorry", "farm_truck", "tourer", "ambulance", "fire_engine", "school_bus", "estate", "supercar", "rocket_truck", "field_car", "troop_lorry", "armoured_car", "box_van", "trail_car", "refuse_lorry", "delivery_cart", "city_bus", "tractor", "scooter", "road_bike", "dunlin", "trawler", "tram", "dipper", "bustard", "whinchat", "goosander"]
 const VIEWS := {
 	"front": [Vector3(-3.3, 1.25, -4.6), Vector3(0, 0.66, -0.3), 28.0],
 	"side": [Vector3(-9.0, 1.15, 0.0), Vector3(0, 0.76, 0), 19.0],
@@ -22,7 +22,7 @@ var camera := Camera3D.new()
 var current := 0
 var car: Car
 var tram: TramModel  ## Shown instead of a car.
-var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40", "player": "0", "boom": "0", "slide": "0", "doors": "0", "gates": "0", "town": "", "burn": "0"}
+var options := {"car": "saloon", "view": "front", "batch": "", "views": "front,side,rear", "night": "0", "damage": "0", "paint": "", "lights": "0", "steer": "0", "wait": "40", "player": "0", "boom": "0", "slide": "0", "doors": "0", "gates": "0", "town": "", "burn": "0", "trailer": "0", "fold": "0"}
 var _sun := DirectionalLight3D.new()
 
 
@@ -69,6 +69,12 @@ func show_car(id: String) -> void:
 		car.paint = Color(options.paint, 0.5)
 	car.position = Vector3(0, 0.02, 0)
 	add_child(car)
+	if options.trailer == "1" and car is Tractor:  # with its trailer, folded by some degrees
+		var box := Car.create(&"trailer") as Trailer
+		box.paint = car.paint
+		add_child(box)
+		(car as Tractor).couple(box, true)
+		(car as Tractor)._bring_along(deg_to_rad(float(options.fold)))
 	car.steer = float(options.steer)
 	car.model.open_gates(float(options.gates))
 	car.model.lower_ramp(float(options.gates))

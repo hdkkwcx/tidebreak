@@ -94,7 +94,7 @@ static func to_kerb(road: RoadGraph.Road, half_width: float, wide: float) -> flo
 
 ## Whether no other car stands on a stretch that begins `ahead` of a place and ends `behind` it.
 static func is_free(car: Car, spot: Transform3D, ahead: float, behind: float) -> bool:
-	for node in car.get_tree().get_nodes_in_group("cars"):
+	for node in car.get_tree().get_nodes_in_group("vehicles"):
 		var other := node as Car
 		if other == car:
 			continue

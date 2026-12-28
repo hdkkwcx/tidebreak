@@ -20,6 +20,7 @@ var way_out: SollenWay  # the road there, with the second island
 var trawler: TrawlerService
 var trams: TramService  # with the second island
 var school_bus: SchoolBus  # the same
+var lorries: LongLorries  # the same
 var buses: BusService  # Port Maren's line
 var rounds := Rounds.new()  # vans for the shops and the refuse lorry, on both islands
 var base: FieldBase  # what goes on there
@@ -270,6 +271,14 @@ func _welcome(island: SkelmarCity) -> void:
 				game.counters.others[&"lift"] = lift
 		trams = TramService.new(game, day, map.trams, atlas.regions[-1])
 		add_child(trams)
+		var yard := TrailerYard.of(map, game)
+		yard.is_loaded = is_loaded
+		game.yard = yard
+		add_child(yard)
+		lorries = LongLorries.new(game, atlas)
+		lorries.is_loaded = is_loaded
+		lorries.hour = func() -> float: return day.hour
+		add_child(lorries)
 		rounds.rails = map.trams
 		var bus := SchoolBus.new()
 		bus.game = game

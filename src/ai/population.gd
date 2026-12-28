@@ -234,7 +234,7 @@ func _run_over() -> void:
 	var wards := walkers.filter(SchoolRule.spares)
 	if not wards.is_empty():
 		walkers = walkers.filter(func(person: Node) -> bool: return not SchoolRule.spares(person))
-	for node in get_tree().get_nodes_in_group("cars"):
+	for node in get_tree().get_nodes_in_group("vehicles"):
 		var car := node as Car
 		if car.linear_velocity.length() < 3.0:
 			continue
@@ -243,8 +243,9 @@ func _run_over() -> void:
 			if way != Vector3.ZERO:
 				person.jump_aside(way)
 		var inverse := car.global_transform.affine_inverse()
+		var reach := maxf(20.0, pow(car.body_size.z * 0.5 + 1.5, 2.0))  # the ends of a long one are far from its middle
 		for person: Node3D in walkers:
-			if person.global_position.distance_squared_to(car.global_position) > 20.0 or person.get("car") != null or person.get("aboard") == car:
+			if person.global_position.distance_squared_to(car.global_position) > reach or person.get("car") != null or person.get("aboard") == car:
 				continue
 			var local := inverse * person.global_position
 			if absf(local.x) < car.body_size.x * 0.5 + 0.35 and absf(local.z) < car.body_size.z * 0.5 + 0.45 and absf(local.y) < 1.6:
@@ -278,7 +279,7 @@ func _spawn_car() -> bool:
 	var spot := graph.lane_transform(id, from_a, lane, along)
 	if not _in_ring(spot.origin, car_ring) or _in_view(spot.origin):
 		return false
-	for node in get_tree().get_nodes_in_group("cars"):
+	for node in get_tree().get_nodes_in_group("vehicles"):
 		if (node as Node3D).global_position.distance_to(spot.origin) < 14.0:
 			return false
 	for node in get_tree().get_nodes_in_group("trams"):
@@ -308,6 +309,12 @@ func _on_stranded(car: Car) -> void:
 	if not _in_view(car.global_position) or car.global_position.distance_to(_here) > car_ring.y:
 		cars.erase(car)
 		car.queue_free()
+
+
+## A trailer that stands in the way with no tractor to it goes once nobody looks.
+func tow_trailer(what: Trailer) -> void:
+	if not what.is_coupled() and (not _in_view(what.global_position) or what.global_position.distance_to(_here) > car_ring.y):
+		what.queue_free()
 
 
 ## Someone steps out of a house and joins the pavement in front of it.

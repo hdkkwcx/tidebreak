@@ -9,7 +9,8 @@ where Codex cuts it off.
 - **A plan waits for the word "start".** While a plan is being discussed, change only the plan. Answers to questions, comments and new ideas are part of the discussion, not a go-ahead:
   begin the work only when the user says "start".
 - Work on a branch, run the tests, push the branch and open a pull request. `main` changes only that way.
-- **Merge your own pull request once all its tests have passed** (decided by the user on 26 Dec 2026): `gh pr merge <number> --merge --match-head-commit <commit>`.
+- **Merge your own pull request once all its tests have passed** (decided by the user on 26 Dec 2026):
+  `gh pr merge <number> --merge --match-head-commit <commit> --author-email "$(git config user.email)"`. Without the last part GitHub writes the user's private address into the merge commit.
   Never merge with a test failed or unfinished, and never change the rules of `main` to get something in.
   **If a file passed only on the second try, find out why it failed the first time before you merge** (decided by the user on 28 Dec 2026), and write the cause in the pull request.
   "It passes here" is not a cause. If you cannot find one, do not merge: tell the user what you know.

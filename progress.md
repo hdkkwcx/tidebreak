@@ -18,6 +18,8 @@ Skelmar), lead (Ines Varga), story, look and music.
 - **The Mac app with the open road through the power station** was made on 27 Dec 2026 from `main` at f297f2c: now `Tidebreak-station-road.app` in `.claude/worktrees/places/build/`. Checked: the first start ran to its end (24 s) without script errors; one engine message at quitting about a camera not released. Not played.
 - **The Mac app with all seven phases of the places** was made on 27 Dec 2026 from `main` at 68bf008: now `Tidebreak-places-phase-7.app` in `.claude/worktrees/places/build/`. Checked: the first start ran to its end (49 s) without script errors. Not played.
   Builds before it, in the same folder: `Tidebreak-places-phase-4.app`, `-phase-3.app`, `-phase-2.app`. The app in `build/` of the main folder is newer.
+- **The Mac app with the air base and the buses** was made on 28 Dec 2026 from `main` at c627f14: `build/Tidebreak-28-dec-buses-2.app`. `Tidebreak-28-dec-buses.app` (17d5709) has the faults told under "What hid behind second tries": do not play that one.
+  `Tidebreak-28-dec-air-base.app` (dc1e3ab) is the one before the buses.
 - **The Mac app with phase 3 of the places** was made on 27 Dec 2026 from `main` at 5699517: now `Tidebreak-places-phase-3.app` in `.claude/worktrees/places/build/`. It has all that `main` had then, the air base and the heavier Hammerman too.
   Checked: it starts and runs for 75 s without errors. Not played.
 - **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak-places-phase-2.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
@@ -127,6 +129,19 @@ Line 7, **Harbour Ring**: 2.4 km through 18 junctions with 12 stops, laid by the
 Jams in three runs of nine minutes at six places: 3 with buses, 4 without; traffic as fast (6.84 and 6.71 m/s), no bus hit anything.
 The air base adds 0.62 ms in one view right before the hangar (17.9 ms there): a bigger wall in place of sky. Left as it is.
 
+### The articulated lorry (built 28 Dec 2026)
+A tractor (`tractor`, Dunmarrow Bosun, 7.4 t) and a box trailer (`trailer`, Holdfast, 9.7 m, 13 t) on a joint: `Tractor`, `Trailer`, drawn by `tools/blender/vehicle_designs_8.py`. How it connects is in `docs/INTERFACES.md`.
+- **Take one** at Sound Freight in Landfall (two tractors, three trailers) or at the lorry park, where a coupled pair stands. Back under the trailer's front and stop: the interact key couples and uncouples, and a hint says how far off the pin is.
+- **Driving:** 0 to 50 in 12 s, 100 km/h at most, 49 m to stop from 80. The trailer cuts in on bends and folds up if she overdoes it. In reverse the steering key sets the angle of the fold; let go, and the tractor straightens the pair.
+- **Long Haul** can be done with her own trailer, for the same pay.
+- **In the traffic of Skelmar** (`LongDriver`, `LongLorries`, `LongWay`): two by day, one at night, only over the 190 of 330 turns that they fit through. None in Port Maren, where 129 of 190 would fit.
+  Jams in six runs of 375 s at five junctions: 2 with (0, 0, 2, 0, 0, 0), 6 without (4, 0, 1, 1, 0, 0); the rest of the traffic as fast (8.67 and 8.62 m/s). One bump at 2 m/s.
+  Frame times against `main`, 11:00 with a crowd, eight views, three runs each: -0.03 ms on average, +0.02 at worst.
+- **A trailer is in the group `vehicles`, not in `cars`:** whoever looks for things in the way asks for `vehicles`; `cars` are those one can get into. It must not go into `CarSpec.IDS`.
+- **Not checked:** the feel, the sound, a gamepad. **Weak points:** the white sides glow in full sun; the driver is hard to see at night; fire engine, bus, police and races take a trailer for an obstacle, but only the ambulance was tried against one.
+- **To tune:** `tractor.tres`, `trailer.tres`, the fold angle in `tractor.gd`, the camera's distance and `OVER_LOAD` in `camera_rig.gd`.
+- Tests: `test_long_lorry`, `_yard`, `_streets`, `_junctions`, `_landfall`, `_haul`, `_in_the_way`.
+
 ### What hid behind second tries (28 Dec 2026)
 The bus line was merged although `test_rounds` had passed only on GitHub's second try; `main` was red afterwards. Each of these had a cause:
 - **A bus and a box van stood nose to flank at junction 22 for good.** Heavy vehicles braked too softly and stopped up to 3.6 m too far over their line, and the turning bus had 0.2 m of air
@@ -134,7 +149,15 @@ The bus line was merged although `test_rounds` had passed only on GitHub's secon
 - **A bus rolled into the refuse crew it was to make room for.** In reverse the pedal was the same on every hill, too weak for 8 t: every heavy vehicle rolled 5 m down instead of going back.
 - **The patrol of the air base stood frozen** where the loaded ground ends (2 of 56). It sets out only where the ground goes on, and is replaced if it stands.
 - **A refuse bin came up under Ines's feet,** and the loader leaves a bin she stands on. New bins keep 6 m away from her.
+- **Traffic ran over whoever stood just beside the strip a driver looks at** (`test_fire_house`, without a failed check: the shift was gone and the test waited for it). The strip was 1.7 m wide whatever he drove, 2.3 m for the bus,
+  so within about 15 cm outside it people were brushed at full speed, and that kills. Filmed in figures: a van at 50 km/h, 49 m of free road before it, Ines 1.34 m from its middle. `TrafficDriver` and `BusDriver` now look for people
+  across the whole width and 0.1 m on either side (`_wide_query`), and pass those who stand outside the strip at walking pace (`_pace_beside_people`): a touch hurts from 3 m/s on. Whoever stands in the strip is waited for, as before.
+  The first version waited for everybody, and a refuse lorry stood for ever before Ines's shoulder at the kerb: GitHub's second try showed it (`test_refuse_round`). Tests: `test_traffic_people`, `test_bus_people`.
+- **The blind driver of `test_fire_house` met a bus:** the line goes past the gate, engine and bus stood locked together, and by the code the bus line may tow the engine after 25 s (the lock was seen, the towing not). No buses in that test now.
 - `test_fire_house` let the hose spray at whatever stood beside a random call. It aims along the street now. What it met on GitHub is not known.
+
+Jams at six places of the bus line, six runs of nine minutes each: 8 before (1, 2, 0, 5, 0, 0) and 8 after (2, 5, 0, 0, 0, 1). The runs differ so much that three are too few to compare by.
+Both runs with 5 had them at one junction, the one by (-40, 320): cars from its side roads stand face to face in the middle. It did that before the buses too; the cause is not looked for.
 
 `tests/test_waiting_lines.gd` covers the first two for every vehicle in the traffic. The rule in `CLAUDE.md` has changed with this: a second try has to be explained before merging.
 

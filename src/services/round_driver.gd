@@ -43,7 +43,7 @@ func _wanted_speed(speed: float) -> float:
 
 func _someone_passes() -> bool:
 	var lane_at := graph.lane_transform(road_id, from_a, lane, distance).affine_inverse()
-	for node in _car.get_tree().get_nodes_in_group("cars"):
+	for node in _car.get_tree().get_nodes_in_group("vehicles"):
 		var other := node as Car
 		if other == _car or other.linear_velocity.length() < 1.5:
 			continue

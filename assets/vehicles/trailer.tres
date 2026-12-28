@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/trailer.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"trailer"
+display_name = "Holdfast box trailer"
+model = ExtResource("2")
+price = 0
+traffic_weight = 0.0
+health = 2400.0
+paints = Array[Color]([Color(0.1, 0.27, 0.3, 0.15), Color(0.5, 0.12, 0.07, 0.1), Color(0.13, 0.2, 0.36, 0.15), Color(0.62, 0.4, 0.08, 0.05), Color(0.2, 0.3, 0.2, 0.1), Color(0.24, 0.26, 0.28, 0.25)])
+grime = 0.2
+body_size = Vector3(2.44, 3.72, 9.6)
+wheel_positions = Array[Vector3]([Vector3(-1.01, 0.46, 2.35), Vector3(1.01, 0.46, 2.35), Vector3(-1.01, 0.46, 3.55), Vector3(1.01, 0.46, 3.55)])
+wheel_radius = 0.46
+wheel_width = 0.32
+seat = Vector3(-0.6, 1.46, -2.57)
+recline = 10.0
+steering = Vector3(-0.6, 1.73, -2.9)
+column = -40.0
+pedals = Vector2(1.16, -3.3)
+headlamp = Vector3(0.86, 0.78, -3.95)
+beacons = false
+mass = 13000.0
+centre_of_mass = Vector3(0, 1.55, 0)
+drag_area = 2.4
+engine_power = 0.0
+max_drive_force = 0.0
+gear_ratios = Array[float]([6.2, 3.9, 2.55, 1.75, 1.25, 0.95])
+final_drive = 4.3
+idle_rpm = 600.0
+redline_rpm = 3200.0
+front_drive_share = 0.0
+ride_frequency = 1.7
+damping = 0.45
+travel = 0.3
+anti_roll = 120000.0
+grip = 0.84
+rear_grip = 1.0
+rear_hold = 1.0
+brake_force = 49000.0
+max_steer = 0.0
+kingpin = Vector3(0, 1.14, -3.9)
+legs = Vector3(0.72, 0, -1.95)

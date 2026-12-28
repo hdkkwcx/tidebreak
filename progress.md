@@ -127,7 +127,8 @@ A tractor (`tractor`, Dunmarrow Bosun, 7.4 t) and a box trailer (`trailer`, Hold
 - **Driving:** 0 to 50 in 12 s, 100 km/h at most, 49 m to stop from 80. The trailer cuts in on bends and folds up if she overdoes it. In reverse the steering key sets the angle of the fold; let go, and the tractor straightens the pair.
 - **Long Haul** can be done with her own trailer, for the same pay.
 - **In the traffic of Skelmar** (`LongDriver`, `LongLorries`, `LongWay`): two by day, one at night, only over the 190 of 330 turns that they fit through. None in Port Maren, where 129 of 190 would fit.
-  Jams in three runs of 375 s at five junctions: 7 with, 8 without. The rest of the traffic was about 6% slower (7.55 against 8.01 m/s).
+  Jams in six runs of 375 s at five junctions: 2 with (0, 0, 2, 0, 0, 0), 6 without (4, 0, 1, 1, 0, 0); the rest of the traffic as fast (8.67 and 8.62 m/s). One bump at 2 m/s.
+  Frame times against `main`, 11:00 with a crowd, eight views, three runs each: -0.03 ms on average, +0.02 at worst.
 - **A trailer is in the group `vehicles`, not in `cars`:** whoever looks for things in the way asks for `vehicles`; `cars` are those one can get into. It must not go into `CarSpec.IDS`.
 - **Not checked:** the feel, the sound, a gamepad. **Weak points:** the white sides glow in full sun; the driver is hard to see at night; fire engine, bus, police and races take a trailer for an obstacle, but only the ambulance was tried against one.
 - **To tune:** `tractor.tres`, `trailer.tres`, the fold angle in `tractor.gd`, the camera's distance and `OVER_LOAD` in `camera_rig.gd`.

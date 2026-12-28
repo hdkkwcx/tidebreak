@@ -85,7 +85,7 @@ func test_it_goes_through_anything_on_wheels() -> void:
 				continue
 			for yaw: float in [0.0, PI * 0.5]:
 				for off: float in [0.2, 1.1]:
-					var lane := runs.size() * 60.0 - 1900.0
+					var lane := runs.size() * 60.0 - 3000.0  # the ground is 8 km wide, and there are four lanes to a vehicle
 					var truck := Car.create(&"rocket_truck")
 					truck.position = Vector3(lane, 0.05, 100.0)
 					_world.add_child(truck)

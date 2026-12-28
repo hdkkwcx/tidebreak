@@ -18,6 +18,7 @@ const MOST_SEATED := 12
 const MORE_PEOPLE := 6  # that may get off though the streets are as full as they get
 const ANIMATED := 25.0
 const HEARS := 28.0  # metres at which a driver takes a shot as meant for his bus
+const VIOLENT: Array[StringName] = [&"assault", &"assaulting_constable", &"killing", &"gunfire"]
 const FRIGHT := 14.0  # seconds a bus stands after something has happened
 const GIVES_UP := 40.0  # seconds stuck before it is taken out where nobody sees it
 const REST := 45.0  # seconds without a new bus after one is lost
@@ -93,6 +94,7 @@ func _ready() -> void:
 	for at in line.setbacks:
 		graph.setbacks[at] = maxf(line.setbacks[at], graph.setbacks.get(at, 0.0))
 	Events.noise_made.connect(_on_noise)
+	Events.crime_committed.connect(_on_crime)
 	game.player.entered_car.connect(_on_entered)
 
 
@@ -392,6 +394,12 @@ func _on_noise(at: Vector3, radius: float, _source: Node) -> void:
 			_frighten(bus)
 
 
+## A blow makes no noise that carries, but those in the bus have seen it.
+func _on_crime(kind: StringName, at: Vector3, _severity: float) -> void:
+	if kind in VIOLENT:
+		_on_noise(at, NEAR * 0.5, null)
+
+
 func _on_damaged(health: float, bus: Bus, was: Array) -> void:
 	var lost: float = was[0] - health
 	was[0] = health
@@ -445,7 +453,7 @@ func _tend(bus: Bus, here: Vector3, delta: float) -> void:
 			bus.driver.alarm = maxf(bus.driver.alarm, 4.0)
 	elif bus == rider and game.heat.level > 0:
 		_frighten(bus)
-	var near := away < NEAR and game.player.car == null and (open > 0.0 or bus == rider)
+	var near := away < NEAR and (open > 0.0 or bus == rider)
 	if near != cabin.solid:
 		cabin.be_solid(near)
 		_let_her_in(bus, near)

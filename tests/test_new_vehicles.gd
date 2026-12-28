@@ -3,7 +3,7 @@ extends RoadCase
 
 const ADDED: Array[StringName] = [&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine", &"school_bus", &"estate"]
 ## These come when they are called or stand where they belong, and are in nobody's ordinary traffic.
-const IN_SERVICE: Array[StringName] = [&"ambulance", &"fire_engine", &"school_bus", &"refuse_lorry"]
+const IN_SERVICE: Array[StringName] = [&"ambulance", &"fire_engine", &"school_bus", &"refuse_lorry", &"city_bus"]
 ## Forty draws, so that nobody changes Port Maren's traffic without meaning to. Drawn anew on purpose on 26 Dec 2026, for the estate car,
 ## and on 28 Dec, for the box van, the off-roader and the cart.
 const TOWN_DRAWS := "hatch,box_van,hatch,sports,hatch,delivery_cart,taxi,pickup,trail_car,estate,estate,pickup,delivery_cart,box_van,saloon,coupe,trail_car,van,van,box_van,estate,van,estate,hatch,box_van,pickup,pickup,box_van,hatch,taxi,box_van,pickup,saloon,hatch,estate,hatch,trail_car,coupe,estate,van"

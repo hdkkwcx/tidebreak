@@ -12,7 +12,7 @@ const BETWEEN := Vector2(24.0, 34.0)  # metres from one stop of the lorry to the
 const STOPS := Vector2i(3, 5)
 const LONGEST_ROUND := 260.0  # metres from its first stop to its last
 const QUEUE := 17.0  # metres kept from the junction behind a stop in the lane, where others have to wait
-const BINS_AT: Array[float] = [6.2, 7.2, 8.2, 5.2, 9.4, 3.6]  # metres behind the middle of the lorry
+const BINS_AT: Array[float] = [6.2, 7.2, 8.2, 5.2, 9.4]  # metres behind the middle of the lorry; none beside its tail, where nobody gets past with a bin
 const FROM_KERB := 0.62  # of a bin's middle
 const PAUSE := Vector2(110.0, 230.0)  # seconds between two of them
 const FIRST := Vector2(8.0, 40.0)
@@ -129,7 +129,7 @@ func _send_lorry() -> bool:
 			_take_away(stops)
 			continue
 		var first := stops[0]
-		var way := WayIn.search(game.graph, {"road": first.road, "from_a": first.from_a, "along": first.stop_at, "at": first.at}, LENGTHS, game.rescue._is_hidden)
+		var way := WayIn.search(game.graph, {"road": first.road, "from_a": first.from_a, "along": first.stop_at, "at": first.at}, LENGTHS, game.rescue._is_hidden, game.dispatch.is_ready)
 		if way.is_empty():
 			_take_away(stops)
 			continue
@@ -270,7 +270,7 @@ func way_to(door: Transform3D) -> Dictionary:
 			var stop := stop_on(base.road, base.from_a, base.along + past, spec)
 			if stop.is_empty() or stop.at.distance_to(door.origin) > CARRY:
 				continue  # round the corner there may be steps or a fence between the two
-			var way := WayIn.search(game.graph, stop, LENGTHS, game.rescue._is_hidden)
+			var way := WayIn.search(game.graph, stop, LENGTHS, game.rescue._is_hidden, game.dispatch.is_ready)
 			if not way.is_empty():
 				return way
 			break

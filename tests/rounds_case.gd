@@ -40,9 +40,11 @@ func _send(what: StringName) -> bool:
 	return false
 
 
-## Puts Ines on the ground at a place, with everything round it there.
+## Puts Ines on the ground at a place, with everything round it there. Tests run faster than the streets load, and nothing is
+## sent over ground that is still missing.
 func _stand(at: Vector3) -> void:
 	_world.load_around(at)
+	_world.city_at(at).load_around(at, City.LOAD_DISTANCE)
 	var ground := _world.atlas.height(at.x, at.z)
 	_world.game.player.place(Transform3D(Basis.IDENTITY, Vector3(at.x, maxf(ground, at.y) + 0.6, at.z)))
 	await physics_frames(20)

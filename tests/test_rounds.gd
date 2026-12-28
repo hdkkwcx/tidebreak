@@ -126,3 +126,42 @@ func test_it_keeps_out_of_jobs_and_races() -> void:
 	check(gone < 90.0 and TrafficDriver.kept_clear.is_empty(), "it is still in the way of the race")
 	_world.game.races.running = &""
 	await _close()
+
+
+## Where the ground is not loaded yet, nobody is sent across: a van once fell out of the world there. Ambulances and fire engines
+## look for their way in the same place.
+func test_no_way_leads_over_missing_ground() -> void:
+	await _open(Vector3(250, 8, 230))
+	var game := _world.game
+	var hidden := func(at: Vector3) -> bool: return at.distance_to(game.player.global_position) > 60.0
+	var there := func(_at: Vector3) -> bool: return true
+	var found := 0
+	var kept_off := 0
+	for stop in WayIn.stops(game.graph, Vector3(250, 8, 230), 90.0):
+		var free := WayIn.search(game.graph, stop, Rounds.LENGTHS, hidden, there)
+		if free.is_empty():
+			continue
+		var middle: Vector3 = (free.start.origin + stop.at) * 0.5
+		for hole: Vector3 in [middle, free.start.origin]:
+			var solid := func(at: Vector3) -> bool: return at.distance_to(hole) > 25.0
+			kept_off += int(not _is_solid_all_along(free, solid))
+			var way := WayIn.search(game.graph, stop, Rounds.LENGTHS, hidden, solid)
+			if not way.is_empty():
+				found += 1
+				check(_is_solid_all_along(way, solid), "the way from %v to %v leads over a hole at %v" % [way.start.origin.snappedf(1), stop.at.snappedf(1), hole.snappedf(1)])
+	check(found > 5 and kept_off > 5, "%d ways found, %d would have led over a hole" % [found, kept_off])
+	await _close()
+
+
+func _is_solid_all_along(way: Dictionary, solid: Callable) -> bool:
+	var graph := _world.game.graph
+	var legs: Array[Dictionary] = [way.first]
+	legs.append_array(way.legs)
+	for i in legs.size():
+		var road := graph.roads[legs[i].road]
+		var from: float = way.along if i == 0 else TrafficDriver.INSET
+		var to: float = way.stop_at if i == legs.size() - 1 else road.length - TrafficDriver.INSET
+		for along in range(int(from), int(to), 10):
+			if not solid.call(graph.lane_transform(legs[i].road, legs[i].from_a, road.lanes - 1, along).origin):
+				return false
+	return true

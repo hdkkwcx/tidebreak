@@ -22,6 +22,10 @@ Skelmar), lead (Ines Varga), story, look and music.
   Checked: it starts and runs for 75 s without errors. Not played.
 - **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak-places-phase-2.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
   Mac was busy; Windows stays frozen, and the zip of 25 Dec in `build/` is unchanged. Its data was run on the Mac without a picture; the `.exe` has never been started, and the new light of the rooms was never seen on Windows.
+- **Nobody is sent over ground that is not loaded** (28 Dec 2026): a van drove over the edge of the loaded streets and fell out of the world (`test_rounds`: "the round ended by itself"). Only the stop and the start were looked at, not the way between.
+  `WayIn.search` now looks at the whole way, which goes for rounds, ambulance, fire engine, school bus and cars from the garage. Until the ground is there no way is found, and they ask again. Test: `test_no_way_leads_over_missing_ground`.
+- **Every bin can be brought back** (28 Dec 2026): about one refuse round in ten left an emptied bin in the road (`test_refuse_round`: "a bin is not back in its place"). It had stood beside the lorry's tail, 3.6 m behind the middle, where the loader gets past with free hands
+  but not with a bin. That place is no longer used. Test: `test_every_bin_can_be_brought_back`.
 - **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off, 2 runs in 18; since the drivers were mended on 27 Dec 1 in 18, somebody 4.9 m from the fire), `test_field_forces` (the patrol got only 9 to 15 m;
   mended 27 Dec: it set out towards a stop behind it and backed off the ground that was there; 6 of 6 since),
   `test_races_skelmar_drives` (Low Water: Pelle held up; once, with the Mac very busy, then 4 of 4 passed), `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and

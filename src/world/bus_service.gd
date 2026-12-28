@@ -92,7 +92,6 @@ func _ready() -> void:
 	_query.collision_mask = 0b110
 	for at in line.setbacks:
 		graph.setbacks[at] = maxf(line.setbacks[at], graph.setbacks.get(at, 0.0))
-	game.races.roads_taken.connect(_make_way_for_race)
 	Events.noise_made.connect(_on_noise)
 	game.player.entered_car.connect(_on_entered)
 
@@ -138,7 +137,11 @@ func _plan(delta: float) -> void:
 		var away := at.distance_to(here)
 		if bus != rider and (away > FADES_AT or away > UNSEEN and not is_loaded.call(at)):
 			_retire(bus)
-	if held:
+	held = _race_on()
+	if held:  # they are taken off, each where she does not see it go
+		for bus: Bus in real.duplicate():
+			if bus != rider and not _seen(bus.car.global_transform):
+				_retire(bus)
 		return
 	_staff(slept)
 	_keep_apart()
@@ -225,16 +228,14 @@ func _keep_apart() -> void:
 			bus.driver.linger = clampf((0.45 - _gap(bus.run) / _mean_gap()) * 40.0, 0.0, 12.0)
 
 
-## A race on its streets sends them all home: at its start, behind the curtain, where she cannot see them go.
-func _make_way_for_race() -> void:
-	var on := false
+## Whether a race is on that uses its streets.
+func _race_on() -> bool:
+	if game.races.running == &"" or game.races.line == null:
+		return false
 	for leg in line.legs:
-		on = on or game.races.holds(leg.road) or Array(graph.links[leg.junction]).any(game.races.holds)
-	held = on
-	if on:
-		for bus: Bus in real.duplicate():
-			if bus != rider:
-				_retire(bus)
+		if leg.road in game.races.line.roads:
+			return true
+	return false
 
 
 # --- Real or not ---------------------------------------------------------------------------------------------------
@@ -293,6 +294,7 @@ func _make_real(run: Run, pose: Transform3D) -> void:
 	driver.arrived.connect(_reached_stop.bind(bus))
 	driver.left.connect(_left_stop.bind(bus))
 	driver.stranded.connect(func() -> void: bus.stuck = GIVES_UP)
+	bus.car.tree_exiting.connect(_swept_away.bind(bus))
 	bus.car.damaged.connect(_on_damaged.bind(bus, [bus.car.health]))
 	run.bus = bus
 	real.append(bus)
@@ -301,6 +303,16 @@ func _make_real(run: Run, pose: Transform3D) -> void:
 func _retire(bus: Bus) -> void:
 	bus.run.bus = null
 	real.erase(bus)
+	_remove(bus)
+
+
+## Somebody else has taken the car away, such as a race that clears the street before its start.
+func _swept_away(bus: Bus) -> void:
+	if not (bus in real or bus in ended) or bus.car.get_parent() == null or not bus.car.is_queued_for_deletion():
+		return
+	real.erase(bus)
+	ended.erase(bus)
+	bus.run.bus = null
 	_remove(bus)
 
 
@@ -335,14 +347,6 @@ func _check() -> void:
 			_tow(bus.driver.blocked_by)
 		if bus.stuck >= 6.0 and bus != rider and not _seen(car.global_transform):
 			_retire(bus)
-	for bus: Bus in ended.duplicate():
-		if not is_instance_valid(bus.car) or bus.car.is_queued_for_deletion():
-			ended.erase(bus)
-			if rider == bus:
-				_let_go()
-			_sitters = _sitters.filter(func(sitter: Sitter) -> bool: return is_instance_valid(sitter.model))
-			if is_instance_valid(bus.cabin):
-				bus.cabin.queue_free()
 
 
 ## Cars nobody drives and nobody watches do not stand in its way for ever.
@@ -639,7 +643,7 @@ func _board() -> void:
 	for i in range(_boarding.size() - 1, -1, -1):
 		var person: Variant = _boarding[i][0]
 		var bus: Bus = _boarding[i][1]
-		if not is_instance_valid(person) or bus.driver == null:
+		if not is_instance_valid(person) or not bus in real:
 			_boarding.remove_at(i)
 			continue
 		var who := person as Pedestrian

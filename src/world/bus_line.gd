@@ -34,7 +34,7 @@ const REAR := 2.35  # the rear axle behind its middle
 const BASE := 4.8  # between the axles
 const DOORS: Array[float] = [-3.86, 0.05]  # their middles along the bus
 const KERB_GAP := 0.14
-const DRAW_IN := 15.0  # metres in which it moves over to the kerb
+const DRAW_IN := 22.0  # metres in which it moves over to the kerb: in less, its front wheels would climb it
 const DRAW_OUT := 13.0
 const HALF_STOP := 6.0  # half the length of kerb that belongs to a stop
 const FASTEST := 11.0
@@ -163,7 +163,7 @@ func _out(leg: TramLines.Leg, along: float) -> float:
 		if stop.leg == leg:
 			var ahead := stop.along - along
 			var dock := maxf(leg.kerb - KERB_GAP - HALF_WIDE, leg.lane)
-			out = lerpf(out, dock, smoothstep(DRAW_IN, 3.0, ahead) * smoothstep(-DRAW_OUT, -REAR, ahead))
+			out = lerpf(out, dock, smoothstep(minf(DRAW_IN, stop.along - 20.0), 3.0, ahead) * smoothstep(-DRAW_OUT, -REAR, ahead))
 	return out
 
 

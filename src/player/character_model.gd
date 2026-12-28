@@ -354,7 +354,7 @@ func hand_attachment() -> Node3D:
 
 
 ## Puts a motorcycle helmet on, or takes it off. All her hair goes under it.
-func wear_helmet(on: bool) -> void:
+func wear_helmet(on: bool, colour := HELMET_PAINT) -> void:
 	if on == (_helmet != null):
 		return
 	var pieces := _piece_names()
@@ -366,7 +366,7 @@ func wear_helmet(on: bool) -> void:
 		shell.mesh = VehicleModel.lone_mesh(HELMET)
 		shell.transform = Transform3D(skeleton.get_bone_global_rest(skeleton.find_bone("Head")).basis.inverse() * Basis(Vector3.UP, PI), Vector3.ZERO)
 		_helmet.add_child(shell)
-		shell.set_instance_shader_parameter(&"paint", HELMET_PAINT)
+		shell.set_instance_shader_parameter(&"paint", colour)
 		for i in _full.size():
 			if pieces[i].begins_with("hat_") or pieces[i].begins_with("hair_"):
 				_tucked.append(_full[i])

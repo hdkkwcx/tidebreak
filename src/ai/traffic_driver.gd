@@ -110,7 +110,7 @@ func _physics_process(delta: float) -> void:
 
 	var speed := maxf(_car.speed, 0.0)
 	_yield = lerpf(_yield, 1.0 if _siren_near() else 0.0, 1.0 - exp(-2.0 * delta))
-	_car.steer = clampf(_wheel(speed) * (1.0 + speed * 0.055) / _car.max_steer, -1.0, 1.0)
+	_car.steer = _car.steer_for(_wheel(speed))
 	_car.handbrake = false
 	if _backing > 0.0:
 		_back_up(delta)
@@ -163,7 +163,7 @@ func _wheel(speed: float) -> float:
 	var lane_point := _sample(distance + ahead)
 	var local := _car.global_transform.affine_inverse() * (lane_point.origin + lane_point.basis.x * _yield * 1.1)
 	var angle := atan2(local.x, maxf(-local.z, 0.1))
-	return atan(2.0 * _car.body_size.z * 0.61 * sin(angle) / ahead)
+	return atan(2.0 * _car.body_size.z * Car.BASE_SHARE * sin(angle) / ahead)
 
 
 ## True while somebody with a siren on comes up from behind.
@@ -229,7 +229,7 @@ func _back_up(delta: float) -> void:
 	var reach := 5.0
 	var behind := _sample(maxf(distance - reach, 0.0)).origin
 	var local := _car.global_transform.affine_inverse() * behind
-	var wheel := atan(2.0 * _car.body_size.z * 0.61 * sin(atan2(local.x, maxf(local.z, 0.1))) / reach)
+	var wheel := atan(2.0 * _car.body_size.z * Car.BASE_SHARE * sin(atan2(local.x, maxf(local.z, 0.1))) / reach)
 	_car.steer = clampf(wheel / _car.max_steer, -1.0, 1.0)
 	_car.throttle = 0.0
 	# Tail uphill, it has to push its own weight as well, or it rolls down into whoever it makes room for.
@@ -417,9 +417,14 @@ func _free_way(query: PhysicsShapeQueryParameters3D, reach: float, longest := LO
 	if not space.intersect_shape(query, 1).is_empty():
 		return 0.0
 	var clear := 0.0
-	var pieces := ceili(reach / longest)
-	for i in pieces:
-		var ahead := _sample(distance + nose + reach * (i + 1) / pieces)
+	var step := reach / ceili(reach / longest)
+	# One piece ends where the lane does: straight on to the road round the corner it would pass beside whoever stands at the line.
+	var to_exit := _exit_distance() - distance - nose
+	var looked := 0.0
+	while looked < reach - 0.01:
+		var until := minf(looked + step, reach)
+		looked = to_exit if looked < to_exit - 0.5 and until > to_exit else until
+		var ahead := _sample(distance + nose + looked)
 		var to := ahead.origin + Vector3.UP * 0.8
 		query.transform = Transform3D(basis, from)
 		query.motion = to - from

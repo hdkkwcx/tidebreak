@@ -90,6 +90,11 @@ func is_boat() -> bool:
 	return draft > 0.0
 
 
+## What one calls it when the kind does not matter.
+func noun() -> String:
+	return "car"
+
+
 static func named(which: StringName) -> CarSpec:
 	if not _kept.has(which):
 		_kept[which] = load(FOLDER + which + ".tres")

@@ -22,6 +22,7 @@ var trams: TramService  # with the second island
 var school_bus: SchoolBus  # the same
 var lorries: LongLorries  # the same
 var buses: BusService  # Port Maren's line
+var bikes := ParkedBikes.new()  # and motorcycles between the parked cars
 var rounds := Rounds.new()  # vans for the shops and the refuse lorry, on both islands
 var base: FieldBase  # what goes on there
 var bridge: GreatBridge
@@ -86,7 +87,7 @@ func _ready() -> void:
 	game.population.signals = signals
 	game.population.is_wet = func(at: Vector3) -> bool: return atlas.height(at.x, at.z) < -0.3
 	game.population.make_car = func() -> Car: return Car.create(CarSpec.random(_rng).id)
-	game.population.make_car_of = func(mix: StringName) -> Car: return Car.create(CarSpec.random(_rng, mix).id)
+	game.population.make_car_of = func(mix: StringName) -> Car: return Car.create(BikeSpec.or_car(_rng, mix))
 	var life := game.population.life
 	life.district_at = atlas.district_at
 	life.spots_near = func(at: Vector3, reach: float) -> Array: return city_at(at).spots_near(at, reach)  # Port Maren has them at the bus stops
@@ -128,6 +129,8 @@ func _ready() -> void:
 	rounds.shops = func(at: Vector3, reach: float) -> Array: return (skelmar if skelmar and at.x > FAR_SIDE else city).shops_near(at, reach)
 	rounds.is_lived_in = func(at: Vector3) -> bool: return (skelmar if skelmar and at.x > FAR_SIDE else city).has_houses(at, 26.0)
 	add_child(rounds)
+	bikes.world = self
+	add_child(bikes)
 	city.focus = game.player  # only once she is in the world
 	keepers.game = game
 	game.director.stage.material = city.materials.building
@@ -271,6 +274,9 @@ func _welcome(island: SkelmarCity) -> void:
 				game.counters.others[&"lift"] = lift
 		trams = TramService.new(game, day, map.trams, atlas.regions[-1])
 		add_child(trams)
+		for line: TramLines.Line in map.trams.lines.values():
+			for leg in line.legs:
+				game.graph.railed[atlas.regions[-1].first_road + leg.road] = true
 		var yard := TrailerYard.of(map, game)
 		yard.is_loaded = is_loaded
 		game.yard = yard
@@ -460,11 +466,12 @@ func _park_near(here: Vector3) -> void:
 	for which: String in ["car", "target"]:
 		if game.profile.job.get(which, {}).has("at"):
 			kept.append(game.profile.job[which].at.origin)
+	bikes.stock(here, kept)
 	for i in _parking_order():
 		if _parked.size() >= MAX_PARKED:
 			return
 		var spot := atlas.parking[i]
-		if _parked.has(i) or spot.origin.distance_to(here) > PARKED_RANGE or not is_loaded(spot.origin) or _has_gone_home(spot.origin):
+		if _parked.has(i) or bikes.takes(i) or spot.origin.distance_to(here) > PARKED_RANGE or not is_loaded(spot.origin) or _has_gone_home(spot.origin):
 			continue
 		if kept.any(func(at: Vector3) -> bool: return spot.origin.distance_to(at) < 6.0) or rounds.is_kept_free(spot.origin):
 			continue

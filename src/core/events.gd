@@ -6,6 +6,8 @@ signal crime_committed(kind: StringName, position: Vector3, severity: float)
 signal noise_made(position: Vector3, radius: float, source: Node)
 signal character_died(victim: Node3D, attacker: Node3D)
 signal car_on_fire(car: Node3D)
+## Somebody came off a motorcycle that the computer rode. The model hangs nowhere; its transform is that in the bike's space.
+signal rider_thrown(bike: Node3D, rider: Node3D, way: Vector3, blow: RefCounted)
 signal heat_changed(level: int)
 signal money_changed(amount: int)
 signal district_entered(id: StringName)

@@ -5,7 +5,9 @@ Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 27 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
-- **The newest Mac app, `build/Tidebreak-28-dec.app`,** was made on 28 Dec 2026 from `main` at 88edd9d: the trawler, the fast inflatable and the four work vehicles; motorcycles are in it, but not yet in the streets or the garage.
+- **The newest Mac app, `build/Tidebreak-28-dec-motorcycles.app`** (1.1 GB), was made on 28 Dec 2026 from the game files of `street-bikes` as merged with pull request 55: the articulated lorry, and motorcycles in the streets, the traffic, the garage and the shops.
+  Checked: first start with an empty data folder, everything loaded after 134 s, no error or warning before it was told to quit. Not played, and its picture was not looked at.
+- **An earlier Mac app of that day, `build/Tidebreak-28-dec.app`,** was made on 28 Dec 2026 from `main` at 88edd9d: the trawler, the fast inflatable and the four work vehicles; motorcycles are in it, but not yet in the streets or the garage.
   Checked with a data folder of its own: first start and a second one without script errors, everything loaded after 5 s on the second. Not played. `Tidebreak.app` beside it is the one before.
 - **The Mac app in `build/` was made on 27 Dec 2026 at 22:45 from the same files as `main` at 3eff5a8:** all phases of the places, the road through the power station, and the cover at the start. Checked: first start to the title without script errors. Not played.
   Its first start on this Mac, which knew older builds: cover after 0.9 s, ready after 30 s, never still for more than 3.1 s (the build before took 49 s with an empty window).
@@ -22,6 +24,8 @@ Skelmar), lead (Ines Varga), story, look and music.
   `Tidebreak-28-dec-air-base.app` (dc1e3ab) is the one before the buses.
 - **The Mac app with phase 3 of the places** was made on 27 Dec 2026 from `main` at 5699517: now `Tidebreak-places-phase-3.app` in `.claude/worktrees/places/build/`. It has all that `main` had then, the air base and the heavier Hammerman too.
   Checked: it starts and runs for 75 s without errors. Not played.
+- **The newest Windows zip, `build/Tidebreak-Windows-28-dec.zip`** (998 MB), was made on 28 Dec 2026 from `main` at 50b21f3 because the user asked for this one build: with the lorry, without motorcycles in the streets, the garage and the shops.
+  Import and export ran without errors, and its data ran twice for 3600 frames on the Mac without a picture and without script errors. **The `.exe` has not been started yet:** the user wants to try it on a PC. The zip of 25 Dec is unchanged.
 - **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak-places-phase-2.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
   Mac was busy; Windows stays frozen, and the zip of 25 Dec in `build/` is unchanged. Its data was run on the Mac without a picture; the `.exe` has never been started, and the new light of the rooms was never seen on Windows.
 - **Nobody is sent over ground that is not loaded** (28 Dec 2026): a van drove over the edge of the loaded streets and fell out of the world (`test_rounds`: "the round ended by itself"). Only the stop and the start were looked at, not the way between.
@@ -137,6 +141,7 @@ A tractor (`tractor`, Dunmarrow Bosun, 7.4 t) and a box trailer (`trailer`, Hold
 - **Long Haul** can be done with her own trailer, for the same pay.
 - **In the traffic of Skelmar** (`LongDriver`, `LongLorries`, `LongWay`): two by day, one at night, only over the 190 of 330 turns that they fit through. None in Port Maren, where 129 of 190 would fit.
   Jams in six runs of 375 s at five junctions: 2 with (0, 0, 2, 0, 0, 0), 6 without (4, 0, 1, 1, 0, 0); the rest of the traffic as fast (8.67 and 8.62 m/s). One bump at 2 m/s.
+  With the final change to the drivers, which look for people across their whole width: Port Maren 5 in six runs of 540 s (1, 0, 0, 3, 0, 1) at 6.77 m/s, before it 8 at 6.88. Not counted on Skelmar again (the first version of it: 2 against 2).
   Frame times against `main`, 11:00 with a crowd, eight views, three runs each: -0.03 ms on average, +0.02 at worst.
 - **A trailer is in the group `vehicles`, not in `cars`:** whoever looks for things in the way asks for `vehicles`; `cars` are those one can get into. It must not go into `CarSpec.IDS`.
 - **Not checked:** the feel, the sound, a gamepad. **Weak points:** the white sides glow in full sun; the driver is hard to see at night; fire engine, bus, police and races take a trailer for an obstacle, but only the ambulance was tried against one.
@@ -159,6 +164,9 @@ The bus line was merged although `test_rounds` had passed only on GitHub's secon
 
 Jams at six places of the bus line, six runs of nine minutes each: 8 before (1, 2, 0, 5, 0, 0) and 8 after (2, 5, 0, 0, 0, 1). The runs differ so much that three are too few to compare by.
 Both runs with 5 had them at one junction, the one by (-40, 320): cars from its side roads stand face to face in the middle. It did that before the buses too; the cause is not looked for.
+
+**To do: `test_bus_people` fails now and then, on `main` too** ("1.55 m off its middle: hurt 5"): 3 of 10 runs on the code of `main`, 5 of 10 with the motorcycles, which have no part in it. The cause is known: whoever stands at the very edge can be caught by the side of the bus
+and be drawn along. `TrafficDriver._pace_beside_people` counts its own length in metres driven and then speeds up while she is still beside it, and from 3 m/s on a touch hurts. It should go by whether somebody is still there: being mended on the branch `traffic-repairs`.
 
 `tests/test_waiting_lines.gd` covers the first two for every vehicle in the traffic. The rule in `CLAUDE.md` has changed with this: a second try has to be explained before merging, unless the same failure happens on `main` too.
 
@@ -201,16 +209,25 @@ Step 6 of the vehicle plan. Models: `tools/blender/boat_designs_2.py`.
 - **Weak points:** on deck the camera passes through net drum and wheelhouse; gulls look large close to the camera; the far picture has no wake.
 - Tests: `test_more_boats`, `test_trawler`, `test_races_afloat`.
 
-### Motorcycles, a trial in the test block (28 Dec 2026)
-Step 4 of the vehicle plan, first part. **They wait for the user's ride:** nothing of them is in the islands' streets, garage or shops yet.
-- **Try them:** `godot --path . res://scenes/test_block.tscn` (both stand left of the start, a slalom straight ahead, a small ramp and a hill to its right), or `res://scenes/sandbox.tscn` with traffic and HUD.
-  F gets on and off and picks a fallen bike up, W throttle, S brake and then push back, A and D lean, Space locks the rear wheel. Getting off above 25 km/h is a fall.
-- **Quillan Thimble** (`scooter`): 0 to 60 in 5.3 s, 86 km/h. **Astrel Whimbrel** (`road_bike`): 0 to 100 in 3.7 s, 233 km/h. Drawn by `tools/blender/build_bikes.py`.
-- **How it works** (`src/vehicles/bike.gd`, a `Car` with two wheels): the bar asks for a bend, the bike tips to the lean that bend needs, and the bend follows from the lean. Minutes of random full keys, dry and wet, made neither fall.
-- **Falling off:** a wall at 40 km/h or a crooked landing throws her (`Player.thrown_off`). She tumbles, gets up and can ride the same bike again. At 80 km/h it costs about half her health, at 170 it is the end.
-- **Not checked:** the feel, a gamepad, frame times, police chases, shooting from the saddle.
-- **To tune:** `BAR_IN`, `BAR_OUT`, `LEAN_PULL_BIKE`, `THROW_AT` and `HURT` in `bike.gd`; `lean_limit`, `lean_speed` and `grip` in the two `.tres` files; `TILT` in `camera_rig.gd`.
-- Tests: `test_bikes`. The names were looked for on the web on 28 Dec 2026; the road bike's first name belonged to a real motorcycle.
+### Motorcycles in the city (built 28 Dec 2026)
+Step 4 of the vehicle plan. The user rode both in the test block on 28 Dec 2026 and called them good: **do not change how Ines's own bike rides without asking.**
+- **Quillan Thimble** (`scooter`): 0 to 60 in 5.3 s, 86 km/h. **Astrel Whimbrel** (`road_bike`): 0 to 100 in 3.7 s, 233 km/h. Drawn by `tools/blender/build_bikes.py`. They are in `BikeSpec.KINDS`, not in `CarSpec.IDS`.
+- **Riding** (`src/vehicles/bike.gd`, a `Car` with two wheels): the bar asks for a bend, the bike tips to the lean that bend needs, and the bend follows from the lean. Space locks the rear wheel. Getting off above 25 km/h is a fall.
+  A wall at 40 km/h or a crooked landing throws her (`Player.thrown_off`). She gets up and can ride the same bike again. At 80 km/h it costs about half her health, at 170 it is the end. A companion sits behind her with a helmet on.
+- **Hers:** the garage keeps, mends, tunes and paints one, the delivery service rides it to her, Copperline Motors has one of each every week. No brakes to buy for it, no races, no crates from the market hall.
+- **Parked** (`ParkedBikes`): 196 places in Port Maren, at most 9 bikes near her. They follow from the map alone. One on its stand sleeps. One she rides away on is cleared once she has left it far behind.
+- **In the traffic** (`RiderDriver`, shares in `BikeSpec.TRAFFIC`): about two near her in Port Maren, one on Skelmar. At a red light a rider passes the standing cars, waits beside the first and is away before it: only where there are lights, never over tram rails,
+  beside a crew or on the right of a long vehicle. One who is struck falls, gets up and runs, or is dead (`ThrownRider`), and the police see it as running somebody over. She can pull one off.
+- **Mended for all drivers:** the look ahead cut the corner at the end of a road and missed a bike that stood at the line. One piece of it ends there now (`TrafficDriver._free_way`).
+- **Jams, Port Maren,** five places, 300 s a run at 11:00: 10 in 18 runs with riders, 13 in 18 without; the traffic as fast (7.76 and 7.71 m/s in the last twelve of each). Six runs alone had said 5 against 1. Most are at the junctions of roads 17, 45, 46 and 55, cars nose to nose:
+  the branch `traffic-repairs` is on it. Skelmar: none in six runs each, counted before the last changes to the drivers. In the 18 runs with riders nobody fell by himself and nobody touched anything while passing a queue (18 began to, 13 reached the front).
+- **Frame times** against `main`, 11:00 with a crowd, eight views on both islands, three runs each by turns, graphics chip: 0.06 ms more on average, 0.16 at worst (limit 0.3). Against the version before the lorry: -0.03 on average, 0.03 at worst.
+  That also covers the lorry's last change to the drivers. Short rides with `bench.tscn` showed no more time for physics (4 to 5 ms in both).
+- **Decided by the user on 28 Dec 2026: her own bike keeps steering on slopes as it does.** It runs wide downhill and turns in too far uphill (`aside` in `Bike._integrate_forces`). That is no fault to mend: only the computer's riders have the cure, or they left their lane by up to 10 m.
+- **Not checked:** the feel in the streets, the sound of several at once, pictures of the garage page with a bike, a gamepad, police chases, shooting from the saddle.
+- **Weak points:** bullets pass through riders, as through people in cars; a rider does not come back for his bike; in the turn of a junction one can still be struck from behind.
+- **To tune:** `BikeSpec.TRAFFIC`, `ParkedBikes.MOST`; `CREEP`, `ROOM`, `FAR` and `SIDEWAYS` in `rider_driver.gd`; `KNOCKED_AT`, `BAR_IN`, `BAR_OUT`, `LEAN_PULL_BIKE`, `THROW_AT` and `HURT` in `bike.gd`; the two `.tres` files; `TILT` in `camera_rig.gd`.
+- Tests: `test_bikes`, `_garage`, `_dealer`, `_parked`, `_riders`, `_filtering`, `_hills`. The test block (`godot --path . res://scenes/test_block.tscn`) has both beside a slalom, a ramp and a hill.
 
 ### Two special cars by phone (built 26 Dec 2026, the Hammerman rebuilt on 27 Dec after the user's first drive)
 Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire brings it to the nearest road. Nobody else has one: not in traffic, at the kerb, in shops, side jobs or rivals' hands.
@@ -498,11 +515,11 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 ### Waiting for the user
 - **Ride the bus** from any stop on the waterfront, best at 8 or 17 o'clock: whether they come often enough, whether the ride is smooth, and how doors and engine sound.
 - **Fly** the light plane from the old airstrip on Long Acre, the cargo plane from Sollen, and the armed Dipper: how they answer to keys and gamepad, whether 65,000 marks and eight rockets are right, and how it all sounds.
-- **Ride the scooter and the road bike** in the test block (`godot --path . res://scenes/test_block.tscn`). They come to garage and streets, and riders into traffic, only once they feel right.
 - **Listen in play** to the sounds chosen on 28 Dec: bikes, cart, trawler, inflatable, bus doors, the refuse lorry's press, the helicopter's rocket. Say if one is too loud or too soft. Box van and off-roader still have borrowed engines.
 - **Look for the work vehicles** on a weekday between 6 and 11: the refuse lorry on its round, a box van at a shop. Drive the off-roader up the Glassback and the cart along the waterfront. Say whether they come too often or too seldom.
 - **Try the Dunlin** (boatyard, 52,000 marks) and **board the Marthe Elin** (fishing quay before 5:00 or after 15:00, else off the south-west coast). Say whether the inflatable is too fast, and listen to both engines.
-- **Ride the two motorcycles in the test block** (see "Motorcycles, a trial"): say whether leaning, braking, sliding and falling off feel right. They come to the streets after that.
+- **Ride a motorcycle through the streets:** take a parked scooter, buy one at Copperline Motors, have it brought by phone. Say whether there are too many or too few, parked and in the traffic, and whether riders at red lights look right.
+  **Listen** to several of them in the traffic.
 - **Look at the cover** on the first start of the new app: whether "Preparing the harbour" may stay, or other words.
 - **Drive the road through the power station** in the Ashworks, by day and by night, and play "Pressure Drop" there: the first valve is now in the yard before the turbine hall. Say whether the station still looks like one plant.
 - **Follow a side story** (phone, "Side stories"): ask Cass about the third chair, Suvi about her bells, or Pim about the nine-year score once they are friends. Look at the walls: every house remembers something. Say whether the hints are enough,

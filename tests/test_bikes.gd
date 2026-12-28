@@ -118,6 +118,33 @@ func test_stands_on_its_stand() -> void:
 		bike.queue_free()
 
 
+func test_sleeps_on_its_stand_and_wakes() -> void:
+	for type in TYPES:
+		await _plain(200.0)
+		var bike := await _bike(type, Vector3.ZERO, false)
+		await physics_frames(TICKS * 3)
+		check(bike.sleeping, "%s works all the time while it only stands there" % type)
+		var car := Car.create(&"hatch")
+		car.position = Vector3(8, 0.2, 0)
+		car.rotation.y = PI * 0.5
+		_world.add_child(car)
+		await physics_frames(20)
+		car.linear_velocity = Vector3(-6, 0, 0)
+		await physics_frames(TICKS * 4)
+		check(bike.fallen, "%s sleeps through being run into" % type)
+		car.queue_free()  # until then it is pushed along on the bumper
+		await physics_frames(TICKS * 3)
+		check(bike.global_basis.y.y < 0.5, "%s does not lie down" % type)
+		var rider := Node3D.new()
+		_world.add_child(rider)
+		bike.driver = rider
+		await physics_frames(TICKS * 2)
+		check(not bike.sleeping and not bike.fallen, "%s does not get up from sleep" % type)
+		bike.throttle = 1.0
+		await physics_frames(TICKS)
+		check(bike.speed > 2.0, "%s does not pull away" % type)
+
+
 func test_stands_on_a_slope_without_creeping() -> void:
 	for type in TYPES:
 		for turned: float in [0.0, 90.0, 180.0, 270.0]:

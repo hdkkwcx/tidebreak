@@ -78,6 +78,8 @@ static func rows(car: Car) -> Array[Dictionary]:
 		if worn:
 			var mending := StringName("mend_" + part)
 			out.append(Shop._row(mending, "Overhaul the %s" % NAMES[part].to_lower(), WORDS[mending], price(car, mending)))
+		if part == &"brakes" and car is Bike:
+			continue  # its own already have all that two tyres can hold
 		for step: int in [1, 2]:
 			var id := StringName("%s_%d" % [part, step])
 			var state := &"using" if now[part] >= step else &"buy" if now[part] == step - 1 and not worn else &"none"

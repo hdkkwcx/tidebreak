@@ -86,6 +86,8 @@ func _physics_process(_delta: float) -> void:
 		_together = _together or away < 12.0
 		if car == null and _together and away > WALKED_OFF:
 			mission.fail("You left Tomas behind")
+		elif car == null and companion.get_parent() is Bike and (companion.get_parent() as Bike).fallen:
+			mission.fail("Tomas has had enough of that bike")
 
 
 # ---- Time ------------------------------------------------------------------------------------------------------------
@@ -160,12 +162,7 @@ func _bring(step: Dictionary) -> void:
 func _seat(car: Car) -> void:
 	if car is Boat:
 		return
-	companion.reparent(car, false)
-	var seat := car.global_transform.affine_inverse() * car.seat_transform()
-	seat.origin.x = -seat.origin.x
-	companion.transform = seat
-	companion.play(&"Sitting_Idle", 0.0)
-	GameAudio.door(car, false)
+	SideJobs.seat_beside(companion, car)
 
 
 func _dismiss() -> void:

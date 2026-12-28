@@ -6,8 +6,9 @@ extends TownPart
 const PLACE := &"car_dealer"
 const WHO := &"lotte"
 ## Where the four stand: x, height of the floor, z and turn in room space. 0 looks out at the street.
-const SPOTS := [[0.0, 0.08, 9.6, 34.0], [5.3, 0.0, 4.1, -24.0], [-5.1, 0.0, 4.1, 24.0], [-9.2, 0.0, 4.3, 24.0]]
-const BESIDE := [Vector2(1.5, -1.5), Vector2(-1.5, -1.5), Vector2(1.5, -1.5), Vector2(1.5, -1.5)]  # where one bends over each bonnet, from its middle
+## The last two are for motorcycles.
+const SPOTS := [[0.0, 0.08, 9.6, 34.0], [5.3, 0.0, 4.1, -24.0], [-5.1, 0.0, 4.1, 24.0], [-9.2, 0.0, 4.3, 24.0], [-5.6, 0.0, 9.6, 42.0], [-7.4, 0.0, 10.9, 42.0]]
+const BESIDE := [Vector2(1.5, -1.5), Vector2(-1.5, -1.5), Vector2(1.5, -1.5), Vector2(1.5, -1.5), Vector2(-0.2, -1.6), Vector2(-0.2, -1.7)]  # where one bends over each bonnet, from its middle
 const NEAR := 110.0  # metres at which the cars are put there
 const SEEN_TO := 95.0
 const FINE_TO := 32.0  # beyond that the simple shape will do
@@ -16,8 +17,8 @@ const CHEAPER := 0.95  # for a friend
 var trial: TryOut
 var screen := DealerScreen.new()
 
-var _shown: Array[Node3D] = [null, null, null, null]
-var _what: Array[String] = ["", "", "", ""]
+var _shown: Array[Node3D] = [null, null, null, null, null, null]
+var _what: Array[String] = ["", "", "", "", "", ""]
 var _wait := 0.0
 var _door := Transform3D.IDENTITY
 
@@ -56,6 +57,11 @@ func _spot_of(slot: int) -> Transform3D:
 ## This week's four, or those of a week ahead.
 func stock(ahead := 0) -> Array[Dictionary]:
 	return CarStock.of_week(CarStock.week_of(game.profile.day) + ahead)
+
+
+## Those and the two motorcycles: all that stands on the floor.
+func on_offer() -> Array[Dictionary]:
+	return stock() + CarStock.bikes_of(CarStock.week_of(game.profile.day))
 
 
 func is_ahead(offer: Dictionary) -> bool:
@@ -186,7 +192,7 @@ func trade(kept: Dictionary) -> void:
 			game.profile.garage.remove_at(i)
 			game.profile.earn(worth)
 			AudioDirector.play_ui(&"ui_money" if worth > 0 else &"ui_confirm")
-			Events.message.emit("Lotte: It was a good car. I shall say that to the next one, and mean it.", 4.0)
+			Events.message.emit("Lotte: It was a good %s. I shall say that to the next one, and mean it." % CarSpec.named(kept.type).noun(), 4.0)
 			break
 	town._save()
 
@@ -290,7 +296,7 @@ func _taken(done: TryOut) -> void:
 	town.sway_here(-1)
 	game.heat.report(&"car_theft", car.global_position, 3.0)
 	_refresh()
-	Events.message.emit("Lotte has rung the constables. A car of hers has not come back.", 4.5)
+	Events.message.emit("Lotte has rung the constables. A %s of hers has not come back." % CarSpec.named(done.offer.type).noun(), 4.5)
 
 
 func settle() -> String:
@@ -308,8 +314,8 @@ func rows(who: StringName) -> Array:
 		return []
 	var out: Array = []
 	if owes() > 0:
-		out.append(Town._row("Settle what you owe", "For a car that came back in another shape, or not at all.", UiStyle.grouped(owes()), settle, game.profile.money >= owes()))
-	for offer in stock():
+		out.append(Town._row("Settle what you owe", "For one that came back in another shape, or not at all.", UiStyle.grouped(owes()), settle, game.profile.money >= owes()))
+	for offer in on_offer():
 		var sold := is_sold(offer)
 		var out_now: bool = trial != null and trial.offer.slot == offer.slot
 		var detail: String = "New. Nothing is the matter with it." if offer.new else "Used. You know the %s wrong with it." % CarStock.count_words(offer) if has_looked(offer) else "Used. Look under the bonnet first. I would."
@@ -404,7 +410,7 @@ func _refresh(at_once := false) -> void:
 	var near := here.distance_to(_door.origin) < NEAR
 	if near and _what[0] != "" and not at_once and trial == null and game.map.interior_at(here) == PLACE and town.is_open.call(PLACE) and _what.all(func(what: String) -> bool: return what != ""):
 		return
-	var now := stock()
+	var now := on_offer()
 	for slot in SPOTS.size():
 		var gone: bool = is_sold(now[slot]) or trial != null and trial.offer.week == now[slot].week and trial.offer.slot == slot
 		var what := "" if not near else "%d %d %s" % [now[slot].week, slot, gone]
@@ -438,11 +444,14 @@ func _display(offer: Dictionary, slot: int) -> Node3D:
 		var side := -1.0 if slot % 2 else 1.0
 		model.put(&"dent_a", Vector4(side * spec.body_size.x * 0.5, spec.body_size.y * 0.42, -spec.body_size.z * 0.30, 0.5))
 		model.put(&"push_a", Vector4(-side * 0.09, 0.0, 0.03, 0.0))
+	if spec is BikeSpec:
+		model.rotation.z = deg_to_rad((spec as BikeSpec).stand_lean)  # on its stand
 	for points in model.hulls:
 		var shape := ConvexPolygonShape3D.new()
 		shape.points = points
 		var collider := CollisionShape3D.new()
 		collider.shape = shape
+		collider.transform = model.transform
 		stand.add_child(collider)
 	stand.add_child(model)
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
@@ -497,6 +506,9 @@ func _price_on(model: VehicleModel, spec: CarSpec, offer: Dictionary) -> Label3D
 			nearest = hit.position.z + mesh.position.z
 			at = hit.position + mesh.position
 			normal = hit.normal if (hit.normal as Vector3).z < 0.0 else -hit.normal
+	if spec is BikeSpec:  # it has no windscreen
+		at = Vector3(0.0, 0.17, -spec.body_size.z * 0.5 - 0.42)
+		normal = Vector3(0.0, 0.8, -1.0).normalized()
 	var card := Label3D.new()
 	card.text = UiStyle.grouped(price(offer)) + ("\nnew" if offer.new else "\nused")
 	card.font = UiStyle.strong()
@@ -509,6 +521,22 @@ func _price_on(model: VehicleModel, spec: CarSpec, offer: Dictionary) -> Label3D
 	card.visibility_range_end = 45.0
 	card.basis = Basis.looking_at(-normal, Vector3.UP)
 	card.position = at + normal * 0.02
+	if spec is BikeSpec:  # so it is in black on a board that leans before its front wheel
+		var board := MeshInstance3D.new()
+		var sheet := BoxMesh.new()
+		sheet.size = Vector3(0.56, 0.42, 0.02)
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = Color(0.86, 0.82, 0.72)
+		paint.roughness = 0.6
+		sheet.material = paint
+		board.mesh = sheet
+		board.position.z = -0.012
+		board.visibility_range_end = 45.0
+		board.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		card.add_child(board)
+		card.pixel_size = 0.0016
+		card.modulate = Color(0.13, 0.14, 0.15)
+		card.outline_size = 0
 	return card
 
 

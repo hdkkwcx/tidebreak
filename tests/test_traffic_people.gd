@@ -35,6 +35,8 @@ func _drive_past(points: Callable, beyonds: Array) -> void:
 	var ids := {}
 	for mix: Dictionary in CarSpec.MIXES.values():
 		ids.merge(mix)
+	for id in BikeSpec.KINDS:
+		ids[id] = 1.0
 	for id: StringName in ids:
 		for side: float in [-1.0, 1.0]:
 			for beyond: float in beyonds:  # metres outside its flank: the last are only brushed
@@ -48,7 +50,7 @@ func _drive_past(points: Callable, beyonds: Array) -> void:
 				car.transform = graph.lane_transform(number, true, 0, 20.0).translated(Vector3.UP * 0.3)
 				add_child(car)
 				var off := side * maxf(car.body_size.x * 0.5 + beyond, 0.0)
-				var driver := TrafficDriver.new()
+				var driver := RiderDriver.new() if car is Bike else TrafficDriver.new()
 				driver.graph = graph
 				car.add_child(driver)
 				driver.start(number, true, 0, 20.0)

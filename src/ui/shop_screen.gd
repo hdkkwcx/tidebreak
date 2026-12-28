@@ -75,7 +75,7 @@ func _list(focus := &"") -> void:
 	var garage := shop as CarShop
 	var yard := shop as BoatShop
 	var craft := shop as AircraftShop
-	var over := {&"": "Boatyard" if yard else "Garage", &"paint": "Respray", &"tyres": "Tyres", &"tuning": "Engine, brakes, lamps", &"kept": "Your boats" if yard else "Your cars", &"new": "Boats for sale", &"sell": "Sell this boat?"}
+	var over := {&"": "Boatyard" if yard else "Garage", &"paint": "Respray", &"tyres": "Tyres", &"tuning": "Engine, brakes, lamps", &"kept": "Your boats" if yard else garage.kept_title() if garage else "", &"new": "Boats for sale", &"sell": "Sell this boat?"}
 	if craft:
 		over = AircraftShop.PAGES
 	page(shop.title(), over[_group] if garage or yard or craft else ("Arms and ammunition" if shop is ArmsShop else shop.over()), _to_group.bind(&"") if _group != _first else Callable())
@@ -83,7 +83,7 @@ func _list(focus := &"") -> void:
 	if yard and _group == &"" and not yard.has_boat():
 		words("Tie a boat up at the jetty for repairs or paint, or choose one here.", 23)
 	if garage and _group == &"" and garage.car == null:
-		words("Bring a car to the door for repairs, paint or tyres.", 23)
+		words("Bring a car or a bike to the door for repairs, paint or tyres.", 23)
 	if craft and craft.kept.is_empty():
 		words("Room for three. Whatever flies and comes to rest on the old runway with nobody after you is yours, and is kept here.", 23)
 	for entry in _rows():
@@ -110,9 +110,9 @@ func _list(focus := &"") -> void:
 				var done := Tuning.words(Tuning.of(garage.car))
 				_door(&"tuning", "Engine, brakes and lamps", "As the works made it." if done == "" else done.left(1).to_upper() + done.substr(1) + ".")
 			_door(&"tyres", "Tyres", CarShop.TYRES[CarShop.tyres_of(garage.car)][0] + (" worn smooth" if Tuning.is_worn(Tuning.of(garage.car), &"tyres") else " fitted"))
-			_door(&"paint", "Respray", "Eight colours, any car.")
+			_door(&"paint", "Respray", "Eight colours, any car or bike.")
 		if not garage.profile.garage.is_empty():
-			_door(&"kept", "Your cars", "%d in the bays." % garage.profile.garage.filter(func(kept: Dictionary) -> bool: return not kept.get("out", false)).size())
+			_door(&"kept", garage.kept_title(), "%d in the bays." % garage.profile.garage.filter(func(kept: Dictionary) -> bool: return not kept.get("out", false)).size())
 	if yard and _group == &"":
 		if not yard.kept.is_empty():
 			_door(&"paint", "Respray", "Eight colours, any boat.")

@@ -10,6 +10,7 @@ extends RefCounted
 const SLOTS: Array = [[&"coupe", &"pickup", &"tourer", &"sports", &"coupe", &"tourer"], [&"hatch", &"saloon", &"estate", &"van"],
 	[&"saloon", &"estate", &"coupe", &"pickup", &"van", &"tourer", &"sports"], [&"farm_truck", &"hatch", &"taxi", &"farm_truck"]]
 const FIRST_USED := 2
+const BIKES: Array[StringName] = [&"scooter", &"road_bike"]  # one of each, always new, in the places after those
 ## How much less a used car costs for each fault.
 const LESS := {&"engine": 0.08, &"brakes": 0.05, &"tyres": 0.04, &"dents": 0.05}
 const LEAST := 0.6  # share of the price as new below which nothing is sold here: more than she ever gives for a car
@@ -34,6 +35,19 @@ static func of_week(week: int) -> Array[Dictionary]:
 		offer.merge(Tuning.read({}))
 		if not offer.new:
 			_wear(offer, rng)
+		out.append(offer)
+	return out
+
+
+## The two motorcycles of the week. Only their colour changes.
+static func bikes_of(week: int) -> Array[Dictionary]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("copperline bikes %d" % week)
+	var out: Array[Dictionary] = []
+	for i in BIKES.size():
+		var spec := CarSpec.named(BIKES[i])
+		var offer := {"type": BIKES[i], "paint": spec.paints[rng.randi() % spec.paints.size()], "health": 1.0, "tyres": &"harbour", "new": true, "price": spec.price, "week": week, "slot": SLOTS.size() + i}
+		offer.merge(Tuning.read({}))
 		out.append(offer)
 	return out
 

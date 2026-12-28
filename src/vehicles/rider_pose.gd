@@ -4,6 +4,9 @@ extends DriverPose
 
 const GROUND := 0.085  # height of the ankle over the sole
 const FOOT_OUT := 0.30
+const BEHIND := Vector3(0, 0.07, 0.33)  ## From the rider to a passenger.
+
+var behind := false  ## For the passenger, who holds on to the rider and keeps both feet up.
 
 
 func _process_modification_with_delta(_delta: float) -> void:
@@ -19,6 +22,9 @@ func _process_modification_with_delta(_delta: float) -> void:
 	_bow(skeleton, "neck_01", pitch, -minf(spec.recline + 6.0, 0.0) * 1.1)
 	if not bike.fallen:
 		_bow(skeleton, "neck_01", to_rig.basis.z.normalized(), rad_to_deg(bike.lean) * 0.4)  # eyes level with the road in a bend
+	if behind:
+		_hold_on(skeleton, to_rig, spec, pitch)
+		return
 	for side: String in ["L", "R"]:
 		var out := -1.0 if side == "L" else 1.0
 		var grip := bike.on_fork(spec.bar * Vector3(out, 1, 1) + Vector3(out * 0.005, 0.035, 0.085))
@@ -28,6 +34,14 @@ func _process_modification_with_delta(_delta: float) -> void:
 			var down := bike.to_local(_on_ground(bike, Vector3(-FOOT_OUT, 0.0, spec.seat.z - 0.10)))
 			foot = foot.lerp(down, smoothstep(0.0, 1.0, bike.foot_down)) + Vector3(-0.08, 0.05, 0) * sin(bike.foot_down * PI)
 		_reach(skeleton, LIMBS[1], side, to_rig * foot, to_rig.basis * Vector3(out * 0.22, 0.7, -1.0), Basis(pitch, deg_to_rad(-spec.recline)))
+
+
+func _hold_on(skeleton: Skeleton3D, to_rig: Transform3D, spec: BikeSpec, pitch: Vector3) -> void:
+	for side: String in ["L", "R"]:
+		var out := -1.0 if side == "L" else 1.0
+		_reach(skeleton, LIMBS[0], side, to_rig * (spec.seat + Vector3(out * 0.17, 0.13, 0.02)), to_rig.basis * Vector3(out * 0.9, -0.6, 0.3))
+		_reach(skeleton, LIMBS[1], side, to_rig * (Vector3(out * maxf(spec.pegs.x, 0.17), 0.50, spec.seat.z + 0.22)), to_rig.basis * Vector3(out * 0.35, 0.7, -1.0),
+			Basis(pitch, deg_to_rad(-spec.recline)))
 
 
 ## The ground is taken as level with where the wheels stand.

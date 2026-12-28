@@ -186,6 +186,8 @@ func refusal(id: StringName) -> String:
 		return "Come back in a boat"
 	if not race.get("boat", false) and (car == null or car is Boat):
 		return "Come back in a car"
+	if not race.get("boat", false) and car is Bike:
+		return "Come back in a car. They do not race against two wheels"
 	if not lent and CarShop.is_lent(car):
 		return "That one is not yours to race"
 	if not lent and (car.wrecked or car.health < car.spec.health * 0.3):

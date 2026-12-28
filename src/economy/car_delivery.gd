@@ -70,7 +70,7 @@ func refusal(price := PRICE) -> String:
 	if game.player.health.dead:
 		return "Not now."
 	if game.player.car:
-		return "You are in a car already."
+		return "You are on a bike already." if game.player.car is Bike else "You are in a car already."
 	if is_busy():
 		return "One is on its way to you."
 	if game.profile.money < price:
@@ -88,7 +88,7 @@ func order(kept: Dictionary) -> String:
 	if kept.get("wreck", false):
 		return "That one has to be built up again first."
 	if kept.get("out", false) or not game.profile.garage.any(func(entry: Dictionary) -> bool: return is_same(entry, kept)):
-		return "That car is not in its bay."
+		return "It is not in its bay."
 	return _dispatch(kept, PRICE)
 
 
@@ -250,6 +250,11 @@ func _follow(delta: float) -> void:
 	_taken += delta
 	if car.wrecked:
 		return  # _lose sees to it
+	if car is Bike and (car as Bike).fallen:  # the mechanic came off: Population has him on his feet again, and the bike lies where it is
+		_valet.free()
+		_valet = null
+		_refund("Knocked down on the way. Your bike is on the chart", sender(car))
+		return
 	if _valet.is_there():
 		car.indicator = 2
 		_stood += delta
@@ -265,7 +270,7 @@ func _follow(delta: float) -> void:
 			_valet = null
 			var from := sender(car)
 			_put_back(car)
-			_refund("You were gone. The car is back in its bay", from)
+			_refund("You were gone. The %s is back in its bay" % car.spec.noun(), from)
 	elif _taken > PATIENCE or _idle > JAMMED:
 		_held_up(car)
 
@@ -280,14 +285,14 @@ func _held_up(car: Car) -> void:
 			if near:
 				game.hud.note(sender(car), "Your %s is close by" % car.spec.display_name)
 			else:
-				_refund("The road is blocked. Your car is on the chart", sender(car))
+				_refund("The road is blocked. Your %s is on the chart" % car.spec.noun(), sender(car))
 		return
 	var way := _find_way(WAY_AGAIN, car, _valet.road_id) if _tries < MOST_TRIES else {}
 	if way.is_empty():
 		_valet = null
 		var from := sender(car)
 		_put_back(car)
-		_refund("No way through. The car is back in its bay", from)
+		_refund("No way through. The %s is back in its bay" % car.spec.noun(), from)
 		return
 	_tries += 1
 	_valet.free()
@@ -357,7 +362,7 @@ func _lose(car: Car) -> void:
 		_valet = null
 		car.engine_on = false
 		kept.out = false
-		_refund("There was a crash on the way. They will mend the car", from)
+		_refund("There was a crash on the way. They will mend the %s" % car.spec.noun(), from)
 	elif kept.get("papers", false):
 		kept.merge(CarShop.describe(car), true)
 		kept.merge({"out": false, "wreck": true, "health": 0.0}, true)

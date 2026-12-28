@@ -22,6 +22,7 @@ const RAM_APART := 0.8  ## Seconds until the two can touch again.
 const LEAN_FREE := deg_to_rad(3.5)  ## A `steady` vehicle leans this far before it is pulled back.
 const LEAN_PULL := 12.0  ## Turning back, in radians per second squared for each radian beyond that.
 const LEAN_DAMP := 4.0  ## Share of its rolling and pitching taken away each second meanwhile.
+const BASE_SHARE := 0.61  ## Wheelbase that the computer's drivers reckon with, as a share of the length.
 const ROLLING := 0.013  ## Rolling resistance, as a share of the load.
 const DEFAULT_SPEC := preload("res://assets/vehicles/saloon.tres")
 
@@ -342,6 +343,11 @@ func lock() -> float:
 ## Where the steering wheel has the front wheels go.
 func _wheel_wanted() -> float:
 	return clampf(steer, -1.0, 1.0) * lock()
+
+
+## The key press, -1 to 1, with which a driver of the computer's gets this angle of the front wheels, reckoned for a wheelbase of `BASE_SHARE`.
+func steer_for(angle: float) -> float:
+	return clampf(angle * (1.0 + maxf(speed, 0.0) * 0.055) / max_steer, -1.0, 1.0)
 
 
 func wheelbase() -> float:

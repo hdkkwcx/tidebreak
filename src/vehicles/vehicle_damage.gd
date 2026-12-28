@@ -4,6 +4,7 @@ extends Node3D
 
 const BLAST_RADIUS := 7.5
 const BLAST_DAMAGE := 260.0
+const STRUCK := 0.55  # health somebody on foot loses for each (m/s)2
 const DENTS := 4
 const LOOSE := 1
 const BURNS := 14.0  # seconds a wreck burns by itself
@@ -350,7 +351,7 @@ func run_over(person: Node3D, velocity: Vector3) -> void:
 	if pace < 3.0 or now - _struck.get(person.get_instance_id(), -1000) < 700:
 		return
 	_struck[person.get_instance_id()] = now
-	person.take_damage(DamageInfo.make(pace * pace * 0.55, &"vehicle", person.global_position, velocity.normalized(), car.answerable()))
+	person.take_damage(DamageInfo.make(pace * pace * STRUCK, &"vehicle", person.global_position, velocity.normalized(), car.answerable()))
 
 
 ## Roof beacons share a shader slot with soot and dirt.

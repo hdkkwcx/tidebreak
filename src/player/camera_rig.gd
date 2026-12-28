@@ -6,6 +6,7 @@ const MOUSE_SENSITIVITY := 0.0024
 const PAD_SPEED := Vector2(3.2, 2.2)
 const CLEARANCE := 0.22
 const TILT := 0.07  ## Share of a motorcycle's lean that the view takes up.
+const OVER_LOAD := -0.25  ## How steeply it looks down with a trailer behind, to see the road over its roof.
 const CABIN := AABB(Vector3(-1.02, 0.55, -5.25), Vector3(2.04, 2.05, 10.5))  # room for the camera in a tram
 
 static var look_scale := 1.0
@@ -116,7 +117,7 @@ func _process(delta: float) -> void:
 		focus = xf.origin + Vector3.UP * 1.45
 		wanted_distance = 6.4 + clampf(car.speed * 0.03, 0.0, 1.6)
 		if car is not Boat:  # over and behind a lorry's load box, not up against it
-			wanted_distance += maxf(car.body_size.z - 5.5, 0.0) * 1.3
+			wanted_distance += maxf(car.whole_length() - 5.5, 0.0) * 1.3
 			focus.y += maxf(car.body_size.y - 2.3, 0.0) * 2.0
 		if car is Bike:  # small, so nearer, and lower
 			focus = xf.origin + Vector3.UP * 1.3
@@ -136,13 +137,14 @@ func _process(delta: float) -> void:
 		if _since_look > 1.4 and (car.linear_velocity.length() > 3.0 or car is Aircraft and absf(car.steer) > 0.1):
 			# Settle behind the direction of travel, so slides stay readable.
 			var travel := car.linear_velocity.normalized().lerp(-xf.basis.z, 0.45)
-			if car.speed < -1.0:
-				travel = -xf.basis.z
+			var hauls := car is Tractor and (car as Tractor).trailer != null
+			if car.speed < -1.0:  # backwards the trailer goes first, so the view stays square behind its doors
+				travel = -(car as Tractor).trailer.global_basis.z if hauls else -xf.basis.z
 			if car is Aircraft:  # it may drift any way it likes: the view keeps to its nose
 				travel = -xf.basis.z
 			var weight := 1.0 - exp(-2.8 * delta)
 			yaw = lerp_angle(yaw, atan2(-travel.x, -travel.z), weight)
-			var tilt := -0.17
+			var tilt := OVER_LOAD if hauls else -0.17
 			if car is Aeroplane:  # it goes where it looks: see the ground come up, and the sky when it climbs
 				tilt = clampf(-0.14 + atan2(car.linear_velocity.y, maxf(car.speed, 8.0)) * 0.7, -0.55, 0.12)
 			pitch = lerpf(pitch, tilt, weight)

@@ -133,7 +133,7 @@ func find_way(who: Node3D, past: float) -> Dictionary:
 func _is_hidden(at: Vector3) -> bool:
 	if at.distance_to(game.player.global_position) < APART or not game.dispatch.is_ready.call(at) or game.population._in_view(at):
 		return false
-	for node in get_tree().get_nodes_in_group("cars"):
+	for node in get_tree().get_nodes_in_group("vehicles"):
 		if (node as Node3D).global_position.distance_to(at) < 15.0:
 			return false
 	return true
@@ -223,12 +223,14 @@ func in_the_way(car: Car) -> Array[Car]:
 	var out: Array[Car] = []
 	var caught: Array[Car] = []
 	var last := 0.0
-	for node in get_tree().get_nodes_in_group("cars"):
+	for node in get_tree().get_nodes_in_group("vehicles"):
 		var other := node as Car
 		var local := lane * other.global_position
 		if other == car or absf(local.x) > 2.6 or absf(local.y) > 2.5 or local.z > 0.0 or local.z < -PASSING * 0.8:
 			continue
-		if not other.engine_on and other.driver == null:
+		var towed := other is Trailer and (other as Trailer).is_coupled()
+		var head: Car = (other as Trailer).tractor if towed else other
+		if not head.engine_on and head.driver == null:
 			out.append(other)
 			last = minf(last, local.z)
 		elif absf(other.speed) < 0.5:

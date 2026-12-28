@@ -424,7 +424,7 @@ func _swing_out(car: Car) -> void:
 	var way := line.legs[leg]
 	if aside > -0.2 or way.lane + aside - BusLine.HALF_WIDE < -way.kerb + 0.15 or to + 9.0 > _exit - _line_before(0):
 		return
-	for node in get_tree().get_nodes_in_group("cars"):
+	for node in get_tree().get_nodes_in_group("vehicles"):
 		var other := node as Car
 		if other == car or other == _car or other.global_position.distance_to(_car.global_position) > 90.0:
 			continue

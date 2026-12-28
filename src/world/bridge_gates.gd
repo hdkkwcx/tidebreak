@@ -113,7 +113,7 @@ func _send_bar() -> void:
 
 ## A fast car carries the arm away with it.
 func _break_through() -> void:
-	for node in get_tree().get_nodes_in_group("cars"):
+	for node in get_tree().get_nodes_in_group("vehicles"):
 		var car := node as Car
 		if absf(car.linear_velocity.x) < SNAP or absf(car.global_position.z - Crossing.WEST.z) > 11.0:
 			continue

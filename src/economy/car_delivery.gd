@@ -399,7 +399,7 @@ func _find_way(lengths: Vector2, moving: Car = null, avoid := -1) -> Dictionary:
 func _is_hidden(at: Vector3, moving: Car) -> bool:
 	if _away(at) < APART or not game.dispatch.is_ready.call(at) or game.population._in_view(at):
 		return false
-	for node in get_tree().get_nodes_in_group("cars"):
+	for node in get_tree().get_nodes_in_group("vehicles"):
 		if node != moving and (node as Node3D).global_position.distance_to(at) < 14.0:
 			return false
 	return true

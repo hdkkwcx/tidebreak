@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 		_car.brake = clampf(-error * 0.22, 0.0, 1.0) if error < -0.4 and speed > 0.8 else 0.0
 
 	# Clear of the junction once the tail is off it.
-	if _booked >= 0 and _path.is_empty() and distance > INSET + _car.body_size.z * 0.5 - 1.0:
+	if _booked >= 0 and _path.is_empty() and distance > INSET + _tail() - 1.0:
 		_leave_junction()
 	_stuck = _stuck + delta if speed < 0.3 and wanted > 1.0 else 0.0
 	_held = _held + delta if speed < 0.3 and (distance > _exit_distance() + 1.0 or _booked >= 0 and (_path.is_empty() or distance > _exit_distance() - 1.8)) else 0.0
@@ -131,6 +131,11 @@ func _physics_process(delta: float) -> void:
 		_stuck = 0.0
 		_held = 0.0
 		stranded.emit()
+
+
+## How far its end is behind its middle.
+func _tail() -> float:
+	return _car.body_size.z * 0.5
 
 
 ## The angle of the front wheels that leads back to the lane some way ahead.

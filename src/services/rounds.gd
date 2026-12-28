@@ -296,7 +296,7 @@ func stop_on(id: int, from_a: bool, along: float, spec: CarSpec, in_lane := fals
 	var stand := spot.translated(spot.basis.x * kerb)
 	if on_rails(spot.origin) or on_rails(stand.origin) or absf(spot.basis.z.y) > 0.1:
 		return {}
-	for node in get_tree().get_nodes_in_group("cars"):
+	for node in get_tree().get_nodes_in_group("vehicles"):
 		var other := node as Car
 		var local := stand.affine_inverse() * other.global_position
 		if not in_lane and absf(local.x) < 1.9 and absf(local.y) < 3.0 and local.z > -long * 0.5 - 9.0 and local.z < long * 0.5 + 8.0 and not other.engine_on:

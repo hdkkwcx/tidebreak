@@ -266,7 +266,7 @@ func _bring_back(kept: Dictionary) -> void:
 	var here := game.player.global_position
 	if at.origin.distance_to(here) > COMES_BACK or game.player.health.dead or not game.dispatch.is_ready.call(at.origin):
 		return
-	var others := get_tree().get_nodes_in_group("cars")
+	var others := get_tree().get_nodes_in_group("vehicles")
 	for shift in SHIFTS:
 		var spot := at.translated_local(Vector3(0, 0, shift))
 		if others.any(func(one: Node3D) -> bool: return one.global_position.distance_to(spot.origin) < ROOM) or shift != 0.0 and spot.origin.distance_to(here) < 3.0:

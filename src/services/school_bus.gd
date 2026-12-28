@@ -115,7 +115,7 @@ func _set_out() -> void:
 
 
 func _is_empty(place: Transform3D) -> bool:
-	return get_tree().get_nodes_in_group("cars").all(func(other: Car) -> bool: return other.global_position.distance_to(place.origin) > 10.0)
+	return get_tree().get_nodes_in_group("vehicles").all(func(other: Car) -> bool: return other.global_position.distance_to(place.origin) > 10.0)
 
 
 func _make(at: Transform3D) -> void:

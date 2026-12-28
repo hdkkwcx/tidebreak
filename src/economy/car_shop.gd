@@ -222,7 +222,7 @@ func _bay() -> Transform3D:
 		var along: float = clampf(near.along + shift, 4.0, road.length - 4.0)
 		var spot := graph.lane_transform(near.road, from_a, road.lanes - 1, along if from_a else road.length - along)
 		var free := true
-		for other in player.get_tree().get_nodes_in_group("cars"):
+		for other in player.get_tree().get_nodes_in_group("vehicles"):
 			free = free and (other as Node3D).global_position.distance_to(spot.origin) > 5.5
 		if free:
 			return spot

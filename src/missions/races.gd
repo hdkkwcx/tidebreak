@@ -289,7 +289,7 @@ func _line_up() -> void:
 	game.prepare_ground.call(line.start.origin)
 	if not RACES.has(running):
 		_close_roads()
-	for node in get_tree().get_nodes_in_group("cars"):  # the road is swept first
+	for node in get_tree().get_nodes_in_group("vehicles"):  # the road is swept first
 		if node != game.player.car and node != _ride.node and (node as Node3D).global_position.distance_to(line.start.origin) < 75.0 and not game.moorings.claim(node) and CarDelivery.bay_of(node).is_empty():
 			node.queue_free()
 	_max_cars = game.population.max_cars

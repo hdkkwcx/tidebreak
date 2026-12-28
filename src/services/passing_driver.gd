@@ -152,7 +152,7 @@ func _look() -> void:
 
 func _somebody_comes() -> bool:
 	var frame := _car.global_transform.affine_inverse()
-	for node in get_tree().get_nodes_in_group("cars"):
+	for node in get_tree().get_nodes_in_group("vehicles"):
 		var other := node as Car
 		var local := frame * other.global_position
 		if other != _car and other.engine_on and local.z < 0.0 and local.z > -55.0 and absf(local.x - _side) < 2.6 and other.linear_velocity.dot(_car.global_basis.z) > 1.0:

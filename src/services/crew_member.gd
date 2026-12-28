@@ -85,7 +85,7 @@ func _show_gait(moving: float) -> void:
 ## Whether a car is about to pass where the next step leads. One who is in its way already had better walk on.
 func _must_wait(heading: Vector3) -> bool:
 	var next := global_position + heading * 1.3
-	for node in get_tree().get_nodes_in_group("cars"):
+	for node in get_tree().get_nodes_in_group("vehicles"):
 		var car := node as Car
 		if car == ride or car.global_position.distance_squared_to(global_position) > 2500.0:
 			continue

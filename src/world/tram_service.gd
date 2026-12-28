@@ -665,6 +665,8 @@ func make_way(tram: Tram, who: Node3D) -> void:
 		(who as Pedestrian).flee(tram.global_position)
 	elif who is Car and tram.blocked_for > 25.0 and (who as Car) in game.population.cars and (who as Car).driver == null:
 		game.population._on_stranded(who)
+	elif who is Trailer and tram.blocked_for > 25.0:
+		game.population.tow_trailer(who as Trailer)
 
 
 # --- Passengers, lamps, sounds ------------------------------------------------------------------------------------

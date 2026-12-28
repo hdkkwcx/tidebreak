@@ -333,7 +333,7 @@ func _has_room(at: Vector3) -> bool:
 	query.transform.origin = ground.position + Vector3.UP * 0.95
 	if not space.intersect_shape(query, 1).is_empty():
 		return false
-	for node in get_tree().get_nodes_in_group("cars"):
+	for node in get_tree().get_nodes_in_group("vehicles"):
 		var other := node as Car
 		if other == car or other.linear_velocity.length() < 1.5:
 			continue

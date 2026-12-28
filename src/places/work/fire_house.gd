@@ -121,7 +121,7 @@ func _physics_process(delta: float) -> void:
 func _tend_engine() -> void:
 	if engine or town.drive is FireShift or not game.dispatch.is_ready.call(bay().origin):
 		return
-	for node in get_tree().get_nodes_in_group("cars"):
+	for node in get_tree().get_nodes_in_group("vehicles"):
 		if (node as Node3D).global_position.distance_to(bay().origin) < 6.0:
 			return
 	engine = Car.create(&"fire_engine")

@@ -29,7 +29,7 @@ func _ready() -> void:
 	var paving := surface("concrete_pavement", 3.0)
 	var plaster := surface("painted_plaster_wall", 3.0)
 	var stone := surface("dark_rock", 5.0)
-	_block(Vector3(0, -0.5, 0), Vector3(400, 1, 400), tarmac)
+	_block(Vector3(0, -0.5, 0), Vector3(400, 1, 3000), tarmac)  # long enough for the road bike's top speed
 	_block(Vector3(-12, 0.07, 0), Vector3(8, 0.14, 120), paving)
 	for i in 6:
 		_block(Vector3(-24, 5 + i % 3, -50 + i * 20), Vector3(14, 10 + (i % 3) * 2, 16), plaster if i % 2 else stone)
@@ -44,11 +44,54 @@ func _ready() -> void:
 		craft.position = kind[1]
 		add_child(craft)
 		GameAudio.equip(craft)
+	_bikes(paving)
 	player = Player.new()
 	player.position = Vector3(0, 0.05, 2.5)
 	add_child(player)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Both motorcycles on their stands, left of where she begins, and something to try them on: straight on a slalom, right of it a small
+## ramp and a hill to ride up, over and down, left of the start the kerb that was there already.
+func _bikes(paving: Material) -> void:
+	for kind: Array in [[&"scooter", -2.4], [&"road_bike", -4.6]]:
+		var bike := Car.create(kind[0])
+		bike.position = Vector3(kind[1], 0.05, -1.5)
+		add_child(bike)
+		GameAudio.equip(bike)
+	for i in 10:
+		_post(Vector3(0, 0, -36 - i * 12))
+	_block(Vector3(26, 0.1, -40), Vector3(5, 0.3, 8), paving, Vector3(0.12, 0, 0))
+	for way: float in [1.0, -1.0]:
+		_block(Vector3(44, 5.1, -108 + way * 30.6), Vector3(14, 0.8, 62), paving, Vector3(0.18 * way, 0, 0))
+
+
+## Light, so a miss costs nothing.
+func _post(at: Vector3) -> void:
+	var body := RigidBody3D.new()
+	body.mass = 1.5
+	body.collision_layer = 1 << 3
+	body.collision_mask = 0b1111
+	body.position = at + Vector3.UP * 0.4
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.13
+	shape.height = 0.8
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	body.add_child(collider)
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.03
+	cone.bottom_radius = 0.17
+	cone.height = 0.8
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.85, 0.3, 0.06)
+	paint.roughness = 0.6
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = cone
+	mesh.material_override = paint
+	body.add_child(mesh)
+	add_child(body)
 
 
 func _light() -> void:

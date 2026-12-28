@@ -28,7 +28,7 @@ func _physics_process(_delta: float) -> void:
 			_last[i] = at
 	if worst > 0.3 and count > 0:
 		if _smoke == null:
-			_smoke = VehicleFx.tyre_smoke()
+			_smoke = VehicleFx.tyre_smoke(0.1 if car is Bike else 0.75)
 			_smoke.top_level = true
 			add_child(_smoke)
 		_smoke.global_position = middle / count

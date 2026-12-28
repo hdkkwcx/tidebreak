@@ -16,6 +16,11 @@ const SAFE_FALL := 15.0  # metres per second, after a drop of 8 m
 const FALL_HURT := 7.5  # for each metre per second above that: 28 m, or a bit more with armour, is the end
 const STEEPEST := deg_to_rad(48)
 const REACH := 3.4
+const THROWN_FIRST := 1.1  # seconds she tumbles at least, once off a motorcycle
+const THROWN_LONGEST := 4.5
+const THROWN_FASTEST := 24.0  # metres per second. Above that a limp body could pass through a thin wall
+const LAID := 0.45  # seconds from however she lies to lying on her back, from where she gets up
+const TOO_FAST := 7.0  # metres per second, from where on getting off a motorcycle is a fall
 const STAND_HEIGHT := 1.78
 const CROUCH_HEIGHT := 1.12
 const COVER_GAP := 0.38
@@ -69,6 +74,9 @@ var _settling := 0  # physics ticks until she is solid again after being moved
 var _reminded := 0.0  # seconds until the school's rule is mentioned again
 var on_deck: Boat  ## The ship whose deck she stands on, which carries her along. See TrawlerService.
 var _action := 0.0  # time left on a one-off clip such as a punch
+var _thrown := -1.0  # seconds since a motorcycle threw her, or below 0
+var _lain := 0.0  # seconds she has been still since then
+var _up_again := -1.0  # seconds since she stopped tumbling
 var _rng := RandomNumberGenerator.new()
 
 
@@ -98,9 +106,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("enter_vehicle"):
 		if car:
-			if not _would_fall():
+			if car is Bike and absf(car.speed) > TOO_FAST:
+				(car as Bike).throw_rider()
+			elif not _would_fall():
 				leave_car()
-		else:
+		elif not is_thrown():
 			var nearest := nearest_car()
 			if nearest:
 				enter_car(nearest)
@@ -126,12 +136,15 @@ func _physics_process(delta: float) -> void:
 	weapon().tick(delta)
 	if _settling > 0:
 		_settling -= 1
-		if _settling == 0 and car == null:
+		if _settling == 0 and car == null and not is_thrown():
 			_collider.disabled = false
 		return
 	if health.dead:
 		return
 	_reminded -= delta
+	if is_thrown():
+		_tumble(delta)
+		return
 	if car:
 		aiming = false
 		_drive(delta)
@@ -456,6 +469,8 @@ func give(kind: StringName, rounds := 0) -> void:
 
 
 func take_damage(info: DamageInfo) -> void:
+	if is_thrown() and info.kind == &"vehicle":  # it is not her that lies where she came off, but some way on
+		return
 	health.take_damage(info)
 	if car:
 		return
@@ -478,6 +493,7 @@ func dress(look: Dictionary) -> void:
 	_show_weapon()
 	if car:
 		_model.play(&"Driving", 0.0)
+		_model.wear_helmet(car is Bike)
 		car.driver = self  # seats the new model at the wheel
 	elif is_seated():
 		_model.play(_seated, 0.0)
@@ -634,7 +650,7 @@ func _act(clip: StringName, seconds: float, rate := 1.0) -> void:
 
 
 func nearest_car() -> Car:
-	if aboard or nozzle:
+	if aboard or nozzle or is_thrown():
 		return null
 	var best: Car
 	var best_distance := REACH
@@ -655,6 +671,9 @@ func nearest_car() -> Car:
 
 
 func enter_car(next: Car) -> void:
+	if is_thrown():
+		_end_tumble()
+		_model.stand_up()
 	_seated = &""
 	car = next
 	swimming = false
@@ -669,6 +688,7 @@ func enter_car(next: Car) -> void:
 	_model.aim(false)
 	_show_weapon()
 	_model.play(&"Driving", 0.0)
+	_model.wear_helmet(car is Bike)
 	_sit()
 	reset_physics_interpolation()
 	entered_car.emit(car)
@@ -700,6 +720,14 @@ func leave_car() -> void:
 	if old is Aircraft:
 		(old as Aircraft).let_go()
 	var spot := _exit_spot(old)
+	_let_go_of(old)
+	place(Transform3D(Basis(Vector3.UP, old.global_rotation.y), spot))
+	velocity = old.linear_velocity * (0.8 if old is Aircraft else 0.4)
+	_model.wear_helmet(false)
+	exited_car.emit(old)
+
+
+func _let_go_of(old: Car) -> void:
 	old.throttle = 0.0
 	old.boost = false
 	old.brake = 0.0
@@ -709,14 +737,115 @@ func leave_car() -> void:
 	old.driver = null
 	car = null
 	rig.car = null
-	place(Transform3D(Basis(Vector3.UP, old.global_rotation.y), spot))
-	velocity = old.linear_velocity * (0.8 if old is Aircraft else 0.4)
+
+
+func is_thrown() -> bool:
+	return _thrown >= 0.0
+
+
+## Off a motorcycle against her will: she flies on the way she was going, tumbles, and gets up where she comes to rest.
+func thrown_off(way: Vector3, hurt: float) -> void:
+	var old := car
+	if old == null:
+		return
+	var seat := global_transform
+	_let_go_of(old)
+	place(seat)
+	_thrown = 0.0
+	_lain = 0.0
+	_up_again = -1.0
+	_model.go_limp((way + Vector3.UP * minf(way.length() * 0.12, 2.0)).limit_length(THROWN_FASTEST))
+	_model.ragdoll.spare(old)
+	rig.limp = _model.ragdoll
+	AudioDirector.play_at(&"land", global_position, 4.0)
 	exited_car.emit(old)
+	if hurt > 0.0:
+		take_damage(DamageInfo.make(hurt, &"fall", global_position, Vector3.UP, null))
+
+
+## The body leads and she stays where she came off, out of everyone's way, until it has come to rest.
+func _tumble(delta: float) -> void:
+	_thrown += delta
+	velocity = Vector3.ZERO
+	aiming = false
+	rig.aiming = false
+	if _up_again >= 0.0:
+		_up_again += delta
+		if _up_again >= LAID and _up_again - delta < LAID:
+			_model.stand_up()
+			_act(&"LayToIdle", 1.25, 1.2)
+		elif _up_again > LAID + 0.1 and _action <= 0.0:
+			_end_tumble()
+			_model.wear_helmet(false)
+			_model.move(0.0)
+		return
+	var limp := _model.ragdoll
+	if limp == null:
+		_end_tumble()
+		return
+	var hips := limp.position_now()
+	if Sea.is_swimming(hips.y - 0.3 - Sea.level(hips.x, hips.z), false):
+		_come_to(Transform3D(Basis(Vector3.UP, global_rotation.y), Vector3(hips.x, Sea.level(hips.x, hips.z) - 1.2, hips.z)))
+		_model.stand_up()
+		_model.wear_helmet(false)
+		_end_tumble()
+		return
+	_lain = _lain + delta if limp.pace() < 0.7 else 0.0  # for a while, or the top of a bounce would count
+	if _thrown > THROWN_LONGEST or _thrown > THROWN_FIRST and _lain > 0.3:
+		limp.rest()
+	if _model.is_still():
+		var was := _model.skeleton.global_transform
+		_come_to(_where_she_lies(hips, limp.lies_towards()))
+		_model.lay_out(LAID, was)
+		_up_again = 0.0
+
+
+## `place` ends a tumble, as whoever else moves her wants her on her feet. This one move belongs to it.
+func _come_to(at: Transform3D) -> void:
+	var since := _thrown
+	_thrown = -1.0
+	place(at)
+	_thrown = since
+	rig.limp = null
+
+
+func _end_tumble() -> void:
+	_thrown = -1.0
+	_up_again = -1.0
+	_action = 0.0
+	rig.limp = null
+	if car == null:
+		_settling = maxi(_settling, 1)
+
+
+## On the ground under her hips, or as near to there as she has room to stand.
+func _where_she_lies(hips: Vector3, feet: Vector3) -> Transform3D:
+	var space := get_world_3d().direct_space_state
+	var room := PhysicsShapeQueryParameters3D.new()
+	room.shape = _capsule
+	room.collision_mask = 0b101
+	room.exclude = [get_rid()]
+	var facing := Basis.looking_at(feet, Vector3.UP)
+	for out: float in [0.0, 0.5, 1.0, 1.6, 2.4]:
+		for turn in 8 if out > 0.0 else 1:
+			var over := hips + feet * 0.23 + Vector3.FORWARD.rotated(Vector3.UP, turn * TAU / 8.0) * out + Vector3.UP * 0.9
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(over, over + Vector3.DOWN * 4.0, 0b101, [get_rid()]))
+			if hit.is_empty() or hit.normal.y < 0.6 or hit.collider is Bike:
+				continue
+			room.transform = Transform3D(Basis.IDENTITY, hit.position + Vector3.UP * (_capsule.height * 0.5 + 0.12))
+			if space.intersect_shape(room, 1).is_empty():
+				return Transform3D(facing, hit.position + Vector3.UP * 0.03)
+	return Transform3D(facing, global_position + Vector3.UP * 0.1)
 
 
 ## Moves her somewhere at once. A solid body moved in one tick counts as extremely fast and would fling
 ## whatever it touches, so she stays intangible until the move has settled.
 func place(at: Transform3D) -> void:
+	if is_thrown():
+		if _model.ragdoll or _up_again >= 0.0:
+			_model.stand_up()
+			_model.wear_helmet(false)
+		_end_tumble()
 	_seated = &""
 	cover = null
 	ladder = null
@@ -773,7 +902,7 @@ func _drive(delta: float) -> void:
 	car.handbrake = Input.is_action_pressed("handbrake")
 	car.boost = Input.is_action_pressed("rocket")
 	var wish := Input.get_axis("move_left", "move_right")
-	car.steer = wish if car is Boat else _hands.turn(car, wish, delta)
+	car.steer = wish if car is Boat or car is Bike else _hands.turn(car, wish, delta)
 	_sit()
 
 

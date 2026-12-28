@@ -31,7 +31,7 @@ func _ready() -> void:
 		ines.place(Transform3D(spot.basis, at))
 		await _ticks(30)
 		ines.held = ines.weapons.size() - 1
-		game.director._spawn_guards(3, StringName(options.armed))
+		game.director._spawn_guards(3, StringName(options.armed), at)
 		var ticks := 0
 		while ticks < 120 * 60 and not ines.health.dead:
 			var foe: Guard

@@ -127,3 +127,31 @@ func test_giving_up_and_trying_again() -> void:
 	game.director.abandon()
 	await physics_frames(5)
 	check(game.races.running == &"" and game.races._rivals.is_empty(), "giving up leaves the race running")
+
+
+## A wreck may be taken away while the race goes on. Whoever is left still has to be let go when it ends.
+func test_a_rival_who_is_gone_holds_nobody_up() -> void:
+	var world := await _city()
+	var game := world.game
+	var start := game.races.line_of(&"quay_dash").start
+	game.prepare_ground.call(start.origin)
+	game.profile.money = 1000
+	var car := Car.create(&"coupe")
+	car.transform = start.translated(Vector3.UP * 0.4)
+	game.add_child(car)
+	game.player.enter_car(car)
+	await physics_frames(70)
+	game.races.enter(&"quay_dash")
+	for i in 900:
+		await physics_frames(1)
+		if not game.races._rivals.is_empty():
+			break
+	check(car.axis_lock_linear_x, "nobody is held before the horn")
+	game.races._rivals[0].queue_free()
+	await physics_frames(3)
+	game.director.abandon()
+	await physics_frames(3)
+	check(game.races._rivals.is_empty(), "the rivals are not cleared away")
+	check(not car.axis_lock_linear_x and not car.axis_lock_linear_z and not car.axis_lock_angular_y, "her car is still held after the race")
+	world.queue_free()
+	await physics_frames(3)

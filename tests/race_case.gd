@@ -101,7 +101,7 @@ func _drive(id: StringName, kind: StringName, skill := 0.92) -> void:
 	var missed := 0
 	while races.running == id and is_instance_valid(mission) and mission.running:
 		await physics_frames(12)
-		if driver is RaceDriver and races.running == id and races._gate < races.line.gates.size():
+		if races.running == id and races._gate < races.line.gates.size():
 			var gate := races.line.gates[races._gate]
 			if driver.progress > gate.along - 3.0 and ((gate.at as Transform3D).affine_inverse() * car.global_position).z < -9.0:
 				missed += 1
@@ -134,17 +134,21 @@ func _drive(id: StringName, kind: StringName, skill := 0.92) -> void:
 
 
 ## Knocked wide, she can pass outside a pair of marks. A player sees that and turns round; the stand-in only knows the road ahead.
-func _turn_back(driver: RaceDriver, along: float) -> void:
-	var line := driver.line
+func _turn_back(driver: Node, along: float) -> void:
+	var line: RaceLine = driver.line
 	var car := driver.get_parent() as Car
 	var spot := line.at(along)
 	driver.progress = along
-	driver._best = along
-	driver._gate = 0
 	driver.finished = false
-	driver._detour.clear()
-	driver._path = line.points.slice(line.along.bsearch(along))
-	car.global_transform = spot.translated(Vector3.UP * 0.4)
+	if driver is RaceDriver:
+		driver._best = along
+		driver._gate = 0
+		driver._detour.clear()
+		driver._path = line.points.slice(line.along.bsearch(along))
+		spot = spot.translated(Vector3.UP * 0.4)
+	else:
+		spot.origin.y = car.global_position.y
+	car.global_transform = spot
 	car.linear_velocity = -spot.basis.z * 6.0
 	car.angular_velocity = Vector3.ZERO
 	car.reset_physics_interpolation()

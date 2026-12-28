@@ -52,6 +52,8 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(call) and call.stage != CallOut.Stage.OVER:
 			if game.races.running != &"":
 				call.make_way()
+			elif game.delivery.waits_behind(call.car):
+				call.make_way("a car on its way to her")
 			return
 		call = null
 		_pause = game.population.rng.randf_range(PAUSE.x, PAUSE.y)
@@ -65,9 +67,9 @@ func _physics_process(delta: float) -> void:
 		_pause = AGAIN
 
 
-## On a job, in a race, or where the streets are kept empty.
+## On a job, in a race, while a car is being driven to her, or where the streets are kept empty.
 func is_busy() -> bool:
-	return game.director.mission != null or game.races.running != &"" or game.population.max_cars <= 0
+	return game.director.mission != null or game.races.running != &"" or game.delivery.is_busy() or game.population.max_cars <= 0
 
 
 ## What may come at this hour.

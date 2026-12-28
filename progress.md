@@ -5,6 +5,8 @@ Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 27 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
+- **The newest Mac app, `build/Tidebreak-28-dec.app`,** was made on 28 Dec 2026 from `main` at 88edd9d: the trawler, the fast inflatable and the four work vehicles; motorcycles are in it, but not yet in the streets or the garage.
+  Checked with a data folder of its own: first start and a second one without script errors, everything loaded after 5 s on the second. Not played. `Tidebreak.app` beside it is the one before.
 - **The Mac app in `build/` was made on 27 Dec 2026 at 22:45 from the same files as `main` at 3eff5a8:** all phases of the places, the road through the power station, and the cover at the start. Checked: first start to the title without script errors. Not played.
   Its first start on this Mac, which knew older builds: cover after 0.9 s, ready after 30 s, never still for more than 3.1 s (the build before took 49 s with an empty window).
 - **The build before it,** now `Tidebreak-27-dec-morning.app`, came from the same files as `main` at 3961185, with the heavier, steadier Hammerman. Checked: it starts to the title and quits without errors. Not played.
@@ -91,6 +93,10 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
 
 What could come next on this base, prepared but not built: helicopters with weapons, planes to fly (the cargo plane has a full `AircraftSpec`), hangars of her own, looks to choose for aircraft (`Profile.hangar` keeps `fittings`).
 
+### Round 1 of the vehicle plan, measured together (28 Dec 2026)
+Frame times with a crowd and traffic at 8:00, nine viewpoints on both islands, three runs each by turns against the version before: 0.03 ms more on average, 0.29 ms at worst (the harbour, limit 0.3).
+**The stand-in at the helm** in the boat races now turns back for a missed mark like the one in the cars (`RaceCase`): in the quicker Dunlin she cut one corner so close that about every fourth run missed it.
+
 ### Four work vehicles (built 28 Dec 2026)
 Step 2 of the vehicle plan. Drawn in `tools/blender/vehicle_designs_6.py`; bins and boxes in `build_street.py`.
 - **Box van, Dunmarrow Sumpter** (`box_van`, 126 km/h): in traffic, and from 5:30 to 11:30, not on Sundays, it delivers near Ines: parks by a shop, the driver carries one or two boxes to the door and drives on (`Delivery`).
@@ -99,6 +105,8 @@ Step 2 of the vehicle plan. Drawn in `tools/blender/vehicle_designs_6.py`; bins 
   If Ines takes it, both men run. It is in nobody's ordinary traffic.
 - **Three-wheeled cart, Quillan Cockle** (`delivery_cart`, 50 km/h): one wheel in front. In the physics it still has four, the front two 12 cm apart, so no other car changed.
 - **When** (`Rounds`): one at a time, from out of sight, never during a job or a race. To tune: `PAUSE`, `FIRST`.
+- **A car sent for from the garage** used to wait behind the refuse lorry until it gave up. Now the crew packs up after six seconds, as for a race, and no round begins while a car is on its way
+  (`CarDelivery.waits_behind`). Found by GitHub: `test_delivery_to_places_2` failed about every second time.
 - **Mended on the way:** crews on foot no longer try to climb ledges too tall for them (`FootWay`), which goes for ambulance and fire crews too.
 - **The draws of Port Maren's traffic** in `test_new_vehicles` were made anew on purpose, as three of the four joined it.
 - **Not checked:** all sounds are borrowed and not yet heard by the user.
@@ -412,6 +420,8 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 3. Places worth walking into: all phases of `docs/PLACES.md` are built. Next is what the user says after playing them.
 
 ### Waiting for the user
+- **Ride the scooter and the road bike** in the test block (`godot --path . res://scenes/test_block.tscn`). They come to garage and streets, and riders into traffic, only once they feel right.
+- **Listen** to the new vehicles, whose sounds are all borrowed: bikes, trawler, inflatable, box van, off-roader, refuse lorry, cart.
 - **Look for the work vehicles** on a weekday between 6 and 11: the refuse lorry on its round, a box van at a shop. Drive the off-roader up the Glassback and the cart along the waterfront. Say whether they come too often or too seldom.
 - **Try the Dunlin** (boatyard, 52,000 marks) and **board the Marthe Elin** (fishing quay before 5:00 or after 15:00, else off the south-west coast). Say whether the inflatable is too fast, and listen to both engines.
 - **Ride the two motorcycles in the test block** (see "Motorcycles, a trial"): say whether leaning, braking, sliding and falling off feel right. They come to the streets after that.

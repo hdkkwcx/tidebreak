@@ -49,11 +49,12 @@ func test_she_steals_it() -> void:
 	await _until(func() -> bool: return bus.full <= 0.0, 12.0)
 	await physics_frames(60)
 	check(bus.full <= 0.0 and not is_instance_valid(bus.cabin), "the passengers are still in it")
-	Input.action_press("move_forward")
+	Input.action_press("accelerate")
 	await physics_frames(120 * 5)
-	Input.action_release("move_forward")
+	Input.action_release("accelerate")
 	check(car.speed > 3.0, "it does not go: %.1f m/s" % car.speed)
-	player.exit_car(true)
+	car.linear_velocity = Vector3.ZERO
+	player.leave_car()
 	await physics_frames(60)
 	check(player.car == null and player.aboard == null, "she does not get out")
 	await _end()
@@ -104,6 +105,7 @@ func test_a_race_has_the_streets_to_itself() -> void:
 	races.line = way
 	races.running = &"test"
 	_world.game.player.rig.yaw += PI
+	await physics_frames(120)
 	await _until(func() -> bool: return _service.real.is_empty(), 20.0)
 	check(_service.held, "a race on its street does not hold the line")
 	for bus in _service.real:

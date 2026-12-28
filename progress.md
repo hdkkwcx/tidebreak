@@ -10,7 +10,8 @@ Skelmar), lead (Ines Varga), story, look and music.
 - **The build of 26 Dec 2026 at 23:40** came from `main` at b60eeca. New in it: armour for the two special cars, the twilight sky and coastal water, and a map that redraws less.
   Checked: it starts to the title without errors, and pictures from its own files (title, a street at dusk, the battered supercar). Not played.
   Not in it: the jeweller, the antiques shop and the constabulary, unfinished then (they are in the builds of the next line). Builds before: `Tidebreak-26-dec-evening.app` (20:57), `Tidebreak-previous.app` (09:13). `saved-games-2026-12-26-late` is a copy of the saves.
-- **The Mac app with all seven phases of the places** was made on 27 Dec 2026 from `main` at 68bf008: `Tidebreak.app` in `.claude/worktrees/places/build/`. Checked: the first start ran to its end (49 s) without script errors. Not played.
+- **The Mac app with the open road through the power station** was made on 27 Dec 2026 from `main` at f297f2c: `Tidebreak.app` in `.claude/worktrees/places/build/`. Checked: the first start ran to its end (24 s) without script errors; one engine message at quitting about a camera not released. Not played.
+- **The Mac app with all seven phases of the places** was made on 27 Dec 2026 from `main` at 68bf008: now `Tidebreak-places-phase-7.app` in `.claude/worktrees/places/build/`. Checked: the first start ran to its end (49 s) without script errors. Not played.
   Builds before it, in the same folder: `Tidebreak-places-phase-4.app`, `-phase-3.app`, `-phase-2.app`. The app in `build/` of the main folder is older and has none of phases 4 to 7.
 - **The Mac app with phase 3 of the places** was made on 27 Dec 2026 from `main` at 5699517: now `Tidebreak-places-phase-3.app` in `.claude/worktrees/places/build/`. It has all that `main` had then, the air base and the heavier Hammerman too.
   Checked: it starts and runs for 75 s without errors. Not played.
@@ -171,6 +172,7 @@ The rule: no room is only scenery. What is done there changes money, health, a f
 - **Mended on 27 Dec 2026: the road through the power station** (A2 to A5, road 101). The station stood on it, not only its yard: 75 m of the road ran through the turbine hall and a cooling stack. Neither has moved, as either would have changed the houses after it.
   The station now stands round the road (`Landmarks._power_station`, `_yard`): hall and stacks on the seaward side, the separators on the other, the road in a walled hollow between them, the pipes on a gantry above the wires.
   The plan of the town is the same to the last house (`plan_print.tscn`). `test_power_station` drives a car through both ways; `test_no_plot_lies_over_a_road` finds no other such plot on Port Maren or Skelmar.
+  In `main` with pull request #35. 621 tests passed; frame times at the station are 0.15 to 0.5 ms lower than before, by day and by night.
   The cause is still there: `LotPlan._fits` looks at twelve points of a plot, 30 m apart under a large one. Looking closer could move houses, so a test watches instead. The first valve of "Pressure Drop" was in the lanes; it is in the yard before the hall now (decided by the user), the other two spots are where they were.
 - **Mended before the merge:** fires in bends on a slope lay up to 0.4 m under the pavement, where no water reached them; the helper at the hose gave up if the way was blocked once. 144 fires were measured afterwards: all within 2 cm of the ground.
 - Tests: `test_cabs`, `test_parcel_rounds`, `test_shifts_over_the_bridge`, `test_fire_house`, `test_car_dealer`, `test_car_dealer_2`, `test_tuning`, `test_tuning_handling`, `test_tuning_handling_2`, `test_old_saves` (a save as of phase 3 loads and loses nothing).
@@ -344,6 +346,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 3. Places worth walking into: all phases of `docs/PLACES.md` are built. Next is what the user says after playing them.
 
 ### Waiting for the user
+- **Drive the road through the power station** in the Ashworks, by day and by night, and play "Pressure Drop" there: the first valve is now in the yard before the turbine hall. Say whether the station still looks like one plant.
 - **Follow a side story** (phone, "Side stories"): ask Cass about the third chair, Suvi about her bells, or Pim about the nine-year score once they are friends. Look at the walls: every house remembers something. Say whether the hints are enough,
   and whether happenings come too often.
 - **Spend a day in the capital of Skelmar:** open an account at Harrier & Lowe, read old papers in the library, carry a boot full of goods over the bridge and back, visit the two guests, take a fire shift from the station. Then watch the bank and rob it.

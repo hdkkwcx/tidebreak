@@ -495,3 +495,24 @@ func test_helmet() -> void:
 		ines.leave_car()
 		await physics_frames(3)
 		check(ines._model._helmet == null and ines._model._full.filter(func(piece: MeshInstance3D) -> bool: return piece.visible).size() == before, style + ": she is not as she was")
+
+
+## Too fast into a wall is the end of her, and she wakes on her feet, without the helmet, like after any other death.
+func test_a_fatal_crash_and_waking_after_it() -> void:
+	await _plain(600.0)
+	_box(Vector3(0, 3, -30), Vector3(60, 6, 2))
+	var pair := await _with_ines(&"road_bike")
+	var bike: Bike = pair[0]
+	var ines: Player = pair[1]
+	ines.enter_car(bike)
+	await physics_frames(10)
+	ines.set_physics_process(true)
+	await _roll(bike, 170.0)
+	await physics_frames(TICKS * 5)
+	check(ines.health.dead and ines.car == null, "she survives a wall at 170 km/h with %.0f" % ines.health.current)
+	ines.health.revive()
+	ines.place(Transform3D(Basis.IDENTITY, Vector3(50, 0.1, 50)))
+	await physics_frames(TICKS)
+	check(not ines.is_thrown() and ines._model.ragdoll == null and ines._model._helmet == null, "she wakes limp, or with the helmet on")
+	check(ines.rig.limp == null and not ines._collider.disabled, "the camera or her body is still with the crash")
+	check(ines.global_position.distance_to(Vector3(50, 0, 50)) < 0.5, "she is not where she woke, %v" % ines.global_position)

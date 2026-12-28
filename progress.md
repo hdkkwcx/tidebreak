@@ -70,6 +70,17 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
 
 What could come next on this base, prepared but not built: helicopters with weapons, planes to fly (the cargo plane has a full `AircraftSpec`), hangars of her own, looks to choose for aircraft (`Profile.hangar` keeps `fittings`).
 
+### Motorcycles, a trial in the test block (28 Dec 2026)
+Step 4 of the vehicle plan, first part. **They wait for the user's ride:** nothing of them is in the islands' streets, garage or shops yet.
+- **Try them:** `godot --path . res://scenes/test_block.tscn` (both stand left of the start, a slalom straight ahead, a small ramp and a hill to its right), or `res://scenes/sandbox.tscn` with traffic and HUD.
+  F gets on and off and picks a fallen bike up, W throttle, S brake and then push back, A and D lean, Space locks the rear wheel. Getting off above 25 km/h is a fall.
+- **Quillan Thimble** (`scooter`): 0 to 60 in 5.3 s, 86 km/h. **Astrel Whimbrel** (`road_bike`): 0 to 100 in 3.7 s, 233 km/h. Drawn by `tools/blender/build_bikes.py`.
+- **How it works** (`src/vehicles/bike.gd`, a `Car` with two wheels): the bar asks for a bend, the bike tips to the lean that bend needs, and the bend follows from the lean. Minutes of random full keys, dry and wet, made neither fall.
+- **Falling off:** a wall at 40 km/h or a crooked landing throws her (`Player.thrown_off`). She tumbles, gets up and can ride the same bike again. At 80 km/h it costs about half her health, at 170 it is the end.
+- **Not checked:** the feel, the sound (the hatch's old engine and the Shearwater's ten, for now), a gamepad, frame times, police chases, shooting from the saddle.
+- **To tune:** `BAR_IN`, `BAR_OUT`, `LEAN_PULL_BIKE`, `THROW_AT` and `HURT` in `bike.gd`; `lean_limit`, `lean_speed` and `grip` in the two `.tres` files; `TILT` in `camera_rig.gd`.
+- Tests: `test_bikes`. The names were looked for on the web on 28 Dec 2026; the road bike's first name belonged to a real motorcycle.
+
 ### Two special cars by phone (built 26 Dec 2026, the Hammerman rebuilt on 27 Dec after the user's first drive)
 Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire brings it to the nearest road. Nobody else has one: not in traffic, at the kerb, in shops, side jobs or rivals' hands.
 - **Astrel Shearwater** (`supercar`): 0 to 100 in 1.9 s, 362 km/h, 25 m from 100 to a stop, 1.6 g in bends. Four driven wheels and downforce (`CarSpec.downforce`).
@@ -354,6 +365,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 3. Places worth walking into: all phases of `docs/PLACES.md` are built. Next is what the user says after playing them.
 
 ### Waiting for the user
+- **Ride the two motorcycles in the test block** (see "Motorcycles, a trial"): say whether leaning, braking, sliding and falling off feel right. They come to the streets after that.
 - **Look at the cover** on the first start of the new app: whether "Preparing the harbour" may stay, or other words.
 - **Drive the road through the power station** in the Ashworks, by day and by night, and play "Pressure Drop" there: the first valve is now in the yard before the turbine hall. Say whether the station still looks like one plant.
 - **Follow a side story** (phone, "Side stories"): ask Cass about the third chair, Suvi about her bells, or Pim about the nine-year score once they are friends. Look at the walls: every house remembers something. Say whether the hints are enough,

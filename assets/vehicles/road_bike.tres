@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = &"road_bike"
-display_name = "Astrel Skua"
+display_name = "Astrel Whimbrel"
 model = ExtResource("2")
 price = 14800
 traffic_weight = 0.0

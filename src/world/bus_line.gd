@@ -303,7 +303,7 @@ func outline(along: float, more := 0.0) -> PackedVector2Array:
 
 ## How much further back a car has to wait where the bus swings through its place. Like TramLines._hold_back.
 func _hold_back() -> void:
-	const CAR := Vector3(1.0, -4.3, 5.2)
+	const CAR := Vector3(1.25, -4.3, 5.2)  # as wide as a lorry
 	const MOST := 16.0
 	for i in legs.size():
 		var gate := gates[i]

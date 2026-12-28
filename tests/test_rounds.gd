@@ -22,7 +22,9 @@ func _deliver(near: Vector3) -> String:
 	if not is_instance_valid(run[0]):
 		return "it was gone before it got there"
 	if call.stage != CallOut.Stage.WORKING:
-		return "it did not get there: %s" % call.trouble
+		var about := get_tree().get_nodes_in_group("cars").filter(func(other: Car) -> bool: return other != car and other.global_position.distance_to(car.global_position) < 16.0)
+		return "it did not get there: %s, at %v, %.0f m from the door, near %s" % [call.trouble, car.global_position.snappedf(0.1), car.global_position.distance_to(call.door.origin),
+			about.map(func(other: Car) -> String: return "%s %v%s" % [other.spec.id, car.to_local(other.global_position).snappedf(0.1), "" if other.engine_on else " parked"])]
 	var facts := game.map.info[call.way.road]
 	var here := game.graph.nearest_road(car.global_position)
 	if here.road != call.way.road or here.along < facts.trims[0] + 4.0 or here.along > game.graph.roads[here.road].length - facts.trims[1] - 4.0:
@@ -165,3 +167,27 @@ func _is_solid_all_along(way: Dictionary, solid: Callable) -> bool:
 			if not solid.call(graph.lane_transform(legs[i].road, legs[i].from_a, road.lanes - 1, along).origin):
 				return false
 	return true
+
+
+## The van chooses a free kerb. Cars that came to stand there while it was on its way kept it in the lane, and past two long ones
+## its driver found no way to the shop.
+func test_nobody_parks_where_the_van_is_to_stand() -> void:
+	await _open(Vector3(3765, 5, -100))
+	var shop := Vector3(4289.9, 45.4, -602.7)  # in a street full of places to park
+	var all := _rounds.shops
+	_rounds.shops = func(at: Vector3, reach: float) -> Array: return (all.call(at, reach) as Array).filter(func(door: Transform3D) -> bool: return door.origin.distance_to(shop) < 3.0)
+	await _stand(Vector3(4352, 43, -560))
+	check(await _send(&"box_van"), "no van came")
+	var call := _rounds.call as Delivery
+	if call and await _until_round(call, func() -> bool: return call.stage == CallOut.Stage.WORKING, 150.0):
+		var car := call.car
+		var parked := get_tree().get_nodes_in_group("cars").filter(func(other: Car) -> bool: return other != car and not other.engine_on)
+		var beside := parked.filter(func(other: Car) -> bool:
+			var at := car.to_local(other.global_position)
+			return absf(at.x) < 4.0 and absf(at.z) < car.body_size.z * 0.5 + 4.0)
+		var kerb := call.kerb_at(call.way.road)
+		print("     kerb %.2f of %.2f, %d cars parked about, %d beside the van" % [call.kerb, kerb, parked.size(), beside.size()])
+		check(kerb > 1.0 and is_equal_approx(call.kerb, kerb), "it stands %.1f m from the lane, not %.1f" % [call.kerb, kerb])
+		check(beside.is_empty(), "%d cars were parked beside it" % beside.size())
+		check(parked.size() > 3, "nobody parks anywhere now")
+	await _close()

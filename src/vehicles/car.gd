@@ -207,6 +207,11 @@ func answerable() -> Node3D:
 	return driver
 
 
+## Share of its weight that a careful driver asks of the tyres in a bend.
+func cornering() -> float:
+	return grip
+
+
 ## Metres from its nose to the end of whatever it pulls.
 func whole_length() -> float:
 	return body_size.z

@@ -19,6 +19,7 @@ const STOP_MOST := 2.6e5
 const TEARS := deg_to_rad(24.0)  ## A trailer that rolls further than this against its tractor tears off.
 const JUMP := 0.6  ## Metres in one move, from which on it is set down somewhere else and does not drive there.
 const BACKWARDS := deg_to_rad(38.0)  ## How far the steering wheel folds them in reverse.
+const LEANS := 0.40  ## See `cornering`.
 const EAGER := 0.5  ## How soon it gets there, per metre driven.
 
 var trailer: Trailer
@@ -36,6 +37,11 @@ var _last_load: Trailer  # whose weight that is
 func _mount_wheels() -> void:
 	super()
 	_own = _axle_spring.duplicate()
+
+
+## With a high load behind, the box tips long before the tyres let go.
+func cornering() -> float:
+	return minf(grip, LEANS) if trailer else grip
 
 
 func whole_length() -> float:
@@ -92,6 +98,7 @@ func couple(to: Trailer, at_once := false) -> void:
 		return
 	trailer = to
 	to.tractor = self
+	_last_load = to
 	letting_go = false
 	if at_once:
 		_drawn = 1.0
@@ -157,8 +164,6 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	_was = state.transform
 	if trailer and not is_instance_valid(trailer):
 		part()
-	if trailer:
-		_last_load = trailer
 	var share := 1.0 - trailer.legs if trailer else 0.0
 	if _load != share:
 		_load = move_toward(_load, share, state.step * 3.0)
@@ -234,7 +239,8 @@ func _notification(what: int) -> void:
 	_bring_along(0.0 if far else fold_of(_was))
 	_was = global_transform
 	if gap > JUMP:
-		_calm.call_deferred()
+		_calm()
+		_calm.call_deferred()  # whoever sets it down may stop it only afterwards
 
 
 func fold_of(at: Transform3D) -> float:
@@ -261,6 +267,7 @@ func _bring_along(bend: float) -> void:
 	var right := way.cross(here.basis.y).normalized()
 	var basis := Basis(right, right.cross(way), -way)
 	trailer.global_transform = Transform3D(basis, pin - basis * trailer.spec.kingpin)
+	PhysicsServer3D.body_set_state(trailer.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, trailer.global_transform)  # by itself it would get there a tick late
 	trailer.reset_physics_interpolation()
 
 

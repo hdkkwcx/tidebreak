@@ -58,12 +58,13 @@ func test_both_new_boats_float_level() -> void:
 		await _sail(TICKS * 3)
 		var worst := 0.0
 		var tilt := 0.0
-		for i in 40:
+		for i in 400:  # long enough for the waves to meet at their highest
 			await _sail(12)
 			worst = maxf(worst, absf(boat.position.y + boat.spec.draft - Sea.height(boat.position.x, boat.position.z)))
 			tilt = maxf(tilt, boat.global_basis.y.angle_to(Vector3.UP))
 		print("%s strays %.2f m from the water and rolls %.0f degrees" % [kind, worst, rad_to_deg(tilt)])
-		var most := 0.25 if kind == &"dunlin" else 0.45  # 19 metres of hull reach over a whole wave and cannot follow each one
+# So deep a hull lies steady and lets the swell run along her side. It must stay well below her deck.
+		var most := 0.25 if kind == &"dunlin" else Trawler.DECK - boat.spec.draft - 0.3
 		check(worst < most and tilt < deg_to_rad(9.0), "%s strays %.2f m, rolls %.0f degrees" % [kind, worst, rad_to_deg(tilt)])
 		boat.queue_free()
 

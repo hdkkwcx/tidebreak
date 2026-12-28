@@ -101,7 +101,7 @@ def _bosun_chassis(v):
     if v.far:
         return
     box(whole, (0, 0.62, BS_BACK - 0.05), (1.75, 0.55, 0.05), UNDER, 0.02)
-    box(whole, (0, 0.925, 0.20), (0.72, 0.022, 1.25), TREAD, 0.004)  # a walkway to the couplings
+    box(v.w("Trunk"), (0, 0.925, 0.20), (0.72, 0.022, 1.25), TREAD, 0.004)  # a walkway to the couplings, over the locker for chains
     for x, look in ((-0.18, Look("b3261a", 0, 0.5)), (0.0, TRIM), (0.18, Look("2f4f9a", 0, 0.5))):  # air and current, coiled up behind the cab
         turns = [(x + 0.055 * math.cos(a), 1.75 - a * 0.018, BS_BACK + 0.13 + 0.055 * math.sin(a)) for a in np.linspace(0, math.tau * 6, 72)]
         tube(whole, [(x, 1.95, BS_BACK), (x, 1.95, BS_BACK + 0.10), *turns, (x, 1.0, BS_BACK + 0.12)], 0.011, look, 5)
@@ -124,7 +124,7 @@ def _low(rows, d=0.0):
 
 BOSUN = dict(
     id="tractor", name="Dunmarrow Bosun", length=5.90, radius=0.46, rim=0.275, tyre=0.255, track=1.96, arch=0.555, arch_trim=0.05, wheel="steel", rim_look=Look("c9cccd", 0.8, 0.34),
-    front=-1.66, rear=1.95, frame=(-2.70, BS_TAIL - 0.05, 0.90), door_span=(-2.44, -1.27), hinge_hood=(0, 1.67, -2.91), hinge_trunk=(0, 1.0, BS_TAIL), hinge_door=(1.13, 1.0, -2.45),
+    front=-1.66, rear=1.95, frame=(-2.70, BS_TAIL - 0.05, 0.90), door_span=(-2.44, -1.27), hinge_hood=(0, 1.67, -2.91), hinge_trunk=(0, 0.925, -0.42), hinge_door=(1.13, 1.0, -2.45),
     sculpt=[scoop(-2.42, -0.95, 1.18, 1.62, 0.014, 0.12)], crown_front=0.02, crown_rear=0.0, bulge=0.020, hull_floor=0.45, mesh=0.17, liner="6f6c66",
     hulls={"HullRoof": np.array([(x, y, z) for x in (-0.96, 0.96) for y, z in ((2.90, -2.15), (2.90, -0.76), (3.50, -1.10), (3.55, -0.78))]),
            "HullFrame": ((0, 0.72, 1.06), (1.90, 0.44, 3.56))},

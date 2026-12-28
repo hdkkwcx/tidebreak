@@ -27,7 +27,7 @@ const EXPECT := {
 	&"troop_lorry": [108.0, 137.0, 38.0],
 	&"armoured_car": [115.0, 145.0, 34.0],
 	&"box_van": [105.0, 135.0, 24.0], &"trail_car": [140.0, 175.0, 12.0],
-	&"refuse_lorry": [100.0, 130.0, 40.0], &"delivery_cart": [46.0, 54.0, INF], &"city_bus": [100.0, 135.0, 45.0],  # the cart never sees 100 km/h
+	&"refuse_lorry": [100.0, 130.0, 40.0], &"delivery_cart": [46.0, 54.0, INF], &"city_bus": [100.0, 135.0, 45.0], &"tractor": [105.0, 135.0, 22.0],  # the cart never sees 100 km/h
 }
 
 var _world: Node3D
@@ -92,7 +92,7 @@ func test_specs_are_complete() -> void:
 			check(car.model.panels.has(part), "%s has no %s" % [type, part])
 		for part in ["Body", "Glass", "Interior", "LightsFront", "LightsRear", "Far"]:
 			check(car.model.has_node(part), "%s has no %s" % [type, part])
-		var hulls: int = {&"lorry": 3, &"farm_truck": 4, &"ambulance": 3, &"fire_engine": 3, &"school_bus": 3, &"rocket_truck": 4, &"troop_lorry": 3, &"armoured_car": 3, &"box_van": 4, &"trail_car": 5, &"refuse_lorry": 5, &"delivery_cart": 4}.get(type, 2)  # load beds and an old bumper stand apart from the cab
+		var hulls: int = {&"lorry": 3, &"farm_truck": 4, &"ambulance": 3, &"fire_engine": 3, &"school_bus": 3, &"rocket_truck": 4, &"troop_lorry": 3, &"armoured_car": 3, &"box_van": 4, &"trail_car": 5, &"refuse_lorry": 5, &"delivery_cart": 4, &"tractor": 4}.get(type, 2)  # load beds and an old bumper stand apart from the cab
 		check(car.model.hulls.size() == hulls, "%s has %d hulls" % [type, car.model.hulls.size()])
 		var reach := AABB(car.model.hulls[0][0], Vector3.ZERO)
 		for hull in car.model.hulls:

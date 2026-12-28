@@ -103,7 +103,7 @@ func deck_beside(from: Vector3, reach: float) -> Vector3:
 	var p := global_transform.affine_inverse() * from
 	if absf(p.x) > RAIL.x + reach or p.z < 0.0 or p.z > RAIL.y + reach:
 		return Vector3.INF
-	return global_transform * Vector3(signf(p.x) * 1.5, DECK + 0.05, clampf(p.z, 4.2, 4.4))
+	return global_transform * Vector3(signf(p.x) * 1.5, DECK + 0.05, clampf(p.z, 5.2, 5.5))
 
 
 ## Leaving the wheel does not mean leaving the ship.

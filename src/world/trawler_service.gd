@@ -24,9 +24,9 @@ const HELM := {"at": Vector2(0, -2.94), "turn": 0.0, "clip": &"Driving", "high":
 const POSTS := {
 	TrawlerDay.Leg.BERTH: [{"at": Vector2(-1.45, 1.2), "turn": 90.0, "clip": &"Idle_FoldArms", "high": 0.0}, {"at": Vector2(-0.62, 3.3), "turn": 90.0, "clip": &"Sitting_Idle", "high": 0.0}],
 	TrawlerDay.Leg.OUT: [HELM, {"at": Vector2(-0.62, 3.3), "turn": 90.0, "clip": &"Sitting_Idle", "high": 0.0}],
-	TrawlerDay.Leg.TOW: [HELM, {"at": Vector2(1.55, 5.15), "turn": 180.0, "clip": &"Idle_FoldArms", "high": 0.0}],
+	TrawlerDay.Leg.TOW: [HELM, {"at": Vector2(1.35, 4.45), "turn": 180.0, "clip": &"Idle_FoldArms", "high": 0.0}],
 	TrawlerDay.Leg.HAUL: [HELM, {"at": Vector2(-1.2, 7.75), "turn": 180.0, "clip": &"Interact", "high": 0.0}],
-	TrawlerDay.Leg.TURN: [HELM, {"at": Vector2(1.55, 5.15), "turn": 180.0, "clip": &"Idle_FoldArms", "high": 0.0}],
+	TrawlerDay.Leg.TURN: [HELM, {"at": Vector2(1.35, 4.45), "turn": 180.0, "clip": &"Idle_FoldArms", "high": 0.0}],
 	TrawlerDay.Leg.HOME: [HELM, {"at": Vector2(-1.2, 7.75), "turn": 180.0, "clip": &"Fixing_Kneeling", "high": 0.0}],
 }
 

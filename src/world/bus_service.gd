@@ -370,7 +370,7 @@ func _check() -> void:
 
 
 ## Cars nobody drives and nobody watches do not stand in its way for ever.
-func _tow(what: Node3D) -> void:
+func _tow(what: Variant) -> void:  # untyped, as it may be gone by now
 	if is_instance_valid(what) and what is Car and what in game.population.cars and (what as Car).driver == null:
 		game.population._on_stranded(what)
 

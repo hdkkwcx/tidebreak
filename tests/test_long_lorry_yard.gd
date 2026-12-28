@@ -153,3 +153,19 @@ func test_damage_and_loss() -> void:
 	check(trailer.wrecked and tractor.trailer == null, "a burnt out trailer still hangs on")
 	print("     burnt out: fastest %.1f m/s, tractor %.0f" % [fastest, tractor.health])
 	check(fastest < 9.0, "the blast flung it at %.0f m/s" % fastest)
+
+
+## Up the steepest road there is, a tenth, it sets off from standing and crawls; a gentle hill it takes at half its speed.
+func test_it_climbs_slowly() -> void:
+	for rise: float in [0.05, 0.1]:
+		var slope := atan(rise)
+		ground(slope)
+		pair(Transform3D(Basis(Vector3.RIGHT, slope), Vector3.ZERO))
+		await hold(1.0, 0.0, 0.0, 0.0, true)
+		var from := tractor.global_position
+		await hold(40.0, 1.0, 0.0)
+		print("     up %.0f%%: %.0f km/h after 40 s and %.0f m" % [rise * 100.0, tractor.speed * 3.6, from.distance_to(tractor.global_position)])
+		check(tractor.speed > (12.0 if rise < 0.08 else 6.0), "it hardly gets up a slope of %.0f%%: %.1f m/s" % [rise * 100.0, tractor.speed])
+		check(tractor.speed < (24.0 if rise < 0.08 else 17.0), "it storms up a slope of %.0f%%: %.1f m/s" % [rise * 100.0, tractor.speed])
+		check(tractor.trailer == trailer and worst_gap < 0.05, "%.3f m apart" % worst_gap)
+		await clear()

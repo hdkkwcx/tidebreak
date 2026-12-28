@@ -5,6 +5,7 @@ extends Node
 
 const KINDS: Array[StringName] = [&"fare", &"parcels", &"recovery", &"run", &"clearance", &"haul"]
 const REFRESH := 240.0
+const LOADS_WITHIN := 90.0  # metres from where the lorry waits, for a trailer of her own
 const TIME_TO_LOOK := 15.0  # a loaded game leaves at least this much of a time limit
 
 const RIDERS: Array[String] = ["Odile", "Bastien", "Marta", "Yusuf", "Pell", "Ingrid", "Anders", "Rosa"]
@@ -38,6 +39,7 @@ var _waiting: Array[Mission] = []  # in the same order as the offers
 var _age := INF
 var _rider: CharacterModel
 var _target: Car
+var _trailer: Trailer  # that a long haul goes in, if she came with one
 var _worth := 0
 var _rider_seed := 0
 
@@ -148,6 +150,12 @@ func resume(job: Dictionary) -> bool:
 			game.prepare_ground.call(job.target.at.origin)
 			_target = CarShop.bring_out(job.target, (job.target.at as Transform3D).translated(Vector3.UP * 0.2), game)
 	var from: int = job.step
+	if mission.steps[from].has("trailer") and _target is Tractor:
+		_trailer = Car.create(&"trailer") as Trailer
+		_trailer.transform = _target.global_transform.translated_local(Vector3(0, 0, 6.0))
+		game.add_child(_trailer)
+		(_target as Tractor).couple(_trailer, true)
+		_trailer.health = maxf(float(mission.steps[from].trailer), 0.05) * _trailer.spec.health
 	if mission.steps[from].has("aboard"):
 		if job.car.is_empty():  # no car to sit in: the fare begins again
 			from = 0
@@ -240,7 +248,7 @@ func build(kind: StringName) -> Mission:
 			steps.append({"goal": "Bring the load to %s in one piece" % Places.title(goal), "kind": "reach", "at": to.origin, "radius": 13.0, "by_car": true, "slow": true, "needs_target": true,
 				"lines": [["Freight desk", load[1]]]})
 			mission.reward = _round(450 + _drive_length(from.origin, to.origin) * 0.4)
-			mission.set_meta(&"summary", "%s A lorry is loaded and waiting. Whatever breaks comes off your pay." % load[0])
+			mission.set_meta(&"summary", "%s A lorry is loaded and waiting. Whatever breaks comes off your pay.%s" % [load[0], " Come with a trailer of your own and it goes in there." if skelmar else ""])
 		_:
 			mission.free()
 			return null
@@ -295,13 +303,17 @@ func _physics_process(_delta: float) -> void:
 	if mission == null or not mission.running:
 		return
 	var step := mission.current()
+	if step.has("target") and mission.id == &"job_haul":
+		_load_trailer(mission, step)
+	if step.has("trailer") and not _mind_trailer(mission, step):
+		return
 	if step.has("target") or step.has("needs_target"):
 		if not is_instance_valid(_target) or _target.wrecked:
 			mission.fail("The car is scrap")
 			return
 		if game.player.car == _target:
 			mission.raise_flag(&"in_target")
-		mission.reward = _round(_worth * clampf(_target.health / _target.spec.health, 0.35, 1.0))
+		mission.reward = _round(_worth * clampf(minf(_target.health / _target.spec.health, float(step.get("trailer", 1.0))), 0.35, 1.0))
 		if step.has("target"):
 			step.at = _target.global_position
 	if step.has("aboard") and is_instance_valid(_rider) and game.player.car == null and _rider.get_parent() is Car:
@@ -309,9 +321,43 @@ func _physics_process(_delta: float) -> void:
 			mission.fail("Your passenger found another way home")
 
 
+# ---- a long haul with a trailer --------------------------------------------------------------------------------------
+
+## Whoever comes to the yard with a trailer behind her has the load put in there. The lorry that waits is left to somebody else; pay and
+## way are the same.
+func _load_trailer(mission: Mission, step: Dictionary) -> void:
+	var tractor := game.player.car as Tractor
+	if tractor == null or tractor.trailer == null or tractor == _target or absf(tractor.speed) > 1.0 or tractor.global_position.distance_to(step.target.origin) > LOADS_WITHIN:
+		return
+	if is_instance_valid(_target):
+		game.population.cars.append(_target)  # goes with the traffic, once nobody looks
+	_target = tractor
+	_trailer = tractor.trailer
+	mission.steps[mission.index + 1].trailer = 1.0
+	Events.message.emit("The load is in your trailer", 3.5)
+
+
+## True if the load is still whole. Delivered is only what hangs on the tractor.
+func _mind_trailer(mission: Mission, step: Dictionary) -> bool:
+	if not is_instance_valid(_trailer) or _trailer.wrecked:
+		mission.fail("The load is lost")
+		return false
+	step.trailer = _trailer.health / _trailer.spec.health
+	var wide: float = step.get_or_add("wide", step.radius)
+	step.radius = wide if _trailer.is_coupled() and _trailer.tractor == _target else 0.0
+	return true
+
+
+## Whether a job in hand needs this vehicle, wherever it stands.
+func holds(car: Car) -> bool:
+	return current != null and (car == _target or car == _trailer)
+
+
 func _finish() -> void:
 	current = null
 	_age = REFRESH - 8.0  # new work comes in shortly
+	if _target is Tractor:
+		return
 	if is_instance_valid(_target) and game.player.car == _target:
 		game.player.leave_car()
 
@@ -320,6 +366,9 @@ func _clear_props() -> void:
 	if is_instance_valid(_rider):
 		_rider.queue_free()
 	_rider = null
+	_trailer = null
+	if is_instance_valid(_target) and _target is Tractor:
+		_target = null  # she has brought that herself
 	if is_instance_valid(_target) and is_inside_tree() and _target.driver == game.player:
 		game.player.leave_car()  # giving up the job means giving up the car
 	if is_instance_valid(_target) and _target.driver == null:

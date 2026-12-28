@@ -72,7 +72,7 @@ func _check(passed: float) -> void:
 			continue
 		pair.stood = pair.stood + passed if absf(tractor.speed) < 0.4 else 0.0
 		var away := tractor.global_position.distance_to(here)
-		if (away > GONE or pair.stood > GIVES_UP) and not _seen(tractor.global_position) and not _seen(pair.trailer.global_position):
+		if (away > GONE or pair.stood > GIVES_UP or game.races.running != &"") and not _seen(tractor.global_position) and not _seen(pair.trailer.global_position):
 			remove(pair)
 
 

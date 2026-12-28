@@ -145,7 +145,7 @@ func _look_after(stand: Stand, here: Vector3) -> void:
 func is_left(one: Car, here: Vector3) -> bool:
 	var towed := one is Trailer and (one as Trailer).is_coupled()
 	return one.answerable() == null and Occupant.of((one as Trailer).tractor if towed else one) == null and one.global_position.distance_to(here) > LEFT \
-			and not game.population._in_view(one.global_position) and CarDelivery.bay_of(one).is_empty()
+			and not game.population._in_view(one.global_position) and CarDelivery.bay_of(one).is_empty() and not game.jobs.holds(one)
 
 
 func _take(one: Car) -> void:

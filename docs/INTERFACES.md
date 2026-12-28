@@ -125,6 +125,13 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `WayIn` (`src/services/way_in.gd`): `stops(graph, at, reach)` where a car can stop near a place, `search(graph, stop, lengths, hidden)` a drive to there that starts out of
   sight, `to_kerb()` and `is_free()`. Deliveries, calls and the school bus all use it.
 
+### Articulated lorry
+- `Tractor` and `Trailer` extend `Car`; `CarSpec.fifth_wheel` and `kingpin` make one. `tractor.couple(trailer, at_once)`, `uncouple()` (legs down, then the jaws), `part()`, `refusal(trailer)`, `fold()`. Set down the tractor and
+  the trailer comes along. A trailer has no driver: `answerable()` says who is to blame for it.
+- Groups: `"cars"` is what one can get into, `"vehicles"` is that and the trailers. Look through `"vehicles"` for whatever may stand in the way, through `"cars"` for something to drive, sell or keep.
+- `game.yard` (`TrailerYard`) puts out what stands ready in Landfall, has the key and the hint, and clears away what is left. `PortMaren.lorries` (`LongLorries`) keeps one or two in traffic. `LongWay` holds the
+  turns they may take, found with `find()` and checked by `test_long_lorry_streets`: after a change to Skelmar's roads look for them again.
+
 ### Ambulance, fire engine, school bus
 - `game.rescue` (`src/services/rescue.gd`) hears of people who go down (`Events.character_died`) and cars that burn (`Events.car_on_fire`) and sends one `AmbulanceCall` and one
   `FireCall` at a time; `calls` holds them by vehicle. None sets out during a job or a race. `is_hot(at)`: shots near by in the last 9 s. `send_off(car)` turns a car into traffic

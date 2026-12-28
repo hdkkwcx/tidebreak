@@ -293,7 +293,9 @@ func _line_up() -> void:
 	_max_cars = game.population.max_cars
 	game.population.max_cars = mini(_max_cars, 9)
 	var car := _her_car()
-	var others: Array = race.rivals
+	var others: Array = race.rivals.duplicate()
+	if car.spec.id == &"dunlin" and not race.has("loan"):  # nothing else keeps up with one, so somebody brings another
+		others[others.find(&"gannet")] = &"dunlin"
 	_set_down(car, others.size())  # she starts at the back
 	game.player.rig.yaw = car.global_rotation.y
 	for i in others.size():

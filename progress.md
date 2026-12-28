@@ -70,6 +70,18 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
 
 What could come next on this base, prepared but not built: helicopters with weapons, planes to fly (the cargo plane has a full `AircraftSpec`), hangars of her own, looks to choose for aircraft (`Profile.hangar` keeps `fittings`).
 
+### Two more boats (built 28 Dec 2026)
+Step 6 of the vehicle plan. Models: `tools/blender/boat_designs_2.py`.
+- **Skerrow Dunlin** (`dunlin`), a fast inflatable, 52,000 marks at the boatyard: 98 km/h, 0 to 54 km/h in 1.7 s, stops from top speed in 39 m (the Gannet: 87 km/h, 2.3 s, 37 m). The police have none.
+  In "Round the Skerries" she left everyone behind, so one rival brings a Dunlin when Ines does, and only then. Stand-ins of equal skill come 3 s apart (`test_races_afloat`).
+- **The trawler Marthe Elin** (`trawler`, 19 m; `TrawlerDay`, `TrawlerService`, `Trawler`): leaves the fishing quay at 5:00, tows two legs off the south-west coast, is home by 15:00 and lies there overnight.
+  By the clock she is somewhere at any time; within 600 m she is a real boat with a skipper and a deckhand. She stops for swimmers, goes round boats, and waits during boat races and story jobs with a boat.
+  Ines can climb aboard, walk on the deck under way and take the wheel: the crew jumps, it counts as theft, and she makes 18 km/h. Taken or sunk, she is replaced the next day (`Profile.trawler_lost`).
+- `trawler` stays out of `CarSpec.BOATS`: `test_boats` allows 0.25 m between hull and swell, and so deep a hull strays up to 0.54.
+- **Not checked:** the sounds (the patrol car's six and the recorded lorry), a gamepad, "Lee Shore" played beside the trawler.
+- **Weak points:** on deck the camera passes through net drum and wheelhouse; gulls look large close to the camera; the far picture has no wake.
+- Tests: `test_more_boats`, `test_trawler`, `test_races_afloat`.
+
 ### Two special cars by phone (built 26 Dec 2026, the Hammerman rebuilt on 27 Dec after the user's first drive)
 Phone, "Special cars": 600 marks for every call, and a driver of Slipway Hire brings it to the nearest road. Nobody else has one: not in traffic, at the kerb, in shops, side jobs or rivals' hands.
 - **Astrel Shearwater** (`supercar`): 0 to 100 in 1.9 s, 362 km/h, 25 m from 100 to a stop, 1.6 g in bends. Four driven wheels and downforce (`CarSpec.downforce`).
@@ -354,6 +366,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 3. Places worth walking into: all phases of `docs/PLACES.md` are built. Next is what the user says after playing them.
 
 ### Waiting for the user
+- **Try the Dunlin** (boatyard, 52,000 marks) and **board the Marthe Elin** (fishing quay before 5:00 or after 15:00, else off the south-west coast). Say whether the inflatable is too fast, and listen to both engines.
 - **Look at the cover** on the first start of the new app: whether "Preparing the harbour" may stay, or other words.
 - **Drive the road through the power station** in the Ashworks, by day and by night, and play "Pressure Drop" there: the first valve is now in the yard before the turbine hall. Say whether the station still looks like one plant.
 - **Follow a side story** (phone, "Side stories"): ask Cass about the third chair, Suvi about her bells, or Pim about the nine-year score once they are friends. Look at the walls: every house remembers something. Say whether the hints are enough,

@@ -16,7 +16,7 @@ const MIXES := {
 }
 ## Taking one of these is a crime even when nobody sits in it.
 const SERVICES: Array[StringName] = [&"patrol", &"ambulance", &"fire_engine"]
-const BOATS: Array[StringName] = [&"tern", &"auk", &"gannet", &"warden"]
+const BOATS: Array[StringName] = [&"tern", &"auk", &"gannet", &"dunlin", &"warden"]
 
 static var _kept: Dictionary[StringName, CarSpec] = {}  # held on to, or every draw from a mix reads models from the disk
 

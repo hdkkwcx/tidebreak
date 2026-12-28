@@ -23,6 +23,9 @@ func test_every_nose_stays_behind_the_turning_bus() -> void:
 		for z in range(-12, 13, 2):
 			crossing._way.append(there + Vector3(x, 0, z))
 	graph.crossing[JUNCTION] = [crossing]
+	var leg := _line.legs[_line.gates.find_custom(func(one: BusLine.Gate) -> bool: return one.junction == JUNCTION)]
+	var gate := _line.gates[_line.legs.find(leg)]
+	crossing._came_from = Vector2i(leg.road * 2 + int(leg.forward), graph.roads[leg.road].lanes - 1)  # so the bus need not wait for it
 	var ids := {&"refuse_lorry": true}
 	for mix: Dictionary in CarSpec.MIXES.values():
 		ids.merge(mix)
@@ -46,6 +49,14 @@ func test_every_nose_stays_behind_the_turning_bus() -> void:
 		check(stood > 10 and driver.road_id == ROAD, "%s did not wait" % id)
 		check(over < 4.3, "%s stands %.1f m too far out" % [id, over - 4.3])
 		check(over > -1.0, "%s stops %.1f m short" % [id, -over])
+		if id in [&"saloon", &"box_van", &"lorry", &"refuse_lorry"]:
+			var bus := await _put(gate.enter - 22.0)
+			var past := 0.0
+			while past < 30.0 and is_instance_valid(bus.car) and fposmod(bus.driver.where() - gate.enter + 30.0, _line.track.length) < 52.0:
+				await physics_frames(12)
+				past += 0.1
+			print("     the bus is past it after %.0f s" % past)
+			check(past < 20.0, "the bus does not get past %s" % id)
 		car.queue_free()
 		await physics_frames(3)
 	graph.crossing.erase(JUNCTION)

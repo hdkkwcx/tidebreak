@@ -15,6 +15,10 @@ const UNIVERSAL := "res://assets/characters/ubc/"
 const GENERATED := "res://assets/characters/"
 static var folder := UNIVERSAL
 const HAT_CUT := 0.5
+const HELMET := "res://assets/vehicles/helmet.glb"
+const HELMET_PAINT := Color(0.78, 0.77, 0.72, 0.1)
+const LOOSE_HAIR: Array[String] = ["hair_long", "hair_bob"]  ## Hangs out below a helmet.
+const HELMET_CUT := 0.02  ## Of their height: all but the lengths that hang below the ears.
 const NEAR := 16.0  ## metres up to which every frame is animated and feet are placed
 const FAR := 30.0  ## metres beyond which the merged mesh is used
 ## Where in each gait the feet come down, as a share of its loop, read off the ankle heights in the clips.
@@ -42,6 +46,8 @@ var _step_clip := &""
 var _step_phase := 0.0
 var _notifier := VisibleOnScreenNotifier3D.new()
 var _full: Array[MeshInstance3D] = []
+var _tucked: Array[MeshInstance3D] = []  # hair and hats that a helmet hides
+var _helmet: BoneAttachment3D
 var _merged: MeshInstance3D
 var _grip: Node3D
 var _debt := 0.0
@@ -283,12 +289,14 @@ func is_still() -> bool:
 
 
 ## Straightens a limp body that has come to rest: flat on the back, bone by bone over some seconds. Its head then points along
-## +Z and its hips are 0.23 m behind the origin. It stays like that until stand_up().
-func lay_out(seconds: float) -> void:
+## +Z and its hips are 0.23 m behind the origin. It stays like that until stand_up(). If the model has just been moved to
+## where the body lies, `was` is the skeleton's place before that.
+func lay_out(seconds: float, was := Transform3D.IDENTITY) -> void:
 	if not is_still():
 		return
+	var moved := skeleton.global_transform.affine_inverse() * was if was != Transform3D.IDENTITY else was
 	for i in skeleton.get_bone_count():
-		_lay_from.append(skeleton.get_bone_pose(i))
+		_lay_from.append((moved if skeleton.get_bone_parent(i) < 0 else Transform3D.IDENTITY) * skeleton.get_bone_pose(i))
 	ragdoll.queue_free()
 	ragdoll = null
 	_animation.play(&"LayToIdle", 0.0)
@@ -335,6 +343,33 @@ func hand_attachment() -> Node3D:
 		# The hand bone runs from the wrist to the knuckles along +Y, with the thumb side along +Z.
 		_grip.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(80.0)), Vector3(0.0, 0.085, 0.0))
 	return _grip
+
+
+## Puts a motorcycle helmet on, or takes it off. Whatever hair would show through it goes under it.
+func wear_helmet(on: bool) -> void:
+	if on == (_helmet != null):
+		return
+	var pieces := _piece_names()
+	if on:
+		_helmet = BoneAttachment3D.new()
+		skeleton.add_child(_helmet)
+		_helmet.bone_name = "Head"
+		var shell := MeshInstance3D.new()
+		shell.mesh = VehicleModel.lone_mesh(HELMET)
+		shell.transform = Transform3D(skeleton.get_bone_global_rest(skeleton.find_bone("Head")).basis.inverse() * Basis(Vector3.UP, PI), Vector3.ZERO)
+		_helmet.add_child(shell)
+		shell.set_instance_shader_parameter(&"paint", HELMET_PAINT)
+		for i in _full.size():
+			if pieces[i].begins_with("hat_") or pieces[i].begins_with("hair_") and not pieces[i] in LOOSE_HAIR:
+				_tucked.append(_full[i])
+	else:
+		_helmet.queue_free()
+		_helmet = null
+		_tucked.clear()
+	for i in _full.size():
+		if pieces[i] in LOOSE_HAIR:
+			_full[i].set_instance_shader_parameter("hat_cut", HELMET_CUT if on else HAT_CUT if _hatted() else 2.0)
+	_show_full(_merged == null or not _merged.visible)
 
 
 # ---- Building --------------------------------------------------------------------------------------------------------
@@ -641,7 +676,7 @@ func _show_full(on: bool) -> void:
 	if _merged:
 		_merged.visible = not on
 	for instance in _full:
-		instance.visible = on
+		instance.visible = on and not instance in _tucked
 
 
 static func _far_material() -> Material:

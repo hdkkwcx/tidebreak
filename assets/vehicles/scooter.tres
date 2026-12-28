@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="BikeSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/bike_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/scooter.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"scooter"
+display_name = "Quillan Thimble"
+model = ExtResource("2")
+price = 3400
+traffic_weight = 0.0
+health = 420.0
+frailty = 0.35
+paints = Array[Color]([Color(0.42, 0.62, 0.56, 0.1), Color(0.78, 0.24, 0.13, 0.1), Color(0.88, 0.72, 0.36, 0.1), Color(0.2, 0.3, 0.42, 0.25), Color(0.84, 0.83, 0.78, 0.15), Color(0.5, 0.2, 0.28, 0.2)])
+body_size = Vector3(0.74, 1.06, 1.74)
+wheel_positions = Array[Vector3]([Vector3(0, 0.225, -0.66), Vector3(0, 0.225, -0.66), Vector3(0, 0.225, 0.6), Vector3(0, 0.225, 0.6)])
+wheel_radius = 0.225
+wheel_width = 0.1
+seat = Vector3(0, 0.86, 0.27)
+recline = -4.0
+steering = Vector3(0, 0.985, -0.235)
+headlamp = Vector3(0, 0.96, -0.22)
+mass = 172.0
+centre_of_mass = Vector3(0, 0.54, 0.1)
+drag_area = 1.02
+engine_power = 9000.0
+max_drive_force = 640.0
+gear_ratios = Array[float]([1.0])
+final_drive = 8.0
+idle_rpm = 1500.0
+redline_rpm = 8800.0
+ride_frequency = 2.3
+damping = 0.5
+travel = 0.13
+grip = 1.02
+rear_grip = 1.0
+brake_force = 1650.0
+max_steer = 0.72
+lean_limit = 36.0
+lean_speed = 1.0
+tyre_round = 0.045
+wheelie = 4.0
+automatic = true
+steering_head = Vector3(0, 0.872, -0.325)
+rake = 26.0
+bar = Vector3(0.305, 0.985, -0.235)
+pegs = Vector3(0.105, 0.375, -0.12)
+swing = Vector3(0, 0.3, 0.23)
+stand_lean = 9.0

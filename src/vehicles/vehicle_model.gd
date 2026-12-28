@@ -4,16 +4,18 @@ extends Node3D
 
 const FULL_DETAIL := 70.0
 const PANELS: Array[StringName] = [&"Hood", &"Trunk", &"DoorL", &"DoorR", &"BumperF", &"BumperR"]
-const EXTRAS: Array[StringName] = [&"GateL", &"GateR", &"Ramp", &"Bed", &"BusDoor", &"RotorMain", &"RotorTail", &"PropL", &"PropR", &"Gear"]
+const EXTRAS: Array[StringName] = [&"GateL", &"GateR", &"Ramp", &"Bed", &"BusDoor", &"RotorMain", &"RotorTail", &"PropL", &"PropR", &"Gear",
+	&"Fork", &"ForkLow", &"Swing", &"Stand"]
 const TOWN := &"Skelmar"  # Port Maren's lettering is the plain one
 const OTHER := "_Skelmar"
 const PAINT_SHADER := preload("res://src/vehicles/vehicle.gdshader")
 const GLASS_SHADER := preload("res://src/vehicles/vehicle_glass.gdshader")
 
 static var _materials: Dictionary[String, Material] = {}
+static var _lone: Dictionary[String, Mesh] = {}
 static var _hulls: Dictionary[Mesh, PackedVector3Array] = {}  # reading one back from the graphics card holds up the frame
 
-var wheels: Array[Node3D] = []  # hubs, front left, front right, rear left, rear right
+var wheels: Array[Node3D] = []  # hubs, front left, front right, rear left, rear right. A motorcycle has two: front, rear
 var spinners: Array[Node3D] = []
 var panels: Dictionary[StringName, MeshInstance3D] = {}
 var hulls: Array[PackedVector3Array] = []
@@ -68,6 +70,9 @@ func build(scene: PackedScene, mounts: Array[Vector3], town := &"") -> void:
 			continue
 		if id == &"Wheel":
 			_add_wheels(mesh.mesh, mounts)
+			continue
+		if id == &"WheelF" or id == &"WheelR":
+			_add_single_wheel(mesh.mesh, mounts, id == &"WheelF")
 			continue
 		if id == &"Lid":
 			mesh.material_override = _lid()
@@ -135,6 +140,37 @@ func _add_wheels(mesh: Mesh, mounts: Array[Vector3]) -> void:
 		_adopt(instance)
 		wheels.append(hub)
 		spinners.append(spinner)
+
+
+## One of a motorcycle's, which are not alike. Their places are given twice each, as for a car.
+func _add_single_wheel(mesh: Mesh, mounts: Array[Vector3], front: bool) -> void:
+	var hub := Node3D.new()
+	hub.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	hub.position = mounts[0 if front else 2]
+	var spinner := Node3D.new()
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.visibility_range_end = FULL_DETAIL
+	spinner.add_child(instance)
+	hub.add_child(spinner)
+	add_child(hub)
+	_adopt(instance)
+	wheels.insert(0 if front else wheels.size(), hub)
+	spinners.insert(0 if front else spinners.size(), spinner)
+
+
+## A single thing made with the vehicles' finishes, such as a helmet.
+static func lone_mesh(path: String) -> Mesh:
+	if not _lone.has(path):
+		var source: Node = (load(path) as PackedScene).instantiate()
+		var mesh := (source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+		for i in mesh.get_surface_count():
+			var found := mesh.surface_get_material(i)
+			if not found is ShaderMaterial:
+				mesh.surface_set_material(i, material(found.resource_name if found else "Detail"))
+		_lone[path] = mesh
+		source.free()
+	return _lone[path]
 
 
 static func _points(mesh: Mesh) -> PackedVector3Array:

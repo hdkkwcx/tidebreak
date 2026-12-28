@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="BikeSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/bike_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/road_bike.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"road_bike"
+display_name = "Astrel Skua"
+model = ExtResource("2")
+price = 14800
+traffic_weight = 0.0
+health = 520.0
+frailty = 0.35
+paints = Array[Color]([Color(0.09, 0.2, 0.33, 0.5), Color(0.72, 0.12, 0.08, 0.25), Color(0.1, 0.1, 0.11, 0.6), Color(0.86, 0.5, 0.1, 0.25), Color(0.74, 0.76, 0.74, 0.4)])
+body_size = Vector3(0.8, 1.05, 2.04)
+wheel_positions = Array[Vector3]([Vector3(0, 0.31, -0.73), Vector3(0, 0.31, -0.73), Vector3(0, 0.31, 0.69), Vector3(0, 0.31, 0.69)])
+wheel_radius = 0.31
+wheel_width = 0.15
+seat = Vector3(0, 0.89, 0.25)
+recline = -20.0
+steering = Vector3(0, 0.955, -0.345)
+headlamp = Vector3(0, 0.84, -0.42)
+mass = 255.0
+centre_of_mass = Vector3(0, 0.58, -0.01)
+drag_area = 0.43
+engine_power = 72000.0
+max_drive_force = 2080.0
+gear_ratios = Array[float]([2.6, 1.95, 1.56, 1.31, 1.14, 1.0])
+final_drive = 5.45
+idle_rpm = 1250.0
+redline_rpm = 11500.0
+ride_frequency = 2.2
+damping = 0.55
+travel = 0.13
+grip = 1.22
+rear_grip = 1.0
+brake_force = 3000.0
+max_steer = 0.55
+lean_limit = 46.0
+lean_speed = 1.0
+tyre_round = 0.075
+wheelie = 9.0
+steering_head = Vector3(0, 0.875, -0.44)
+rake = 24.5
+bar = Vector3(0.335, 0.955, -0.345)
+pegs = Vector3(0.205, 0.45, 0.31)
+swing = Vector3(0, 0.425, 0.195)
+stand_lean = 9.0

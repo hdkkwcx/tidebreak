@@ -41,12 +41,21 @@ func _send(what: StringName) -> bool:
 
 
 ## Puts Ines on the ground at a place, with everything round it there. Tests run faster than the streets load, and nothing is
-## sent over ground that is still missing.
+## sent over ground that is still missing. If the place is in a road she stands beside it: whoever comes along there waits for her.
 func _stand(at: Vector3) -> void:
 	_world.load_around(at)
 	_world.city_at(at).load_around(at, City.LOAD_DISTANCE)
-	var ground := _world.atlas.height(at.x, at.z)
-	_world.game.player.place(Transform3D(Basis.IDENTITY, Vector3(at.x, maxf(ground, at.y) + 0.6, at.z)))
+	var ground := maxf(_world.atlas.height(at.x, at.z), at.y)
+	var game := _world.game
+	for near in WayIn.stops(game.graph, at, 16.0):
+		var facts := game.map.info[near.road]
+		var lane := game.graph.lane_transform(near.road, near.from_a, 0, near.along)
+		var off := (lane.affine_inverse() * at).x + game.graph.roads[near.road].lane_width * 0.5  # from the middle of the road
+		if off >= 0.0 and off < facts.half_width + 0.5 and absf(lane.origin.y - at.y) < 8.0:
+			at = lane.origin + lane.basis.x * (facts.half_width + maxf(facts.pavement * 0.6, 1.0) - game.graph.roads[near.road].lane_width * 0.5)
+			ground = at.y
+			break
+	game.player.place(Transform3D(Basis.IDENTITY, Vector3(at.x, ground + 0.6, at.z)))
 	await physics_frames(20)
 
 

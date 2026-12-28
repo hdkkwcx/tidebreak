@@ -300,9 +300,27 @@ func stop_on(id: int, from_a: bool, along: float, spec: CarSpec, in_lane := fals
 	for node in get_tree().get_nodes_in_group("cars"):
 		var other := node as Car
 		var local := stand.affine_inverse() * other.global_position
-		if not in_lane and absf(local.x) < 1.9 and absf(local.y) < 3.0 and local.z > -long * 0.5 - 9.0 and local.z < long * 0.5 + 8.0 and not other.engine_on:
+		if not in_lane and _is_in_the_way(local, long * 0.5 + 9.0, long * 0.5 + 8.0) and not other.engine_on:
 			return {}
 	return {"road": id, "from_a": from_a, "along": along, "at": spot.origin}
+
+
+## Whether a car parked at `at`, seen from where a vehicle is to stand, takes up the kerb there.
+static func _is_in_the_way(at: Vector3, ahead: float, behind: float) -> bool:
+	return absf(at.x) < 1.9 and absf(at.y) < 3.0 and at.z > -ahead and at.z < behind
+
+
+## Whether nobody may park at a place, because the van is to stand there. It chose a free kerb, and had to stay in the lane when
+## cars came up there while it was on its way: past two long ones the driver found no way to the shop.
+func is_kept_free(at: Vector3) -> bool:
+	var van := call as Delivery if is_instance_valid(call) else null
+	if van == null or not is_instance_valid(van.car) or van.stage > CallOut.Stage.WORKING:
+		return false
+	var on := van.stand()
+	var stand := game.graph.lane_transform(on.road, on.from_a, game.graph.roads[on.road].lanes - 1, on.along)
+	stand.origin += stand.basis.x * van.kerb_at(on.road)
+	var half := van.car.body_size.z * 0.5
+	return _is_in_the_way(stand.affine_inverse() * at, half + RoundDriver.FREE_AHEAD, half + RoundDriver.FREE_BEHIND)
 
 
 func on_rails(at: Vector3) -> bool:

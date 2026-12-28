@@ -684,7 +684,7 @@ func _board() -> void:
 		if bus.driver.doing == BusDriver.Doing.OPEN and bus.driver.clock > 0.4 and not bus.let_out and bus.driver.alarm <= 0.0:
 			bus.let_out = true
 			for which in 2:
-				if bus.full > 0.1 and _rng.randf() < 0.55 and _step_off(bus, which):
+				if bus.full > 0.1 and _rng.randf() < bus.full and _step_off(bus, which):
 					bus.full = maxf(bus.full - 1.0 / MOST_SEATED, 0.0)
 
 

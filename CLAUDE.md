@@ -12,8 +12,9 @@ where Codex cuts it off.
 - **Merge your own pull request once all its tests have passed** (decided by the user on 26 Dec 2026):
   `gh pr merge <number> --merge --match-head-commit <commit> --author-email "$(git config user.email)"`. Without the last part GitHub writes the user's private address into the merge commit.
   Never merge with a test failed or unfinished, and never change the rules of `main` to get something in.
-  **If a file passed only on the second try, find out why it failed the first time before you merge** (decided by the user on 28 Dec 2026), and write the cause in the pull request.
-  "It passes here" is not a cause. If you cannot find one, do not merge: tell the user what you know.
+  **If a file passed only on the second try,** look whether the same failure also happens on `main` without your work: in `progress.md`, in an earlier run of `main`, or by counting it there (decided by the user on 28 Dec 2026).
+  - It does: merge, and note it in `progress.md` as a task of its own, unless it stands there already.
+  - It does not, or you cannot tell: find out why it failed before you merge, and write the cause in the pull request. "It passes here" is not a cause. If you cannot find one, do not merge: tell the user what you know.
 - Leave other agents' pull requests to them.
 - Commit with the no-reply address set in this repository, never the user's own.
 - Update `progress.md` when a piece of work is finished, also for merged pull requests.

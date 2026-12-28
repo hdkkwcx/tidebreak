@@ -18,7 +18,11 @@ var ground := Vector3.ZERO  ## What lies below it.
 var over_water := false
 var searchlight := false
 var look_at_point := Vector3.INF  ## Where the searchlight points. Straight ahead and down without one.
+var flown := false  ## Has been in the air since it was put here.
 var fittings: Dictionary[StringName, StringName] = {}  ## Slot -> what is fitted there. Kept with it in the hangar.
+var arms: CraftArms  ## Null on all but the one she had fitted out.
+var guns := false  ## The trigger of its gun.
+var launches := false  ## Set for one rocket. CraftArms clears it.
 
 var _feel := 0
 var _lamp: SpotLight3D
@@ -36,13 +40,42 @@ static func below(who: Node3D) -> Vector3:
 	return under if Vector2(under.x - here.x, under.z - here.z).length() < 60.0 else here  # it has not looked down yet
 
 
-## The right class for a spec. Wings get their own when there are any.
+## The right class for a spec.
 static func make(kind: AircraftSpec) -> Aircraft:
 	match kind.lift:
 		&"rotor":
 			return Helicopter.new()
+		&"wing":
+			return Aeroplane.new()
 	push_error("Nothing flies on " + kind.lift)
 	return Helicopter.new()
+
+
+## Paint and fittings as they were written down.
+func fit(kept: Dictionary) -> void:
+	paint = kept.paint
+	fittings.assign(kept.get("fittings", {}))
+	if is_node_ready():
+		_show_fittings()
+	if arms:
+		arms.load_up(kept.get("rounds", 0), kept.get("rockets", 0))
+
+
+func _show_fittings() -> void:
+	model.put(&"band", Livery.band(Livery.of(fittings)))
+	dress(model, flight(), fittings)
+	var armed := CraftArms.on(fittings) and CraftArms.fits(spec)
+	if armed and arms == null:
+		arms = CraftArms.new()
+		add_child(arms)
+	elif arms and not armed:
+		arms.queue_free()
+		arms = null
+
+
+## Hangs on a model what is fitted, for a machine that flies as well as for one that is only looked at.
+static func dress(model_: VehicleModel, kind: AircraftSpec, with: Dictionary) -> void:
+	CraftArms.dress(model_, kind, CraftArms.on(with) and CraftArms.fits(kind))
 
 
 func flight() -> AircraftSpec:
@@ -55,6 +88,8 @@ func _ready() -> void:
 	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	angular_damp = 0.0
 	tyres.queue_free()
+	if not fittings.is_empty():
+		_show_fittings()
 	_down.collision_mask = 1
 	_down.exclude = [get_rid()]
 
@@ -77,9 +112,14 @@ func read_controls() -> void:
 	throttle = 0.0
 	brake = 0.0
 	handbrake = false
+	if arms:
+		guns = Input.is_action_pressed("craft_gun")
+		launches = launches or Input.is_action_just_pressed("craft_rocket")
 
 
 func let_go() -> void:
+	guns = false
+	launches = false
 	lean = 0.0
 	slip = 0.0
 	rise = 0.0
@@ -126,6 +166,7 @@ func _look_down(state: PhysicsDirectBodyState3D) -> void:
 	over_water = hit.is_empty() or hit.position.y < level
 	ground = Vector3(from.x, level, from.z) if over_water else hit.position
 	clearance = maxf(from.y - 0.5 - ground.y, 0.0)
+	flown = flown or clearance > 3.0
 
 
 ## Skids or wheels: a spring under each point it stands on, and the grip of what touches the ground.
@@ -156,10 +197,20 @@ func _stand(state: PhysicsDirectBodyState3D, dt: float) -> void:
 		var along := velocity.slide(normal)
 		var hold := mass * 0.25 / dt * 0.3
 		var push := -along * hold
-		if flight().rolls and driver:  # wheels only hold sideways until the brakes are on
-			var ahead := (-xf.basis.z).slide(normal).normalized()
-			push -= ahead * push.dot(ahead) * (1.0 if absf(lean) > 0.05 else 0.7)
+		if flight().rolls:  # wheels only hold sideways until the brakes are on
+			var ahead := _wheel_way(i, xf).slide(normal).normalized()
+			push -= ahead * push.dot(ahead) * _freewheels()
 		state.apply_force(push.limit_length(load * SKID_GRIP), arm)
+
+
+## Where wheel `i` rolls to.
+func _wheel_way(_i: int, xf: Transform3D) -> Vector3:
+	return -xf.basis.z
+
+
+## How freely its wheels turn, 0 with the brakes on to 1.
+func _freewheels() -> float:
+	return 0.0 if driver == null else 1.0 if absf(lean) > 0.05 else 0.7
 
 
 ## Beyond the last island a head wind brings it back, as the current does a boat.

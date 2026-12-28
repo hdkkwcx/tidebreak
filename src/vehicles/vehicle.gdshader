@@ -13,6 +13,7 @@ instance uniform vec4 lamps_a : instance_index(10) = vec4(0.0);  // head, runnin
 instance uniform vec4 lamps_b : instance_index(11) = vec4(0.0);  // reverse, left, right, sign
 instance uniform vec4 wear : instance_index(12) = vec4(0.0);     // beacon a, beacon b, soot, dirt
 instance uniform vec4 lamp_tint : instance_index(13) = vec4(1.0);  // of the headlamps, compared with plain ones
+instance uniform vec4 band : source_color, instance_index(14) = vec4(0.851, 0.839, 0.784, 0.0);  // second colour of an aircraft, a = 16ths of what wears it, see Livery
 
 varying vec3 local;
 varying flat int channel;
@@ -42,8 +43,13 @@ void fragment() {
 	vec3 colour = pow(COLOR.rgb, vec3(2.2));
 	float metal = UV.x;
 	float rough = UV.y;
+	bool lamp = channel > 0 && channel < 11;
+	bool second = channel == 11 || (channel > 11 && (int(band.a * 16.0 + 0.5) >> (channel - 12) & 1) == 1);
+	if (second && !is_paint) {
+		colour = band.rgb;
+	}
 	if (is_paint) {
-		colour = paint.rgb;
+		colour = second ? band.rgb : paint.rgb;
 		// Flake sparkles close up and averages out with distance.
 		float near = clamp(1.0 - length(VERTEX) / 9.0, 0.0, 1.0);
 		float flake = hash(floor(local * 900.0)) - 0.5;
@@ -56,7 +62,7 @@ void fragment() {
 	}
 	float patches = noise(local * vec3(3.0, 5.0, 3.0)) * 0.6 + noise(local * 17.0) * 0.4;
 	float road = smoothstep(0.75, 0.15, local.y) * patches;
-	float dirt = clamp(road * (0.35 + wear.w) + wear.w * patches * 0.5, 0.0, 0.85) * (1.0 - step(0.5, float(channel)));
+	float dirt = clamp(road * (0.35 + wear.w) + wear.w * patches * 0.5, 0.0, 0.85) * (lamp ? 0.0 : 1.0);
 	colour = mix(colour, vec3(0.105, 0.092, 0.075), dirt * 0.6);
 	rough = mix(rough, 0.9, dirt * 0.7);
 	metal *= 1.0 - dirt * 0.8;
@@ -72,7 +78,7 @@ void fragment() {
 		CLEARCOAT *= (1.0 - dirt) * (1.0 - scrape) * (1.0 - soot);
 	}
 	float glow = 0.0;
-	if (channel > 0) {
+	if (lamp) {
 		float level[11] = float[](0.0, lamps_a.x * 9.0, lamps_a.y * 3.0, lamps_a.z * 1.6, lamps_a.w * 6.0, lamps_b.x * 4.0,
 				lamps_b.y * 5.0, lamps_b.z * 5.0, wear.x * 14.0, wear.y * 14.0, lamps_b.w * 0.9);
 		glow = level[channel];

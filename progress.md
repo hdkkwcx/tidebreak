@@ -5,6 +5,8 @@ Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 27 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
+- **The newest Mac app, `build/Tidebreak-28-dec.app`,** was made on 28 Dec 2026 from `main` at 88edd9d: the trawler, the fast inflatable and the four work vehicles; motorcycles are in it, but not yet in the streets or the garage.
+  Checked with a data folder of its own: first start and a second one without script errors, everything loaded after 5 s on the second. Not played. `Tidebreak.app` beside it is the one before.
 - **The Mac app in `build/` was made on 27 Dec 2026 at 22:45 from the same files as `main` at 3eff5a8:** all phases of the places, the road through the power station, and the cover at the start. Checked: first start to the title without script errors. Not played.
   Its first start on this Mac, which knew older builds: cover after 0.9 s, ready after 30 s, never still for more than 3.1 s (the build before took 49 s with an empty window).
 - **The build before it,** now `Tidebreak-27-dec-morning.app`, came from the same files as `main` at 3961185, with the heavier, steadier Hammerman. Checked: it starts to the title and quits without errors. Not played.
@@ -89,7 +91,22 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
   two laps of 3.9 km up the runway and down the taxiway, from ten to five. Rivals go up to 60 m/s there (`pace`) instead of 34. A stand-in in a sports car came third in 3:44.
   Checkpoints do not save aircraft: her own are kept by `Helipads`, and others go back to the base. Tests: `test_chapter_three`, `test_races_sollen`. **Not played through by a person yet.**
 
-What could come next on this base, prepared but not built: helicopters with weapons, planes to fly (the cargo plane has a full `AircraftSpec`), hangars of her own, looks to choose for aircraft (`Profile.hangar` keeps `fittings`).
+**What was prepared then, built on 28 Dec 2026** (nobody has flown it by hand or listened to it yet; all sounds are borrowed):
+- **Paint** (`Livery`, `AircraftShop`): eight schemes at the box of any pad or in the hangar, with a preview, for 0.75% of the machine's price.
+- **Her own hangar** (`AcreHangar`, 40,000 marks) in the ruin's old one by the airstrip on Long Acre: sliding doors, room for three with the one outside, a bench to mend, rebuild, paint and fit out. No house or road of Skelmar moved.
+- **A light plane, Tarnmoor Whinchat** (`whinchat`, `Aeroplane`): lifts off after about 150 m, climbs 5.7 m/s, some 200 km/h, glides 1 to 8, warns 1.2 s before it stalls. W and S move the engine lever, Space and C climb and sink, A and D bank.
+  It stands at the old airstrip and, on open days, at Sollen. Landed on her strip with nobody after her, it is hers.
+- **The cargo plane** can be taken from its stand, which sets off the alarm. It needs Sollen's runway (about 1,040 m to lift off) and is too large to keep. "Last Load" is as it was.
+- **Gun and rockets** (`CraftArms`, `CraftRocket`) for the Dipper, 65,000 marks, fitted and loaded only in the hangar: 360 rounds and 8 rockets. Buildings feel nothing. By a road, or aimed at one, the gun means heat 4 and a rocket heat 5; at Sollen an alarm.
+  Shut near the school and during jobs, races and shifts. There is no police helicopter: heat 4 and 5 bring what they always did.
+- Races used to take any aircraft for a car; now they refuse.
+- **Loading at the planes' speed** (`fly_probe`, on a busy Mac): ground below in every run, up to 425 km/h, median 17 to 19 ms. Once a single frame of 130 ms over Port Maren.
+- **Weak points:** an 8 m building stands 20 m past the strip's east end. Beyond the last island the wind turns a plane round, and over all of Skelmar while the story keeps the bridge shut.
+- To look at: `--show=fly:whinchat:80`, `fly:dipper:60:armed+launch`, `hangar:dipper:wasp:armed`. Tests: `test_aircraft_paint`, `test_hangar`, `test_plane`, `test_cargo_flight`, `test_armed_helicopter`.
+
+### Round 1 of the vehicle plan, measured together (28 Dec 2026)
+Frame times with a crowd and traffic at 8:00, nine viewpoints on both islands, three runs each by turns against the version before: 0.03 ms more on average, 0.29 ms at worst (the harbour, limit 0.3).
+**The stand-in at the helm** in the boat races now turns back for a missed mark like the one in the cars (`RaceCase`): in the quicker Dunlin she cut one corner so close that about every fourth run missed it.
 
 ### Four work vehicles (built 28 Dec 2026)
 Step 2 of the vehicle plan. Drawn in `tools/blender/vehicle_designs_6.py`; bins and boxes in `build_street.py`.
@@ -99,6 +116,8 @@ Step 2 of the vehicle plan. Drawn in `tools/blender/vehicle_designs_6.py`; bins 
   If Ines takes it, both men run. It is in nobody's ordinary traffic.
 - **Three-wheeled cart, Quillan Cockle** (`delivery_cart`, 50 km/h): one wheel in front. In the physics it still has four, the front two 12 cm apart, so no other car changed.
 - **When** (`Rounds`): one at a time, from out of sight, never during a job or a race. To tune: `PAUSE`, `FIRST`.
+- **A car sent for from the garage** used to wait behind the refuse lorry until it gave up. Now the crew packs up after six seconds, as for a race, and no round begins while a car is on its way
+  (`CarDelivery.waits_behind`). Found by GitHub: `test_delivery_to_places_2` failed about every second time.
 - **Mended on the way:** crews on foot no longer try to climb ledges too tall for them (`FootWay`), which goes for ambulance and fire crews too.
 - **The draws of Port Maren's traffic** in `test_new_vehicles` were made anew on purpose, as three of the four joined it.
 - **Not checked:** all sounds are borrowed and not yet heard by the user.
@@ -412,6 +431,9 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 3. Places worth walking into: all phases of `docs/PLACES.md` are built. Next is what the user says after playing them.
 
 ### Waiting for the user
+- **Fly** the light plane from the old airstrip on Long Acre, the cargo plane from Sollen, and the armed Dipper: how they answer to keys and gamepad, whether 65,000 marks and eight rockets are right, and how it all sounds.
+- **Ride the scooter and the road bike** in the test block (`godot --path . res://scenes/test_block.tscn`). They come to garage and streets, and riders into traffic, only once they feel right.
+- **Listen** to the new vehicles, whose sounds are all borrowed: bikes, trawler, inflatable, box van, off-roader, refuse lorry, cart.
 - **Look for the work vehicles** on a weekday between 6 and 11: the refuse lorry on its round, a box van at a shop. Drive the off-roader up the Glassback and the cart along the waterfront. Say whether they come too often or too seldom.
 - **Try the Dunlin** (boatyard, 52,000 marks) and **board the Marthe Elin** (fishing quay before 5:00 or after 15:00, else off the south-west coast). Say whether the inflatable is too fast, and listen to both engines.
 - **Ride the two motorcycles in the test block** (see "Motorcycles, a trial"): say whether leaning, braking, sliding and falling off feel right. They come to the streets after that.

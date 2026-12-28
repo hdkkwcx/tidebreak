@@ -12,6 +12,7 @@ const KEYS := {
 }
 const MOUSE := {
 	"fire": MOUSE_BUTTON_LEFT, "aim": MOUSE_BUTTON_RIGHT,
+	"craft_gun": MOUSE_BUTTON_LEFT, "craft_rocket": MOUSE_BUTTON_RIGHT,
 	"weapon_next": MOUSE_BUTTON_WHEEL_DOWN, "weapon_previous": MOUSE_BUTTON_WHEEL_UP,
 }
 const PAD_BUTTONS := {
@@ -20,6 +21,7 @@ const PAD_BUTTONS := {
 	"reload": JOY_BUTTON_X, "cover": JOY_BUTTON_RIGHT_SHOULDER, "phone": JOY_BUTTON_DPAD_UP,
 	"map": JOY_BUTTON_BACK, "pause": JOY_BUTTON_START, "radio_next": JOY_BUTTON_DPAD_RIGHT,
 	"fly_left": JOY_BUTTON_LEFT_SHOULDER, "fly_right": JOY_BUTTON_RIGHT_SHOULDER, "searchlight": JOY_BUTTON_B,
+	"craft_gun": JOY_BUTTON_X, "craft_rocket": JOY_BUTTON_A,  # the triggers climb and sink
 	"weapon_next": JOY_BUTTON_DPAD_DOWN, "weapon_previous": JOY_BUTTON_DPAD_LEFT,
 	"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B,  # the engine binds these to keys only
 	"map_next": JOY_BUTTON_X, "photo_left": JOY_BUTTON_LEFT_SHOULDER, "photo_right": JOY_BUTTON_RIGHT_SHOULDER,

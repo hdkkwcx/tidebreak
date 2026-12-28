@@ -50,3 +50,6 @@ points = Dictionary[StringName, Vector3]({
 &"hang_left": Vector3(-1.05, 0.75, 0.0),
 &"hang_right": Vector3(1.05, 0.75, 0.0)
 })
+slots = Dictionary[StringName, PackedStringArray]({
+&"arms": PackedStringArray("pods")
+})

@@ -554,11 +554,43 @@ func _draw_speed() -> void:
 	_gauges.draw_colored_polygon(PackedVector2Array([Vector2(middle, bottom - 20), Vector2(middle - 8, bottom - 36), Vector2(middle + 8, bottom - 36)]), UiStyle.TEAL)
 	if car is Aircraft:
 		_draw_height(car, right, bottom)
+	if car is Aeroplane:
+		_draw_lever(car, right, bottom)
+	if car is Aircraft and (car as Aircraft).arms:
+		_draw_arms((car as Aircraft).arms, right, bottom)
 	var hull := clampf(car.health / car.spec.health, 0.0, 1.0)
 	if hull < 0.98:
 		var bar := Rect2(right - 300, bottom + 24, 300, 5)
 		_gauges.draw_rect(bar, Color(UiStyle.INK, 0.2))
 		_gauges.draw_rect(Rect2(bar.position, Vector2(300 * hull, 5)), UiStyle.RUST if hull < 0.38 else UiStyle.DIM)
+
+
+## What the pods hold, over the speed, and where the gun points.
+func _draw_arms(arms: CraftArms, right: float, bottom: float) -> void:
+	UiStyle.plate(_gauges, Rect2(right - 460, bottom - 168, 320, 44), UiStyle.SHADE, 60, 60)
+	var words := arms.shut if arms.shut != "" else "%d rockets   %d rounds" % [arms.rockets, arms.rounds]
+	UiStyle.write(_gauges, UiStyle.body(), Vector2(right - 300, bottom - 138), words, 23, UiStyle.RUST if arms.shut != "" or arms.rockets + arms.rounds == 0 else UiStyle.INK, 0.5)
+	var camera := get_viewport().get_camera_3d()
+	if not arms.aim_point.is_finite() or camera == null or camera.is_position_behind(arms.aim_point):
+		return
+	var at := camera.unproject_position(arms.aim_point) * (_gauges.size / get_viewport().get_visible_rect().size)
+	var tint := Color(UiStyle.RUST, 0.8) if arms.shut != "" else UiStyle.INK
+	for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		_gauges.draw_line(at + way * 12.0, at + way * 24.0, Color(UiStyle.DEEP, 0.7), 4.0, true)
+		_gauges.draw_line(at + way * 12.0, at + way * 24.0, tint, 2.0, true)
+	_gauges.draw_circle(at, 2.2, tint, true, -1.0, true)
+
+
+## Where the engine's lever stands, over the speed, and a word when the wings are about to let go.
+func _draw_lever(plane: Aeroplane, right: float, bottom: float) -> void:
+	var bar := Rect2(right - 300, bottom - 112, 230, 5)
+	_gauges.draw_rect(bar, Color(UiStyle.INK, 0.2))
+	_gauges.draw_rect(Rect2(bar.position, Vector2(bar.size.x * plane.power, 5)), UiStyle.TEAL)
+	var x := bar.position.x + bar.size.x * plane.power
+	_gauges.draw_rect(Rect2(x - 2.5, bar.position.y - 7, 5, 19), UiStyle.INK)
+	if plane.near_stall > 0.5 and (plane.stalled or fmod(Time.get_ticks_msec() * 0.004, 1.0) < 0.65):
+		UiStyle.plate(_gauges, Rect2(right - 420, bottom - 164, 280, 40), UiStyle.SHADE, 60, 60)
+		UiStyle.write(_gauges, UiStyle.body(), Vector2(right - 280, bottom - 136), "Stalled: let go" if plane.stalled else "Too slow", 24, UiStyle.RUST, 0.5)
 
 
 ## A plumb line beside the speed: the weight sinks towards the ground as she does, and turns red near it when she drops fast.

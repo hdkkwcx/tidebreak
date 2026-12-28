@@ -15,7 +15,7 @@ const KEY_LIST := [
 	["Interact", &"interact"], ["Get in or out", &"enter_vehicle"], ["Aim", &"aim"], ["Fire or strike", &"fire"], ["Reload", &"reload"],
 	["Next weapon", &"weapon_next"], ["Previous weapon", &"weapon_previous"], ["Accelerate", &"accelerate"], ["Brake or reverse", &"brake"],
 	["Handbrake", &"handbrake"], ["Rocket, on the truck", &"rocket"],
-	["Helicopter: up", &"fly_rise"], ["Helicopter: down", &"fly_sink"], ["Helicopter: slide sideways", [&"fly_left", &"fly_right"]], ["Helicopter: searchlight", &"searchlight"],
+	["Helicopter: up", &"fly_rise"], ["Helicopter: down", &"fly_sink"], ["Helicopter: slide sideways", [&"fly_left", &"fly_right"]], ["Helicopter: searchlight", &"searchlight"], ["Plane: engine", [&"move_forward", &"move_back"]], ["Plane: climb", &"fly_rise"], ["Plane: descend", &"fly_sink"], ["Armed helicopter: gun", &"craft_gun"], ["Armed helicopter: rocket", &"craft_rocket"],
 	["Next radio station", &"radio_next"], ["Map", &"map"], ["Phone", &"phone"], ["Pause", &"pause"],
 ]
 

@@ -122,6 +122,29 @@ func show_car(spec: CarSpec, paint: Color) -> void:
 	_put(model, 0.7, 0.62, Vector3(0, 2.6, 9.6), 32.0, 3.0)
 
 
-func repaint(paint: Color) -> void:
+## An aircraft as it is written down, from far enough off to have its blades in the picture.
+func show_craft(spec: CarSpec, kept: Dictionary) -> void:
+	var model := VehicleModel.new()
+	model.build(spec.model, spec.wheel_positions)
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		part.visibility_range_begin = 0.0  # it is looked at from where a street would show the plain model
+		part.visibility_range_end = 0.0
+		part.visible = part.name != &"Far"
+	model.put(&"paint", kept.paint)
+	model.put(&"band", Livery.band(Livery.of(kept.get("fittings", {}))))
+	Aircraft.dress(model, spec as AircraftSpec, kept.get("fittings", {}))
+	# Turned about its middle, which is not where it is measured from.
+	var box := AABB()
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if part.visible:
+			box = box.merge(part.transform * part.get_aabb())
+	var wide := maxf(box.size.z, box.size.x)
+	_put(model, 0.7, box.size.y * 0.45, Vector3(0, 1.0 + wide * 0.42, wide * 1.75), 34.0, wide * 0.5)
+	model.position.z = -box.get_center().z
+
+
+func repaint(paint: Color, band := Color.TRANSPARENT) -> void:
 	if _shown is VehicleModel:
 		_shown.put(&"paint", paint)
+		if band != Color.TRANSPARENT:
+			_shown.put(&"band", band)

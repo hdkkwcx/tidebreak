@@ -457,7 +457,7 @@ func _park_near(here: Vector3) -> void:
 		var spot := atlas.parking[i]
 		if _parked.has(i) or spot.origin.distance_to(here) > PARKED_RANGE or not is_loaded(spot.origin) or _has_gone_home(spot.origin):
 			continue
-		if kept.any(func(at: Vector3) -> bool: return spot.origin.distance_to(at) < 6.0):
+		if kept.any(func(at: Vector3) -> bool: return spot.origin.distance_to(at) < 6.0) or rounds.is_kept_free(spot.origin):
 			continue
 		# Appear out of sight, except when the game has only just started.
 		if is_inside_tree() and Engine.get_process_frames() > 30 and game.population._in_view(spot.origin):

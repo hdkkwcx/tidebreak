@@ -13,9 +13,11 @@ const HALF := 0.42  ## Of what the bike takes up from side to side, with its mir
 const SPARE := 0.13  ## Left free on each side of that.
 const EDGE := 0.35  ## From the outer lane to the kerb, or to the line of the parked cars.
 const FRONT_LINE := 1.35  ## From the end of the lane to its middle when it stands beside the first car.
-const ROOM := 2.0  ## Metres more than a car leaves to whoever stands ahead, to be able to pull out.
-const PULL_OUT := 3.4  ## Free metres before the nose that this takes at least.
-const FAR := 55.0  ## Of the light, when it begins at the most.
+const ROOM := 3.0  ## Metres more than a car leaves to whoever stands ahead, to be able to pull out.
+const SLANT := 0.42  ## Metres to the side for each one forwards, when it goes back into its lane.
+const SWING := Vector3(1.9, 0.4, 1.0)  ## Measured: metres forwards for each one to the side, more for each m/s, and what the first moment takes.
+const SLOWLY := 5.5  ## Metres per second at which it pulls out at the most.
+const FAR := 32.0  ## Of the light, when it begins at the most: from further away the red would not last.
 const LONG := 6.5  ## On the right of a longer vehicle nobody is seen, and it cuts its bends.
 const STANDS := 0.6
 const LOOK_EVERY := 8  ## Ticks.
@@ -30,14 +32,14 @@ var aside := 0.0  ## Metres to the right of its lane where it wants to ride.
 var _offset := 0.0  # the same where it is now
 var _bend_pace := 99.0
 var _asks := -1
-var _theirs := false  # the last green light here was that of the other roads
-var _crossed := false  # they have it now
+var _crossed := false  # the other roads have green now
 var _green_for := 0.0
 
 
 func _ready() -> void:
 	super()
 	_probe.size.x = 1.15
+	_wide.size.x = maxf(_car.body_size.x, HALF * 2.0) + ELBOW * 2.0
 
 
 func _exit_tree() -> void:
@@ -54,7 +56,10 @@ func _physics_process(delta: float) -> void:
 	if Engine.get_physics_frames() % LOOK_EVERY == get_instance_id() / 2 % LOOK_EVERY and _car.driver == null:
 		_bend_pace = _pace_in_bends()
 		_look_round()
-	_offset = move_toward(_offset, aside, maxf(_car.speed, 0.0) * 0.42 * delta)
+	if way == Way.LANE:
+		_offset = move_toward(_offset, 0.0, maxf(_car.speed, 0.0) * SLANT * delta)
+	else:
+		_offset = _out()
 	super(delta)
 	if way == Way.FRONT:
 		_go_first(delta)
@@ -73,14 +78,34 @@ func _pace_in_bends() -> float:
 	return maxf(most, 2.6)
 
 
+## Metres to the right of its lane where it is.
+func _out() -> float:
+	var here := graph.lane_transform(road_id, from_a, lane, minf(distance, _exit_distance()))
+	return (_car.global_position - here.origin).dot(here.basis.x)
+
+
 func _sample(along: float) -> Transform3D:
 	var at := super(along)
 	if _offset == 0.0 and aside == 0.0:
 		return at
 	var exit := _exit_distance()
-	var out := lerpf(_offset, aside, smoothstep(0.0, 5.0, along - distance)) * (1.0 - smoothstep(exit, exit + maxf(_gap() * 0.7, 4.0), along))
+	var out := move_toward(_offset, aside, maxf(along - distance, 0.0) * SLANT) * (1.0 - smoothstep(exit, exit + maxf(_gap() * 0.7, 4.0), along))
 	at.origin += at.basis.x * out
 	return at
+
+
+## Past others it aims for a place close ahead: the usual long look takes nine metres to get out of its lane.
+func _wheel(speed: float) -> float:
+	var ahead := 1.9 + speed * 0.3
+	if way == Way.LANE or distance + ahead > _exit_distance():
+		return super(speed)
+	var place := graph.lane_transform(road_id, from_a, lane, distance + ahead)
+	var out := _out()
+	var most := SIDEWAYS * ahead * ahead / (2.0 * maxf(speed * speed, 1.0))
+	place.origin += place.basis.x * (out + clampf(aside - out, -most, most))
+	var local := _car.global_transform.affine_inverse() * place.origin
+	var angle := atan2(local.x, maxf(-local.z, 0.1))
+	return atan(2.0 * _car.body_size.z * Car.BASE_SHARE * sin(angle) / ahead)
 
 
 func _advance_road() -> void:
@@ -88,7 +113,6 @@ func _advance_road() -> void:
 	way = Way.LANE
 	aside = 0.0
 	_offset = 0.0
-	_theirs = false
 	_ask_no_more()
 
 
@@ -124,24 +148,36 @@ func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
 func _clear_ahead(speed: float) -> float:
 	if way != Way.PASSING:
 		var clear := super(speed)
-		return clear - ROOM if way == Way.LANE and speed < 6.0 and _may_pass_here() else clear
-	# Close beside others it has to look along its very way, in short steps.
+		# As far as the look reaches at a standstill is no more than the room it leaves: an open road must not count as somebody there.
+		var open := clear > 4.2 + speed * 1.2
+		return clear - ROOM if way == Way.LANE and not open and distance < _exit_distance() and distance > _exit_distance() - FAR - 15.0 and _may_pass_here() else clear
+	_probe.size.x = HALF * 2.0
+	var clear := minf(_way_beside(_query), _way_beside(_wide_query))
+	_probe.size.x = 1.15
+	return INF if clear >= 6.0 else clear + 2.2 - 0.4
+
+
+## Close beside others it looks along its very way in short steps, and from where it is rather than from where it should be by now.
+func _way_beside(query: PhysicsShapeQueryParameters3D) -> float:
 	var space := _car.get_world_3d().direct_space_state
 	var nose := _car.body_size.z * 0.5
+	var out := _out()
 	var from := _car.global_transform.orthonormalized() * Vector3(0, 0.8, -nose - 0.25)
-	_probe.size.x = HALF * 2.0
 	var clear := 0.0
 	for i in 6:
-		var next := _sample(distance + nose + 0.25 + (i + 1) * 1.0)
-		_query.transform = Transform3D(next.basis, from)
-		_query.motion = next.origin + Vector3.UP * 0.8 - from
-		var share := space.cast_motion(_query)[0]
+		var on := nose + 0.25 + (i + 1) * 1.0
+		var next := _sample(distance + on)
+		if distance + on < _exit_distance():
+			next = graph.lane_transform(road_id, from_a, lane, distance + on)
+			next.origin += next.basis.x * move_toward(out, aside, on * 0.27)
+		query.transform = Transform3D(next.basis, from)
+		query.motion = next.origin + Vector3.UP * 0.8 - from
+		var share := space.cast_motion(query)[0]
 		clear += share
 		if share < 1.0:
 			break
 		from = next.origin + Vector3.UP * 0.8
-	_probe.size.x = 1.15
-	return INF if clear >= 6.0 else clear + 2.2 - 0.4
+	return clear
 
 
 # ---- past a queue ----------------------------------------------------------------------------------------------------
@@ -223,7 +259,7 @@ func _measure(other: Node3D, to: float) -> Dictionary:
 
 ## Begins to pass those who stand ahead, if there is room all the way to the front.
 func _pull_out() -> void:
-	if is_instance_valid(graph.asked.get(_junction())) or _siren_near() or _work_ahead() < FAR + 20.0:
+	if _car.speed > SLOWLY or is_instance_valid(graph.asked.get(_junction())) or _siren_near() or _work_ahead() < FAR + 20.0:
 		return
 	var to := _exit_distance() + 1.0
 	var others := _others(to)
@@ -234,10 +270,10 @@ func _pull_out() -> void:
 			first = minf(first, other.along - other.half)
 			if other.pace > STANDS:
 				return
-	if first - nose < PULL_OUT or first - nose > 14.0:
-		return  # nobody there, too close, or too early
+	if first - nose > 14.0:
+		return  # nobody there, or too early
 	for out: float in _choices(others):
-		if _fits(out, others, distance - 3.0, to) and _is_open_road(out, first):
+		if first - nose > absf(out) * (SWING.x + SWING.y * _car.speed) + SWING.z and _fits(out, others, distance - 3.0, to) and _is_open_road(out, first):
 			way = Way.PASSING
 			aside = out
 			passed += 1
@@ -296,7 +332,7 @@ func _is_open_road(out: float, from: float) -> bool:
 	var space := _car.get_world_3d().direct_space_state
 	var mask := _query.collision_mask
 	_query.collision_mask = 0b1011
-	_probe.size.x = HALF * 2.0
+	_probe.size.x = (HALF + ELBOW) * 2.0
 	var free := true
 	var on := from
 	var end := _exit_distance()
@@ -330,21 +366,19 @@ func _is_lane_free() -> bool:
 	return true
 
 
-## Remembers who had green last.
+## Whether the others have green.
 func _watch_lights() -> void:
 	var junction := _junction()
 	if not _is_red():
-		_theirs = false
 		return
 	for road in graph.links[junction]:
 		if road != road_id and signals.may_go(junction, graph.junctions[junction] - _far_end(road, junction), road):
-			_theirs = true
 			_crossed = true
 			return
 	_crossed = false
 
 
-## At the front: asks the others for the first place, but only once the other roads have had their green, or they would wait for nothing.
+## At the front: asks the others for the first place, but never while the other roads have green, or they would wait for nothing.
 func _go_first(delta: float) -> void:
 	var junction := _junction()
 	if _held > GIVES_UP:
@@ -358,7 +392,7 @@ func _go_first(delta: float) -> void:
 			way = Way.RETURN
 	elif _crossed:
 		_ask_no_more()
-	elif _theirs and not is_instance_valid(graph.asked.get(junction)):
+	elif not is_instance_valid(graph.asked.get(junction)):
 		graph.asked[junction] = self
 		_asks = junction
 

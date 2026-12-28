@@ -1,5 +1,5 @@
 extends RoundsCase
-## What can come between the refuse lorry and its bins: Ines, and a race. For the traffic see test_refuse_traffic.
+## What can come between the refuse lorry and its bins: Ines, a race, and a car on its way to her. For the traffic see test_refuse_traffic.
 
 
 func _init() -> void:
@@ -50,6 +50,33 @@ func test_it_makes_way_for_a_race() -> void:
 	var gone := await _until(func() -> bool: return not is_instance_valid(_rounds.call) or _rounds.call.stage == CallOut.Stage.OVER, 60.0)
 	check(gone < 60.0 and _crews() == 0 and TrafficDriver.kept_clear.is_empty(), "it is still in the way of the race")
 	_world.game.races.running = &""
+	await _close()
+
+
+## A car is being driven to her and cannot get past the lorry at work: the crew packs up instead of keeping it there.
+func test_it_makes_way_for_her_car() -> void:
+	await _open(Vector3(250, 8, 230))
+	check(await _send(&"refuse_lorry"), "no lorry came")
+	var call := _rounds.call as RefuseRound
+	if not await _until_round(call, func() -> bool: return call.stage == CallOut.Stage.WORKING and call.crew.size() == 1, 100.0):
+		await _close()
+		return
+	var delivery := _world.game.delivery
+	var here := call.stand()
+	var road := _world.game.graph.roads[here.road]
+	var from: float = here.along - 24.0
+	var start := _world.game.graph.lane_transform(here.road, here.from_a, road.lanes - 1, from)
+	var car := Car.create(&"hatch")
+	car.transform = start.translated(Vector3.UP * 0.3)
+	_world.add_child(car)
+	var first := {"road": here.road, "from_a": here.from_a}
+	delivery._send(car, {"first": first, "legs": [] as Array[Dictionary], "lane": road.lanes - 1, "along": from, "road": here.road, "stop_at": here.along + 14.0, "stop": call.car.global_position})
+	check(_rounds.is_busy(), "another round could begin while a car is on its way to her")
+	check(not delivery.waits_behind(call.car), "they are to make way before it has waited")
+	TrafficDriver.kept_clear.append(call.car)  # as when it stands in the lane
+	var gone := await _until(func() -> bool: return not is_instance_valid(_rounds.call) or _rounds.call.stage == CallOut.Stage.OVER, 45.0)
+	check(gone > CarDelivery.BEHIND_CREW * 0.8 and gone < 45.0, "the crew makes way after %.0f s" % gone)
+	check(_crews() == 0 and TrafficDriver.kept_clear.is_empty(), "somebody is at work still")
 	await _close()
 
 

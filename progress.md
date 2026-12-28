@@ -99,6 +99,8 @@ Step 2 of the vehicle plan. Drawn in `tools/blender/vehicle_designs_6.py`; bins 
   If Ines takes it, both men run. It is in nobody's ordinary traffic.
 - **Three-wheeled cart, Quillan Cockle** (`delivery_cart`, 50 km/h): one wheel in front. In the physics it still has four, the front two 12 cm apart, so no other car changed.
 - **When** (`Rounds`): one at a time, from out of sight, never during a job or a race. To tune: `PAUSE`, `FIRST`.
+- **A car sent for from the garage** used to wait behind the refuse lorry until it gave up. Now the crew packs up after six seconds, as for a race, and no round begins while a car is on its way
+  (`CarDelivery.waits_behind`). Found by GitHub: `test_delivery_to_places_2` failed about every second time.
 - **Mended on the way:** crews on foot no longer try to climb ledges too tall for them (`FootWay`), which goes for ambulance and fire crews too.
 - **The draws of Port Maren's traffic** in `test_new_vehicles` were made anew on purpose, as three of the four joined it.
 - **Not checked:** all sounds are borrowed and not yet heard by the user.

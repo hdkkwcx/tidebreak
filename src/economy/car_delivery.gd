@@ -22,6 +22,8 @@ const PATIENCE := 60.0
 const JAMMED := 35.0  # seconds without moving, longer than any red light, until the driver looks for another way
 const MOST_TRIES := 2
 const CLOSE_ENOUGH := 35.0
+const BEHIND_CREW := 6.0  # seconds it stands behind a crew at work in the street until they make way
+const CREW_REACH := 45.0
 const IN_THE_WAY := 3.8
 const STOP_SHORT := 7.0
 const LEFT_BEHIND := 250.0
@@ -51,6 +53,14 @@ func _ready() -> void:
 ## True while a car is being driven to her.
 func is_busy() -> bool:
 	return is_instance_valid(_valet)
+
+
+## Whether the car on its way has been standing behind this one for a while.
+func waits_behind(other: Car) -> bool:
+	if not is_busy() or not is_instance_valid(other) or _idle < BEHIND_CREW:
+		return false
+	var local := (_valet.get_parent() as Car).global_transform.affine_inverse() * other.global_position
+	return local.z < 0.0 and local.length() < CREW_REACH
 
 
 ## Why no car can be sent now, or an empty text.

@@ -106,6 +106,10 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `FieldBase` (`src/places/field/`) runs the air base once its island is there. `FlightLine` parks the helicopters and holds them still while there is no ground under them; `FieldDesks` is one of `Counters.others`. A new building is a row in
   `SollenSites.TABLE` and a builder; a room also needs an entry in that builder's `rooms()`.
 - `Helipads` keeps what she owns that flies, as `Moorings` keeps boats: an entry in `Profile.hangar`, and the machine carries it as its `berth` meta. A new pad needs a price in `PRICES`, a title in `Places` and a call of `open()`.
+- `Aeroplane` is the subclass for `lift = &"wing"`: `lean` moves its engine lever (`power`), which stays where it is put. `AircraftSpec.KINDS` are those with a rotor, `WINGED` those with wings.
+  `ParkedPlane` keeps one standing somewhere while it is wanted there; `FieldTimetable.take()` turns the cargo plane on its stand into an `Aeroplane`.
+- `AcreHangar` is one more pad for `Helipads` (`HANGAR`), with room for three: `outside` in an entry marks the one before the doors. What is fitted to a machine is in the entry's `fittings`
+  by slot (`livery`, `arms`), and `Aircraft.fit(entry)` puts it on. `CraftArms.refusal()` says where and when the armed one stays shut.
 - `Aircraft.below(who)` is where somebody is for all that lives on the ground. Use it, not her position, for whatever fills or loads the streets around her.
   The rotor is a solid disc in the collision shapes: blades that touch something cost health.
 - `VehicleModel.extras` holds the nodes only some vehicles have: `open_gates(0 to 1)`, `lower_ramp(0 to 1)`, `slide_door(0 to 1)`, and the `Bed` that can be taken out.

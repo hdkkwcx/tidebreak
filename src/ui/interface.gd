@@ -434,6 +434,7 @@ func show_screen(what: String) -> void:
 			if plane is Aeroplane:
 				(plane as Aeroplane).power = 0.8
 				plane.linear_velocity = -plane.global_basis.z * plane.flight().top_speed * 0.75
+		"launch": (game.player.car as Aircraft).launches = true  # after fly:dipper:60:armed
 		"hangar":  # hangar:dipper:lifeboat puts one into the hangar on Long Acre, the first of them before its doors; hangar alone opens its page
 			if parts.size() < 2:
 				shop_screen.show_shop(game.helipads.shop_for(game.helipads.hangar.outside(), Helipads.HANGAR))
@@ -658,6 +659,8 @@ func _flight_hint(craft: Aircraft) -> Array:
 		return []
 	var plane := craft as Aeroplane
 	if plane == null:
+		if craft.arms and craft.is_airborne() and _radio_hint > 0.0:
+			return [&"craft_rocket", "Rocket"]
 		return [&"fly_rise", "Up"] if craft.grounded_wheels > 0 and craft.is_ready() and _radio_hint > 0.0 else []
 	if plane.stalled:
 		return [&"fly_sink", "Nose down"]

@@ -115,7 +115,7 @@ func _process(delta: float) -> void:
 			focus.y += maxf(car.body_size.y - 2.3, 0.0) * 2.0
 		if car is Boat:  # further off for a longer hull, and steady while the boat bobs
 			_swell = lerpf(_swell, xf.origin.y, 1.0 - exp(-2.5 * delta)) if absf(_swell - xf.origin.y) < 3.0 else xf.origin.y
-			focus.y = _swell + 2.1
+			focus.y = _swell + 2.1 + maxf(car.spec.draft - 0.66, 0.0) * 2.6
 			wanted_distance += (car.body_size.z - 4.4) * 0.8
 		if car is Aircraft:
 			var craft := car as Aircraft

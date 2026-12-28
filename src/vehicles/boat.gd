@@ -287,6 +287,9 @@ func way_ashore(body: Shape3D) -> Vector3:
 	query.exclude = [get_rid()]
 	if driver is CollisionObject3D:
 		query.exclude = [get_rid(), (driver as CollisionObject3D).get_rid()]
+	var deck := Trawler.alongside(self)
+	if deck.is_finite():
+		return deck
 	var side := body_size.x * 0.5
 	var highest := CanalQuay.TOP + 0.3 if CanalQuay.has_rungs(global_position) else 2.4
 	for out: float in [0.7, 1.3, 1.9]:

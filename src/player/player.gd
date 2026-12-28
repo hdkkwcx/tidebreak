@@ -67,6 +67,7 @@ var _stood := Transform3D.IDENTITY  # where she stood before she sat down
 var _seat_time := 0.0
 var _settling := 0  # physics ticks until she is solid again after being moved
 var _reminded := 0.0  # seconds until the school's rule is mentioned again
+var on_deck: Boat  ## The ship whose deck she stands on, which carries her along. See TrawlerService.
 var _action := 0.0  # time left on a one-off clip such as a punch
 var _rng := RandomNumberGenerator.new()
 
@@ -643,6 +644,8 @@ func nearest_car() -> Car:
 		if candidate is Boat and CanalQuay.has_rungs(candidate.global_position):  # down the wall
 			distance = Vector2(candidate.global_position.x - global_position.x, candidate.global_position.z - global_position.z).length()
 			distance = maxf(distance - 1.0, absf(candidate.global_position.y - global_position.y) - 2.0)
+		elif candidate is Trawler:  # taken at the wheel and nowhere else
+			distance = 0.0 if (candidate as Trawler).at_wheel(global_position) else INF
 		elif candidate is not Boat and candidate.body_size.z > 6.0:  # the cab of a lorry is far from its middle
 			distance = candidate.to_global(candidate.spec.seat * Vector3(0, 0, 1)).distance_to(global_position)
 		if distance < best_distance and candidate.driver == null:

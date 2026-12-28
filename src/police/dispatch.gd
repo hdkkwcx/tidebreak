@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 
 ## Whether she is out on the water, where nobody on land can follow.
 func at_sea() -> bool:
-	return player.get("car") is Boat or player.get("swimming") == true and Sea.depth(player.global_position.x, player.global_position.z) > 3.0
+	return player.get("car") is Boat or player.get("on_deck") != null or player.get("swimming") == true and Sea.depth(player.global_position.x, player.global_position.z) > 3.0
 
 
 ## Officers still on their feet.

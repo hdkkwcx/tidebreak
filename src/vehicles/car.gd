@@ -112,7 +112,7 @@ var _plough: PhysicsShapeQueryParameters3D
 ## A car of the given type, painted from its own range unless a colour is given.
 static func create(type: StringName, colour := Color.TRANSPARENT) -> Car:
 	var kind := CarSpec.named(type)
-	var car: Car = Boat.new() if kind.is_boat() else Aircraft.make(kind) if kind is AircraftSpec else Car.new()
+	var car: Car = Trawler.new() if type == &"trawler" else Boat.new() if kind.is_boat() else Aircraft.make(kind) if kind is AircraftSpec else Car.new()
 	car.spec = kind
 	if colour.a > 0.0:
 		car.paint = colour

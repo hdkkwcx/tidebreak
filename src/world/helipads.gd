@@ -182,12 +182,14 @@ func keep(craft: Aircraft, pad: StringName) -> void:
 
 
 ## Leaves a new machine on a pad of hers, for trying things out.
-func keep_new(type: StringName) -> void:
+func keep_new(type: StringName, livery := Livery.PLAIN) -> void:
 	for pad in PRICES:
 		if entry_on(pad).is_empty():
 			if not is_hers(pad):
 				game.profile.pads.append(pad)
-			game.profile.hangar.append({"type": type, "paint": CarSpec.named(type).paints[0], "health": 0.8, "fittings": {}, "pad": pad})
+			var entry := {"type": type, "health": 0.8, "pad": pad}
+			Livery.note(entry, livery)
+			game.profile.hangar.append(entry)
 			return
 
 
@@ -206,9 +208,8 @@ func bring(entry: Dictionary) -> Aircraft:
 	var craft := Car.create(entry.type) as Aircraft
 	craft.transform = _frames[entry.pad] * Transform3D(Basis.IDENTITY, Vector3(0, 0.08, 0))
 	game.add_child(craft)
-	craft.paint = entry.paint
+	craft.fit(entry)
 	craft.health = maxf(entry.health, 0.1) * craft.spec.health
-	craft.fittings.assign(entry.get("fittings", {}))
 	craft.set_meta(&"berth", entry)
 	return craft
 
@@ -311,7 +312,7 @@ func prompt() -> Array:
 	var name := CarSpec.named(entry.type).display_name
 	var price := price_of_repair(entry)
 	if price == 0:
-		return [&"", "Your %s, in good order" % name]
+		return [&"", "Not with the constables behind you"] if game.heat.level > 0 else [&"interact", "Paint your %s" % name]
 	if entry.health <= 0.0:
 		return _priced("Have the " + name + " rebuilt, %s marks", price)
 	var craft := craft_of(entry)
@@ -324,6 +325,16 @@ func _priced(words: String, price: int) -> Array:
 	return [&"interact" if game.profile.money >= price else &"", words % UiStyle.grouped(price)]
 
 
+func shop_for(entry: Dictionary) -> AircraftShop:
+	var shop := AircraftShop.new()
+	shop.profile = game.profile
+	shop.player = game.player
+	shop.pads = self
+	shop.kept = entry
+	note_all()
+	return shop
+
+
 func use() -> void:
 	var pad := _pad_dealt_at(game.player.global_position)
 	if pad == &"" or prompt()[0] == &"":
@@ -334,6 +345,10 @@ func use() -> void:
 			game.hud.note(Places.title(pad), "The pad is yours")
 	else:
 		var entry := entry_on(pad)
+		if price_of_repair(entry) == 0:
+			AudioDirector.play_ui(&"ui_open")
+			game.interface.shop_screen.show_shop(shop_for(entry), &"paint")
+			return
 		if not game.profile.spend(price_of_repair(entry)):
 			return
 		var old := craft_of(entry)

@@ -418,9 +418,14 @@ func show_screen(what: String) -> void:
 				game.moorings.bring_round(game.profile.boats[-1])
 				return
 			if parts[1] in AircraftSpec.KINDS:
-				game.helipads.keep_new(StringName(parts[1]))
+				game.helipads.keep_new(StringName(parts[1]), StringName(parts[2]) if parts.size() > 2 else Livery.PLAIN)  # own:dipper:wasp for its paint
 				return
 			game.profile.garage.append({"type": StringName(parts[1]), "paint": CarSpec.named(StringName(parts[1])).paints[0], "health": 0.92, "tyres": &"cobble"})
+		"aircraft":  # aircraft:lifeboat, after own:dipper, opens the paint page for the last of hers at that scheme
+			var kept := game.profile.hangar[-1]
+			shop_screen.show_shop(game.helipads.shop_for(kept), &"paint")
+			if parts.size() > 1:
+				shop_screen._list(StringName(parts[1]))
 		"deliver":  # has the first of them driven to her
 			print("Delivery: ", game.delivery.order(game.profile.garage[0]))
 		"hire":  # hire:rocket_truck has it driven to her

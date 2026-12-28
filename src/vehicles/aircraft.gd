@@ -45,6 +45,18 @@ static func make(kind: AircraftSpec) -> Aircraft:
 	return Helicopter.new()
 
 
+## Paint and fittings as they were written down.
+func fit(kept: Dictionary) -> void:
+	paint = kept.paint
+	fittings.assign(kept.get("fittings", {}))
+	if is_node_ready():
+		_show_fittings()
+
+
+func _show_fittings() -> void:
+	model.put(&"band", Livery.band(Livery.of(fittings)))
+
+
 func flight() -> AircraftSpec:
 	return spec as AircraftSpec
 
@@ -55,6 +67,8 @@ func _ready() -> void:
 	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	angular_damp = 0.0
 	tyres.queue_free()
+	if not fittings.is_empty():
+		_show_fittings()
 	_down.collision_mask = 1
 	_down.exclude = [get_rid()]
 

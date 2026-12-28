@@ -4,6 +4,7 @@ extends Button
 
 var entry := {}
 var swatch := Color.TRANSPARENT
+var second := Color.TRANSPARENT  # across the lower corner of the swatch, for paint in two colours
 var affordable := true
 
 
@@ -15,6 +16,9 @@ func _draw() -> void:
 	var left := 20.0
 	if swatch != Color.TRANSPARENT:
 		draw_rect(Rect2(20, size.y * 0.5 - 14, 28, 28), Color(swatch, 1.0).lightened(0.12))
+		if second != Color.TRANSPARENT:
+			var corner := Vector2(48, size.y * 0.5 + 14)
+			draw_colored_polygon([corner, corner - Vector2(20, 0), corner - Vector2(0, 20)], Color(second, 1.0).lightened(0.12))
 		draw_rect(Rect2(20, size.y * 0.5 - 14, 28, 28), Color(UiStyle.INK, 0.6), false, 1.5)
 		left = 66.0
 	var dim: bool = entry.state == &"none" or (entry.state == &"buy" and not affordable)

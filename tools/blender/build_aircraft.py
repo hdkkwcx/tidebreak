@@ -21,6 +21,11 @@ from vehicle_kit import *  # noqa: F403
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../.."))
 PAINT_LOOK = Look("ffffff", 0.0, 0.45, slot=PAINT)
+# Lamp channels beyond the lamps mark what a livery gives its second colour (see Livery and vehicle.gdshader). The rings have it always,
+# the rest only in some schemes and is plain paint otherwise.
+RING, FLANK, NOSE, TAILS, TIPS = range(11, 16)
+BAND = Look("d9d6c8", 0.0, 0.45, RING)
+FLANK_LOOK, NOSE_LOOK, TAIL_LOOK, TIP_LOOK = (Look("ffffff", 0.0, 0.45, zone, PAINT) for zone in (FLANK, NOSE, TAILS, TIPS))
 RUBBER = Look("1b1c1e", 0.0, 0.78)
 STEEL = Look("9da2a5", 1.0, 0.32)
 DARK = Look("24272a", 0.0, 0.55)
@@ -256,9 +261,9 @@ def draw_dipper(b):
     s = b.s
     sections = [(-2.62, 0.03, 0.96, 1.02, 2.0), (-2.45, 0.34, 0.76, 1.22, 2.1), (-2.05, 0.62, 0.62, 1.60, 2.2), (-1.45, 0.79, 0.54, 2.02, 2.4), (-0.6, 0.86, 0.50, 2.24, 2.7),
                 (0.55, 0.84, 0.50, 2.28, 2.7), (1.25, 0.62, 0.74, 2.20, 2.4), (1.85, 0.36, 1.14, 2.04, 2.1), (2.6, 0.21, 1.44, 1.90, 2.0), (5.55, 0.11, 1.62, 1.86, 2.0)]
-    band = Look("d9d6c8", 0.0, 0.45)
     windows = [(-2.18, -1.18, 8.0, 90.0), (-1.05, -0.10, 4.0, 58.0), (0.05, 0.86, 6.0, 54.0), (-2.30, -1.80, -58.0, -14.0)]
-    loft = b.fuselage(sections, windows, [(1.7, 1.95, -90, 90, band), (4.9, 5.2, -90, 90, band)])
+    loft = b.fuselage(sections, windows, [(-2.62, -1.80, -90, 90, NOSE_LOOK), (-1.80, 1.7, -24, -8, FLANK_LOOK), (1.95, 5.55, -90, 90, TAIL_LOOK),
+                                          (1.7, 1.95, -90, 90, BAND), (4.9, 5.2, -90, 90, BAND)])
     body, inner = b.part("Body"), b.part("Interior")
     # The engine sits behind the mast under a cowling of its own, with an intake at the front and a pipe at the back.
     cowl = [(-0.55, 0.10, 2.20, 2.30, 2.4), (-0.35, 0.30, 2.14, 2.50, 2.6), (0.2, 0.40, 2.10, 2.66, 2.8), (1.1, 0.38, 2.04, 2.62, 2.8), (1.7, 0.26, 1.96, 2.40, 2.4), (2.05, 0.14, 1.96, 2.22, 2.0)]
@@ -279,11 +284,11 @@ def draw_dipper(b):
         for z in (-0.72, -0.18):
             tube(body, [(side * 1.0, 0.40, z), (side * 0.80, 0.56, z)], 0.014, DARK, 5)
     # Tail: a swept fin with the rotor on its left, a small keel below and a tailplane with end plates.
-    b.fin(1.72, 2.85, (4.95, 5.70), (5.62, 6.05), 0.0, 0.0, 0.10)
-    b.fin(1.70, 1.02, (5.15, 5.70), (5.55, 5.88), 0.0, 0.0, 0.08)
-    b.wing(0.08, 0.98, 1.80, (4.10, 4.62), (4.20, 4.60), 0.06)
+    b.fin(1.72, 2.85, (4.95, 5.70), (5.62, 6.05), 0.0, 0.0, 0.10, TAIL_LOOK)
+    b.fin(1.70, 1.02, (5.15, 5.70), (5.55, 5.88), 0.0, 0.0, 0.08, TAIL_LOOK)
+    b.wing(0.08, 0.98, 1.80, (4.10, 4.62), (4.20, 4.60), 0.06, TAIL_LOOK)
     for side in (-1, 1):
-        b.fin(1.55, 2.14, (4.12, 4.66), (4.24, 4.68), side * 0.99, side * 0.99, 0.035, band)
+        b.fin(1.55, 2.14, (4.12, 4.66), (4.24, 4.68), side * 0.99, side * 0.99, 0.035, BAND)
     tube(body, [(0, 2.42, 5.62), (-0.26, 2.42, 5.62)], 0.05, DARK, seg)
     # Lamps, and a searchlight under the nose that the game can turn on.
     b.lamp("LightsFront", (-0.99, 1.86, 4.18), (0.05, 0.07, 0.10), RED_LAMP)
@@ -337,9 +342,9 @@ def draw_bustard(b):
     s = b.s
     sections = [(-6.35, 0.05, 1.42, 1.52, 2.0), (-6.1, 0.55, 1.08, 1.92, 2.2), (-5.5, 0.98, 0.82, 2.55, 2.5), (-4.6, 1.26, 0.66, 3.18, 3.0), (-3.4, 1.36, 0.60, 3.42, 3.8),
                 (2.7, 1.36, 0.60, 3.42, 3.8), (4.2, 1.18, 1.35, 3.40, 3.4), (5.6, 0.74, 2.30, 3.36, 2.8), (6.8, 0.42, 2.78, 3.32, 2.3), (10.2, 0.26, 2.98, 3.30, 2.0)]
-    band = Look("d9d6c8", 0.0, 0.5)
     windows = [(-5.75, -4.72, 14.0, 90.0), (-4.55, -3.72, 12.0, 40.0), (-5.95, -5.35, -52.0, -12.0)] + [(z, z + 0.5, 12.0, 30.0) for z in (-2.3, -0.9, 0.5, 1.9)]
-    loft = b.fuselage(sections, windows, [(6.3, 6.6, -90, 90, band), (9.3, 9.6, -90, 90, band)], step=0.26)
+    loft = b.fuselage(sections, windows, [(-6.35, -5.35, -90, 90, NOSE_LOOK), (-5.35, 6.3, 0, 7, FLANK_LOOK), (6.6, 10.2, -90, 90, TAIL_LOOK),
+                                          (6.3, 6.6, -90, 90, BAND), (9.3, 9.6, -90, 90, BAND)], step=0.26)
     body, inner = b.part("Body"), b.part("Interior")
     seg = 6 if b.far else 16
     hump = [(-2.9, 0.20, 3.30, 3.42, 2.4), (-2.3, 0.72, 3.26, 3.80, 2.8), (-0.8, 0.88, 3.20, 4.12, 3.0), (1.4, 0.82, 3.20, 4.08, 3.0), (3.2, 0.52, 3.16, 3.72, 2.6), (4.3, 0.14, 3.24, 3.42, 2.2)]
@@ -360,8 +365,8 @@ def draw_bustard(b):
         c = np.array([side * 0.55, 0.92, -5.62])
         revolve(body, [(0.0, 0.16), (0.11, 0.13), (0.14, 0.02), (0.145, -0.07)], DARK, "z", c, 10 if b.far else 18)
         revolve(b.part("LightsFront"), [(0.13, -0.055), (0.08, -0.08), (0.0, -0.085)], WHITE_LAMP, "z", c, 10 if b.far else 18)
-    b.fin(3.10, 5.15, (9.05, 10.5), (10.35, 11.15), 0.0, 0.0, 0.20)
-    b.wing(0.10, 1.95, 4.55, (9.95, 10.72), (10.25, 10.80), 0.12, rise=0.10)
+    b.fin(3.10, 5.15, (9.05, 10.5), (10.35, 11.15), 0.0, 0.0, 0.20, TAIL_LOOK)
+    b.wing(0.10, 1.95, 4.55, (9.95, 10.72), (10.25, 10.80), 0.12, TAIL_LOOK, 0.10)
     tube(body, [(0, 4.72, 10.62), (0.42, 4.72, 10.62)], 0.09, DARK, seg)
     b.lamp("LightsRear", (0, 5.20, 10.98), (0.09, 0.09, 0.18), STERN_LAMP)
     b.words("TRANSPORT 03", 0.30, (1.374, 1.62, -1.5))
@@ -423,9 +428,8 @@ def draw_goosander(b):
     s = b.s
     sections = [(-10.4, 0.06, 2.00, 2.12, 2.0), (-10.0, 0.62, 1.60, 2.62, 2.2), (-9.0, 1.18, 1.22, 3.35, 2.4), (-7.6, 1.55, 0.98, 4.02, 2.7), (-5.8, 1.70, 0.90, 4.28, 3.0),
                 (3.6, 1.70, 0.90, 4.28, 3.0), (5.6, 1.52, 1.55, 4.30, 2.8), (8.0, 0.98, 2.75, 4.30, 2.4), (10.6, 0.36, 3.72, 4.28, 2.1), (11.4, 0.10, 4.00, 4.22, 2.0)]
-    band = Look("d9d6c8", 0.0, 0.5)
     windows = [(-9.35, -8.15, 22.0, 90.0), (-8.0, -7.3, 16.0, 46.0)] + [(z, z + 0.45, 14.0, 34.0) for z in (-5.2, -3.4, 1.0, 2.8)]
-    loft = b.fuselage(sections, windows, [(3.75, 7.0, -90, -46, GLOSS), (7.0, 7.4, -90, 90, band), (9.6, 9.9, -90, 90, band)], step=0.32)  # dark behind the ramp: the hold
+    loft = b.fuselage(sections, windows, [(3.75, 7.0, -90, -46, GLOSS), (7.0, 7.4, -90, 90, BAND), (9.6, 9.9, -90, 90, BAND)], step=0.32)  # dark behind the ramp: the hold
     body, inner = b.part("Body"), b.part("Interior")
     seg = 7 if b.far else 18
     # The wing lies on top, with its hump and the two engines under it.

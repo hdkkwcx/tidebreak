@@ -112,7 +112,8 @@ var _plough: PhysicsShapeQueryParameters3D
 ## A car of the given type, painted from its own range unless a colour is given.
 static func create(type: StringName, colour := Color.TRANSPARENT) -> Car:
 	var kind := CarSpec.named(type)
-	var car: Car = Trawler.new() if type == &"trawler" else Boat.new() if kind.is_boat() else Aircraft.make(kind) if kind is AircraftSpec else Bike.new() if kind is BikeSpec else Car.new()
+	var car: Car = Trawler.new() if type == &"trawler" else Boat.new() if kind.is_boat() else Aircraft.make(kind) if kind is AircraftSpec else Bike.new() if kind is BikeSpec \
+		else Tractor.new() if kind.fifth_wheel != Vector3.ZERO else Trailer.new() if kind.kingpin != Vector3.ZERO else Car.new()
 	car.spec = kind
 	if colour.a > 0.0:
 		car.paint = colour
@@ -160,7 +161,7 @@ func _set_paint(colour: Color) -> void:
 
 
 func _ready() -> void:
-	add_to_group("cars")
+	_join_groups()
 	collision_layer = 1 << 2
 	collision_mask = 0b1101  # not people: they count as immovable and would stop a car dead
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
@@ -193,6 +194,22 @@ func _ready() -> void:
 		rocket.name = "RocketMotor"
 		rocket.car = self
 		add_child(rocket)
+
+
+## "vehicles" are all that can stand in the way, trailers too. "cars" are those one can get into.
+func _join_groups() -> void:
+	add_to_group("vehicles")
+	add_to_group("cars")
+
+
+## Whoever answers for what it runs into.
+func answerable() -> Node3D:
+	return driver
+
+
+## Metres from its nose to the end of whatever it pulls.
+func whole_length() -> float:
+	return body_size.z
 
 
 ## Springs match the weight on each axle, and mounts sit so that a parked car rests at its drawn height.
@@ -228,7 +245,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	slide = atan2(state.linear_velocity.dot(xf.basis.x), speed) if speed > 4.0 else 0.0
 
 	# Less steering lock at speed, with a finite steering rate.
-	steer_angle = move_toward(steer_angle, clampf(steer, -1.0, 1.0) * lock(), 2.6 * dt)
+	steer_angle = move_toward(steer_angle, _wheel_wanted(), 2.6 * dt)
 
 	loose = 1.0 if handbrake else move_toward(loose, 0.0, dt / (DRIFT_SECONDS if drifting else LOOSE_SECONDS))
 
@@ -315,6 +332,11 @@ func _stay_upright(state: PhysicsDirectBodyState3D, hits: Array[Dictionary], dt:
 func lock() -> float:
 	var usual := max_steer / (1.0 + absf(speed) * 0.055)
 	return minf(usual + absf(slide) * loose, max_steer) if steer * slide > 0.0 else usual
+
+
+## Where the steering wheel has the front wheels go.
+func _wheel_wanted() -> float:
+	return clampf(steer, -1.0, 1.0) * lock()
 
 
 func wheelbase() -> float:

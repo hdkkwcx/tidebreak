@@ -44,7 +44,7 @@ func _ready() -> void:
 ## A collision of the given strength (metres per second of speed change) at a world position.
 func hit(strength: float, at: Vector3, normal: Vector3, other: Object) -> void:
 	if other is Car:
-		_culprit = other.driver
+		_culprit = other.answerable()
 	var local := car.to_local(at)
 	# Kerbs and landings scrape the floor without folding the bodywork.
 	var from_below := (car.global_basis.inverse() * normal).y > 0.75 and local.y < car.spec.wheel_radius
@@ -259,7 +259,7 @@ func _steam() -> void:
 func _engine() -> Vector3:
 	if car is Aircraft:
 		return (car as Aircraft).flight().point(&"engine")
-	if car is Bike:
+	if car is Bike or car is Trailer:
 		return car.spec.centre_of_mass
 	var front := car.spec.wheel_positions[0].z
 	var rear := car.spec.wheel_positions[2].z
@@ -343,14 +343,14 @@ static func burst(space: PhysicsDirectSpaceState3D, centre: Vector3, by: Node3D,
 
 ## A person struck by the moving car.
 func run_over(person: Node3D, velocity: Vector3) -> void:
-	if not is_instance_valid(person) or person == car.driver or not person.has_method("take_damage"):
+	if not is_instance_valid(person) or person == car.answerable() or not person.has_method("take_damage"):
 		return
 	var pace := velocity.length()
 	var now := Time.get_ticks_msec()
 	if pace < 3.0 or now - _struck.get(person.get_instance_id(), -1000) < 700:
 		return
 	_struck[person.get_instance_id()] = now
-	person.take_damage(DamageInfo.make(pace * pace * 0.55, &"vehicle", person.global_position, velocity.normalized(), car.driver))
+	person.take_damage(DamageInfo.make(pace * pace * 0.55, &"vehicle", person.global_position, velocity.normalized(), car.answerable()))
 
 
 ## Roof beacons share a shader slot with soot and dirt.

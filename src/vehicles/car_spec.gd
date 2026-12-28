@@ -45,6 +45,10 @@ static var _kept: Dictionary[StringName, CarSpec] = {}  # held on to, or every d
 @export var beacons := false
 @export var beacon_z := 0.0  ## Where along the roof they are.
 @export var beacon_light := Color(0.20, 0.42, 1.0)
+@export_group("Coupling")
+@export var fifth_wheel := Vector3.ZERO  ## Middle of the plate a trailer rides on. Zero for all that pull none.
+@export var kingpin := Vector3.ZERO  ## What a trailer hangs on. Zero for all that drive by themselves.
+@export var legs := Vector3.ZERO  ## Where the right one of its legs meets the ground.
 @export_group("Weight")
 @export var mass := 1420.0
 @export var centre_of_mass := Vector3(0, 0.34, 0.05)

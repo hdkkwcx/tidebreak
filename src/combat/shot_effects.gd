@@ -514,18 +514,18 @@ static func _soft_dot() -> GradientTexture2D:
 
 
 ## Draws one of everything, so that no first shot waits for a shader. For WarmUp.
-func rehearse(at: Vector3) -> void:
-	_flash(at)
-	_trace(at, Vector3(0, 0, -6))
-	_burst(&"smoke", at, Vector3.UP)
+func rehearsal(at: Vector3) -> Array[Callable]:
+	var out: Array[Callable] = [_flash.bind(at), _trace.bind(at, Vector3(0, 0, -6)), _burst.bind(&"smoke", at, Vector3.UP)]
 	for kind: StringName in BREAKS:
-		_burst(StringName("dust_" + kind), at, Vector3.UP)
-		_burst(StringName("bits_" + kind), at, Vector3.UP)
+		out.append(_burst.bind(StringName("dust_" + kind), at, Vector3.UP))
+		out.append(_burst.bind(StringName("bits_" + kind), at, Vector3.UP))
 		if BREAKS[kind].mark > 0.0:
-			_mark(at, Vector3.UP, kind)
+			out.append(_mark.bind(at, Vector3.UP, kind))
 	for kind: StringName in [&"case", &"long_case", &"shell", &"magazine_pistol"]:
-		var shown := MeshInstance3D.new()
-		shown.mesh = _case_mesh(kind)
-		get_tree().create_timer(0.7).timeout.connect(shown.queue_free)
-		add_child(shown)
-		shown.global_position = at
+		out.append(func() -> void:
+			var shown := MeshInstance3D.new()
+			shown.mesh = _case_mesh(kind)
+			get_tree().create_timer(0.7).timeout.connect(shown.queue_free)
+			add_child(shown)
+			shown.global_position = at)
+	return out

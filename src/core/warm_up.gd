@@ -2,19 +2,29 @@ class_name WarmUp
 extends Node3D
 ## Draws every effect once, hidden under the ground in front of the camera, just after the game loads.
 ## Otherwise the first burning car would stall play for a third of a second while its shaders compile.
+## One a frame: on the first start of a new build some take seconds, and the cover (`Opening`) shall not stand still for all of them together.
 
 const WAIT := 4  # frames, so a camera exists
 const SHOWN := 40
+const GROUP := &"warm_up"  # as long as somebody is in it, the cover stays
 
 var shots: ShotEffects
 
 var _frames := 0
+var _steps: Array[Callable] = []
+
+
+func _init() -> void:
+	add_to_group(GROUP)
 
 
 func _process(_delta: float) -> void:
 	_frames += 1
 	if _frames == WAIT:
 		_draw_all()
+	elif not _steps.is_empty():
+		_frames = WAIT + 1  # counts on from the last one
+		(_steps.pop_front() as Callable).call()
 	elif _frames > WAIT + SHOWN:
 		queue_free()
 
@@ -25,39 +35,39 @@ func _draw_all() -> void:
 		return
 	var ahead := camera.global_position - camera.global_basis.z * 9.0
 	global_position = Vector3(ahead.x, camera.global_position.y - 6.0, ahead.z)
-	for effect: GPUParticles3D in [VehicleFx.fire(), VehicleFx.tyre_smoke(), VehicleFx.engine_smoke(false), VehicleFx.engine_smoke(true), VehicleFx.spray(), VehicleFx.jet(), VehicleFx.steam(), VehicleFx.splash(), VehicleFx.pall(), VehicleFx.rocket_smoke(), VehicleFx.downwash(5.0, false), VehicleFx.downwash(5.0, true)]:
-		add_child(effect)
-	var foam := MeshInstance3D.new()
-	foam.mesh = PlaneMesh.new()
-	foam.material_override = BoatWake.look()
-	add_child(foam)
-	var flame := MeshInstance3D.new()
-	flame.mesh = BoxMesh.new()
-	flame.material_override = RocketMotor.look()
-	add_child(flame)
-	for look: Material in [FireHose.water(), Blaze.embers()]:
-		var lump := MeshInstance3D.new()
-		lump.mesh = BoxMesh.new()
-		lump.material_override = look
-		add_child(lump)
-	var disc := MeshInstance3D.new()
-	disc.mesh = PlaneMesh.new()
-	disc.material_override = Helicopter.disc_look(4)
-	add_child(disc)
+	for effect: Callable in [VehicleFx.fire, VehicleFx.tyre_smoke, VehicleFx.engine_smoke.bind(false), VehicleFx.engine_smoke.bind(true), VehicleFx.spray, VehicleFx.jet, VehicleFx.steam, VehicleFx.splash, VehicleFx.pall, VehicleFx.rocket_smoke, VehicleFx.downwash.bind(5.0, false), VehicleFx.downwash.bind(5.0, true)]:
+		_steps.append(func() -> void: add_child(effect.call()))
+	_steps.append(_lump.bind(PlaneMesh.new(), BoatWake.look))
+	_steps.append(_lump.bind(BoxMesh.new(), RocketMotor.look))
+	_steps.append(_lump.bind(BoxMesh.new(), FireHose.water))
+	_steps.append(_lump.bind(BoxMesh.new(), Blaze.embers))
+	_steps.append(_lump.bind(PlaneMesh.new(), Helicopter.disc_look.bind(4)))
 	for shader: Shader in [Interiors.ROOM_PAINT, Interiors.ROOM_FAR]:  # the second takes over by night, across the street
-		var batch := MeshBatch.new()
-		batch.box(Transform3D.IDENTITY, Vector3.ZERO, Vector3.ONE, Color.WHITE)
-		var room := ArrayMesh.new()
-		var paint := ShaderMaterial.new()
-		paint.shader = shader
-		batch.add_to(room, paint)
-		var wall := MeshInstance3D.new()
-		wall.mesh = room
-		add_child(wall)
-	var lamp := MastLamp.new()  # twelve of these come with the second island
-	lamp.lit = true
-	add_child(lamp)
-	add_child(MastBox.new())
-	VehicleFx.explosion(self, global_position)
+		_steps.append(_room.bind(shader))
+	_steps.append(func() -> void:
+		var lamp := MastLamp.new()  # twelve of these come with the second island
+		lamp.lit = true
+		add_child(lamp)
+		add_child(MastBox.new()))
+	_steps.append(func() -> void: VehicleFx.explosion(self, global_position))
 	if shots:
-		shots.rehearse(global_position)
+		_steps.append_array(shots.rehearsal(global_position))
+
+
+func _lump(mesh: Mesh, look: Callable) -> void:
+	var lump := MeshInstance3D.new()
+	lump.mesh = mesh
+	lump.material_override = look.call()
+	add_child(lump)
+
+
+func _room(shader: Shader) -> void:
+	var batch := MeshBatch.new()
+	batch.box(Transform3D.IDENTITY, Vector3.ZERO, Vector3.ONE, Color.WHITE)
+	var room := ArrayMesh.new()
+	var paint := ShaderMaterial.new()
+	paint.shader = shader
+	batch.add_to(room, paint)
+	var wall := MeshInstance3D.new()
+	wall.mesh = room
+	add_child(wall)

@@ -29,6 +29,27 @@ Skelmar), lead (Ines Varga), story, look and music.
   **The wait itself is no shorter:** it is macOS compiling, on all cores. Later starts are as before: cover after 0.8 s, title after 2.9.
   - The skin (`SSS_STRENGTH`) switches Godot to another way of drawing. Coming late, it had everything before it compiled again, 59 s in one piece, so it is first on the list. Without that light the whole start would be 3 s shorter: not worth it.
   - **Godot's shader baker is no help here:** it needs Apple's Metal tools, which come with Xcode and are not on this Mac. Without them it saved 7 s and logged "Not enough bytes for uniform in shader container". It also does nothing in a `--headless` export.
+  - **Can the wait be shorter? Looked into on 27 Dec 2026, and left as it is by the user's decision** (pull request 40, closed; the branch `shorter-first-start` holds the five lines for `export_presets.cfg`):
+    - *Where the time goes.* macOS keeps two caches, `libraries` (shader text turned into Metal code) and `functions` (that code fitted to the chip). Runs up to a few seconds after the title: 131 s with both empty, 122 with only the first empty,
+      15 with only the second, 7 with both full. So the text costs about 115 s and the chip 8. Drawing the shaders on the city's own meshes instead of a box would save only in those 8: not done.
+    - *Why so much.* With motion vectors (MetalFX) or skin in view Godot compiles 22 versions of every world shader, 5 basic and 17 more, before the first picture. The game uses a few. No project setting was found that leaves the others out.
+    - *The switch.* `GODOT_MTL_SHADER_LOAD_STRATEGY=lazy` compiles only what is used, as Godot always does on iOS. It has to be in the app's `Info.plist` (`application/additional_plist_content`, `LSEnvironment`), and holds when the app is started from the Finder or with `open`.
+
+      | | without | with |
+      |---|---|---|
+      | Ready, a Mac that never ran the game (3 runs without; 4 with) | 130 to 131 s | 54 s |
+      | Ready, a Mac that knows an older build (phase 3 of the places; 3 runs each) | 10.8, 11.4, 12.3 s | 14.9, 14.9, 15.1 s |
+      | Title, later starts | 2.9 s | 2.9 s |
+      | GPU time, mean of the eight views of `still.tscn` (3 runs each) | 17.74 ms | 17.99 ms |
+
+    - *Why it was left out.* It saves 77 s once on each new Mac, but costs 0.25 ms on every frame (0.12 to 0.31 by view, the same in whatever order the versions ran), and new builds start 3 s later on a Mac that knows the game.
+    - *Likely cause of that cost,* read in the source of Godot 4.8 and not proven: in `drivers/metal/rendering_device_driver_metal.cpp` all stages of a shader share one `MTLCompileOptions`, and `setPreserveInvariance` is changed for each. Lazy loading reads it
+      later, when it may hold another stage's value. **If a later Godot mends this, try the switch again:** measure `still.tscn` with and without the variable first.
+    - *Otherwise harmless:* three still views looked the same (flicker in motion was not looked for), and 15 views on all three islands by day, by night and in a storm, right after such a first start, had no frame over 32 ms.
+    - *Four shaders at a time* behind the cover instead of one: about 1 s less, and a line that jumps. Not done.
+    - *Not tried:* the shader baker with Apple's Metal tools. It could save most of the 115 s, but needs Xcode here, and probably macOS 14 for the players, as Godot skips the main shaders for 13. Only worth it if the Mac app goes to others.
+    - *How to measure:* a copy of the app with another `CFBundleIdentifier` and, in an `override.cfg` beside its data, `config/use_custom_user_dir`: then both the caches of macOS and those of Godot are empty, and the saves are never touched. One start at a time.
+  - The time on a Mac that knows an older build hangs on which build that was: 11 to 12 s after phase 3 of the places, 30 s in the one run after the builds of 27 Dec.
   - Left: while the city is built the cover stands still for up to 15 s on that very first start. To check a build, still let the first start run to its end.
 - **Found on the way, not mended:** `src/tools/fight_probe.gd` does not compile any more (`_spawn_guards` wants a place now).
 - Parts 2, 3 and 5 of the older work list are done. So is part 4 (sound): the user chose the car sounds by ear on 25 Dec 2026.

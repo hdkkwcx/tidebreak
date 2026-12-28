@@ -90,6 +90,8 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - Also `health`, `wrecked`, `beacons`, `indicator`, `is_reversing()`, `wheel_slide(i)`; signals `impact`, `damaged`, `caught_fire`, `exploded`.
 - `Boat` extends `Car`: `Car.create(&"tern")` or `(&"warden")` makes one, and everything that takes a `Car` takes it. `wet`, `afloat()`, `way_ashore()`,
   `clear_way(wanted)` for steering round land and rocks. Test for `is Boat` where wheels matter, such as the garage. `CarSpec.BOATS` lists the types.
+- `Bike` extends `Car`: `Car.create(&"scooter")` or `(&"road_bike")` makes one, by its `BikeSpec`. Its two wheels count twice, so `grounded_wheels` is 4 with both down. `lean`, `fallen`,
+  `throw_rider()`; it calls `driver.thrown_off(way, hurt)` when nobody could stay on, and whoever gets on a fallen one picks it up. `player.is_thrown()` is true until she is on her feet.
 - `Aircraft` extends `Car`, `Helicopter` extends `Aircraft`: `Car.create(&"dipper")` or `(&"bustard")` makes one, by `AircraftSpec.lift`. A pilot writes `lean`, `slip`, `rise` and `steer`
   (-1 to 1). Also `clearance` (air below it), `spool` (rotor, 0 to 1), `is_airborne()`, `searchlight`, `look_at_point`, `fittings` (slot -> what is fitted). A wing would be a new `lift` and a
   subclass with its own `_fly()`. `AircraftSpec.points` names places on the airframe (`engine`, `searchlight`, `door`, `hang_left`, `hang_right`). Test for `is Aircraft` where wheels matter.

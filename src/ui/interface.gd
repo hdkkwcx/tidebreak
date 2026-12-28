@@ -522,6 +522,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			game.masts.switch_on(mast)
 			return
+		if game.buses and game.buses.seat_offered() >= 0:
+			get_viewport().set_input_as_handled()
+			game.buses.sit_down()
+			return
 		if _ladder:
 			get_viewport().set_input_as_handled()
 			game.player.take_ladder(_ladder)
@@ -629,6 +633,8 @@ func _prompt(hud: Hud) -> void:
 			hud.prompts.append([&"", "%s: %s" % [title, why.left(1).to_lower() + why.substr(1)]])
 	if game.player.is_seated():
 		hud.prompts.append([&"jump", "Get up"])
+	elif game.buses and game.buses.seat_offered() >= 0:
+		hud.prompts.append([&"interact", "Sit down"])
 	var counter := game.counters.offered()
 	if counter != &"":
 		hud.prompts.append(game.counters.prompt(counter))

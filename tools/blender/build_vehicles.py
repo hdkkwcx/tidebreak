@@ -2,7 +2,7 @@
 
 blender -b --python-exit-code 1 -P tools/blender/build_vehicles.py -- [id ...]
 
-The cars are drawn in vehicle_designs.py, vehicle_designs_2.py, vehicle_designs_3.py to vehicle_designs_6.py; the tram has its own script, build_tram.py.
+The cars are drawn in vehicle_designs.py, vehicle_designs_2.py, vehicle_designs_3.py to vehicle_designs_7.py; the tram has its own script, build_tram.py.
 All makers, models, badges, faces and liveries here are invented for this game.
 Output: assets/vehicles/<id>.glb with nodes Body, Glass, Interior, Wheel, LightsFront, LightsRear, the loose
 panels Hood, Trunk, DoorL, DoorR, BumperF, BumperR, a one-mesh Far version, and Hull* collision points. A design may add
@@ -647,17 +647,21 @@ def hulls(spec, out):
 
 def build(spec):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    v = Vehicle(spec)
-    spec["_vehicle"] = v
-    v.arches()
-    v.underside()
-    spec["draw"](v)
-    v.interior()
-    parts = v.finish()
-    parts["Wheel"] = v.wheel()
-    parts["Far"] = far_mesh(spec)
-    origins = {"Steering": spec["steering_at"], "Hood": spec["hinge_hood"], "Trunk": spec["hinge_trunk"], "DoorL": (-spec["hinge_door"][0], *spec["hinge_door"][1:]),
-               "DoorR": spec["hinge_door"], **spec.get("origins", {}), "BumperF": (0, 0.45, -spec["length"] / 2 + 0.15), "BumperR": (0, 0.45, spec["length"] / 2 - 0.15)}
+    if "make" in spec:  # one without a shell
+        parts, origins, solids = spec["make"](spec)
+    else:
+        v = Vehicle(spec)
+        spec["_vehicle"] = v
+        v.arches()
+        v.underside()
+        spec["draw"](v)
+        v.interior()
+        parts = v.finish()
+        parts["Wheel"] = v.wheel()
+        parts["Far"] = far_mesh(spec)
+        origins = {"Steering": spec["steering_at"], "Hood": spec["hinge_hood"], "Trunk": spec["hinge_trunk"], "DoorL": (-spec["hinge_door"][0], *spec["hinge_door"][1:]),
+                   "DoorR": spec["hinge_door"], **spec.get("origins", {}), "BumperF": (0, 0.45, -spec["length"] / 2 + 0.15), "BumperR": (0, 0.45, spec["length"] / 2 - 0.15)}
+        solids = hulls(spec, parts)
     total = 0
     report = []
     for name, part in parts.items():
@@ -667,7 +671,7 @@ def build(spec):
         n = part.count()
         report.append("%s %d" % (name, n))
         total += n * (4 if name == "Wheel" else 0 if name == "Far" or "_" in name else 1)
-    for name, points in hulls(spec, parts).items():
+    for name, points in solids.items():
         mesh = bpy.data.meshes.new(name)
         pts = [(p[0], -p[2], p[1]) for p in points]
         mesh.from_pydata(pts, [], [])
@@ -696,7 +700,8 @@ if __name__ == "__main__":
     from vehicle_designs_4 import SPECIAL_DESIGNS
     from vehicle_designs_5 import FIELD_DESIGNS
     from vehicle_designs_6 import WORK_DESIGNS
+    from vehicle_designs_7 import BUS_DESIGNS
     wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for design in DESIGNS + MORE_DESIGNS + SERVICE_DESIGNS + SPECIAL_DESIGNS + FIELD_DESIGNS + WORK_DESIGNS:
+    for design in DESIGNS + MORE_DESIGNS + SERVICE_DESIGNS + SPECIAL_DESIGNS + FIELD_DESIGNS + WORK_DESIGNS + BUS_DESIGNS:
         if not wanted or design["id"] in wanted:
             build(design)

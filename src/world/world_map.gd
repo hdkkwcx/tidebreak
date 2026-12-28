@@ -104,6 +104,7 @@ var interiors: Dictionary[StringName, Dictionary] = {}  # place -> marked spots 
 
 var names: Dictionary[String, int] = {}  # plan name -> junction, such as "K1" or "2:40" (ring 2, bearing 40)
 
+var buses: BusLine  # Port Maren's, see BusLine
 var fixed: Dictionary[int, float] = {}  # junction -> height, for those that raised roads hold up or carry down
 
 var _lot_plan: LotPlan
@@ -123,6 +124,7 @@ static func create(seed: int) -> WorldMap:
 	StreetPlan.new(map).build()
 	map.shape()
 	map.settle(LotPlan.new(map))
+	map.buses = BusLine.on(map)
 	return map
 
 

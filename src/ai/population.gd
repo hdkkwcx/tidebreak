@@ -244,7 +244,7 @@ func _run_over() -> void:
 				person.jump_aside(way)
 		var inverse := car.global_transform.affine_inverse()
 		for person: Node3D in walkers:
-			if person.global_position.distance_squared_to(car.global_position) > 20.0 or person.get("car") != null:
+			if person.global_position.distance_squared_to(car.global_position) > 20.0 or person.get("car") != null or person.get("aboard") == car:
 				continue
 			var local := inverse * person.global_position
 			if absf(local.x) < car.body_size.x * 0.5 + 0.35 and absf(local.z) < car.body_size.z * 0.5 + 0.45 and absf(local.y) < 1.6:
@@ -370,7 +370,7 @@ func send_in(person: Pedestrian, door: Vector3) -> void:
 
 
 ## Someone gets off here and walks on along the nearest pavement. False if there is none, or enough people are about.
-func step_off(at: Vector3) -> bool:
+func step_off(at: Vector3, extra := 0) -> bool:
 	var best := 12.0
 	var step := Vector2i(-1, 0)
 	for near in _near_steps:
@@ -378,7 +378,7 @@ func step_off(at: Vector3) -> bool:
 		if away < best:
 			best = away
 			step = near
-	if step.x < 0 or people.size() >= max_people:
+	if step.x < 0 or people.size() >= max_people + extra:
 		return false
 	_walker(at, footpaths[step.x], step.y)
 	return true

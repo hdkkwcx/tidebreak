@@ -22,7 +22,7 @@ func test_the_stock_of_five_hundred_weeks() -> void:
 			# However she mends it, it cannot be handed in for more than it cost.
 			check(CarStock.worth({"paid": offer.price, "papers": true, "health": 1.0}) <= offer.price * CarStock.PAYS, "a profit on the %s" % offer.type)
 		check(types.size() == 4 and cars.filter(func(offer: Dictionary) -> bool: return offer.new).size() == 2, "week %d has %s" % [week, types.keys()])
-	for never: StringName in [&"patrol", &"ambulance", &"fire_engine", &"school_bus", &"field_car", &"troop_lorry", &"armoured_car", &"supercar", &"rocket_truck"]:
+	for never: StringName in [&"patrol", &"ambulance", &"fire_engine", &"school_bus", &"field_car", &"troop_lorry", &"armoured_car", &"supercar", &"rocket_truck", &"city_bus"]:
 		check(not seen.has(never), "%s is for sale" % never)
 	check(seen.has(&"farm_truck") and seen.has(&"sports") and seen.size() >= 9, "only ever %s" % [seen.keys()])
 	check(CarStock.week_of(6) == 0 and CarStock.week_of(7) == 1, "a week is not seven days")

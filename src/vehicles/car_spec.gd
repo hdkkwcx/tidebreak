@@ -5,7 +5,8 @@ extends Resource
 const FOLDER := "res://assets/vehicles/"
 const IDS: Array[StringName] = [&"hatch", &"saloon", &"coupe", &"sports", &"pickup", &"van", &"taxi", &"patrol",
 	&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine", &"school_bus", &"estate", &"supercar", &"rocket_truck",
-	&"field_car", &"troop_lorry", &"armoured_car", &"box_van", &"trail_car", &"refuse_lorry", &"delivery_cart"]
+	&"field_car", &"troop_lorry", &"armoured_car", &"box_van", &"trail_car", &"refuse_lorry", &"delivery_cart",
+	&"city_bus"]
 ## Only the phone brings these, for a fee each time. They belong in nobody's traffic and in no garage.
 const ON_CALL: Array[StringName] = [&"supercar", &"rocket_truck"]
 ## Traffic by the kind of place, as relative chances. "town" is Port Maren's and uses each type's own traffic_weight.
@@ -39,6 +40,7 @@ static var _kept: Dictionary[StringName, CarSpec] = {}  # held on to, or every d
 @export var steering := Vector3(-0.38, 0.93, -0.28)  ## Centre of the steering wheel.
 @export var column := -24.0  ## Degrees the steering wheel is tilted.
 @export var pedals := Vector2(0.38, -0.62)  ## Height and z of the driver's ankles.
+@export var get_in := Vector3.ZERO  ## Where one gets in at the wheel, if passengers have doors of their own. Zero: near its middle or its cab.
 @export var headlamp := Vector3(0.7, 0.65, -2.2)  ## Right lamp; the left mirrors it.
 @export var beacons := false
 @export var beacon_z := 0.0  ## Where along the roof they are.

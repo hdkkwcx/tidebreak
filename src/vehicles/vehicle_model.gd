@@ -5,7 +5,7 @@ extends Node3D
 const FULL_DETAIL := 70.0
 const PANELS: Array[StringName] = [&"Hood", &"Trunk", &"DoorL", &"DoorR", &"BumperF", &"BumperR"]
 const EXTRAS: Array[StringName] = [&"GateL", &"GateR", &"Ramp", &"Bed", &"BusDoor", &"RotorMain", &"RotorTail", &"PropL", &"PropR", &"Gear",
-	&"Fork", &"ForkLow", &"Swing", &"Stand", &"Hopper", &"Lift"]
+	&"Fork", &"ForkLow", &"Swing", &"Stand", &"Hopper", &"Lift", &"LeafAF", &"LeafAR", &"LeafBF", &"LeafBR"]
 const TOWN := &"Skelmar"  # Port Maren's lettering is the plain one
 const OTHER := "_Skelmar"
 const PAINT_SHADER := preload("res://src/vehicles/vehicle.gdshader")
@@ -218,8 +218,11 @@ func lower_ramp(amount: float) -> void:
 		ramp.rotation.x = amount * (PI * 0.5 + asin(clampf(ramp.position.y / ramp.get_aabb().size.y, 0.0, 1.0)))
 
 
-## Slides the passengers' door of a bus out and back along its side, 0 shut to 1 open.
+## Slides the passengers' door of a bus out and back along its side, 0 shut to 1 open. The city bus turns the leaves of its two doorways inwards.
 func slide_door(amount: float) -> void:
+	for leaf: StringName in [&"LeafAF", &"LeafAR", &"LeafBF", &"LeafBR"]:
+		if extras.has(leaf):
+			extras[leaf].rotation.y = smoothstep(0.0, 1.0, amount) * PI * (-0.5 if String(leaf).ends_with("F") else 0.5)
 	var door: MeshInstance3D = extras.get(&"BusDoor")
 	if door:
 		if not _door_home.is_finite():

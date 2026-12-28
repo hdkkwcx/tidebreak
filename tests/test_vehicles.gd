@@ -27,7 +27,7 @@ const EXPECT := {
 	&"troop_lorry": [108.0, 137.0, 38.0],
 	&"armoured_car": [115.0, 145.0, 34.0],
 	&"box_van": [105.0, 135.0, 24.0], &"trail_car": [140.0, 175.0, 12.0],
-	&"refuse_lorry": [100.0, 130.0, 40.0], &"delivery_cart": [46.0, 54.0, INF],  # the cart never sees 100 km/h
+	&"refuse_lorry": [100.0, 130.0, 40.0], &"delivery_cart": [46.0, 54.0, INF], &"city_bus": [100.0, 135.0, 45.0],  # the cart never sees 100 km/h
 }
 
 var _world: Node3D

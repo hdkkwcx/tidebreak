@@ -18,6 +18,7 @@ var _dragging := false
 var _pointer := Vector2(-1, -1)  # the mouse, while it is what the player points with
 var _pulse := 0.0
 var _tram_courses: Dictionary[int, PackedVector2Array] = {}
+var _bus_course := PackedVector2Array()
 
 
 func _init() -> void:
@@ -218,6 +219,7 @@ func _draw_marks() -> void:
 		return
 	if game.map:
 		_draw_trams(on)
+		_draw_buses(on)
 		_draw_soundings(on)
 		_draw_waters(on)
 	var size := clampf(13.0 * sqrt(_zoom), 9.0, 17.0)
@@ -285,19 +287,41 @@ func _draw_trams(on: Control) -> void:
 	for number in _tram_courses:
 		on.draw_polyline(_tram_courses[number], TramLines.COLOURS[number], 2.6 / _zoom)
 	on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_stops(on, trams.stops.map(func(stop: TramLines.Stop) -> Array: return [stop.at.origin, stop.name]))
+
+
+## Port Maren's bus ring.
+func _draw_buses(on: Control) -> void:
+	if game.buses == null or _zoom < 0.3:
+		return
+	var line := game.buses.line
+	if _bus_course.is_empty():
+		var points := line.track.points
+		for i in range(0, points.size(), 4):
+			_bus_course.append(Vector2(points[i].x, points[i].z))
+		_bus_course.append(_bus_course[0])
+	on.draw_set_transform(_chart.to_view(Vector3.ZERO), 0.0, Vector2.ONE * _zoom)
+	on.draw_polyline(_bus_course, UiStyle.DEEP, 5.0 / _zoom)
+	on.draw_polyline(_bus_course, BusLine.COLOUR, 2.6 / _zoom)
+	on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_stops(on, line.stops.map(func(stop: BusLine.Stop) -> Array: return [stop.at.origin, stop.name]))
+
+
+## A ring for every stop, with its name when one looks closely. `stops`: [place, name].
+func _draw_stops(on: Control, stops: Array) -> void:
 	if _zoom < 0.7:
 		return
 	var view := Rect2(Vector2.ZERO, on.size)
 	var written: Dictionary[String, bool] = {}
-	for stop in trams.stops:
-		var at := _chart.to_view(stop.at.origin)
+	for stop: Array in stops:
+		var at := _chart.to_view(stop[0])
 		if not view.has_point(at):
 			continue
 		on.draw_circle(at, 5.5, UiStyle.DEEP, true, -1.0, true)
 		on.draw_circle(at, 3.6, UiStyle.INK, true, -1.0, true)
-		if _zoom > 1.3 and not written.has(stop.name):
-			written[stop.name] = true  # platforms across the street from each other share a name
-			_lettered(on, UiStyle.body(), at + Vector2(10, 6), stop.name, 17, Color(UiStyle.INK, 0.85))
+		if _zoom > 1.3 and not written.has(stop[1]):
+			written[stop[1]] = true  # platforms across the street from each other share a name
+			_lettered(on, UiStyle.body(), at + Vector2(10, 6), stop[1], 17, Color(UiStyle.INK, 0.85))
 
 
 ## Names beside the marks, moved to another side where they would run into each other.
@@ -448,7 +472,7 @@ func _draw_legend() -> void:
 	const WIDE := 246.0
 	var kinds := _kinds()
 	var trams := _tram_lines()
-	var above := 176.0 + (ROW if trams else 0.0)  # what comes before the marks
+	var above := 176.0 + (ROW if trams else 0.0) + (ROW if game.buses else 0.0)  # what comes before the marks
 	var room := _over.size.y - FRAME - 64.0 - 44.0 - above - 46.0
 	var columns := maxi(ceili(kinds.size() * ROW / room), 1)
 	if kinds.size() > 12:
@@ -477,6 +501,10 @@ func _draw_legend() -> void:
 			_over.draw_line(Vector2(x - 12, y - 4 + part * 8), Vector2(x + 12, y - 4 + part * 8), TramLines.COLOURS[number], 3.0)
 			part += 1
 		UiStyle.write(_over, UiStyle.body(), Vector2(x + 28, y + 8), "Trams 1 and 2", 22, UiStyle.INK)
+		y += ROW
+	if game.buses:
+		_over.draw_line(Vector2(x - 12, y), Vector2(x + 12, y), BusLine.COLOUR, 3.0)
+		UiStyle.write(_over, UiStyle.body(), Vector2(x + 28, y + 8), "Bus %d, %s" % [BusLine.NUMBER, BusLine.NAME], 22, UiStyle.INK)
 		y += ROW
 	for i in kinds.size():
 		var at := Vector2(x + i / rows * WIDE, y + i % rows * ROW)

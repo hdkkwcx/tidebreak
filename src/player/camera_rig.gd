@@ -14,7 +14,8 @@ static var look_invert := false
 var target: Node3D
 var car: Car
 var limp: CharacterRagdoll  # her body while she tumbles: the view goes along with it
-var cabin: Node3D  # the tram she rides in: the view moves and turns with it and stays between its walls
+var cabin: Node3D  # the tram or bus she rides in: the view moves and turns with it and stays between its walls
+var cabin_room := CABIN
 var _swell := 0.0
 var aiming := false
 var yaw := 0.0
@@ -177,13 +178,13 @@ func _clear_fraction(from: Vector3, motion: Vector3) -> float:
 	if _in_cabin:
 		var into := _cabin_now.affine_inverse()
 		var p := into * from
-		if CABIN.has_point(p):
+		if cabin_room.has_point(p):
 			# The bodies of a moving tram are a tick ahead of what is drawn, so its walls are worked out instead.
 			var way := into.basis * motion
 			var share := 1.0
 			for axis in 3:
 				if absf(way[axis]) > 0.0001:
-					share = minf(share, ((CABIN.end[axis] if way[axis] > 0.0 else CABIN.position[axis]) - p[axis]) / way[axis])
+					share = minf(share, ((cabin_room.end[axis] if way[axis] > 0.0 else cabin_room.position[axis]) - p[axis]) / way[axis])
 			return maxf(share, 0.0)
 	_query.transform = Transform3D(Basis.IDENTITY, from)
 	_query.motion = motion

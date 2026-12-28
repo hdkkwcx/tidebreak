@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/city_bus.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"city_bus"
+display_name = "Dunmarrow Ostler"
+model = ExtResource("2")
+price = 0
+traffic_weight = 0.0
+health = 2800.0
+paints = Array[Color]([Color(0.03, 0.17, 0.19, 0.1)])
+grime = 0.06
+body_size = Vector3(2.50, 2.95, 9.97)
+wheel_positions = Array[Vector3]([Vector3(-1.06, 0.46, -2.45), Vector3(1.06, 0.46, -2.45), Vector3(-1.06, 0.46, 2.35), Vector3(1.06, 0.46, 2.35)])
+wheel_radius = 0.46
+wheel_width = 0.275
+seat = Vector3(-0.62, 1.12, -3.60)
+recline = 8.0
+steering = Vector3(-0.62, 1.29, -4.08)
+column = -58.0
+pedals = Vector2(0.62, -4.38)
+get_in = Vector3(-1.9, 0, -3.9)
+headlamp = Vector3(0.93, 0.60, -5.0)
+beacons = false
+mass = 8200.0
+centre_of_mass = Vector3(0, 0.80, -0.1)
+drag_area = 4.2
+engine_power = 190000.0
+max_drive_force = 23000.0
+gear_ratios = Array[float]([6.2, 3.9, 2.55, 1.75, 1.25, 0.95])
+final_drive = 4.3
+idle_rpm = 600.0
+redline_rpm = 3200.0
+front_drive_share = 0.0
+ride_frequency = 1.7
+damping = 0.45
+travel = 0.3
+anti_roll = 130000.0
+grip = 0.94
+rear_grip = 0.70
+rear_hold = 1.57
+brake_force = 60000.0
+max_steer = 0.82

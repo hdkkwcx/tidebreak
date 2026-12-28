@@ -116,6 +116,9 @@ func test_the_engine_drives_out_and_back_in() -> void:
 	if engine == null:
 		return
 	engine.set_meta(&"on_duty", true)
+	for run: BusService.Run in world.buses.runs.duplicate():  # this driver is blind, and the line goes past the gate
+		world.buses._drop(run)
+	world.buses.process_mode = Node.PROCESS_MODE_DISABLED
 	var knocks: Array[float] = []
 	engine.impact.connect(func(strength: float, _at: Vector3) -> void: knocks.append(snappedf(strength, 0.1)))
 	var lean := [0.0]
@@ -144,6 +147,7 @@ func test_the_engine_drives_out_and_back_in() -> void:
 	check(home < 35.0 and engine.global_position.distance_to(_house().bay().origin) < 3.4, "it does not get home: at %s" % (door.affine_inverse() * engine.global_position))
 	get_tree().physics_frame.disconnect(watch)
 	print("     leaned %.0f degrees at most, knocks %s" % [lean[0], knocks])
+	world.buses.process_mode = Node.PROCESS_MODE_INHERIT
 	check(knocks.all(func(strength: float) -> bool: return strength < 3.0) and lean[0] < 14.0, "it scrapes: %s, %.0f degrees" % [knocks, lean[0]])
 	engine.queue_free()
 	await physics_frames(3)

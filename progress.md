@@ -146,6 +146,10 @@ The bus line was merged although `test_rounds` had passed only on GitHub's secon
 - **A bus rolled into the refuse crew it was to make room for.** In reverse the pedal was the same on every hill, too weak for 8 t: every heavy vehicle rolled 5 m down instead of going back.
 - **The patrol of the air base stood frozen** where the loaded ground ends (2 of 56). It sets out only where the ground goes on, and is replaced if it stands.
 - **A refuse bin came up under Ines's feet,** and the loader leaves a bin she stands on. New bins keep 6 m away from her.
+- **Traffic ran over whoever stood just beside the strip a driver looks at** (`test_fire_house`, without a failed check: the shift was gone and the test waited for it). The strip was 1.7 m wide whatever he drove, 2.3 m for the bus,
+  so within about 15 cm outside it people were brushed at full speed, and that kills. Filmed in figures: a van at 50 km/h, 49 m of free road before it, Ines 1.34 m from its middle. `TrafficDriver` and `BusDriver` now look for people
+  across the whole width and 0.1 m on either side (`_wide_query`); for cars the strip stays narrow, or they would stop for everything parked. Tests: `test_traffic_people`, `test_bus_people`.
+- **The blind driver of `test_fire_house` met a bus:** the line goes past the gate, engine and bus stood locked together, and by the code the bus line may tow the engine after 25 s (the lock was seen, the towing not). No buses in that test now.
 - `test_fire_house` let the hose spray at whatever stood beside a random call. It aims along the street now. What it met on GitHub is not known.
 
 Jams at six places of the bus line, six runs of nine minutes each: 8 before (1, 2, 0, 5, 0, 0) and 8 after (2, 5, 0, 0, 0, 1). The runs differ so much that three are too few to compare by.

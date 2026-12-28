@@ -10,6 +10,8 @@ const INSET := 8.0  # lanes stop this far from a junction's centre
 const COMFORT_BRAKING := 3.6
 const CORNER_SPEED := 5.2
 const LOOK := 18.0  # longest straight look along the lane
+const ELBOW := 0.1  # metres it leaves on either side of its body to whoever stands in the street
+const LOOKS_FOR_PEOPLE := 6  # ticks from one look to the next
 const STUCK_AFTER := 25.0
 const PATHS_APART := 2.5  # two ways through a junction closer than this cannot be driven at once
 const TIGHTEST := 2.5  # radius of the sharpest turn worth trying: below it a car swings on to the other side and may stay there
@@ -50,6 +52,9 @@ var _room_query := PhysicsShapeQueryParameters3D.new()
 var _yield := 0.0  # how far it has pulled over for a siren, 0 to 1
 var _probe := BoxShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
+var _wide := BoxShape3D.new()
+var _wide_query := PhysicsShapeQueryParameters3D.new()
+var _walker := INF  # metres to the next person who stands before any part of its body
 var _rolls := 0.0  # seconds it has gone forwards though it wants to go back
 var _backing := 0.0  # metres still to go in reverse
 var _facing := 0.0  # seconds spent nose to nose with somebody who does not move either
@@ -71,6 +76,10 @@ func _ready() -> void:
 	_query.shape = _probe
 	_query.collision_mask = 0b110
 	_query.exclude = [_car.get_rid()]
+	_wide.size = Vector3(_car.body_size.x + 2.0 * ELBOW, 0.9, 0.4)
+	_wide_query.shape = _wide
+	_wide_query.collision_mask = 0b10
+	_wide_query.exclude = [_car.get_rid()]
 	_room.size = Vector3(1.6, 0.9, _car.body_size.z + 1.5)
 	_room_query.shape = _room
 	_room_query.collision_mask = 0b100
@@ -375,27 +384,36 @@ func _speed_to_stop(room: float) -> float:
 	return sqrt(2.0 * braking * Weather.grip() * room) if room > 0.0 else 0.0
 
 
-## Free distance in front of the bumper. Looks along the lane in short pieces: on a bend, one long straight look
-## leaves the lane and misses a car standing right in front.
+## Free distance in front of the bumper. Other cars may stand close beside its way, so for them it looks along a narrow strip;
+## people it sees across its whole width, or its corner hits those that it believes to be beside it.
 func _clear_ahead(speed: float) -> float:
 	var reach := 5.0 + speed * 1.2 + speed * speed / (2.0 * braking)
+	if (Engine.get_physics_frames() + get_instance_id()) % LOOKS_FOR_PEOPLE == 0:
+		_walker = _free_way(_wide_query, reach)
+	elif _walker != INF:
+		_walker = maxf(_walker - speed * get_physics_process_delta_time(), 0.0)
+	return minf(_free_way(_query, reach), _walker)
+
+
+## Looks along the lane in short pieces: on a bend, one long straight look leaves the lane and misses a car standing right in front.
+func _free_way(query: PhysicsShapeQueryParameters3D, reach: float) -> float:
 	var nose := _car.body_size.z * 0.5
 	var from := _car.global_position - _car.global_basis.z * (nose + 0.3) + Vector3.UP * 0.8
 	var basis := _car.global_basis.orthonormalized()
 	var space := _car.get_world_3d().direct_space_state
-	_query.transform = Transform3D(basis, from)
-	_query.motion = Vector3.ZERO
-	if not space.intersect_shape(_query, 1).is_empty():
+	query.transform = Transform3D(basis, from)
+	query.motion = Vector3.ZERO
+	if not space.intersect_shape(query, 1).is_empty():
 		return 0.0
 	var clear := 0.0
 	var pieces := ceili(reach / LOOK)
 	for i in pieces:
 		var ahead := _sample(distance + nose + reach * (i + 1) / pieces)
 		var to := ahead.origin + Vector3.UP * 0.8
-		_query.transform = Transform3D(basis, from)
-		_query.motion = to - from
-		var share := space.cast_motion(_query)[0]
-		clear += share * _query.motion.length()
+		query.transform = Transform3D(basis, from)
+		query.motion = to - from
+		var share := space.cast_motion(query)[0]
+		clear += share * query.motion.length()
 		if share < 1.0:
 			break
 		from = to

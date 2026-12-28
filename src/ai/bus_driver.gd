@@ -128,6 +128,8 @@ func _sample(along: float) -> Transform3D:
 # --- Each tick -----------------------------------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:
+	if not is_instance_valid(blocked_by):
+		blocked_by = null
 	if _car.driver == null:
 		_since += delta
 		_next_look -= delta
@@ -146,7 +148,7 @@ func _physics_process(delta: float) -> void:
 		_stuck = 0.0
 		_held = 0.0
 	_blink()
-	var waits := _car.speed < 0.3 and not stands() and is_instance_valid(blocked_by)
+	var waits := _car.speed < 0.3 and not stands() and blocked_by != null
 	blocked_for = blocked_for + delta if waits else 0.0
 	_toot(delta)
 

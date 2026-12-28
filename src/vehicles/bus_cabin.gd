@@ -58,7 +58,8 @@ func _init() -> void:
 		var ramp := ConvexPolygonShape3D.new()
 		var points := PackedVector3Array()
 		for s: float in [-1.0, 1.0]:
-			points.append_array([Vector3(1.0, FLOOR, z + s * HALF_DOOR), Vector3(1.0, 0.0, z + s * HALF_DOOR), Vector3(2.05, 0.02, z + s * 0.95), Vector3(2.05, 0.0, z + s * 0.95)])
+			points.append_array([Vector3(1.0, FLOOR, z + s * HALF_DOOR), Vector3(1.22, FLOOR, z + s * HALF_DOOR), Vector3(1.0, 0.0, z + s * HALF_DOOR),
+				Vector3(2.2, 0.02, z + s * 0.95), Vector3(2.2, 0.0, z + s * 0.95)])
 		ramp.points = points
 		_ramps.append(_add(ramp, Vector3.ZERO))
 	_box(Vector3(1.17, FLOOR - 0.1, from), Vector3(1.3, 2.6, 5.0))

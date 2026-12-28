@@ -370,7 +370,7 @@ func send_in(person: Pedestrian, door: Vector3) -> void:
 
 
 ## Someone gets off here and walks on along the nearest pavement. False if there is none, or enough people are about.
-func step_off(at: Vector3) -> bool:
+func step_off(at: Vector3, extra := 0) -> bool:
 	var best := 12.0
 	var step := Vector2i(-1, 0)
 	for near in _near_steps:
@@ -378,7 +378,7 @@ func step_off(at: Vector3) -> bool:
 		if away < best:
 			best = away
 			step = near
-	if step.x < 0 or people.size() >= max_people:
+	if step.x < 0 or people.size() >= max_people + extra:
 		return false
 	_walker(at, footpaths[step.x], step.y)
 	return true

@@ -15,6 +15,7 @@ const CLOSE := 60.0  # metres a bus keeps from the next while both are only numb
 const NEAR := 26.0  # as near as this the inside is solid
 const SEATED := 70.0  # metres up to which one sees who sits inside
 const MOST_SEATED := 12
+const MORE_PEOPLE := 6  # that may get off though the streets are as full as they get
 const ANIMATED := 25.0
 const HEARS := 28.0  # metres at which a driver takes a shot as meant for his bus
 const FRIGHT := 14.0  # seconds a bus stands after something has happened
@@ -68,6 +69,7 @@ var _fresh := 2  # plans during which buses may appear anywhere, because she has
 var _resting := 0.0
 var _sitters: Array[Sitter] = []
 var _boarding: Array[Array] = []  # [pedestrian, bus]
+var _leaving: Array[Array] = []  # [pedestrian, bus, door]
 var _refresh := 0.0
 var _told := 0.0  # seconds until the driver explains the fare again
 var _query := PhysicsShapeQueryParameters3D.new()
@@ -568,8 +570,10 @@ func sit_down() -> void:
 
 func _reached_stop(bus: Bus) -> void:
 	bus.let_out = false
-	bus.full = clampf(bus.full + _rng.randf_range(-0.25, 0.25), 0.0, _crowd(day.hour) + 0.1)
-	if bus.car.global_position.distance_to(game.player.global_position) > 90.0:
+	var away := bus.car.global_position.distance_to(game.player.global_position)
+	if away > SEATED:  # else it is only those who are seen to get on and off
+		bus.full = clampf(bus.full + _rng.randf_range(-0.25, 0.25), 0.0, _crowd(day.hour) + 0.1)
+	if away > 90.0:
 		return
 	var going := _rng.randi_range(1, 4)
 	for person in game.population.people:
@@ -602,13 +606,32 @@ func _swallow(person: Pedestrian) -> void:
 	person.queue_free()
 
 
-## Someone comes out of a door and walks on along the pavement.
+## Someone comes out of a door and walks on along the pavement. Null if enough people are about.
 func _step_off(bus: Bus, which: int) -> Pedestrian:
 	var town := game.population
 	var before := town.people.size()
-	if not town.step_off(bus.cabin.by_door(which, 1.5)) or town.people.size() == before:
+	if not town.step_off(bus.cabin.by_door(which, 0.6), MORE_PEOPLE) or town.people.size() == before:
 		return null
-	return town.people[-1]
+	var person := town.people[-1]
+	person.collision_mask |= BusCabin.LAYER
+	town.send_in(person, bus.cabin.by_door(which, 3.0))
+	_leaving.append([person, bus, which])
+	return person
+
+
+## Those who got off go their own way once they are clear of the door.
+func _see_off() -> void:
+	for i in range(_leaving.size() - 1, -1, -1):
+		if not is_instance_valid(_leaving[i][0]):
+			_leaving.remove_at(i)
+			continue
+		var person := _leaving[i][0] as Pedestrian
+		var bus: Bus = _leaving[i][1]
+		if is_instance_valid(bus.cabin) and bus.cabin.holds(person.global_position) or is_instance_valid(bus.cabin) and bus.cabin.in_door(person.global_position):
+			continue
+		person._door = Vector3.INF
+		person.collision_mask &= ~BusCabin.LAYER
+		_leaving.remove_at(i)
 
 
 ## Those who wait walk to the door once it is open, and a few passengers get off.
@@ -620,12 +643,23 @@ func _board() -> void:
 			_boarding.remove_at(i)
 			continue
 		var who := person as Pedestrian
-		if bus.driver.doing != BusDriver.Doing.OPEN or who.mood == Pedestrian.Mood.FLEE or bus.driver.alarm > 0.0:
+		if who.mood == Pedestrian.Mood.FLEE or bus.driver.alarm > 0.0:
+			who._door = Vector3.INF
+			_boarding.remove_at(i)
 			continue
-		if who.pose != &"" and bus.driver.clock > 1.2:
-			var p := bus.car.global_transform.affine_inverse() * who.global_position
-			who.collision_mask |= BusCabin.LAYER  # up the step
-			game.population.send_in(who, bus.cabin.by_door(0 if p.z < -1.9 else 1, 0.5))
+		var p := bus.cabin.global_transform.affine_inverse() * who.global_position
+		var which := 0 if p.z < -1.9 else 1
+		if who.pose != &"":
+			if bus.driver.doing == BusDriver.Doing.OPEN and bus.driver.clock > 1.2:
+				who.collision_mask |= BusCabin.LAYER  # up the step
+				# First to a place before the door: from the side they would walk into the wall.
+				game.population.send_in(who, bus.cabin.by_door(which, 2.0 if absf(p.z - BusCabin.DOORWAYS[which]) > 0.35 else 0.3))
+		elif p.x < 0.85 and p.x > -1.2:
+			_boarding.remove_at(i)
+			_swallow(who)
+			bus.full = minf(bus.full + 1.0 / MOST_SEATED, 1.0)
+		elif absf(p.z - BusCabin.DOORWAYS[which]) < 0.35 or Vector2(p.x - 2.0, p.z - BusCabin.DOORWAYS[which]).length() < 0.8:
+			who._door = bus.cabin.by_door(which, 0.3)
 	for bus in real:
 		if bus.driver.doing != BusDriver.Doing.OPEN and bus.driver.doing != BusDriver.Doing.CLOSING:
 			continue
@@ -638,8 +672,8 @@ func _board() -> void:
 		if bus.driver.doing == BusDriver.Doing.OPEN and bus.driver.clock > 0.4 and not bus.let_out and bus.driver.alarm <= 0.0:
 			bus.let_out = true
 			for which in 2:
-				if bus.full > 0.1 and _rng.randf() < 0.55:
-					_step_off(bus, which)
+				if bus.full > 0.1 and _rng.randf() < 0.55 and _step_off(bus, which):
+					bus.full = maxf(bus.full - 1.0 / MOST_SEATED, 0.0)
 
 
 # --- Passengers and lamps ------------------------------------------------------------------------------------------
@@ -651,6 +685,7 @@ func _process(delta: float) -> void:
 	_refresh = 0.12
 	for bus in real:
 		bus.cabin.light(day.night > 0.3)
+	_see_off()
 	_board()
 	_seat(game.player.global_position)
 

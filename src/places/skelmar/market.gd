@@ -47,6 +47,7 @@ const QUIET := "Nothing is dear and nothing is cheap. The clerk at the scales ha
 const BOOTS := {
 	&"hatch": 8, &"saloon": 9, &"coupe": 7, &"sports": 6, &"pickup": 12, &"van": 14, &"taxi": 9, &"patrol": 8, &"lorry": 16, &"farm_truck": 11,
 	&"tourer": 7, &"ambulance": 8, &"fire_engine": 7, &"school_bus": 13, &"estate": 10, &"supercar": 6, &"rocket_truck": 6, &"field_car": 8, &"troop_lorry": 16, &"armoured_car": 7,
+	&"box_van": 15,
 }
 const SOME_BOOT := 7
 

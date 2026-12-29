@@ -5,7 +5,9 @@ Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 27 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
-- **The newest Mac app, `build/Tidebreak-28-dec-motorcycles.app`** (1.1 GB), was made on 28 Dec 2026 from the same files as `main` at 1ca8392: the articulated lorry, and motorcycles in the streets, the traffic, the garage and the shops.
+- **The newest Mac app, `build/Tidebreak-28-dec-races.app`** (1.1 GB), was made on 28 Dec 2026 from the game files of pull request 58: lorry, motorcycles, traffic repairs, and side roads that wait during street races.
+  Checked: first start with an empty data folder; its data, drawn for 150 s from the start of the story, without script errors, and the pictures looked right (60 frames a second). No race driven in it, not played.
+- **The Mac app before it, `build/Tidebreak-28-dec-motorcycles.app`** (1.1 GB), was made on 28 Dec 2026 from the same files as `main` at 1ca8392: the articulated lorry, and motorcycles in the streets, the traffic, the garage and the shops.
   Checked: first start with an empty data folder, everything loaded after 134 s, no error or warning before it was told to quit. Not played, and its picture was not looked at.
 - **An earlier Mac app of that day, `build/Tidebreak-28-dec.app`,** was made on 28 Dec 2026 from `main` at 88edd9d: the trawler, the fast inflatable and the four work vehicles; motorcycles are in it, but not yet in the streets or the garage.
   Checked with a data folder of its own: first start and a second one without script errors, everything loaded after 5 s on the second. Not played. `Tidebreak.app` beside it is the one before.
@@ -48,7 +50,13 @@ Skelmar), lead (Ines Varga), story, look and music.
   - *It locks for good* in 5 of 40 runs on `main` and 6 of 40 with the repairs: cars from all sides stand in the middle, most hold the junction as booked and nobody has room to back up. The refuse lorry is there in most of them, 1 to 4 m off its lane in the bend of road 96. Nobody is taken away while Ines can see him.
   - *The garage's driver swings 5 m wide* into road 96 and meets whoever comes: 10 of 438 cars arrived with more than a tenth of damage on `main`, 6 of 452 with the repairs. Hence `test_delivery_to_places` ("race_long_way: 22 m away, health 882") failed once on GitHub (run 52338539218) and passed on the second try.
   - Both may have one cause with the post at 55 into 17: bends sharper than the cars can turn.
-- **Known causes of second tries:** `test_refuse_traffic` (cars knotted in a junction, also on `main` before 28 Dec 2026, see above) and `test_races_skelmar` (cross traffic drives onto the course at one of 14 junctions. Whether side roads should wait during a race is for the user to decide).
+- **Side roads wait during street races** (28 Dec 2026, decided by the user; pull request 58): whoever comes from a road that is not part of the course waits at the line of every junction the race still has to come through (`RoadGraph.raced`, set by `Races`).
+  Each opens when the last racer still in the race is through for the last time. In Port Maren the cars on the course itself stay, by the user's choice.
+  - *Counted* with a stand-in at the wheel, ten races, three runs each: cars from the side before the last racer was through, Port Maren 135 before and 0 after, Skelmar 28 and 0. Touches with ordinary cars in Port Maren 192 and 109, of these with cars from the side 64 and 0.
+    What is left are cars on the course; "The Long Way Round" is the roughest. If the races still feel unfair: close the courses as on Skelmar, or fewer cars there (`Races._line_up`, 9 now).
+  - *The price:* queues of up to 5 cars, the longest wait seen 71 s. Cars still standing 25 s after a race: 33 before, 30 after, nearly all behind the racers' cars, which stay parked past the finish.
+  - Cars come to rest up to 1.2 m past their line (measured, 14 kinds), hence `OVER_LINE`. Trams do not wait; on Skelmar the hours and `roads_taken` see to that, not checked for every course.
+- **Known causes of second tries:** `test_refuse_traffic` (cars knotted in a junction, also on `main` before 28 Dec 2026, see above) and `test_races_skelmar` (cross traffic drove onto the course at one of 14 junctions: side roads wait since pull request 58).
 - **`test_pursuit` fails now and then** ("the driver did not run", 3 of 360 on `main` at 29ad09d, 8 of 360 with the lorry): the test turns a driver out of a car that still rolls at 37 km/h, and the next car in the lane beside it knocks them down.
 - **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off, 2 runs in 18; since the drivers were mended on 27 Dec 1 in 18, somebody 4.9 m from the fire), `test_field_forces` (the patrol got only 9 to 15 m;
   mended 27 Dec: it set out towards a stop behind it and backed off the ground that was there; 6 of 6 since),

@@ -5,7 +5,10 @@ Skelmar), lead (Ines Varga), story, look and music.
 
 ## Where things stand, 27 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
-- **The newest Mac app, `build/Tidebreak-28-dec-races.app`** (1.1 GB), was made on 28 Dec 2026 from the game files of pull request 58: lorry, motorcycles, traffic repairs, and side roads that wait during street races.
+- **First public release, v0.1.0** (28 Dec 2026, asked for by the user; a pre-release on GitHub): `Tidebreak-Mac.zip` and `Tidebreak-Windows.zip`, both from `main` at 7e0d078, whose tests had passed. Copies: `build/Tidebreak-Mac-28-dec-2.zip` and `build/Tidebreak-Windows-28-dec-2.zip`.
+  On Windows the whole game is inside `Tidebreak.exe`, without a `.pck` beside it: `embed_pck`, the size check in `package.sh` and the line in the read-me were changed for this build only, in the worktree `windows-build`. The Mac zip was packed by hand with a read-me of its own and the licences.
+  Checked: the Mac app and the data inside the `.exe` ran 3600 frames each without a picture and without script errors; pictures from the data of the `.exe`, drawn on the Mac, looked right; no private paths or addresses in the files. **The `.exe` has not been started on a PC.** Neither was played. Windows stays frozen.
+- **The newest Mac app before the release, `build/Tidebreak-28-dec-races.app`** (1.1 GB), was made on 28 Dec 2026 from the game files of pull request 58: lorry, motorcycles, traffic repairs, and side roads that wait during street races.
   Checked: first start with an empty data folder; its data, drawn for 150 s from the start of the story, without script errors, and the pictures looked right (60 frames a second). No race driven in it, not played.
 - **The Mac app before it, `build/Tidebreak-28-dec-motorcycles.app`** (1.1 GB), was made on 28 Dec 2026 from the same files as `main` at 1ca8392: the articulated lorry, and motorcycles in the streets, the traffic, the garage and the shops.
   Checked: first start with an empty data folder, everything loaded after 134 s, no error or warning before it was told to quit. Not played, and its picture was not looked at.
@@ -26,7 +29,7 @@ Skelmar), lead (Ines Varga), story, look and music.
   `Tidebreak-28-dec-air-base.app` (dc1e3ab) is the one before the buses.
 - **The Mac app with phase 3 of the places** was made on 27 Dec 2026 from `main` at 5699517: now `Tidebreak-places-phase-3.app` in `.claude/worktrees/places/build/`. It has all that `main` had then, the air base and the heavier Hammerman too.
   Checked: it starts and runs for 75 s without errors. Not played.
-- **The newest Windows zip, `build/Tidebreak-Windows-28-dec.zip`** (998 MB), was made on 28 Dec 2026 from `main` at 50b21f3 because the user asked for this one build: with the lorry, without motorcycles in the streets, the garage and the shops.
+- **The Windows zip before the release, `build/Tidebreak-Windows-28-dec.zip`** (998 MB), was made on 28 Dec 2026 from `main` at 50b21f3 because the user asked for this one build: with the lorry, without motorcycles in the streets, the garage and the shops.
   Import and export ran without errors, and its data ran twice for 3600 frames on the Mac without a picture and without script errors. **The `.exe` has not been started yet:** the user wants to try it on a PC. The zip of 25 Dec is unchanged.
 - **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak-places-phase-2.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
   Mac was busy; Windows stays frozen, and the zip of 25 Dec in `build/` is unchanged. Its data was run on the Mac without a picture; the `.exe` has never been started, and the new light of the rooms was never seen on Windows.

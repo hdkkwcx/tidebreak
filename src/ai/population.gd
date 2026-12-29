@@ -40,6 +40,7 @@ const AWAITED := &"awaited"  # meta on whoever an ambulance or a fire engine is 
 const LIES := &"lies"  # meta on a motorcycle whose rider came off: since when
 const LEFT_LYING := 40.0  # seconds before such a one is fetched, once nobody looks
 const ATTEMPTS := 10
+const SETS_OFF := 0.6  # share of the speed limit at which a car appears
 const SURVEY_STEP := 18.0
 const SPOT_REACH := 115.0
 const TOO_HIGH := 130.0
@@ -286,7 +287,7 @@ func _spawn_car() -> bool:
 	var lane := rng.randi_range(0, road.lanes - 1)
 	var along := rng.randf_range(TrafficDriver.INSET, road.length - TrafficDriver.INSET)
 	var spot := graph.lane_transform(id, from_a, lane, along)
-	if not _in_ring(spot.origin, car_ring) or _in_view(spot.origin):
+	if not _in_ring(spot.origin, car_ring) or _in_view(spot.origin) or _too_late_for_race(id, from_a, along):
 		return false
 	for node in get_tree().get_nodes_in_group("vehicles"):
 		if (node as Node3D).global_position.distance_to(spot.origin) < 14.0:
@@ -297,7 +298,7 @@ func _spawn_car() -> bool:
 	var car: Car = make_car_of.call(life.mix(spot.origin))
 	car.transform = spot.translated(Vector3.UP * 0.3)
 	add_child(car)
-	car.linear_velocity = -spot.basis.z * road.speed_limit * 0.6
+	car.linear_velocity = -spot.basis.z * road.speed_limit * SETS_OFF
 	var driver := RiderDriver.new() if car is Bike else TrafficDriver.new()
 	driver.graph = graph
 	driver.signals = signals
@@ -311,6 +312,16 @@ func _spawn_car() -> bool:
 		Occupant.seat(car, person)
 	cars.append(car)
 	return true
+
+
+## Whether a car put there could no longer stop before a junction that a race has yet to come through.
+func _too_late_for_race(id: int, from_a: bool, along: float) -> bool:
+	var road := graph.roads[id]
+	var junction := road.b if from_a else road.a
+	if not graph.raced.has(junction) or graph.raced[junction].has(id):
+		return false
+	var speed := road.speed_limit * SETS_OFF
+	return road.length - TrafficDriver.INSET - along < speed * speed / (2.0 * TrafficDriver.COMFORT_BRAKING) + 6.0
 
 
 func _on_stranded(car: Car) -> void:

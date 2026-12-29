@@ -39,6 +39,7 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 ### Two islands
 - `Atlas` is the whole world as one map: roads, footpaths, heights, districts. `game.graph` is its graph. It starts as Port Maren and `grown` fires when Skelmar joins,
   so do not keep sizes. Port Maren's ids come first; the bridge is its last road. `PortMaren.city_at(at)` gives the city a place belongs to.
+- `RoadGraph.raced` (junction -> roads of the course) is set by `Races` during a street race: a `TrafficDriver` on any other road does not book such a junction. Each opens when the last racer is through for the last time.
 - `RoadGraph.shut_road(id, closed)` keeps traffic and routes off a road. `route(from, to, true)` ignores that: police and getaways use it.
 - `Crossing` holds the numbers of the bridge, `SkelmarMap` those of the island. `SkelmarMap.at()` and `local()` turn island coordinates into world ones and back.
 - `Ladder.stand(foot, high, landing)` makes something climbable; take it out of `Ladder.all` when it goes. `Ladder.draw()` builds its look.

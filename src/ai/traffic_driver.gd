@@ -23,6 +23,7 @@ const BACK_UP := 7.5  # metres it backs up then
 const WORK_ROOM := 9.5  # metres kept free behind an ambulance or a fire engine whose crew is out
 const SIREN_REACH := 45.0  # metres from a junction at which others leave it to a car with a siren
 const HALTED := 2.0  # seconds after which one that stands in a junction is not on its way any more
+const OVER_LINE := 1.6  # metres past its line at which it is on its way: whoever stops there comes to rest up to 1.2 past it
 const OVERSTAYED := 10.0  # seconds a car may stand in a junction before the others stop waiting for it
 
 ## Service vehicles at the roadside with their crew at work behind them. Nobody drives up close.
@@ -348,8 +349,15 @@ func _line_before(_junction: int) -> float:
 	return 2.5 + maxf(_car.body_size.z * 0.5 - LINE_FITS, 0.0) + float(graph.setbacks.get(Vector3i(road_id, int(from_a), lane), 0.0))
 
 
+## Whether a street race has yet to come through a junction, and this road is not part of its course.
+func _waits_for_race(junction: int) -> bool:
+	return graph.raced.has(junction) and not graph.raced[junction].has(road_id)
+
+
 ## Books the way through a junction. Refused while someone is crossing it, or when there is no room to get out on the far side.
 func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
+	if _booked != junction and _waits_for_race(junction) and to_exit > _line_before(junction) - OVER_LINE:  # further on it would stand in the way
+		return false
 	if graph.links[junction].size() < 3:
 		return true  # a bend in the road
 	if _booked == junction:
@@ -360,7 +368,7 @@ func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
 	if not _room_beyond() or _siren_at(junction):
 		return false
 	var path := _way_over()
-	if graph.asked.has(junction) and not _may_go_before(graph.asked[junction], path):
+	if graph.asked.has(junction) and not _may_go_before(graph.asked[junction], path, junction):
 		return false
 	var crossing: Array = graph.crossing.get_or_add(junction, [])
 	for other: TrafficDriver in crossing:
@@ -375,9 +383,9 @@ func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
 	return true
 
 
-## A bus that has waited long for a gap goes before all whose way meets its own.
-func _may_go_before(bus: Variant, path: PackedVector3Array) -> bool:
-	return bus == self or not is_instance_valid(bus) or not _meets(path, (bus as TrafficDriver)._way_over())
+## A bus that has waited long for a gap goes before all whose way meets its own, unless it has to wait for a race itself.
+func _may_go_before(bus: Variant, path: PackedVector3Array, junction: int) -> bool:
+	return bus == self or not is_instance_valid(bus) or (bus as TrafficDriver)._waits_for_race(junction) or not _meets(path, (bus as TrafficDriver)._way_over())
 
 
 ## Points along its way through the junction ahead.

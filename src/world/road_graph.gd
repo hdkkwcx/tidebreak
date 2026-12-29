@@ -40,6 +40,7 @@ var roads: Array[Road] = []
 var links: Dictionary[int, PackedInt32Array] = {}  # junction -> road indices
 var crossing: Dictionary[int, Array] = {}  # junction -> the TrafficDrivers with the right to cross it now
 var asked: Dictionary[int, Node] = {}  # per junction, the bus that has waited so long that it goes next
+var raced: Dictionary[int, Dictionary] = {}  # junctions a street race has yet to come through -> the roads of its course
 
 ## Stop lines further back than usual, for the sake of trams that turn: (road, 1 if from its a, lane) -> metres.
 var setbacks: Dictionary[Vector3i, float] = {}

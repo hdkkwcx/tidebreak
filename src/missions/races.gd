@@ -15,6 +15,7 @@ const AWAY := 14.0  # seconds she may be out of her car
 const HALVED := 0.5  # share of the prize once she has won
 const COUNT := 3.6  # seconds from the grid to the start
 const NARROW := 60.0  # metres of a narrow start before anyone can overtake
+const TAIL := 12.0  # metres past a junction at which a racer is out of its way
 const PLACES := ["1st", "2nd", "3rd", "4th", "5th", "6th"]
 const NAMES: Array[String] = ["Dorn", "Silke", "Yannick", "Pelle", "Roza"]
 
@@ -52,6 +53,7 @@ var _marks: RaceMarks
 var _rivals: Array[Car] = []
 var _drivers: Array[Node] = []
 var _done: Array[Dictionary] = []  # those across the line, in order: {name, time}, name empty for her
+var _to_pass: Dictionary[int, float] = {}  # junctions that side roads still have to leave free -> how far along the course they are
 var _progress := 0.0
 var _gate := 0
 var _ride := {}  # her car as it came to the line, to race again in
@@ -291,6 +293,9 @@ func _line_up() -> void:
 	game.prepare_ground.call(line.start.origin)
 	if not RACES.has(running):
 		_close_roads()
+	_to_pass = line.passes(game.graph)
+	for junction in _to_pass:
+		game.graph.raced[junction] = line.roads
 	for node in get_tree().get_nodes_in_group("vehicles"):  # the road is swept first
 		if node != game.player.car and node != _ride.node and (node as Node3D).global_position.distance_to(line.start.origin) < 75.0 and not game.moorings.claim(node) and CarDelivery.bay_of(node).is_empty():
 			node.queue_free()
@@ -463,6 +468,7 @@ func _physics_process(delta: float) -> void:
 	_follow_rivals()
 	if not _mission.running:
 		return
+	_open_side_roads()
 	game.hud.race = _board(_place(), "Go" if clock < 1.1 else "")
 
 
@@ -499,6 +505,19 @@ func _follow_rivals() -> void:
 			_cross(NAMES[i])
 	if not _done.is_empty() and clock - _done[0].time > SLOWEST:
 		_mission.fail("Too late. They have taken in the marks")
+
+
+## Whoever waits in a side road may go once the last racer is through for the last time.
+func _open_side_roads() -> void:
+	var last := _progress
+	for i in _drivers.size():
+		var driver: Node = _drivers[i]
+		if is_instance_valid(driver) and not driver.finished and is_instance_valid(_rivals[i]) and not _rivals[i].wrecked:
+			last = minf(last, driver.progress)
+	for junction: int in _to_pass.keys():
+		if last > _to_pass[junction] + TAIL:
+			_to_pass.erase(junction)
+			game.graph.raced.erase(junction)
 
 
 func _cross(name: String) -> void:
@@ -549,6 +568,9 @@ func _clear() -> void:
 	if is_instance_valid(_marks):
 		_marks.queue_free()
 	_marks = null
+	for junction in _to_pass:
+		game.graph.raced.erase(junction)
+	_to_pass.clear()
 	for road in _closed:
 		game.graph.shut_road(road, false)
 	if not _closed.is_empty():

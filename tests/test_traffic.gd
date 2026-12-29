@@ -212,6 +212,41 @@ func test_whoever_is_over_the_line_gets_out_before_a_race() -> void:
 	graph.raced[0] = course
 	await physics_frames(TICKS * 8)
 	check(is_instance_valid(driver) and driver.roads_driven == 1, "it stopped over its line")
+	# The same without having booked its way.
+	var late := _towards(graph, 2, 91.3, 3)
+	await physics_frames(TICKS * 8)
+	check(is_instance_valid(late) and late.roads_driven == 1, "it waits where it stands in the way")
+
+
+func test_nobody_appears_too_late_to_stop_for_a_race() -> void:
+	var graph := _crossing()
+	var streets := Population.new()
+	streets.graph = graph
+	streets.max_cars = 0
+	streets.max_people = 0
+	streets.car_ring = Vector2(0, 500)
+	streets.make_car = func() -> Car: return Car.new()
+	var her := Node3D.new()
+	add_child(her)
+	streets.focus = her
+	add_child(streets)
+	await physics_frames(2)
+	var nearest: Array[float] = [INF, INF]  # on the way to the junction: without a race, and with one
+	for race in 2:
+		if race == 1:
+			var course: Dictionary[int, bool] = {0: true, 1: true}
+			graph.raced[0] = course
+		for i in 400:
+			streets._near_roads = PackedInt32Array([2])
+			if not streets._spawn_car():
+				continue
+			var car: Car = streets.cars.pop_back()
+			var driver: TrafficDriver = car.get_children().filter(func(one: Node) -> bool: return one is TrafficDriver)[0]
+			if not driver.from_a:
+				nearest[race] = minf(nearest[race], driver._exit_distance() - driver.distance)
+			car.free()
+	check(nearest[0] < 5.0, "without a race the nearest is %.1f m off: this shows nothing" % nearest[0])
+	check(nearest[1] > 14.0 and nearest[1] < 40.0, "one appears %.1f m before the race" % nearest[1])
 
 
 func test_nobody_picks_a_turn_no_car_can_make() -> void:

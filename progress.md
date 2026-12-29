@@ -6,7 +6,7 @@ Skelmar), lead (Ines Varga), story, look and music.
 ## Where things stand, 27 Dec 2026
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
 - **First public release, v0.1.0** (28 Dec 2026, asked for by the user; a pre-release on GitHub): `Tidebreak-Mac.zip` and `Tidebreak-Windows.zip`, both from `main` at 7e0d078, whose tests had passed. Copies: `build/Tidebreak-Mac-28-dec-2.zip` and `build/Tidebreak-Windows-28-dec-2.zip`.
-  On Windows the whole game is inside `Tidebreak.exe`, without a `.pck` beside it: `embed_pck`, the size check in `package.sh` and the line in the read-me were changed for this build only, in the worktree `windows-build`. The Mac zip was packed by hand with a read-me of its own and the licences.
+  On Windows the whole game is inside `Tidebreak.exe`, without a `.pck` beside it: `embed_pck`, the size check in `package.sh` and the line in the read-me were changed for this build only, kept in `build/Tidebreak-v0.1.0-windows.patch` (not in Git). The Mac zip was packed by hand with a read-me of its own and the licences.
   Checked: the Mac app and the data inside the `.exe` ran 3600 frames each without a picture and without script errors; pictures from the data of the `.exe`, drawn on the Mac, looked right; no private paths or addresses in the files. **The `.exe` has not been started on a PC.** Neither was played. Windows stays frozen.
 - **The newest Mac app before the release, `build/Tidebreak-28-dec-races.app`** (1.1 GB), was made on 28 Dec 2026 from the game files of pull request 58: lorry, motorcycles, traffic repairs, and side roads that wait during street races.
   Checked: first start with an empty data folder; its data, drawn for 150 s from the start of the story, without script errors, and the pictures looked right (60 frames a second). No race driven in it, not played.
@@ -21,18 +21,12 @@ Skelmar), lead (Ines Varga), story, look and music.
 - **The build of 26 Dec 2026 at 23:40** came from `main` at b60eeca. New in it: armour for the two special cars, the twilight sky and coastal water, and a map that redraws less.
   Checked: it starts to the title without errors, and pictures from its own files (title, a street at dusk, the battered supercar). Not played.
   Not in it: the jeweller, the antiques shop and the constabulary, unfinished then (they are in the builds of the next line). Builds before: `Tidebreak-26-dec-evening.app` (20:57), `Tidebreak-previous.app` (09:13). `saved-games-2026-12-26-late` is a copy of the saves.
-- **The Mac app in `.claude/worktrees/places/build/`** was made again on 27 Dec 2026 from `main` at a67e7e3, the same game as the one in `build/`. Checked: it starts and quits (24 s) without script errors. Not played.
-- **The Mac app with the open road through the power station** was made on 27 Dec 2026 from `main` at f297f2c: now `Tidebreak-station-road.app` in `.claude/worktrees/places/build/`. Checked: the first start ran to its end (24 s) without script errors; one engine message at quitting about a camera not released. Not played.
-- **The Mac app with all seven phases of the places** was made on 27 Dec 2026 from `main` at 68bf008: now `Tidebreak-places-phase-7.app` in `.claude/worktrees/places/build/`. Checked: the first start ran to its end (49 s) without script errors. Not played.
-  Builds before it, in the same folder: `Tidebreak-places-phase-4.app`, `-phase-3.app`, `-phase-2.app`. The app in `build/` of the main folder is newer.
+- **Builds of the places from 27 Dec 2026, deleted on 29 Dec 2026** with their worktree. All were older than v0.1.0 and never played. To build one again, `main` at: 1ad6431 (phases 1 and 2, Mac and Windows), 5699517 (phase 3), 68bf008 (all seven phases),
+  f297f2c (the open road through the power station), a67e7e3 (the same game as `build/Tidebreak.app`). The commit of phase 4 was not noted; 6b9a039 is where that phase came into `main`.
 - **The Mac app with the air base and the buses** was made on 28 Dec 2026 from `main` at c627f14: `build/Tidebreak-28-dec-buses-2.app`. `Tidebreak-28-dec-buses.app` (17d5709) has the faults told under "What hid behind second tries": do not play that one.
   `Tidebreak-28-dec-air-base.app` (dc1e3ab) is the one before the buses.
-- **The Mac app with phase 3 of the places** was made on 27 Dec 2026 from `main` at 5699517: now `Tidebreak-places-phase-3.app` in `.claude/worktrees/places/build/`. It has all that `main` had then, the air base and the heavier Hammerman too.
-  Checked: it starts and runs for 75 s without errors. Not played.
 - **The Windows zip before the release, `build/Tidebreak-Windows-28-dec.zip`** (998 MB), was made on 28 Dec 2026 from `main` at 50b21f3 because the user asked for this one build: with the lorry, without motorcycles in the streets, the garage and the shops.
   Import and export ran without errors, and its data ran twice for 3600 frames on the Mac without a picture and without script errors. **The `.exe` has not been started yet:** the user wants to try it on a PC. The zip of 25 Dec is unchanged.
-- **Builds with phases 1 and 2 of the places,** both from 1ad6431 on 27 Dec 2026, without helicopters: `Tidebreak-places-phase-2.app` and `Tidebreak-Windows.zip` in `.claude/worktrees/places/build/`. The Windows zip was a single request, as the
-  Mac was busy; Windows stays frozen, and the zip of 25 Dec in `build/` is unchanged. Its data was run on the Mac without a picture; the `.exe` has never been started, and the new light of the rooms was never seen on Windows.
 - **Nobody is sent over ground that is not loaded** (28 Dec 2026): a van drove over the edge of the loaded streets and fell out of the world (`test_rounds`: "the round ended by itself"). Only the stop and the start were looked at, not the way between.
   `WayIn.search` now looks at the whole way, which goes for rounds, ambulance, fire engine, school bus and cars from the garage. Until the ground is there no way is found, and they ask again. Test: `test_no_way_leads_over_missing_ground`.
 - **Every bin can be brought back** (28 Dec 2026): about one refuse round in ten left an emptied bin in the road (`test_refuse_round`: "a bin is not back in its place"). It had stood beside the lorry's tail, 3.6 m behind the middle, where the loader gets past with free hands
@@ -783,7 +777,7 @@ Done after the user finished the story (24 Dec 2026), and not yet judged in play
 
 ## State of play
 - `main` holds the whole game: `godot --path .` starts it in Port Maren. New work gets a branch of its own.
-- The helpers' worktrees in `.claude/worktrees` are all merged and can go. `agent-a9d8ae6937c5ed918` still holds the first draft of the tram changes, which `main` has in a better form.
+- The old worktrees in `.claude/worktrees` were removed on 29 Dec 2026, all merged before; their branches are still there. Their measuring scripts, notes and trial sounds are in `captures/from-worktrees/` on the Mac (not in Git), without pictures and logs.
 - The city, vehicles, audio and characters branches are merged. Characters use the user's Universal Base Characters pack (CC0).
 - Every test passes with no script or engine errors when merged to `main`.
 - Frame times on 25 Dec 2026: 9 to 13 ms median in Port Maren and up to 14 ms in Skelmar's towers, with 26 cars and 60 people at most near the player.

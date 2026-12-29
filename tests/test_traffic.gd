@@ -182,6 +182,38 @@ func test_a_road_that_closes_ahead_is_not_entered() -> void:
 	check((graph.crossing.get(0, []) as Array).is_empty(), "the junction is still booked")
 
 
+## Roads 0 and 1 are the course: whoever comes along it goes on, whoever comes from the side waits until the race is through.
+func test_side_roads_wait_for_a_race() -> void:
+	var graph := _crossing()
+	var course: Dictionary[int, bool] = {0: true, 1: true}
+	graph.raced[0] = course
+	var aside := _towards(graph, 2, 40.0, 3)
+	var car: Car = aside.get_parent()
+	await physics_frames(TICKS * 12)
+	check(aside.roads_driven == 0 and absf(car.speed) < 0.3, "it drove on to the course")
+	check(car.global_position.x < -9.0 and car.global_position.x > -16.0, "it waits at x %.1f" % car.global_position.x)
+	graph.asked[0] = aside  # as a lorry does that has waited long
+	var along := _towards(graph, 0, 40.0, 1)
+	await physics_frames(TICKS * 10)
+	check(is_instance_valid(along) and along.roads_driven == 1, "a car on the course waits for one that may not go")
+	graph.asked.clear()
+	graph.raced.clear()
+	await physics_frames(TICKS * 8)
+	check(is_instance_valid(aside) and aside.roads_driven == 1, "it does not drive on after the race")
+
+
+## A car that has just set off over its line would stand in the way of the race if it stopped again.
+func test_whoever_is_over_the_line_gets_out_before_a_race() -> void:
+	var graph := _crossing()
+	var driver := _towards(graph, 2, 90.5, 3)
+	await physics_frames(20)
+	check(driver._booked == 0 and driver.distance < driver._exit_distance() - 0.5, "it is not just setting off")
+	var course: Dictionary[int, bool] = {0: true, 1: true}
+	graph.raced[0] = course
+	await physics_frames(TICKS * 8)
+	check(is_instance_valid(driver) and driver.roads_driven == 1, "it stopped over its line")
+
+
 func test_nobody_picks_a_turn_no_car_can_make() -> void:
 	var graph := RoadGraph.new()
 	var middle := graph.add_junction(Vector3.ZERO)

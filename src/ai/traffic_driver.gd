@@ -348,8 +348,15 @@ func _line_before(_junction: int) -> float:
 	return 2.5 + maxf(_car.body_size.z * 0.5 - LINE_FITS, 0.0) + float(graph.setbacks.get(Vector3i(road_id, int(from_a), lane), 0.0))
 
 
+## Whether a street race has yet to come through a junction, and this road is not part of its course.
+func _waits_for_race(junction: int) -> bool:
+	return graph.raced.has(junction) and not graph.raced[junction].has(road_id)
+
+
 ## Books the way through a junction. Refused while someone is crossing it, or when there is no room to get out on the far side.
 func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
+	if _booked != junction and _waits_for_race(junction):
+		return false
 	if graph.links[junction].size() < 3:
 		return true  # a bend in the road
 	if _booked == junction:
@@ -360,7 +367,7 @@ func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
 	if not _room_beyond() or _siren_at(junction):
 		return false
 	var path := _way_over()
-	if graph.asked.has(junction) and not _may_go_before(graph.asked[junction], path):
+	if graph.asked.has(junction) and not _may_go_before(graph.asked[junction], path, junction):
 		return false
 	var crossing: Array = graph.crossing.get_or_add(junction, [])
 	for other: TrafficDriver in crossing:
@@ -375,9 +382,9 @@ func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
 	return true
 
 
-## A bus that has waited long for a gap goes before all whose way meets its own.
-func _may_go_before(bus: Variant, path: PackedVector3Array) -> bool:
-	return bus == self or not is_instance_valid(bus) or not _meets(path, (bus as TrafficDriver)._way_over())
+## A bus that has waited long for a gap goes before all whose way meets its own, unless it has to wait for a race itself.
+func _may_go_before(bus: Variant, path: PackedVector3Array, junction: int) -> bool:
+	return bus == self or not is_instance_valid(bus) or (bus as TrafficDriver)._waits_for_race(junction) or not _meets(path, (bus as TrafficDriver)._way_over())
 
 
 ## Points along its way through the junction ahead.

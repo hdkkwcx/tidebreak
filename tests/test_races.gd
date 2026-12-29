@@ -129,6 +129,65 @@ func test_giving_up_and_trying_again() -> void:
 	check(game.races.running == &"" and game.races._rivals.is_empty(), "giving up leaves the race running")
 
 
+func test_every_course_knows_its_junctions() -> void:
+	var map := WorldMap.create(7)
+	for id in Races.RACES:
+		var race := Races.RACES[id]
+		var line := Races.lay(map, race)
+		var passes := line.passes(map.graph)
+		if race.get("boat", false):
+			check(passes.is_empty(), "%s goes by water and closes streets" % id)
+			continue
+		var route: Array = race.route
+		for i in route.size():
+			var through: bool = i > 0 and i < route.size() - 1 or route[0] == route[-1]
+			check(passes.has(map.names[route[i]]) == through, "%s: %s, on the way %s" % [id, route[i], through])
+		for junction in passes:
+			check(passes[junction] > line.length * (race.laps - 1.0) / race.laps - 1.0, "%s: junction %d opens a lap too soon" % [id, junction])
+
+
+## Side roads wait at a junction until the last who is still in the race has come through it, and no longer.
+func test_side_roads_open_behind_the_last_racer() -> void:
+	var world := await _city()
+	var game := world.game
+	var races := game.races
+	var start := races.line_of(&"high_road").start
+	game.prepare_ground.call(start.origin)
+	game.profile.money = 1000
+	var car := Car.create(&"coupe")
+	car.transform = start.translated(Vector3.UP * 0.4)
+	game.add_child(car)
+	game.player.enter_car(car)
+	await physics_frames(70)
+	races.enter(&"high_road")
+	for i in 900:
+		await physics_frames(1)
+		if races.clock > 0.1:
+			break
+	var passes := races.line.passes(game.graph)
+	var order: Array[int] = passes.keys()
+	order.sort_custom(func(a: int, b: int) -> bool: return passes[a] < passes[b])
+	check(game.graph.raced.size() == 5 and order.size() == 5, "%d of %d junctions are taken, not all 5" % [game.graph.raced.size(), order.size()])
+	var first := order[0]
+	check(races.line.roads.keys().all(func(road: int) -> bool: return game.graph.raced[first].has(road)), "the course itself has to wait")
+	for driver in races._drivers:  # only the figures count here
+		driver.set_physics_process(false)
+		driver.progress = passes[first] + 30.0
+	races._drivers[1].progress = passes[first] - 20.0
+	races._progress = passes[first] + 30.0
+	races._open_side_roads()
+	check(game.graph.raced.has(first), "it opened before the last had passed")
+	races._rivals[1].wrecked = true
+	races._open_side_roads()
+	check(not game.graph.raced.has(first), "it waits for a wreck")
+	check(game.graph.raced.has(order[-1]), "all of them opened at once")
+	game.director.abandon()
+	await physics_frames(5)
+	check(game.graph.raced.is_empty(), "%d junctions stay closed after the race" % game.graph.raced.size())
+	world.queue_free()
+	await physics_frames(3)
+
+
 ## A wreck may be taken away while the race goes on. Whoever is left still has to be let go when it ends.
 func test_a_rival_who_is_gone_holds_nobody_up() -> void:
 	var world := await _city()

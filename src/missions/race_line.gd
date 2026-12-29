@@ -7,6 +7,7 @@ const GATE_EVERY := 230.0  # a long road has gates along it too, or she could cu
 const RUN_UP := 30.0  # metres of road behind the start line, for the grid
 const WIDEST := 15.0  # radius of a turn from one road into another, where there is room, see `eased`
 const ASIDE := 12.0  # metres before and after such a turn over which the line leaves its lane
+const THROUGH := 20.0  # metres from the middle of a junction within which it runs through it: 14 on the widest bend, 30 where it starts beside one
 const TURN := 16.0  # metres before a corner off the roads at which the line begins to bend
 
 var points := PackedVector3Array()
@@ -380,6 +381,21 @@ func at(metres: float) -> Transform3D:
 	var spot := points[i - 1].lerp(points[i], clampf((metres - along[i - 1]) / maxf(span, 0.01), 0.0, 1.0))
 	var way := (points[i] - points[i - 1]) * Vector3(1, 0, 1)
 	return Transform3D(Basis.looking_at(way if way.length() > 0.01 else Vector3.FORWARD, Vector3.UP), spot)
+
+
+## The junctions it runs through -> how far along it does so for the last time.
+func passes(graph: RoadGraph) -> Dictionary[int, float]:
+	var out: Dictionary[int, float] = {}
+	for road in roads:
+		for junction: int in [graph.roads[road].a, graph.roads[road].b]:
+			var middle := graph.junctions[junction] * Vector3(1, 0, 1)
+			for i in range(points.size() - 1, 0, -1):
+				if out.has(junction):
+					break
+				var near := Geometry3D.get_closest_point_to_segment(middle, points[i - 1] * Vector3(1, 0, 1), points[i] * Vector3(1, 0, 1))
+				if near.distance_to(middle) < THROUGH:
+					out[junction] = along[i]
+	return out
 
 
 ## How far along someone is, looking only near where they last were: a course may cross itself, and laps repeat.

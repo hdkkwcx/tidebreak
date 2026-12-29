@@ -27,6 +27,11 @@ func test_every_course_runs_on_through_its_gates() -> void:
 		check(race.prizes[0] > last_prize, "%s pays less than an easier one" % id)
 		last_prize = race.prizes[0]
 		check(line.gates.size() >= 10 and is_equal_approx(line.gates[-1].along, line.length), "%s: %d gates, the last at %.0f of %.0f m" % [id, line.gates.size(), line.gates[-1].along, line.length])
+		if not race.get("boat", false):
+			var passes := line.passes(map.graph)
+			var route: Array = race.route
+			for i in range(1, route.size() - 1):  # it leaves the road before a junction that comes last before open land
+				check(route[i] is Vector3 or route[i + 1] is Vector3 or passes.has(map.names[route[i]]), "%s: side roads stay open at %s" % [id, route[i]])
 		var last := 0.0
 		for gate in line.gates:
 			check(gate.along > last + 40.0, "%s: gates %.0f m apart at %s" % [id, gate.along - last, gate.at.origin])

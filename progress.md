@@ -56,11 +56,13 @@ Skelmar), lead (Ines Varga), story, look and music.
     What is left are cars on the course; "The Long Way Round" is the roughest. If the races still feel unfair: close the courses as on Skelmar, or fewer cars there (`Races._line_up`, 9 now).
   - *The price:* queues of up to 5 cars, the longest wait seen 71 s. Cars still standing 25 s after a race: 33 before, 30 after, nearly all behind the racers' cars, which stay parked past the finish.
   - Cars come to rest up to 1.2 m past their line (measured, 14 kinds), hence `OVER_LINE`. Trams do not wait; on Skelmar the hours and `roads_taken` see to that, not checked for every course.
+- **To do: rivals wedge themselves in "Low Water"** (`test_races_skelmar_drives`, "held up for 9 s"): in 2 of 68 races on `main` at 3ad65cc (9.3 and 11.0 s) and 1 of 64 with pull request 58, whose GitHub run passed on the second try. Two racers cut the same corner, by (4488, 996) or (3750, 991),
+  and stand against each other or the roadside, or slip off the low road; backing out does not free them soon. No ordinary car was near.
 - **Known causes of second tries:** `test_refuse_traffic` (cars knotted in a junction, also on `main` before 28 Dec 2026, see above) and `test_races_skelmar` (cross traffic drove onto the course at one of 14 junctions: side roads wait since pull request 58).
 - **`test_pursuit` fails now and then** ("the driver did not run", 3 of 360 on `main` at 29ad09d, 8 of 360 with the lorry): the test turns a driver out of a car that still rolls at 37 km/h, and the next car in the lane beside it knocks them down.
 - **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off, 2 runs in 18; since the drivers were mended on 27 Dec 1 in 18, somebody 4.9 m from the fire), `test_field_forces` (the patrol got only 9 to 15 m;
   mended 27 Dec: it set out towards a stop behind it and backed off the ground that was there; 6 of 6 since),
-  `test_races_skelmar_drives` (Low Water: Pelle held up; once, with the Mac very busy, then 4 of 4 passed), `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
+  `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
   `test_delivery_to_places_3` (stopped 7 m short). The last two failed once each on GitHub on 26 Dec 2026 and passed on the second try.
 - **The first start of a new Mac build** (27 Dec 2026, `Opening`, pull request 37): the cover stands at once, and behind it the shaders are made ready one by one with a line that fills. Measured with copies that had an app ID and a data folder of their own,
   three first starts each, on a Mac that never ran the game: first picture after 8 s (before: 104 to 108 s of empty window), longest standstill 15 s (before 97 to 101), ready after 131 s (before 126 to 130).

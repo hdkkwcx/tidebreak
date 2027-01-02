@@ -179,8 +179,8 @@ func _steer_to(target: Vector3, limit: float, delta: float) -> void:
 	if tidy:
 		var local := _car.global_transform.affine_inverse() * target
 		var reach := maxf(Vector2(local.x, local.z).length(), 3.0)
-		var wheel := absf(atan(2.0 * _car.body_size.z * 0.61 * sin(atan2(local.x, -local.z)) / reach))
-		limit = minf(limit, maxf((_car.max_steer / maxf(wheel, 0.01) - 1.0) / 0.05, CREEP))
+		var wheel := absf(atan(2.0 * _car.body_size.z * Car.BASE_SHARE * sin(atan2(local.x, -local.z)) / reach))
+		limit = minf(limit, maxf((_car.max_steer / maxf(wheel, 0.01) - 1.0) / Car.LOCK_FADE, CREEP))
 	super(target, limit, delta)
 
 

@@ -11,6 +11,8 @@ class Road:
 	var speed_limit := 13.9  # m/s
 	var district: StringName
 	var length := 0.0
+	var kerb := 0.0  # metres from the centre line to the kerb; 0 where nobody has said: then it lies just beyond the lanes
+	var trims := Vector2.ZERO  # metres from either junction to where its kerbs begin to round the corner
 	var raised := false  # carried over the ground, or through it: its height is its own, not that of the land
 
 	var _marks := PackedFloat32Array()
@@ -26,12 +28,17 @@ class Road:
 			_marked = length
 		return _marks
 
+	## Metres from the centre line to the kerb.
+	func to_kerb() -> float:
+		return kerb if kerb > 0.0 else lanes * lane_width + 0.35
+
 	func copy() -> Road:
 		var out := Road.new()
-		for field: String in ["a", "b", "points", "lanes", "lane_width", "speed_limit", "district", "length", "raised"]:
+		for field: String in ["a", "b", "points", "lanes", "lane_width", "speed_limit", "district", "length", "kerb", "trims", "raised"]:
 			out.set(field, get(field))
 		return out
 
+const KERB_CORNER := 3.4  # radius that decides where the kerbs of two roads begin to round the corner between them
 const CELL := 128.0  # of the index by which roads are found
 
 var junctions: PackedVector3Array = []
@@ -91,6 +98,23 @@ func lane_transform(road_id: int, from_a: bool, lane: int, distance: float) -> T
 	var heading := (end - start).normalized() * (1.0 if from_a else -1.0)
 	var basis := Basis.looking_at(heading, Vector3.UP)
 	return Transform3D(basis, start.lerp(end, (left - marks[i - 1]) / maxf(marks[i] - marks[i - 1], 0.001)) + basis.x * road.lane_width * (lane + 0.5))
+
+
+## Where the kerb between two roads comes furthest into the junction, for somebody who turns right from one into the other. As RoadBuilder draws it.
+func kerb_tip(road_id: int, from_a: bool, into: int, into_from_a: bool) -> Vector3:
+	var here := roads[road_id]
+	var there := roads[into]
+	var p := lane_transform(road_id, from_a, 0, here.length - (here.trims.y if from_a else here.trims.x))
+	p = p.translated_local(Vector3.RIGHT * (here.to_kerb() - here.lane_width * 0.5))
+	var q := lane_transform(into, into_from_a, 0, there.trims.x if into_from_a else there.trims.y)
+	q = q.translated_local(Vector3.RIGHT * (there.to_kerb() - there.lane_width * 0.5))
+	var on := Vector2(-p.basis.z.x, -p.basis.z.z)
+	var off := Vector2(-q.basis.z.x, -q.basis.z.z)
+	var between := Vector2(q.origin.x - p.origin.x, q.origin.z - p.origin.z)
+	var corner := (p.origin + q.origin) * 0.5
+	if absf(on.cross(off)) > 0.06:
+		corner = p.origin - p.basis.z * between.cross(off) / on.cross(off)
+	return (p.origin + q.origin) * 0.25 + corner * 0.5
 
 
 ## Closes a road to traffic and to the route finder, or opens it again.

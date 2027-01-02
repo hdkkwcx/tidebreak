@@ -44,7 +44,7 @@ func test_every_nose_stays_behind_the_turning_bus() -> void:
 			stood = stood + 1 if absf(car.speed) < 0.1 and i > 20 else 0
 			if stood > 10:
 				break
-		var over := driver.distance + car.body_size.z * 0.5 - (driver._exit_distance() - 2.5 - back)
+		var over := driver.distance + car.body_size.z * 0.5 - (road.length - TrafficDriver.INSET - 2.5 - back)
 		print("     %s stands with its nose %.1f m past the place for a car's middle" % [id, over])
 		check(stood > 10 and driver.road_id == ROAD, "%s did not wait" % id)
 		check(over < 4.3, "%s stands %.1f m too far out" % [id, over - 4.3])

@@ -7,7 +7,7 @@ signal stranded  # dead end or stuck: the traffic manager should recycle this ca
 const LINE_FITS := 2.3  # half the length of the car that the waiting lines are laid out for
 const USUAL_BRAKES := 11.0  # m/s2 a saloon can do
 const INSET := 8.0  # lanes stop this far from a junction's centre
-const SHARP := 1.2  # radians to the right from which a turn is laid out to fit the car: between two fixed places 8 m from the middle it gets too tight
+const SHARP := Vector2(1.8, 1.2)  # radians of a turn to the right from which a car, and a long vehicle, needs more room than INSET gives. At a right angle it has enough
 const FURTHEST := 30.0  # metres from a junction at which such a turn may begin or end
 const EASY_LOCK := 0.72  # share of its lock with which it takes a sharp corner
 const CLOSE_LOOK := 1.8  # metres it aims ahead there: further on it would cut the corner
@@ -620,7 +620,7 @@ func _lay_turn(furthest := FURTHEST) -> void:
 		var off := Vector2(-b.basis.z.x, -b.basis.z.z)
 		var between := Vector2(b.origin.x - a.origin.x, b.origin.z - a.origin.z)
 		turn = on.angle_to(off)
-		if turn < SHARP or turn > 3.0:
+		if turn < (SHARP.y if _car.body_size.z > LONG_ONE else SHARP.x) or turn > 3.0:
 			legs = Vector2.ZERO
 			break
 		legs = Vector2(between.cross(off), on.cross(between)) / on.cross(off)

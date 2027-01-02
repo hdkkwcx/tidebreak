@@ -2,8 +2,8 @@ extends "res://tests/test_handling.gd"
 ## The manoeuvres of test_handling with every step fitted to every car: more engine, more brakes, and the tyres it left the
 ## works with, or the best. The road has to be held all the same. What compares with the untuned cars is measured here anew.
 
-## Seconds to 40 km/h of those that never see 100, untuned, as built on 28 Dec 2026.
-const TO_40 := {&"delivery_cart": 5.58}
+## Of those that never see 100 km/h: a speed they do reach and the seconds to it, untuned, as built on 28 Dec 2026 and 1 Jan 2027.
+const LESS := {&"delivery_cart": [40, 5.58], &"straddle_carrier": [25, 4.46], &"forklift": [20, 2.84]}
 
 var _tyres := &"harbour"
 
@@ -24,12 +24,12 @@ func test_pace_is_what_it_was() -> void:
 	for tick in TICKS * 26:
 		await physics_frames(1)
 		for trial in trials:
-			if not reached.has(trial.car.spec.id) and trial.car.speed >= (11.11 if trial.car.spec.id in CRAWLERS else 27.78):
+			if not reached.has(trial.car.spec.id) and trial.car.speed >= (LESS[trial.car.spec.id][0] / 3.6 if trial.car.spec.id in CRAWLERS else 27.78):
 				reached[trial.car.spec.id] = float(tick) / TICKS
 	for trial in trials:
 		var id := trial.car.spec.id
-		var was: float = TO_40[id] if id in CRAWLERS else PACE[id][0]
-		var pace := 40 if id in CRAWLERS else 100
+		var was: float = LESS[id][1] if id in CRAWLERS else PACE[id][0]
+		var pace: int = LESS[id][0] if id in CRAWLERS else 100
 		var share: float = reached.get(id, INF) / was
 		check(share > 0.78 and share < 1.01, "%s: to %d km/h in %.2f of the time" % [id, pace, share])
 		print("     %-14s 0 to %d in %.2f s, was %.2f" % [id, pace, reached.get(id, INF), was])

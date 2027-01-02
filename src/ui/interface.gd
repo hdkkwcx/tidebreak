@@ -645,6 +645,8 @@ func _prompt(hud: Hud) -> void:
 	var hitch: Array = game.yard.words() if game.yard and shop == &"" and race == &"" and counter == &"" else []
 	if not hitch.is_empty():
 		hud.prompts.append(hitch)
+	if game.fleet:
+		hud.prompts.append_array(game.fleet.words())
 	if game.letters.offered() >= 0:
 		hud.prompts.append([&"interact", "Open the old letter box"])
 	if game.masts.offered() >= 0:

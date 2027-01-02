@@ -72,9 +72,9 @@ static func title_of(garage: Array[Dictionary]) -> String:
 	return "Your cars and bikes" if garage.any(func(kept: Dictionary) -> bool: return BikeSpec.KINDS.has(kept.type)) else "Your cars"
 
 
-## A car of a firm's, out for a shift or to be tried.
+## A car of a firm's, out for a shift or to be tried, or what belongs to the port and fits into no garage.
 static func is_lent(which: Car) -> bool:
-	return which.has_meta(&"on_duty")
+	return which.has_meta(&"on_duty") or which is Lifter
 
 
 ## One of somebody else's, lent or wanted back.

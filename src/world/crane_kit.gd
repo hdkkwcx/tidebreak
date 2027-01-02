@@ -324,13 +324,14 @@ static func trolley() -> Part:
 	box(main, Vector3(-1.9, 48.9, -1.9), Vector3(1.9, 49.7, 1.9), iron)
 	# The cab hangs out to one side of the load, glazed down to the driver's feet.
 	var c := CAB
-	box(main, Vector3(c.x - 1.15, c.y - 0.12, c.z - 1.5), Vector3(c.x + 1.15, c.y, c.z + 1.3), iron)
+	box(main, Vector3(c.x - 1.15, c.y - 0.12, c.z + 0.25), Vector3(c.x + 1.15, c.y, c.z + 1.3), iron)  # before the seat the floor is glass
+	box(main, Vector3(c.x - 1.15, c.y - 0.1, c.z - 1.55), Vector3(c.x + 1.15, c.y - 0.04, c.z - 1.5), iron)
 	box(main, Vector3(c.x - 1.15, c.y + 2.3, c.z - 1.6), Vector3(c.x + 1.15, c.y + 2.65, c.z + 1.3), cream)
 	box(main, Vector3(c.x - 1.15, c.y, c.z + 0.6), Vector3(c.x + 1.15, c.y + 2.3, c.z + 1.3), cream)
 	for x: float in [-1.1, 1.1]:
 		for z: float in [-1.45, 0.55]:
-			box(main, Vector3(c.x + x - 0.06, c.y, c.z + z - 0.06), Vector3(c.x + x + 0.06, c.y + 2.3, c.z + z + 0.06), cream)
-		box(main, Vector3(c.x + x - 0.05, c.y, c.z - 1.45), Vector3(c.x + x + 0.05, c.y + 0.25, c.z + 0.6), cream)
+			box(main, Vector3(c.x + x - 0.045, c.y, c.z + z - 0.045), Vector3(c.x + x + 0.045, c.y + 2.3, c.z + z + 0.045), iron)
+		box(main, Vector3(c.x + x - 0.04, c.y, c.z - 1.45), Vector3(c.x + x + 0.04, c.y + 0.12, c.z + 0.6), iron)
 	for x: float in [-0.9, 0.9]:
 		box(main, Vector3(c.x + x - 0.1, c.y + 2.6, c.z - 0.1), Vector3(c.x + x + 0.1, 48.9, c.z + 0.1), iron)
 	lamp(part.glow, Vector3(c.x, c.y + 2.26, c.z - 0.4), Vector3(0.5, 0.03, 0.5), WARM, 0.15, 2.2)
@@ -390,6 +391,17 @@ static func container(colour: Color) -> MeshBatch:
 			box(into, Vector3(x, 0, side * half.z - 0.14 if side > 0.0 else -half.z), Vector3(x + 0.16, BOX.y, half.z if side > 0.0 else -half.z + 0.14), edge)
 	for z: float in [-0.75, -0.3, 0.3, 0.75]:
 		into.rod(Vector3(half.x + 0.0, 0.2, z), Vector3(half.x + 0.0, 2.45, z), 0.03, paint(STEEL), 4)
+	return into
+
+
+## Corners that show where a container is to be taken up or set down.
+static func mark() -> MeshBatch:
+	var into := MeshBatch.new()
+	var half := Vector2(BOX.x, BOX.z) * 0.5 + Vector2(0.28, 0.28)
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			lamp(into, Vector3(x * (half.x - 0.6), 0, z * half.y), Vector3(0.6, 0.03, 0.09), Color(0.36, 0.95, 0.85), -1.6, 3.2)
+			lamp(into, Vector3(x * half.x, 0, z * (half.y - 0.35)), Vector3(0.09, 0.03, 0.35), Color(0.36, 0.95, 0.85), -1.6, 3.2)
 	return into
 
 

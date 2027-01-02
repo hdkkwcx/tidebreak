@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/forklift.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"forklift"
+display_name = "Quillan Limpet"
+model = ExtResource("2")
+price = 9800
+traffic_weight = 0.0
+health = 1100.0
+paints = Array[Color]([Color(0.74, 0.44, 0.05, 0.0), Color(0.1, 0.33, 0.36, 0.0), Color(0.6, 0.16, 0.08, 0.0)])
+grime = 0.4
+body_size = Vector3(1.24, 2.17, 2.75)
+wheel_positions = Array[Vector3]([Vector3(-0.5, 0.33, -0.9), Vector3(0.5, 0.33, -0.9), Vector3(-0.5, 0.33, 0.88), Vector3(0.5, 0.33, 0.88)])
+wheel_radius = 0.33
+wheel_width = 0.2
+seat = Vector3(0, 0.99, 0.26)
+recline = 8.0
+steering = Vector3(0, 1.2, -0.16)
+column = -44.0
+pedals = Vector2(0.67, -0.36)
+headlamp = Vector3(0.515, 1.72, -0.68)
+beacons = true
+beacon_z = 0.6
+beacon_light = Color(1, 0.55, 0.12, 1)
+lifts = &"pallet"
+axles = Vector2(0, -1)
+mass = 3600.0
+centre_of_mass = Vector3(0, 0.48, 0.12)
+steady = 1.0
+drag_area = 2.0
+engine_power = 30000.0
+max_drive_force = 9000.0
+gear_ratios = Array[float]([2.0, 1.0])
+final_drive = 14.212
+idle_rpm = 750.0
+redline_rpm = 2800.0
+front_drive_share = 1.0
+ride_frequency = 2.3
+damping = 0.5
+travel = 0.16
+anti_roll = 60000.0
+grip = 0.85
+rear_grip = 1.05
+rear_hold = 1.15
+brake_force = 10000.0
+max_steer = 0.62

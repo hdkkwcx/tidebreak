@@ -3,14 +3,16 @@
 Read this first when resuming. Tidebreak is an original open-world action game: its own two islands (Port Maren and
 Skelmar), lead (Ines Varga), story, look and music.
 
-## Where things stand, 1 Jan 2027
+## Where things stand, 2 Jan 2027
 - **Under way: a plan in two parts** (approved by the user on 1 Jan 2027). Part A, repairs: the junctions at (-500, 715) and (4250, -38), the rivals of "Low Water", tests that fail now and then, looks, behaviour, sounds (on a page for the user first).
-  Part B, the port of Tarrowmouth on Skelmar: see "Tarrowmouth, the port" below. No story chapter for it, nothing for Windows, no new release.
+  Part B, the port of Tarrowmouth on Skelmar: on `main` since 2 Jan 2027 (pull requests 63, 65, 67 and 68), except for its sounds; see "Tarrowmouth, the port" below. No story chapter for it, nothing for Windows, no new release.
+  Of Part A, looks (64), behaviour (66) and `test_boats` (70) are merged. The rest is open: see pull request 69 and the list there.
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
 - **First public release, v0.1.0** (28 Dec 2026, asked for by the user; a pre-release on GitHub): `Tidebreak-Mac.zip` and `Tidebreak-Windows.zip`, both from `main` at 7e0d078, whose tests had passed. Copies: `build/Tidebreak-Mac-28-dec-2.zip` and `build/Tidebreak-Windows-28-dec-2.zip`.
   On Windows the whole game is inside `Tidebreak.exe`, without a `.pck` beside it: `embed_pck`, the size check in `package.sh` and the line in the read-me were changed for this build only, kept in `build/Tidebreak-v0.1.0-windows.patch` (not in Git). The Mac zip was packed by hand with a read-me of its own and the licences.
   Checked: the Mac app and the data inside the `.exe` ran 3600 frames each without a picture and without script errors; pictures from the data of the `.exe`, drawn on the Mac, looked right; no private paths or addresses in the files. **The `.exe` has not been started on a PC.** Neither was played. Windows stays frozen.
-- **The Mac app in `build/`** is v0.1.0 since 29 Dec 2026: `build/Tidebreak.app` is a copy of the one in `build/Tidebreak-v0.1.0/`. Checked: same content, signature intact, and with a data folder of its own it started, loaded the harbour and quit without script errors. Its picture was not looked at.
+- **The Mac app in `build/`** is `main` at f101b0b since 2 Jan 2027, with the port; its data still calls itself 0.1.0. Checked: signature intact, and with a data folder of its own it ran 3600 frames without a picture and without script errors; a picture of its start at the harbour looked right. Nobody has played it.
+  v0.1.0 itself is kept in `build/Tidebreak-v0.1.0/`. Checked then: same content, signature intact, and with a data folder of its own it started, loaded the harbour and quit without script errors. Its picture was not looked at.
 - **All older Mac apps were deleted on 29 Dec 2026** (asked for by the user). To build one again, `main` at:
   1ca8392 (lorry, motorcycles in the streets), 88edd9d (trawler, inflatable, work vehicles), c627f14 (air base and buses), dc1e3ab (before the buses), 3eff5a8 (all phases of the places, the cover at the start), 3961185 (the steadier Hammerman), b60eeca (armour for the special cars).
   Not 17d5709: it has the faults told under "What hid behind second tries". The app with the waiting side roads had the same game code as v0.1.0. No commit was noted for those of 25 Dec, 26 Dec (09:13 and 20:57) and 27 Dec (02:09).
@@ -138,7 +140,7 @@ In Skelmar's south-west corner, as vast as the user asked for. The approved plan
    It is a floating dock since the sea is drawn wherever the ground lies below 0: one dug into the land would be full of water.
 3. **Cranes and quay vehicles, built:** five cranes of over 70 m that load by the ships' timetable (`TarrowCranes`); Ines works number 3 from its cab (`CraneCab`: W and S run the trolley, Space and C the hoist).
    The straddle carrier "Dunmarrow Longshanks" and the forklift "Quillan Limpet" stand ready on two piers with containers and pallets to lift (`Lifter`, `TarrowFleet`, `vehicle_designs_9.py`). They belong to the port and fit into no garage.
-   "Heavy Hands" is a paid shift on crane 3: four containers, paid by how gently they land. **Weak points:** the cost on the graphics card is not measured; from afar the carrier's hoist hangs at ground height; nobody has judged the feel, the sounds or a gamepad.
+   "Heavy Hands" is a paid shift on crane 3: four containers, paid by how gently they land. **Weak points:** from afar the carrier's hoist hangs at ground height; nobody has judged the feel, the sounds or a gamepad.
 4. **Ships, built** (`TarrowTimes`, `TarrowCourses`, `TarrowShips`): the container ship Tarrow Meridian (200 m), the liner Vesperine, the tanker Ostra Keld and the grain ship Long Furrow come, lie and sail by the clock,
    each with two tugs, wake and horn; the way in takes six minutes. One can walk the liner's promenade and climb the container ship's ladder.
    **A tug to take** lies at the fish quay (`HarbourTug`, 23 km/h): R makes its line fast to the lighter (`TowBarge`) and casts it off. The line parts if she tears at it.
@@ -153,7 +155,7 @@ In Skelmar's south-west corner, as vast as the user asked for. The approved plan
 8. **Measured** against `main` before the port (1ed7efe), graphics card, nobody about, in turn: outside the port 0.05 ms more by day on average, 0.13 at most; by night 0.03 to 0.26 ms. In the middle of the port 1 to 2.5 ms more than the bare ground before,
    but 13 to 17 ms in all, less than the capital (21 to 23). Ordinary rides into it: worst frame 29 ms. At 108 km/h: 27.5 and 31 ms, the capital 32 to 47. By night a Mac that warms up adds 1 ms to everything: measure such things in turn.
    `bench.tscn --rush` now names its slow frames. Those of 150 to 250 ms are Ines, run over, waking up in hospital behind the curtain.
-9. **Still to come:** a new Mac app. **Weak points:** no ropes on the ready tug; she is not carried along when she walks on a moving tug; the fish hall is bare between the stalls and its price board has no numbers; the cookhouse board does not follow her standing.
+9. **Still to come:** its sounds, once the user has chosen (the generators are on the branch `port-sounds`). **Weak points:** no ropes on the ready tug; she is not carried along when she walks on a moving tug; the fish hall is bare between the stalls and its price board has no numbers; the cookhouse board does not follow her standing.
 
 ### The bus of Port Maren (built 28 Dec 2026)
 Line 7, **Harbour Ring**: 2.4 km through 18 junctions with 12 stops, laid by the turns a 10 m bus can take (`BusLine`). No house, lamp or parked car moved: `plan_print` gives the same fingerprint.
@@ -546,7 +548,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 - **For the user to decide:** which step next. Decided on 25 Dec 2026: Ines may take ambulance and fire engine, and the police come; the new ones are in the world only, not in missions.
 
 ### Next work list
-1. Tarrowmouth, step 9 (above).
+1. Tarrowmouth, step 9 (above), and the rest of Part A.
 2. Whatever the user reports from playing and listening: the list below.
 
 ### Waiting for the user

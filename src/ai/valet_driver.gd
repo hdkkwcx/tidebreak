@@ -36,6 +36,7 @@ func _may_change() -> bool:
 func _choose_next() -> void:
 	if legs.is_empty():
 		next_road = -1
+		_lay_turn()
 		_last = true
 		return
 	var leg: Dictionary = legs.pop_front()
@@ -43,6 +44,7 @@ func _choose_next() -> void:
 	next_from_a = leg.from_a
 	var lanes := graph.roads[next_road].lanes
 	next_lane = lanes - 1 if legs.is_empty() else mini(lane, lanes - 1)
+	_lay_turn(stop_at - 1.0 if legs.is_empty() else FURTHEST)
 
 
 func _wanted_speed(speed: float) -> float:
@@ -50,7 +52,7 @@ func _wanted_speed(speed: float) -> float:
 	if _last:
 		room = stop_at - distance
 	elif legs.is_empty():  # the stop is on the next road, perhaps just round the corner
-		room = _exit_distance() - distance + _gap() + stop_at - INSET
+		room = _exit_distance() - distance + _gap() + stop_at - _joins
 	return minf(super(speed), _speed_to_stop(room - 0.4))
 
 

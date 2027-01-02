@@ -195,7 +195,7 @@ func _state() -> Dictionary:
 		"position": player.global_position, "in_car": player.car != null, "afloat": player.car is Boat, "heat": game.heat.level,
 		"speed": player.car.linear_velocity.length() if player.car else 0.0,
 		"using": Input.is_action_pressed("interact") and not player.health.dead,
-		"in_wheels": player.car != null and player.car == stage.wheels, "seen": seen, "foes": guards.filter(func(guard: Guard) -> bool: return is_instance_valid(guard) and not guard.health.dead).size(),
+		"in_wheels": player.car != null and player.car == stage.wheels, "seen": seen, "foes": guards.filter(func(guard: Variant) -> bool: return is_instance_valid(guard) and not guard.health.dead).size(),
 	}
 
 

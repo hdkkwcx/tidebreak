@@ -365,3 +365,14 @@ func test_climbing_aboard_from_a_boat() -> void:
 	await physics_frames(60)
 	check(ines.on_deck == ship, "she stands at %s" % (ship.global_transform.affine_inverse() * ines.global_position))
 	await _close(world)
+
+
+func test_one_hand_missing_sends_the_other_over_the_side() -> void:
+	var world := await _city(7.5)
+	var service := world.trawler
+	var ship := await _aboard(world)
+	check(ship != null and service.crew.size() == 2, "nobody works on her")
+	service.crew[1].free()
+	await physics_frames(3)
+	check(service.hers and service.crew.is_empty(), "she sails on with a hand missing")
+	await _close(world)

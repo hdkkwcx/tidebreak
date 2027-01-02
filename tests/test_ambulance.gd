@@ -260,3 +260,17 @@ func test_traffic_keeps_off_the_ramp() -> void:
 	print("     the next car stands %.1f m behind" % nearest[0])
 	check(nearest[0] > TrafficDriver.WORK_ROOM - 2.0, "a car stands %.1f m behind the ramp" % nearest[0])
 	await _end()
+
+
+func test_one_of_the_crew_who_is_missing_ends_the_call() -> void:
+	var game := await _start()
+	await _victim(game)
+	var call := await _arrive(game)
+	if call:
+		await _until(func() -> bool: return call.crew.size() == 2, 20.0)
+		var other := call.crew[1]
+		call.crew[0].free()
+		await physics_frames(2)
+		check(_call(game) == null, "half a crew works on")
+		check(is_instance_valid(other) and other in game.population.people and not other.on_duty, "the other one does not go their own way")
+	await _end()

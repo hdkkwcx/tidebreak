@@ -585,7 +585,7 @@ func reached_stop(tram: Tram) -> void:
 	for person in town.people:
 		if going <= 0:
 			break
-		if person.pose != &"" and person.mood != Pedestrian.Mood.DOWN and absf((stop.at.affine_inverse() * person.global_position).z + float(stop.berths[tram.line.number])) < 9.0 \
+		if is_instance_valid(person) and person.pose != &"" and person.mood != Pedestrian.Mood.DOWN and absf((stop.at.affine_inverse() * person.global_position).z + float(stop.berths[tram.line.number])) < 9.0 \
 				and lines.near_stop(person.global_position):
 			going -= 1
 			_boarding.append([person, tram])
@@ -599,8 +599,8 @@ func _swallow(person: Pedestrian) -> void:
 
 ## The doors have shut and it sets off.
 func left_stop(tram: Tram) -> void:
-	for person: Pedestrian in game.population.people.duplicate():
-		if tram.holds(person.global_position):
+	for person: Variant in game.population.people.duplicate():
+		if is_instance_valid(person) and tram.holds(person.global_position):
 			_swallow(person)
 	for pair in _boarding:
 		if pair[1] == tram and is_instance_valid(pair[0]) and (pair[0] as Pedestrian)._door.is_finite():
@@ -639,8 +639,8 @@ func _board() -> void:
 		tram.held_open = false
 		if tram.global_position.distance_to(game.player.global_position) > 100.0:
 			continue
-		for person: Pedestrian in game.population.people.duplicate():
-			if person.global_position.distance_squared_to(tram.global_position) > 80.0:
+		for person: Variant in game.population.people.duplicate():
+			if not is_instance_valid(person) or person.global_position.distance_squared_to(tram.global_position) > 80.0:
 				continue
 			if person._door.is_finite() and tram.holds(person.global_position) and (tram.global_transform.affine_inverse() * person.global_position).x < 0.85:
 				_swallow(person)

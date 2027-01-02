@@ -110,9 +110,14 @@ Skelmar), lead (Ines Varga), story, look and music.
   - A siren counts with its whole way, and between the points of it too: they lie far apart over a junction, and three ways across the Night Timetable went unnoticed at first.
   - The school bus needs nothing: every course stays at least 493 m from the school, and it starts at most 330 m from its stop. City buses drive in Port Maren only, where no course is closed.
   - *Police left over from a chase* (built by hand): they park and stand where they were until she does not see them, so two patrol cars, a crew and a constable on foot were on the course at the horn. They go too, each crew with its car (`Constable.came_in`), but only while nobody wants her (`Dispatch.make_way_for_race`).
-  - A loop with a type (`for car: Car in list`) stops with an error at an entry that was just deleted, `is_instance_valid` inside it comes too late, and the rest of the course stayed uncleared. Mended in `races.gd`, `dispatch.gd`, `rescue.gd`;
-    *not yet looked at:* the same kind of loop in `bus_service.gd:622`, `tram_service.gd:602` and `:642`, `trailer_yard.gd:134`, `tarrow_fleet.gd:195`, `hud.gd:270`, `population.gd:226`.
+  - A loop with a type (`for car: Car in list.duplicate()`) stops with an error at an entry that was just deleted, `is_instance_valid` inside it comes too late, and the rest of the course stayed uncleared. Mended in `races.gd`, `dispatch.gd`, `rescue.gd`; the rest of `src`: next point.
   - *Open, for the user:* a car of her own that she left standing on the course stays there (from the code, not built).
+- **Something deleted in a list** (looked through on 2 Jan 2027, by a trial in Godot 4.8 and a watcher over the whole suite):
+  - *What fails:* a loop with a type over a copy, an untyped sum or the keys of a dictionary (straight over a typed list it is fine); every lambda with a type in `filter`, `any`, `all`, `map`, `sort_custom`, where `filter` then gives an empty list and `any` false; `as T`, `x is T` and a typed parameter.
+    So write `Variant` there and ask `is_instance_valid` first.
+  - *Mended*, where the code reckons with something deleted or the list is tidied only now and then: the guards left in a job, the crew of a call, the trawler's crew, and all who read the passers-by (witnesses, tram and bus stops). A test for each.
+  - *Not seen in the game itself:* 16 lists held something deleted for a while in 174 test files, and wherever the game had done the deleting, the readers were safe already. For the passers-by, the guards and the crews only tests did it.
+  - *Left as they are*, tidied right before they are read: `trailer_yard.gd`, `tarrow_fleet.gd`, `parked_bikes.gd`, `field_forces.gd`, `Dispatch.on_duty` and `patrols`; `hud.gd` loops over two typed lists.
 - **Failed now and then, cause mended, failure not seen again:** `test_delivery_to_places_3` (once on GitHub on 26 Dec 2026, passed on the second try).
   The delivery did not stop short, as this note said: the car came, 7 m away as usual there, but **damaged** ("race_long_way: 7 m away, health 890"; part 1 on 28 Dec: 882). Driven again and again: others hit it at junction 53 by (-506, 718), in 4 of 60 trips, down to 91 % health.
   With the sharp corners of pull request 69: 1 of 98, 96.5 %.

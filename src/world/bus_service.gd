@@ -611,7 +611,7 @@ func _reached_stop(bus: Bus) -> void:
 	for person in game.population.people:
 		if going <= 0:
 			break
-		if person.pose != &"" and person.mood != Pedestrian.Mood.DOWN and person.global_position.distance_to(bus.driver.stop.at.origin) < 13.0 \
+		if is_instance_valid(person) and person.pose != &"" and person.mood != Pedestrian.Mood.DOWN and person.global_position.distance_to(bus.driver.stop.at.origin) < 13.0 \
 				and line.near_stop(person.global_position):
 			going -= 1
 			_boarding.append([person, bus])
@@ -619,7 +619,7 @@ func _reached_stop(bus: Bus) -> void:
 
 ## The doors have shut and it sets off.
 func _left_stop(bus: Bus) -> void:
-	for person: Pedestrian in game.population.people.duplicate():
+	for person: Variant in game.population.people.duplicate():
 		if is_instance_valid(person) and bus.cabin.holds(person.global_position):
 			_swallow(person)
 	for pair in _boarding:
@@ -699,7 +699,7 @@ func _board() -> void:
 		if bus.car.global_position.distance_to(game.player.global_position) > 100.0:
 			continue
 		for person in game.population.people:
-			if person._door.is_finite() and person.global_position.distance_squared_to(bus.car.global_position) < 60.0 and bus.cabin.in_door(person.global_position):
+			if is_instance_valid(person) and person._door.is_finite() and person.global_position.distance_squared_to(bus.car.global_position) < 60.0 and bus.cabin.in_door(person.global_position):
 				bus.driver.held_open = true
 		if bus.driver.doing == BusDriver.Doing.OPEN and bus.driver.clock > 0.4 and not bus.let_out and bus.driver.alarm <= 0.0:
 			bus.let_out = true

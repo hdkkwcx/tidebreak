@@ -300,7 +300,7 @@ func _tend(delta: float) -> void:
 		trawler.show_gear(false, false)
 		_gulls.visible = false
 		return
-	if trawler.wrecked or crew.any(func(hand: Deckhand) -> bool: return not is_instance_valid(hand) or hand.mood in [Pedestrian.Mood.FLEE, Pedestrian.Mood.DOWN]):
+	if trawler.wrecked or crew.any(func(hand: Variant) -> bool: return not is_instance_valid(hand) or hand.mood in [Pedestrian.Mood.FLEE, Pedestrian.Mood.DOWN]):
 		_abandon()
 		return
 	var now := leg()

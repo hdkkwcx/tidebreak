@@ -129,7 +129,7 @@ func _physics_process(delta: float) -> void:
 		_break_up(is_instance_valid(car))
 	elif car.driver != null:
 		_break_up(false)
-	elif crew.any(func(who: CrewMember) -> bool: return not is_instance_valid(who) or not who.on_duty or who.mood == Pedestrian.Mood.DOWN):
+	elif crew.any(func(who: Variant) -> bool: return not is_instance_valid(who) or not who.on_duty or who.mood == Pedestrian.Mood.DOWN):
 		_break_up(true)
 	elif game.player.global_position.distance_to(car.global_position) > GONE_OFF and not game.population._in_view(car.global_position):
 		_vanish()
@@ -403,7 +403,7 @@ func _leave() -> void:
 func _break_up(car_stays: bool) -> void:
 	_forget_target()
 	_drop(not car_stays)
-	for who: CrewMember in crew.duplicate():
+	for who: Variant in crew.duplicate():
 		if is_instance_valid(who):
 			_let_go(who, true)
 	if is_instance_valid(car):

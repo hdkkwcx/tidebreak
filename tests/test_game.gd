@@ -140,3 +140,23 @@ func test_guards_count_and_defeat_returns_to_the_checkpoint() -> void:
 	await physics_frames(10)
 	check(director.mission.index == 2 and director.guards.size() == 3, "retry at step %d" % director.mission.index)
 	check(game.player.global_position.distance_to(place) < 2.0, "retried %.1f m away" % game.player.global_position.distance_to(place))
+
+
+## Whoever has been deleted neither hides the others who saw her nor the guards who are left.
+func test_somebody_deleted_hides_nobody_else() -> void:
+	var game: Game = (await _start()).game
+	var spot := game.player.global_position
+	var people: Array[Pedestrian] = []
+	for i in 2:
+		var person := Pedestrian.new()
+		person.position = spot + Vector3(2.0 + i, 0.1, 0.0)
+		game.population.add_child(person)
+		people.append(person)
+	game.population.people.assign(people)
+	people[0].free()
+	check(game.population.witnesses(spot, 30.0).has(people[1]), "a witness is missing")
+	game.population.people.assign([people[1]])
+	game.director._spawn_guards(3, &"pistol", spot)
+	game.director.guards[0].free()
+	check(game.director._state().get("foes") == 2, "%s guards are left" % game.director._state().get("foes"))
+	game.director._clear_guards()

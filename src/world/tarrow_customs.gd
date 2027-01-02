@@ -35,7 +35,7 @@ static func spots(site: WorldMap.Site) -> Dictionary[StringName, Transform3D]:
 		out[name] = site.front * Transform3D(Basis(Vector3.UP, deg_to_rad(degrees)), at)
 	put.call(&"store_door", GATE, 180.0)
 	put.call(&"before_the_door", GATE + Vector3(0, 0, -1.1), 180.0)
-	put.call(&"yard", Vector3(YARD_DOOR.x, 0.06, YARD_DOOR.z + 2.2), 0.0)
+	put.call(&"yard", Vector3(YARD_DOOR.x, 0.06, YARD_DOOR.z + 5.0), 0.0)
 	put.call(&"yard_inside", YARD_DOOR + Vector3(0, 0, -2.6), 180.0)
 	put.call(&"crate_1", Vector3(-9.5, F, 31.0), 90.0)
 	put.call(&"crate_2", Vector3(3.4, F, 31.0), 90.0)
@@ -228,6 +228,7 @@ func _roof() -> void:
 
 func _hall() -> void:
 	var oak := Color(0.25, 0.15, 0.09)
+	_wall(Vector3(-11.0, -0.3, 8.9), Vector3(11.0, F, 23.5))
 	tiles(-11.0, 8.0, 11.0, 23.4, F + 0.012, 1.4, Color(0.50, 0.46, 0.39), Color(0.13, 0.14, 0.15), 1)
 	_box(Vector3(-11.0, F + HALL_TALL, 9.0), Vector3(11.0, F + HALL_TALL + 0.1, 23.4), Color(0.40, 0.30, 0.20))
 	for i in 5:
@@ -295,6 +296,7 @@ func _hall() -> void:
 # --- The store ----------------------------------------------------------------------------------------------------
 
 func _store() -> void:
+	_wall(Vector3(-25.2, -0.3, 23.4), Vector3(25.2, F, 38.4))
 	_box(Vector3(-25.0, F - 0.1, 24.2), Vector3(25.0, F + 0.012, 37.8), Color(0.36, 0.36, 0.35), 0, 4)
 	_box(Vector3(GATE.x - GATE_WIDE * 0.5, F - 0.1, 23.4), Vector3(GATE.x + GATE_WIDE * 0.5, F + 0.012, 24.2), Color(0.36, 0.36, 0.35), 0, 4)
 	_box(Vector3(-25.0, F + BACK_TALL, 24.2), Vector3(25.0, F + BACK_TALL + 0.1, 37.8), Color(0.42, 0.41, 0.39), 0)

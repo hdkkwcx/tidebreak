@@ -82,8 +82,10 @@ static func half_at(radius: float) -> float:
 
 func _foot() -> void:
 	kit.paving(-16.0, 0.0, 16.0, 26.0, Color(1.32, 1.28, 1.2), 13, 0.06)
-	kit.column(AXIS, LOBBY + 1.6, LOBBY + 1.6, 0.18, BASALT, 32, 16)
-	kit.column(AXIS, LOBBY + 1.1, LOBBY + 1.1, FLOOR, BASALT, 32, 16)
+	kit.column(AXIS, LOBBY + 1.6, LOBBY + 1.6, 0.18, BASALT, 32, 16, false)
+	slab(AXIS, LOBBY + 1.6, -0.4, 0.18)
+	kit.column(AXIS, LOBBY + 1.1, LOBBY + 1.1, FLOOR, BASALT, 32, 16, false)
+	slab(AXIS, LOBBY + 1.1, -0.4, FLOOR)
 	var w := half_at(LOBBY)
 	for i in SIDES:
 		var side := _side(i, LOBBY)
@@ -158,7 +160,8 @@ func _shaft() -> void:
 # --- The crown, from outside --------------------------------------------------------------------------------------
 
 func _head() -> void:
-	kit.column(AXIS + Vector3.UP * (TOP - 0.4), RAIL, RAIL, 0.38, TRIM, 32)
+	kit.column(AXIS + Vector3.UP * (TOP - 0.4), RAIL, RAIL, 0.38, TRIM, 32, 11, false)
+	slab(AXIS, RAIL, TOP - 0.4, TOP)
 	halo(AXIS, RAIL + 0.03, TOP - 0.34, TOP - 0.1, 48, Color(1.0, 0.66, 0.32), 0.5, 4.0)
 	var w := half_at(GLASS)
 	for i in SIDES:

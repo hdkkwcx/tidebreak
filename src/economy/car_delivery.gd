@@ -407,4 +407,7 @@ func _is_hidden(at: Vector3, moving: Car) -> bool:
 	for node in get_tree().get_nodes_in_group("vehicles"):
 		if node != moving and (node as Node3D).global_position.distance_to(at) < 14.0:
 			return false
+	for tram in get_tree().get_nodes_in_group("trams"):
+		if (tram as Node3D).global_position.distance_to(at) < 22.0:
+			return false
 	return true

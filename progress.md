@@ -6,7 +6,7 @@ Skelmar), lead (Ines Varga), story, look and music.
 ## Where things stand, 2 Jan 2027
 - **Under way: a plan in two parts** (approved by the user on 1 Jan 2027). Part A, repairs: the junctions at (-500, 715) and (4250, -38), the rivals of "Low Water", tests that fail now and then, looks, behaviour, sounds (on a page for the user first).
   Part B, the port of Tarrowmouth on Skelmar: on `main` since 2 Jan 2027 (pull requests 63, 65, 67 and 68), except for its sounds; see "Tarrowmouth, the port" below. No story chapter for it, nothing for Windows, no new release.
-  Of Part A, looks (64), behaviour (66), the junction at (-500, 715) (69) and `test_boats` (70) are merged, and "Low Water" with the pull request that brings this line. The rest is open.
+  Of Part A, looks (64), behaviour (66), the junction at (-500, 715) (69), `test_boats` (70) and "Low Water" (73) are merged, and the trams by (4250, -38) with the pull request that brings this line.
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
 - **First public release, v0.1.0** (28 Dec 2026, asked for by the user; a pre-release on GitHub): `Tidebreak-Mac.zip` and `Tidebreak-Windows.zip`, both from `main` at 7e0d078, whose tests had passed. Copies: `build/Tidebreak-Mac-28-dec-2.zip` and `build/Tidebreak-Windows-28-dec-2.zip`.
   On Windows the whole game is inside `Tidebreak.exe`, without a `.pck` beside it: `embed_pck`, the size check in `package.sh` and the line in the read-me were changed for this build only, kept in `build/Tidebreak-v0.1.0-windows.patch` (not in Git). The Mac zip was packed by hand with a read-me of its own and the licences.
@@ -62,6 +62,14 @@ Skelmar), lead (Ines Varga), story, look and music.
   - **To do: rivals still stand at the second hairpin now and then on GitHub's machine** (`test_races_skelmar_bends`, run 53310617932 on the commit that was merged, passed on the second try): 2 of 20 pairs, 5.1 s at (3743, 2, 985), undamaged and touching nothing, and 2.4 s at (3739, 2, 979), touching a saloon.
     The 0 of 480 above hold for the Mac only. "Low Water" had Dorn at (3743, 2, 984) for 14 s before, so look at that place itself.
   - **Left:** rivals do not count a player among those they ease off for, so they can still push Ines.
+- **Trams and cars no longer wait for each other at the lines of Skelmar** (2 Jan 2027), seen first as a van and a tram by (4227, -24). Two causes:
+  - *The junction kept for nothing:* trams stop further back than cars. One that had come a little past its own place booked the junction, while the car at the line in front of it waited for the junction to be free. Now the tram gives it up when whoever holds it up is still on the tram's own road and has not booked
+    (`Tram._waits_before`). Once its nose is in the junction it keeps it.
+  - *A lorry inside a tram:* vehicles of rounds, rescue, the school bus and the garage looked for cars only before they were put on the street, not for trams. Ordinary traffic did look.
+  - *Counted,* 16 runs of 300 s each by (4250, -38), 8:00, in turn: a tram stood behind something for 20 s or more 27 times before and 3 times after, in 13 and 3 runs. None of the 3 is this wait. Longest wait of anybody 132 s and 82 s; the usual longest one hardly changes (48 and 43 s in the middle run).
+  - **To do: `test_trams_and_cars_never_share_a_place` fails now and then** (4 contacts in 32 runs of 300 s, 1 of 16 on `main` at a82565d, 3 of 16 with this; the test itself looks for 100 s). Every one was a scooter 2.2 to 2.3 m beside the middle of a moving tram, which is about 0.6 m clear of it: the test takes each vehicle
+    for 1.7 m wide and 4 m long. None had to do with the junction given up. Measured with their true sizes, lorries would be looked at more strictly than now.
+  - Tests, in `test_trams`: `test_it_leaves_the_junction_when_a_little_too_far`, `test_it_keeps_the_junction_it_stands_in`, `test_no_round_begins_inside_a_tram`.
 - **Known causes of second tries:** `test_refuse_traffic` (cars knotted in a junction, also on `main` before 28 Dec 2026, see above) and `test_races_skelmar` (cross traffic drove onto the course at one of 14 junctions: side roads wait since pull request 58).
 - **Mended, `test_businesses`** ("noodles: a first shift pays 405", seen once on GitHub, 2 Jan 2027): `work_a_shift` allows 400 marks, a limit made for plain pay, but there the noodle bar is Ines's own (pay x1.2) and Suvi a close friend (tips x1.3). Orders are drawn at random, and a rich draw goes over it:
   15 of 4000 shifts, about 1 in 270 (worked out with a copy of the rules, not played; highest 424, at plain pay 338). Nothing is wrong with the pay. The limit is 480 there since 2 Jan 2027, decided by the user, and 400 everywhere else.
@@ -549,7 +557,7 @@ story: none sets out during a job or a race. All four are drawn in `tools/blende
   a tram is 2.40 m wide but looked out for things only 2.24 m wide, and pushed a waiting car aside by up to 20 cm. It now looks 5 cm further than its sides. And `TramLines._hold_back` left out the tram's own road,
   so that cars in the lane beside it waited where it turns across them. Five stop lines on Skelmar moved back by 2.5 to 5 m for it; `test_a_turning_tram_clears_the_cars_that_wait` looks at those lanes too.
   In rush hour, runs of 300 s: 4 contacts in 5 runs of `main`, none in 10 with this.
-- **Weak point, older than this branch:** a lorry that comes to rest over its line at the junction near (4250, -38) can hold up traffic and trams there for more than two minutes (3 of 10 runs, on `main` as well). It has not booked the junction,
+- **Weak point, older than this branch; most of it mended on 2 Jan 2027, see "Trams and cars no longer wait for each other":** a lorry that comes to rest over its line at the junction near (4250, -38) could hold up traffic and trams there for more than two minutes (3 of 10 runs, on `main` as well). It has not booked the junction,
   so `_held` stays at 0 and nobody recycles it.
 - **Measured and tested** in a headless Linux session with Godot 4.8 and Blender 5.3.1 as on the Mac: 348 tests, none failed, without script or engine
   errors. Before the work there were 328, and `test_city_streams_and_frees` failed there; it failed in three whole runs of four and passed in the last, so it hangs on how busy that machine is.

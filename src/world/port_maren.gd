@@ -16,6 +16,7 @@ static var without_base := false  ## The same for the third.
 var city := City.new()
 var skelmar: SkelmarCity  # null until it is ready
 var sollen: SollenCity  # the third island, null until it is ready
+var port: TarrowPort  # the docks of Tarrowmouth, with the second island
 var way_out: SollenWay  # the road there, with the second island
 var trawler: TrawlerService
 var trams: TramService  # with the second island
@@ -239,6 +240,7 @@ func _open_waters() -> void:
 		if open:
 			Sea.waters.append([Vector2(700, -40), Vector2(2500, -40), 600.0])
 			Sea.waters.append([SkelmarMap.MIDDLE - Vector2(300, 0), SkelmarMap.MIDDLE + Vector2(300, 0), 1900.0])
+			Sea.waters.append([SkelmarMap.at(Vector2(-1500, 1500)), SkelmarMap.at(Vector2(-900, 1900)), 800.0])  # the approach to Tarrowmouth
 			Sea.waters.append([SollenMap.MIDDLE - Vector2(0, 750), SollenMap.MIDDLE + Vector2(0, 750), 1000.0])
 
 
@@ -274,6 +276,8 @@ func _welcome(island: SkelmarCity) -> void:
 				game.counters.others[&"lift"] = lift
 		trams = TramService.new(game, day, map.trams, atlas.regions[-1])
 		add_child(trams)
+		for r in Tarrow.closed_roads(map):
+			game.graph.bar_road(atlas.regions[-1].first_road + r)
 		for line: TramLines.Line in map.trams.lines.values():
 			for leg in line.legs:
 				game.graph.railed[atlas.regions[-1].first_road + leg.road] = true
@@ -295,6 +299,12 @@ func _welcome(island: SkelmarCity) -> void:
 		skelmar = island)
 	_arriving.append(func() -> void: game.town.welcome(map.interiors))
 	_arriving.append(func() -> void: add_child(Causeways.create(island, game)))
+	_arriving.append(func() -> void:
+		port = TarrowPort.of(island, game)
+		port.hour = func() -> float: return day.hour
+		port.day = func() -> int: return game.profile.day
+		port.is_loaded = is_loaded
+		add_child(port))
 	_arriving.append(func() -> void:
 		way_out = SollenWay.of(island)
 		add_child(way_out)

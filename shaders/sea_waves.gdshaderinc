@@ -39,10 +39,16 @@ float level_at(vec2 p) {
 	return tide * tide_reach(p);
 }
 
-// Swell dies away in shallow water and inside the bay.
+// 1 behind the moles of Tarrowmouth: Tarrow.SHELTER, as Sea._in_port() has it.
+float in_port(vec2 p) {
+	vec2 d = abs(p - vec2(2642.0, 1590.0)) - vec2(478.0, 350.0);
+	return smoothstep(60.0, -20.0, length(max(d, 0.0)) + min(max(d.x, d.y), 0.0));
+}
+
+// Swell dies away in shallow water, inside the bay and in the port.
 float calm(vec2 p, float depth) {
 	float bay = smoothstep(430.0, 240.0, length((p - vec2(50.0, 640.0)) * vec2(1.0, 0.8)));
-	return clamp(depth / 9.0, 0.06, 1.0) * mix(1.0, 0.24, bay);
+	return clamp(depth / 9.0, 0.06, 1.0) * mix(1.0, 0.24, max(bay, in_port(p)));
 }
 
 vec3 swell(vec2 p, float strength) {

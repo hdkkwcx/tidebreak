@@ -5,14 +5,14 @@ extends RefCounted
 const DISTRICTS := {
 	&"harbour": "Harbour", &"terraces": "The Terraces", &"exchange": "The Exchange", &"ashworks": "Ashworks", &"northshore": "Northshore",
 	&"sound": "Skelmar Sound", &"landfall": "Landfall", &"cut": "The Cut", &"mercery": "The Mercery", &"court": "Court Hill", &"southside": "Southside",
-	&"hollin": "Hollin Green", &"acre": "Long Acre", &"saltmarsh": "Saltmarsh", &"glassback": "The Glassback", &"sollen": "Sollen Field",
+	&"hollin": "Hollin Green", &"acre": "Long Acre", &"saltmarsh": "Saltmarsh", &"glassback": "The Glassback", &"sollen": "Sollen Field", &"tarrow": "Tarrowmouth",
 }
 ## Middle of each district's lettering on the map, in x and z.
 const LETTERING := {
 	&"harbour": Vector2(330, 700), &"terraces": Vector2(-70, 70), &"exchange": Vector2(440, 330), &"ashworks": Vector2(-640, 250), &"northshore": Vector2(80, -640),
 	&"landfall": Vector2(2780, 160), &"cut": Vector2(3310, 260), &"mercery": Vector2(3770, 20), &"court": Vector2(4250, -500), &"southside": Vector2(4080, 440),
 	&"hollin": Vector2(5030, 280), &"acre": Vector2(5250, -520), &"saltmarsh": Vector2(4250, 870), &"glassback": Vector2(4150, -1230),
-	&"sollen": Vector2(6560, 420),
+	&"sollen": Vector2(6560, 420), &"tarrow": Vector2(2420, 1030),
 }
 ## Titles match the signs over the doors.
 ## id: [title, mark, kind for the legend]

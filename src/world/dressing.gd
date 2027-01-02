@@ -297,6 +297,8 @@ func ground(size: float) -> void:
 		if _is_story_ground(at, 18.0):
 			continue
 		var district := _map.district_at(at)
+		if district == &"tarrow":
+			continue  # a working port is swept
 		var coast := _map.coast_distance(flat)
 		var up := _map.normal(x, z)
 		if district != &"harbour" and h < 4.2 and coast.y > 30.0:

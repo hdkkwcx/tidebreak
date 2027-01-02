@@ -20,6 +20,7 @@ func build() -> void:
 	_shore()
 	_mountains()
 	_map.names = _ids
+	Tarrow.lay_roads(self, _map as SkelmarMap)  # last, so that every other road keeps its number
 	for name: String in ["T1", "T2", "T3", "W2", "E2", "G01", "G11", "G21", "G31", "G10", "G20", "G12", "G22", "G13", "G23", "H2:180", "H2:220", "H2:120", "M1", "M2", "M3", "C2", "C3"]:
 		_map.graph.signalled[_ids[name]] = true
 

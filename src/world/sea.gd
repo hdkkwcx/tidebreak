@@ -52,7 +52,16 @@ static func level(x: float, z: float) -> float:
 ## How much of the full swell reaches a place: little in the shallows and inside the bay.
 static func strength(x: float, z: float) -> float:
 	var bay := smoothstep(430.0, 240.0, Vector2(x - 50.0, (z - 640.0) * 0.8).length())
-	return clampf(depth(x, z) / 9.0, 0.06, 1.0) * lerpf(1.0, 0.24, bay)
+	return clampf(depth(x, z) / 9.0, 0.06, 1.0) * lerpf(1.0, 0.24, maxf(bay, _in_port(x, z)))
+
+
+## 1 behind the moles of Tarrowmouth, 0 outside.
+static func _in_port(x: float, z: float) -> float:
+	if x < 2000.0 or z < 1100.0 or x > 3300.0:
+		return 0.0
+	var area := Tarrow.SHELTER
+	var d := (SkelmarMap.local(x, z) - area.get_center()).abs() - area.size * 0.5
+	return smoothstep(60.0, -20.0, Vector2(maxf(d.x, 0.0), maxf(d.y, 0.0)).length() + minf(maxf(d.x, d.y), 0.0))
 
 
 ## Height of the water at a place, waves included.

@@ -44,6 +44,7 @@ func _plant(chunk: Chunk) -> void:
 				chance = 0.08 if p.x > -1450.0 else 0.2
 				prop = &"parasol"
 			&"cut": chance = 0.05
+			&"tarrow": continue
 			&"mercery": chance = 0.0
 			&"court": chance = 0.5
 			&"southside": chance = 0.3
@@ -89,6 +90,7 @@ func _far_data(chunk: Chunk) -> ArrayMesh:
 	for site in map.sites:
 		if not site.far.is_empty() and map.chunk_of(site.middle()) == chunk.key:
 			far.merge(site.far, Transform3D(site.front.basis, site.front.origin - chunk.origin))
+	TarrowYards.draw_far(far, chunk.origin)
 	far.add_to(mesh, materials.skyline)
 	return mesh
 
@@ -134,6 +136,8 @@ func _build_more(chunk: Chunk, parts: CityParts, _solid: MeshBatch) -> void:
 	for prop: StringName in parts.props:
 		parts.props[prop] = _off_stops(parts.props[prop], 0)  # pots and boards of the shops behind a stop
 	CanalQuay.draw(parts, map, chunk)
+	TarrowQuays.draw(parts, map as SkelmarMap, chunk)
+	TarrowYards.draw_chunk(parts, chunk)
 	TramWay.draw(parts, map, chunk)
 	Fields.draw(parts, map, chunk)
 	Saltmarsh.draw(parts, map as SkelmarMap, chunk)

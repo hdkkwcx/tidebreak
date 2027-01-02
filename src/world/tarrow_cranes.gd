@@ -241,11 +241,16 @@ func _process(delta: float) -> void:
 			continue
 		var away := one.root.global_position.distance_to(eye)
 		one.wait = 0.0 if away < 420.0 else 0.05 if away < 1000.0 else 0.25 if away < 2600.0 else 1.0
+		_set_boom(one, boom_at(one.index, _call))
 		if one.held:
 			continue
 		_work(one, _call)
-		_set_boom(one, boom_at(one.index, _call))
 		show_work(one, away)
+
+
+## [hours alongside, hours left] of the ship that lies there now.
+func alongside() -> Vector2:
+	return _call
 
 
 func _eye() -> Vector3:
@@ -270,7 +275,7 @@ func show_work(one: Crane, away := 0.0) -> void:
 		AudioDirector.play_at(&"impact_prop_real", one.spreader.global_position, 1.0, 0.55)
 	for s in SLOTS.size():
 		if _paint(one.boxes[s], one.slots[s]):
-			one.boxes[s].transform = _quay * Transform3D(Basis.IDENTITY, Vector3(one.at, GROUND, SLOTS[s]))
+			one.boxes[s].transform = _quay * Transform3D(Basis.IDENTITY, Vector3(bay_along(one.index), GROUND, SLOTS[s]))
 		if _paint(one.decked[s], one.aboard[s]):
 			one.decked[s].transform = _quay * Transform3D(Basis.IDENTITY, Vector3(bay_along(one.index), one.berths[s].y, one.berths[s].x))
 
@@ -433,6 +438,7 @@ func _draw() -> void:
 	_parts[&"boom"] = CraneKit.boom()
 	_parts[&"trolley"] = CraneKit.trolley()
 	_parts[&"spreader"] = CraneKit.spreader()
+	_parts[&"mark"] = CraneKit.mark()
 	_parts[&"link"] = CraneKit.link()
 	_parts[&"ropes"] = CraneKit.ropes()
 	_parts[&"far_frame"] = CraneKit.far_frame()
@@ -447,7 +453,7 @@ func _build() -> void:
 	for name in _parts:
 		var mesh := ArrayMesh.new()
 		if _parts[name] is MeshBatch:
-			(_parts[name] as MeshBatch).add_to(mesh, port.materials.building)
+			(_parts[name] as MeshBatch).add_to(mesh, port.materials.glow if name == &"mark" else port.materials.building)
 		else:
 			var part: CraneKit.Part = _parts[name]
 			part.main.add_to(mesh, port.materials.building)

@@ -14,7 +14,7 @@ const BAYS := 12
 const COLOURS: Array[Color] = [Color(0.50, 0.17, 0.11), Color(0.12, 0.25, 0.42), Color(0.16, 0.36, 0.27), Color(0.74, 0.47, 0.13), Color(0.52, 0.53, 0.52),
 	Color(0.80, 0.79, 0.74), Color(0.10, 0.40, 0.44), Color(0.66, 0.28, 0.10), Color(0.33, 0.12, 0.17), Color(0.24, 0.27, 0.30)]
 const TARMAC := Color(0.62, 0.64, 0.66)
-const SLAB := Color(0.72, 0.72, 0.70)
+const SLAB := Color(0.40, 0.40, 0.385)
 const OCHRE := Color(0.83, 0.55, 0.14)
 const TEAL := Color(0.10, 0.34, 0.37)
 const CREAM := Color(0.86, 0.84, 0.77)
@@ -188,7 +188,7 @@ const POSTS: Array[Array] = [[-1455.0, 1420.0, 90.0, &"Idle_TalkingPhone"], [-14
 	[-1552.0, 2046.0, 180.0, &"Idle_FoldArms"], [-1755.0, 1138.0, 0.0, &"Idle_Talking"], [-1754.0, 1136.8, 180.0, &"Idle_Talking"], [-1636.0, 1010.0, 90.0, &"Fixing_Kneeling"], [-1390.0, 1020.0, 0.0, &"Idle_TalkingPhone"],
 	[-1196.0, 1400.0, 90.0, &"Stand"], [-1194.0, 1520.0, 90.0, &"Idle_TalkingPhone"]]
 ## Rounds on foot, in the island's metres.
-const ROUNDS: Array[Array] = [[Vector2(-1452, 1400), Vector2(-1452, 1500), Vector2(-1464, 1500), Vector2(-1464, 1400)], [Vector2(-1452, 1620), Vector2(-1452, 1720), Vector2(-1464, 1720), Vector2(-1464, 1620)],
+const ROUNDS: Array[Array] = [[Vector2(-1452, 1400), Vector2(-1452, 1500), Vector2(-1464, 1500), Vector2(-1464, 1400)], [Vector2(-1452, 1600), Vector2(-1452, 1695), Vector2(-1464, 1695), Vector2(-1464, 1600)],
 	[Vector2(-1066, 1480), Vector2(-1066, 1580)], [Vector2(-1066, 1620), Vector2(-1066, 1730)], [Vector2(-1192, 1440), Vector2(-1192, 1560)], [Vector2(-1420, 1332), Vector2(-1300, 1332)],
 	[Vector2(-1640, 1040), Vector2(-1640, 950)], [Vector2(-1420, 1274), Vector2(-1230, 1274)], [Vector2(-1760, 2046), Vector2(-1600, 2046)]]
 

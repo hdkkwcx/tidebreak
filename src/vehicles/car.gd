@@ -114,7 +114,7 @@ var _plough: PhysicsShapeQueryParameters3D
 static func create(type: StringName, colour := Color.TRANSPARENT) -> Car:
 	var kind := CarSpec.named(type)
 	var car: Car = Trawler.new() if type == &"trawler" else Boat.new() if kind.is_boat() else Aircraft.make(kind) if kind is AircraftSpec else Bike.new() if kind is BikeSpec \
-		else Tractor.new() if kind.fifth_wheel != Vector3.ZERO else Trailer.new() if kind.kingpin != Vector3.ZERO else Car.new()
+		else Tractor.new() if kind.fifth_wheel != Vector3.ZERO else Trailer.new() if kind.kingpin != Vector3.ZERO else Lifter.new() if kind.lifts != &"" else Car.new()
 	car.spec = kind
 	if colour.a > 0.0:
 		car.paint = colour
@@ -376,8 +376,9 @@ func _apply_tyre(state: PhysicsDirectBodyState3D, i: int, normal: Vector3, offse
 	var basis := state.transform.basis
 	var is_front := i <= FRONT_RIGHT
 	var heading := -basis.z
-	if is_front:
-		heading = heading.rotated(basis.y, -steer_angle)
+	var turned := spec.axles.x if is_front else spec.axles.y
+	if turned != 0.0:
+		heading = heading.rotated(basis.y, -steer_angle * turned)
 	heading = heading.slide(normal).normalized()
 	var side := heading.cross(normal)
 	var v_long := velocity.dot(heading)
@@ -576,7 +577,7 @@ func _process(delta: float) -> void:
 		var hub := model.wheels[i]
 		var drop := travel - clampf(_compression[i], 0.0, travel)
 		hub.position = _mounts[i] - Vector3(0, drop, 0)
-		hub.rotation.y = -steer_angle if i <= FRONT_RIGHT else 0.0
+		hub.rotation.y = -steer_angle * (spec.axles.x if i <= FRONT_RIGHT else spec.axles.y)
 		model.spinners[i].rotate_x(-_spin[i] * delta)
 	if model.steering:
 		# The same turn as DriverPose gives the hands on the rim.

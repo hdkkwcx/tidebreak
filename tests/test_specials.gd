@@ -92,7 +92,7 @@ func test_it_goes_through_anything_on_wheels() -> void:
 					var other := Car.create(type)
 					other.transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(lane + off, 0.05, 40.0))
 					_world.add_child(other)
-					runs.append({"what": "%s %s, %.1f m off, at %.0f km/h" % [type, "across" if yaw > 0.0 else "ahead", off, kmh], "truck": truck, "other": other, "lane": lane, "level": 1.0, "high": 0.0, "slow": INF})
+					runs.append({"what": "%s %s, %.1f m off, at %.0f km/h" % [type, "across" if yaw > 0.0 else "ahead", off, kmh], "between": type == &"straddle_carrier" and yaw == 0.0 and off < 0.5, "truck": truck, "other": other, "lane": lane, "level": 1.0, "high": 0.0, "slow": INF})
 		await physics_frames(TICKS)
 		for run in runs:
 			run.truck.linear_velocity = Vector3(0, 0, -kmh / 3.6)
@@ -115,6 +115,9 @@ func test_it_goes_through_anything_on_wheels() -> void:
 			check(run.slow > kmh * 0.8, "%s: slows it to %.0f km/h" % [run.what, run.slow])
 			check(turned < 12.0 and aside < 14.0, "%s: turns it %.0f degrees, %.1f m aside" % [run.what, turned, aside])
 			check(truck.health > truck.spec.health * 0.9, "%s: leaves it %.0f%% sound" % [run.what, truck.health / truck.spec.health * 100.0])
+			if run.between:  # there is room for a truck between its legs
+				check(run.other.health == run.other.spec.health and truck.health == truck.spec.health and truck.global_position.z < 20.0, "%s: does not pass between its legs" % run.what)
+				continue
 			check(run.other.health < run.other.spec.health * 0.9, "%s: took it without a scratch" % run.what)
 			check(run.other.global_position.distance_to(Vector3(run.lane, 0, 40.0)) > 4.0, "%s: still stands in the way" % run.what)
 		print("     at %.0f km/h, worst of %d: tilts %.0f degrees, rises %.1f m, slows to %.0f km/h, turns %.0f degrees, %.1f m aside" % [kmh, runs.size(), worst.tilt, worst.high, worst.slow, worst.turned, worst.aside])

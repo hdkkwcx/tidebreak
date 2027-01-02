@@ -55,6 +55,7 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - Tarrowmouth: `Tarrow` holds its geometry in the island's metres (`SkelmarMap.at()` and `local()` convert): `quay(name, along, back)` is a place on a quay with -Z over the water, `SPOTS` the junctions, `LEVEL` the ground.
   `TarrowSites.TABLE` lists its plots, placed by hand after the houses. `TarrowYards` draws by chunk with a `Pen` that serves near and far alike. `TarrowPort` (`PortMaren.port`) is always there: cranes, ships, far lights.
   `TarrowTimes.state(ship, day, hour)` says where a ship is, by the clock alone. New roads go after `port_road`, and `_grade_roads` runs for the old ones first, or the houses change.
+  `TarrowCranes.cab` (`CraneCab`) is crane 3 under her hands: `refusal()` says why not, `set_down(quality)` comes with every container. `Lifter` is any vehicle with `CarSpec.lifts` set; it carries a `PortLoad`. `TarrowFleet.READY` lists what stands on the piers.
   `PortJobs` holds the paid work there; `SideJobs` offers, runs and saves it like any other (`game.jobs.port`).
 - `DailyLife` spots say who stands, sits or walks where and when. A walker has `way` (points), `pace`, `rest` and `goes`: `lap` for rounds, `once` to walk off, else there and
   back. `CourtSites.beat()` makes one. `Shopkeepers.DRESS` and `HOURS` hold the staff. A new hospital or police station goes into `Game.HOSPITALS` or `STATIONS`.

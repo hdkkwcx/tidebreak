@@ -119,6 +119,82 @@ func test_stays_fold() -> void:
 	one.down = -1.0
 
 
+## She climbs in by the button, and takes a container from the ship to the mark ashore with the same controls the keys write.
+func test_ines_works_number_three() -> void:
+	var cranes := await _cranes()
+	var game := _world.game
+	var cab := cranes.cab
+	_at(5.0)
+	_world.load_around(cab.foot())
+	await physics_frames(10)
+	game.player.place(Transform3D(Basis.IDENTITY, cab.foot() + Vector3(0, 0.3, 0.6)))
+	await physics_frames(120)
+	check(game.counters.offered() == &"crane" and game.counters.prompt(&"crane")[0] == &"", "she is let on a crane with no ship there")
+	check(not cab.begin(game) and not cab.is_working(), "it begins without a ship")
+	_at(7.0)
+	await physics_frames(60)
+	game.player.place(Transform3D(Basis.IDENTITY, cab.foot() + Vector3(0, 0.3, 0.6)))  # it has gone to its bay
+	await physics_frames(60)
+	check(game.counters.offered() == &"crane" and game.counters.prompt(&"crane")[0] == &"interact", "no way in: %s" % [cab.prompt()])
+	game.counters.use(&"crane")
+	await physics_frames(240)
+	check(cab.is_working() and game.player.occupied, "she is not in the seat")
+	check(game.player.global_position.y > Tarrow.LEVEL + 40.0, "the seat is at %.1f m" % game.player.global_position.y)
+	check(game.get_viewport().get_camera_3d() == cab._camera, "the view is not hers")
+	# The keys reach it.
+	var was := cab.crane.out
+	Input.action_press("move_forward")
+	await physics_frames(200)
+	Input.action_release("move_forward")
+	check(cab.crane.out < was - 1.0, "the trolley stays at %.1f" % cab.crane.out)
+	var heard: Array[float] = []
+	cab.set_down.connect(func(quality: float) -> void: heard.append(quality))
+	cab.set_process(false)
+	for job in 2:
+		var target := cab.next_target()
+		check(target.what == &"take" and target.aboard, "first she is to take %s" % [target])
+		await _bring(cab, target)
+		check(cab.crane.carries < 0 and cab.act() and cab.crane.carries >= 0, "the locks do not hold: %s" % [cab._next_move()])
+		target = cab.next_target()
+		check(target.what == &"set" and not target.aboard, "then she is to go to %s" % [target])
+		await _bring(cab, target)
+		check(cab.act(), "it cannot be let go: %s" % [cab._next_move()])
+	check(heard.size() == 2 and heard.min() > 0.6, "she heard %s" % [heard])
+	check(cab.crane.slots[0] >= 0 and cab.crane.slots[1] >= 0 and cab.crane.slots[2] < 0, "ashore stand %s" % [cab.crane.slots])
+	cab.set_process(true)
+	await physics_frames(10)
+	cab.leave()
+	await physics_frames(20)
+	check(not game.player.occupied and game.player.visible and game.player.global_position.distance_to(cab.foot()) < 2.0, "she is left at %s" % game.player.global_position)
+	check(game.get_viewport().get_camera_3d() == game.player.rig.camera, "the view stays up there")
+	check(cranes.cranes[TarrowCranes.HERS].slots[0] >= 0, "what she set down is gone")
+
+
+## Drives by looking at how far off it is, as a player would.
+func _bring(cab: CraneCab, target: Dictionary) -> void:
+	var local := cab.cranes._quay.affine_inverse() * (target.at as Vector3)
+	var top := local.y + CraneKit.BOX.y
+	var step := 1.0 / 60.0
+	for i in 60 * 120:
+		var off := local.z - cab.crane.out
+		var far := absf(local.z - cab.crane.out) > 0.9
+		var brakes := cab._speed.z * absf(cab._speed.z) / 2.0
+		var wish := Vector3(0, 0, clampf((off - brakes) * 1.5, -1.0, 1.0) if absf(off) > 0.1 else 0.0)
+		var travel := 27.0
+		if far or absf(cab.crane.sway.y) > 0.25:
+			wish.y = clampf(travel - cab.crane.height, -1.0, 1.0)
+			if cab.crane.height < 21.5:
+				wish.z = 0.0
+		else:
+			wish.y = -clampf((cab.crane.height - top) * 0.5, 0.15, 1.0)
+		cab.drive(wish, step)
+		if cab._resting and not far and absf(cab.crane.height - top) < 0.05:
+			return
+		if i % 600 == 0:
+			await get_tree().process_frame
+	check(false, "never got to %s: out %.1f, height %.1f, sway %s, %d knocks" % [target, cab.crane.out, cab.crane.height, cab.crane.sway, cab.knocks])
+
+
 func test_what_it_costs() -> void:
 	var cranes := await _cranes()
 	_at(9.0)

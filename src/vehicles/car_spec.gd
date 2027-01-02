@@ -6,7 +6,7 @@ const FOLDER := "res://assets/vehicles/"
 const IDS: Array[StringName] = [&"hatch", &"saloon", &"coupe", &"sports", &"pickup", &"van", &"taxi", &"patrol",
 	&"lorry", &"farm_truck", &"tourer", &"ambulance", &"fire_engine", &"school_bus", &"estate", &"supercar", &"rocket_truck",
 	&"field_car", &"troop_lorry", &"armoured_car", &"box_van", &"trail_car", &"refuse_lorry", &"delivery_cart",
-	&"city_bus", &"tractor"]
+	&"city_bus", &"tractor", &"straddle_carrier", &"forklift"]
 ## Only the phone brings these, for a fee each time. They belong in nobody's traffic and in no garage.
 const ON_CALL: Array[StringName] = [&"supercar", &"rocket_truck"]
 ## Traffic by the kind of place, as relative chances. "town" is Port Maren's and uses each type's own traffic_weight.
@@ -50,6 +50,10 @@ static var _kept: Dictionary[StringName, CarSpec] = {}  # held on to, or every d
 @export var fifth_wheel := Vector3.ZERO  ## Middle of the plate a trailer rides on. Zero for all that pull none.
 @export var kingpin := Vector3.ZERO  ## What a trailer hangs on. Zero for all that drive by themselves.
 @export var legs := Vector3.ZERO  ## Where the right one of its legs meets the ground.
+@export_group("Lifting")
+@export var lifts := &""  ## What a Lifter carries: &"box" or &"pallet". Nothing for all others.
+@export var axles := Vector2(1, 0)  ## Share of the steering angle that the front and the rear wheels take. Below 0 they turn the other way.
+@export var more_axles: Array[float] = []  ## Between the front (0) and the rear one (1), for the eye only.
 @export_group("Weight")
 @export var mass := 1420.0
 @export var centre_of_mass := Vector3(0, 0.34, 0.05)

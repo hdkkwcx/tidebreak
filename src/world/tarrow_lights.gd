@@ -63,6 +63,7 @@ static func places() -> Array[Array]:
 
 func _ready() -> void:
 	_look.shader = load("res://shaders/far_light.gdshader")
+	_look.set_shader_parameter("from", 14.0)
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
 	quad.material = _look
@@ -78,6 +79,7 @@ func _ready() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 40.0
 	_beam_look.shader = load("res://shaders/beam.gdshader")
+	_beam_look.set_shader_parameter("dies_out", true)
 	_beam.position = _in_world(Vector3(TarrowYards.LIGHT.x, TarrowYards.LIGHT_HIGH - 1.5, TarrowYards.LIGHT.y))
 	_beam.visible = false
 	add_child(_beam)

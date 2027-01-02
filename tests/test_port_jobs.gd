@@ -50,6 +50,35 @@ func test_crates_from_the_dark_buoy() -> void:
 	check(game.jobs.port._skiff == null, "the lent boat was never given back")
 
 
+## Four containers, two of them set down badly: paid, but less than the best.
+func test_a_shift_on_crane_three() -> void:
+	var hours: Array = TarrowTimes.SHIPS[&"container_ship"].calls[0]
+	var world := await _open(hours[0] + 2.0)
+	var game := world.game
+	var cab := game.jobs.port.port.cranes.cab
+	world.load_around(cab.foot())
+	game.player.place(Transform3D(Basis.IDENTITY, cab.foot() + Vector3.UP * 0.3))
+	await physics_frames(60)
+	check(cab.refusal() == "", "the crane is shut: %s" % cab.refusal())
+	var offer := _offer(&"crane")
+	check(not offer.is_empty(), "no shift on offer")
+	var before := game.profile.money
+	(offer.start as Callable).call()
+	await physics_frames(10)
+	cab.set_down.emit(1.0)
+	cab.set_down.emit(0.2)
+	await physics_frames(10)
+	check(game.director.mission != null, "two containers are enough")
+	cab.set_down.emit(1.0)
+	cab.set_down.emit(0.2)
+	await physics_frames(30)
+	var got := game.profile.money - before
+	check(game.director.mission == null and got > PortJobs.BOXES * PortJobs.BOX_PAY * 0.35 and got < PortJobs.BOXES * PortJobs.BOX_PAY * 0.9, "paid %d marks" % got)
+	_at(hours[1] + TarrowTimes.WAY + 0.2)
+	await physics_frames(20)
+	check(_offer(&"crane").is_empty(), "a shift is offered without a ship")
+
+
 func _sail(boat: Car, to: Vector3) -> void:
 	_world.load_around(to)
 	boat.global_position = Vector3(to.x, boat.global_position.y, to.z)

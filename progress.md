@@ -60,7 +60,7 @@ Skelmar), lead (Ines Varga), story, look and music.
   mended 27 Dec: it set out towards a stop behind it and backed off the ground that was there; 6 of 6 since),
   `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
   `test_delivery_to_places_3`. The last two failed once each on GitHub on 26 Dec 2026 and passed on the second try.
-  The delivery did not stop short, as this note said: the car came, 7 m away as usual there, but **damaged** ("race_long_way: 7 m away, health 890"; part 1 on 28 Dec: 882). Driven again and again: others hit it at junction 53 by (-506, 718), in 4 of 60 trips on `main`, down to 91 % health.
+  The delivery did not stop short, as this note said: the car came, 7 m away as usual there, but **damaged** ("race_long_way: 7 m away, health 890"; part 1 on 28 Dec: 882). Driven again and again: others hit it at junction 53 by (-506, 718), in 4 of 60 trips, down to 91 % health.
   With the sharp corners of pull request 69: 1 of 98, 96.5 %.
 - **The first start of a new Mac build** (27 Dec 2026, `Opening`, pull request 37): the cover stands at once, and behind it the shaders are made ready one by one with a line that fills. Measured with copies that had an app ID and a data folder of their own,
   three first starts each, on a Mac that never ran the game: first picture after 8 s (before: 104 to 108 s of empty window), longest standstill 15 s (before 97 to 101), ready after 131 s (before 126 to 130).

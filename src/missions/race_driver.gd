@@ -14,6 +14,8 @@ const NARROW := Vector2(40.0, 5.0)  # the same on a narrow road: metres of radiu
 const ONE_BY_ONE := Vector2(24.0, 6.0)  # metres before and after such a bend in which they drive one behind the other
 const SOONER := 1.2  # seconds on top of that, as they come faster to a wider bend
 const APART := 7.5  # metres from one middle to the next there
+const TOUCHING := Vector2(0.25, 0.8)  # metres between two cars, side by side and nose to tail, at which the one behind eases off
+const EASES := 4.0  # metres per second by which he then goes slower than the other
 const OUT := 1.7  # metres the line runs to the right of the middle of the road
 
 var line: RaceLine
@@ -138,7 +140,7 @@ func _glide(delta: float) -> bool:
 ## The speed that keeps him behind the car in front while nobody can pass.
 func _following() -> float:
 	if progress >= in_file:
-		return _behind_others() if _is_in_bend(ONE_BY_ONE.x + maxf(_car.speed - 8.0, 0.0) * SOONER, ONE_BY_ONE.y) else INF
+		return minf(_without_pushing(), _behind_others() if _is_in_bend(ONE_BY_ONE.x + maxf(_car.speed - 8.0, 0.0) * SOONER, ONE_BY_ONE.y) else INF)
 	var nose := _car.global_position + Vector3.UP * 0.7
 	var query := PhysicsRayQueryParameters3D.create(nose, line.at(minf(progress + 26.0, line.length)).origin + Vector3.UP * 0.9, 0b0100, [_car.get_rid()])
 	var hit := _car.get_world_3d().direct_space_state.intersect_ray(query)
@@ -155,6 +157,21 @@ func _behind_others() -> float:
 		if other == self or other.line != line or other.finished or ahead > 18.0 or ahead < 0.0 or ahead == 0.0 and other.get_index() > get_index() or other._car.speed < 1.0:
 			continue
 		most = minf(most, maxf(other._car.speed + (ahead - APART) * 0.9, 2.0))
+	return most
+
+
+## Whoever pushes at the tail of another turns him round, and both end beside the road. So the one behind eases off as soon as they touch.
+func _without_pushing() -> float:
+	var most := INF
+	if not tidy:
+		return most
+	for other in _racing:
+		if other == self or other.line != line or other._car.speed < 4.0:
+			continue
+		var local := _car.global_transform.affine_inverse() * other._car.global_position
+		var size := (_car.body_size + other._car.body_size) * 0.5
+		if local.z < 0.0 and local.z > -size.z - TOUCHING.y and absf(local.x) < size.x + TOUCHING.x and absf(local.y) < 2.0:
+			most = minf(most, other._car.speed - EASES)
 	return most
 
 

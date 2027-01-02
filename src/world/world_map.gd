@@ -154,6 +154,7 @@ func add_road(kind: StringName, a: int, b: int, points: PackedVector3Array, deck
 	facts.pavement = values[2]
 	facts.parking = values[3]
 	facts.half_width = road.lanes * road.lane_width + (2.3 if facts.parking else 0.35)
+	road.kerb = facts.half_width
 	facts.deck = deck
 	facts.ramp = ramp
 	info.append(facts)
@@ -443,12 +444,13 @@ func measure_junction(j: int) -> void:
 		if angle > 2.75 or here == next:
 			continue
 		# Distance along each arm to where the two kerb lines meet, plus room for a rounded corner.
-		var fillet := 3.4 / tan(angle * 0.5)
+		var fillet := RoadGraph.KERB_CORNER / tan(angle * 0.5)
 		here.trim = maxf(here.trim, (next.half_width + here.half_width * cos(angle)) / sin(angle) + fillet)
 		next.trim = maxf(next.trim, (here.half_width + next.half_width * cos(angle)) / sin(angle) + fillet)
 	for arm in list:
 		arm.trim = minf(arm.trim, graph.roads[arm.road].length * 0.4)
 		info[arm.road].trims[0 if arm.at_a else 1] = arm.trim
+		graph.roads[arm.road].trims[0 if arm.at_a else 1] = arm.trim
 	arms[j] = list
 
 

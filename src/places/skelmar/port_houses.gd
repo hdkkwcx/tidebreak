@@ -205,7 +205,12 @@ func look_out() -> void:
 	var player := game.player
 	player.occupied = true
 	var life: float = player.health.current
-	var from := _front(TarrowControl.PLACE) * (TarrowControl.TELESCOPE + Vector3(0, 1.45, 1.4))
+	# The ships lie on all sides of the tower, so the eye goes round it, just outside the rail: from one place the tower itself would be in the way.
+	var middle := _front(TarrowControl.PLACE) * Vector3(TarrowControl.AXIS.x, TarrowControl.TOP + 1.45, TarrowControl.AXIS.z)
+	var out := Vector2(TarrowControl.TELESCOPE.x - TarrowControl.AXIS.x, TarrowControl.TELESCOPE.z - TarrowControl.AXIS.z).length() + 1.4
+	var around := func(look: Quaternion) -> Transform3D:
+		var way := -Basis(look).z * Vector3(1, 0, 1)
+		return Transform3D(Basis(look), middle + way.normalized() * out)
 	var eye := Camera3D.new()
 	eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	eye.fov = 15.0
@@ -214,14 +219,14 @@ func look_out() -> void:
 	add_child(eye)
 	var views: Array[Quaternion] = []
 	for at in sights():
-		views.append(Basis.looking_at(at - from, Vector3.UP).get_rotation_quaternion())
-	eye.global_transform = Transform3D(Basis(views[0]), from)
+		views.append(Basis.looking_at(at - middle, Vector3.UP).get_rotation_quaternion())
+	eye.global_transform = around.call(views[0])
 	eye.make_current()
 	var gone := 0.0
 	while gone < WATCHING * views.size() and player.health.current >= life and is_instance_valid(before):
 		var i := mini(int(gone / WATCHING), views.size() - 1)
 		var on := smoothstep(0.7, 1.0, gone / WATCHING - i) if i + 1 < views.size() else 0.0
-		eye.global_transform = Transform3D(Basis(views[i].slerp(views[mini(i + 1, views.size() - 1)], on)), from)
+		eye.global_transform = around.call(views[i].slerp(views[mini(i + 1, views.size() - 1)], on))
 		gone += 0.0 if get_tree().paused else get_physics_process_delta_time()
 		await get_tree().physics_frame
 	if is_instance_valid(before):

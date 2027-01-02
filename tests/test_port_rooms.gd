@@ -179,6 +179,8 @@ func test_the_watch_room_knows_the_ships() -> void:
 		var eye := get_viewport().get_camera_3d()
 		check(eye != mine and eye.fov < 20.0, "she sees no more than before")
 		var ship: Vector3 = part.sights()[0]
+		var near := PhysicsRayQueryParameters3D.create(eye.global_position, eye.global_position.move_toward(ship, 40.0), 0b11)
+		check(eye.get_world_3d().direct_space_state.intersect_ray(near).is_empty(), "the tower or she herself is in the way")
 		check((-eye.global_basis.z).dot((ship - eye.global_position).normalized()) > 0.999, "it looks past the ship")
 		check(_world.game.player.occupied, "she can walk off while she looks")
 		await physics_frames(int(PortHouses.WATCHING * part.sights().size() * 120.0) + 60)

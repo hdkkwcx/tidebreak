@@ -56,6 +56,8 @@ Skelmar), lead (Ines Varga), story, look and music.
   The test as it was: 4 of 250 failed before, 0 of 1000 after.
 - **`test_fire_engine`, "it did not drive off":** mended 2 Jan 2027. The engine ran into a door the blast had thrown off, went round it into a house front and could not leave (15 of 240 arrivals ended across the street, 0 of 240 after). It also backs away from a wall now, the crew does not get out
   into a gap with no way out, and the hose is held 6.2 m from the middle of a turned wreck.
+- **To do: `test_rounds` fails now and then** ("room is still kept behind it", 2 Jan 2027): at the first stop alone 1 of 60 on `main` at f101b0b, 8 of 135 with pull request 72. Traced once: 19 m after its stop the van goes slowly round a parked scooter 2 m beside its middle, and the test looks at 30 m,
+  in the middle of that. The room is given up 6.4 s later. Open: whether the van need go round it at all, and whether the two counts differ by more than chance.
 - **Tests that fail now and then:** `test_field_forces` (the patrol got only 9 to 15 m;
   mended 27 Dec: it set out towards a stop behind it and backed off the ground that was there; 6 of 6 since),
   `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and

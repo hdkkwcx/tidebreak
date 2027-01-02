@@ -201,7 +201,6 @@ func test_the_forklift() -> void:
 	check(high.global_basis.y.y > 0.9999, "it leans")
 
 
-## What is on the fork runs into walls, and not the mast behind it.
 ## A door that another car has lost, lying at a place.
 func _door(at: Vector3) -> RigidBody3D:
 	var wreck := Car.create(&"hatch")
@@ -257,6 +256,7 @@ func test_a_lost_door_is_no_trouble() -> void:
 	check(lifter.burden == null and _local(one).distance_to(Vector3.ZERO) < 0.05 and lifter.global_basis.y.y > 0.999, "the container stands at %v" % _local(one))
 
 
+## What is on the fork runs into walls, and not the mast behind it.
 func test_a_load_is_solid() -> void:
 	var lifter := await _lifter(&"forklift")
 	var freely := _plate.global_position.z

@@ -44,6 +44,7 @@ func _plant(chunk: Chunk) -> void:
 				chance = 0.08 if p.x > -1450.0 else 0.2
 				prop = &"parasol"
 			&"cut": chance = 0.05
+			&"tarrow": continue
 			&"mercery": chance = 0.0
 			&"court": chance = 0.5
 			&"southside": chance = 0.3

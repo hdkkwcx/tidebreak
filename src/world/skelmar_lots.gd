@@ -12,6 +12,7 @@ const HERE := {
 }
 
 func build() -> void:
+	(_map as SkelmarMap).swap_ends()  # the draws below count every metre of every road: one more, and each house after it would be another
 	_reserve_decks()
 	_reserve(Vector2(BridgeGates.PLAZA, Crossing.EAST.y), Vector2.RIGHT, Vector2(34, 32))  # room round the toll gate
 	for i in range(1, SkelmarMap.CANAL.size()):  # the water front of The Cut stays open
@@ -24,7 +25,7 @@ func build() -> void:
 	Glassback.reserve(_map)
 	SkelmarSites.plan(_map, self)
 	PowerLine.plan(_map, self)
-	for r in _map.graph.roads.size():
+	for r in (_map as SkelmarMap).port_road:
 		if _map.graph.roads[r].raised:
 			continue
 		for side: float in [1.0, -1.0]:
@@ -33,6 +34,8 @@ func build() -> void:
 	_paths_and_parking()
 	_map.footpaths.append_array(CanalQuay.walks())
 	MastSites.plan(_map, self)  # last, so that no house stands elsewhere because of them
+	(_map as SkelmarMap).swap_ends()
+	Tarrow.settle(_map as SkelmarMap)
 	_map = null
 
 

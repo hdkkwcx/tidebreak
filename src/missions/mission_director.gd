@@ -143,7 +143,7 @@ func _note_car() -> Dictionary:
 		return {}
 	if _ride.driver != null and _ride.driver != game.player:
 		return {}
-	if CarShop.is_lent(_ride):  # back with its firm by the time she comes back to this
+	if CarShop.is_anothers(_ride):  # back with its firm by the time she comes back to this
 		return {}
 	var note := CarShop.describe(_ride)
 	note.at = Transform3D(Basis(Vector3.UP, _ride.global_rotation.y), _ride.global_position)

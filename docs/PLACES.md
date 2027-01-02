@@ -83,7 +83,7 @@ All four names are on the painted sheet already.
 4. **The Basalt Room** (21:00 to 04:00). Needs a word from Halina or Penrose as a friend. A card game of our own, **Slack Tide**: three cards each, a tide figure on the table, one card may be changed, nearest to the tide without going over wins. Three opponents, each with a habit one can learn. Over many games the
    house keeps a little, and nobody wins more than 600 marks a night.
 5. **Businesses:** laundry 14,000, noodle bar 18,000, arcade 26,000, cinema 40,000, each only from a close friend, who stays on. Stock to order, one member of staff to choose, a decision every few days. About 3% of the price a day, for three days at most without a visit.
-   **Changed from the first plan:** only hours she is awake count. By game days alone, sleeping six times in a row would bring in three days' takings in a few minutes.
+   **Changed from the first plan:** only hours she is awake count, and of those only the ones in which the shop is open. By game days alone, sleeping six times in a row would bring in three days' takings in a few minutes.
 6. **Evenings:** once her or his shop is shut, a friend can be met at the bar, the cinema or the club, by day of the week. Only those near Ines exist as figures.
 
 New friends: Nadia Ferrant, Joss Arkwell and Maud Ellery, fourteen in all. Tests: `test_cinema`, `test_records`, `test_books`, `test_slack_tide`, `test_businesses`, `test_evenings`.

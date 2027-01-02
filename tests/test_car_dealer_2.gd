@@ -64,6 +64,46 @@ func test_not_brought_back() -> void:
 	check(game.town.book.warmth(&"lotte") < warmth, "Lotte does not mind")
 	check(game.profile.garage.is_empty() and CarStock.worth(CarShop.describe(car)) == 0, "a stolen car has papers")
 	game.heat.clear()
+	# No garage takes it in, and the constables hear of it again while she drives it.
+	var shop := CarShop.new()
+	shop.profile = game.profile
+	shop.player = game.player
+	shop.car = car
+	check(not shop.buy(&"store") and game.profile.garage.is_empty() and "Lotte" in shop.item(&"store").detail, "the garage keeps it for her")
+	check(shop.item(&"repair").is_empty(), "the garage works on it")
+	_dealer.reclaim._driven = Reclaim.KNOWN
+	await physics_frames(3)
+	check(game.heat.level > 0, "nobody looks for it any more")
+	game.heat.clear()
+	# Left somewhere, it is fetched, but not before her eyes.
+	game.player.leave_car()
+	_dealer.reclaim.kerb += Vector3(0, 0, 400)
+	game.player.rig.yaw = atan2(-(car.global_position - game.player.global_position).x, -(car.global_position - game.player.global_position).z)
+	await physics_frames(int(Reclaim.AFTER * 120.0) + 60)
+	check(is_instance_valid(car), "it vanishes before her eyes")
+	game.player.place(_door * Transform3D(Basis.IDENTITY, Vector3(0, 0.1, -80)))
+	await physics_frames(60)
+	check(not is_instance_valid(car) and not is_instance_valid(_dealer.reclaim), "she keeps it")
+	check(_dealer.owes() == int(offer.price * TryOut.WRECKED) and game.profile.garage.is_empty(), "fetched, she owes %d" % _dealer.owes())
+
+
+func test_brought_back_late() -> void:
+	var game := await _noon(1000)
+	var offer := _dealer.stock()[1]
+	_dealer.try_out(offer)
+	await _settle()
+	var car := _dealer.trial.car
+	_dealer.trial.kerb += Vector3(0, 0, 400)
+	_dealer.trial.left = 0.05
+	await _settle()
+	check(_dealer.owes() > 0 and _dealer.reclaim != null, "it is not late")
+	game.interface.save_game()
+	check(Profile.restore(game.director.save_path).garage.is_empty() and game.director._note_car().is_empty(), "a save keeps the car for her")
+	_dealer.reclaim.kerb = car.global_position
+	game.player.leave_car()
+	await _settle()
+	check(not is_instance_valid(car) and _dealer.owes() == 0 and game.profile.money == 1000, "late but whole it costs %d, and she owes %d" % [1000 - game.profile.money, _dealer.owes()])
+	game.heat.clear()
 
 
 func test_wrecked_on_trial() -> void:

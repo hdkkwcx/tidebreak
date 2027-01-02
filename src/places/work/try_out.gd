@@ -1,7 +1,7 @@
 class_name TryOut
 extends Node
 ## Three minutes with one of Lotte's cars. It ends when she gets out at the kerb again. Knocks are charged for; whoever is
-## not back in time has taken a car. The car itself is on loan (`on_duty`), so no garage and no race will have it.
+## not back in time has taken a car, and Reclaim sees to that one. The car itself is on loan (`on_duty`), so no garage and no race will have it.
 
 signal ended(how: StringName)  ## back, late, wreck, or fetched when she could not bring it
 
@@ -15,20 +15,24 @@ var car: Car
 var kerb: Vector3
 var left := TIME
 
-var _sound := 1.0  # of its health when she took it
+var sound := 1.0  # of its health when she took it
 
 
 func _ready() -> void:
-	_sound = car.health
+	sound = car.health
 	game.defeated.connect(_stop.bind(&"fetched"))
 
 
 ## Marks for the knocks it has had since, as Coldwell would count them.
 func charge() -> int:
-	var price: int = CarSpec.named(offer.type).price
 	if not is_instance_valid(car) or car.wrecked:
-		return int(price * WRECKED)
-	var share := (_sound - car.health) / car.spec.health
+		return int(CarSpec.named(offer.type).price * WRECKED)
+	return knocks(car, sound)
+
+
+static func knocks(which: Car, from: float) -> int:
+	var price := which.spec.price
+	var share := (from - which.health) / which.spec.health
 	return maxi(int(snappedf(share * price * CarShop.REPAIR, 10.0)), 40) if share > 0.001 else 0
 
 

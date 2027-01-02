@@ -115,6 +115,7 @@ func _ready() -> void:
 	add_child(interface)
 	races.game = self
 	add_child(races)
+	races.clearing.connect(dispatch.make_way_for_race)
 	letters.game = self
 	add_child(letters)
 	masts.game = self

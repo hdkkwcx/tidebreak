@@ -23,6 +23,7 @@ static var _shooters: Array[Constable] = []
 
 var heat: Heat
 var suspect: Node3D
+var came_in: Car  # the patrol car this one got out of, or stands behind at a road block
 var mood := Mood.PATROL
 var health := Health.new()
 var weapon := Weapon.make(&"pistol")

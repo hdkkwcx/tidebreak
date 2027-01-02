@@ -39,11 +39,11 @@ func _ready() -> void:
 ## A race takes the streets. A siren waits at no line, so a call that would meet the course is taken back; whoever lies there is
 ## rung for again once the race is over.
 func _make_way_for_race(meets: Callable) -> void:
-	for call: CallOut in calls.values():
-		if call.stage == CallOut.Stage.OVER or not is_instance_valid(call.car) or not meets.call(call.car):
+	for call: Variant in calls.values():
+		if not is_instance_valid(call) or call.stage == CallOut.Stage.OVER or not is_instance_valid(call.car) or not meets.call(call.car):
 			continue
-		var who := call.target
-		var again := call.is_undone()
+		var who: Node3D = call.target
+		var again: bool = call.is_undone()
 		call.call_off()
 		if again:
 			who.set_meta(Population.AWAITED, true)  # or they would be gone once she is far off

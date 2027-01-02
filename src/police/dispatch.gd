@@ -117,6 +117,22 @@ func stand_down() -> void:
 	launches.clear()
 
 
+## A race takes the streets: patrol cars left over from a chase go if they are in the way, and with each those who got out of it.
+## Never while the police want her.
+func make_way_for_race(meets: Callable) -> void:
+	if heat.level > 0:
+		return
+	for car: Variant in cars.duplicate():  # one may have been deleted a moment before, which a loop with a type does not survive
+		if not is_instance_valid(car) or not meets.call(car):
+			continue
+		cars.erase(car)
+		car.queue_free()
+		for constable: Variant in constables.duplicate():
+			if is_instance_valid(constable) and constable.came_in == car and constable.mood != Constable.Mood.DOWN:  # an ambulance sees to those
+				constables.erase(constable)
+				constable.queue_free()
+
+
 func _crews_out() -> int:
 	var count := 0
 	for car in cars:
@@ -332,7 +348,7 @@ func _on_unload(car: Car) -> void:
 	for side: float in [-1.0, 1.0]:
 		if on_duty() >= MOST_OFFICERS:
 			return
-		_place_constable(car.global_transform * Vector3(side * (car.body_size.x * 0.5 + 0.6), 0.2, 0.0))
+		_place_constable(car.global_transform * Vector3(side * (car.body_size.x * 0.5 + 0.6), 0.2, 0.0)).came_in = car
 	GameAudio.door(car, true)
 
 
@@ -371,7 +387,7 @@ func _bar(at: Transform3D, away: Vector3) -> void:
 		car.handbrake = true
 		car.beacons = true
 		if on_duty() < MOST_OFFICERS:
-			_place_constable(across.origin + away * 3.2)
+			_place_constable(across.origin + away * 3.2).came_in = car
 
 
 ## Bars a given spot, such as the end of the bridge, unless cars stand there. `away` points to the side the officers take.

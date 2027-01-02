@@ -79,6 +79,84 @@ func test_a_shift_on_crane_three() -> void:
 	check(_offer(&"crane").is_empty(), "a shift is offered without a ship")
 
 
+## Past two guards to the strong-box, out again, and off with the container.
+func test_papers_and_a_container() -> void:
+	var world := await _open(12.0)
+	var game := world.game
+	var jobs := game.jobs.port
+	check(_offer(&"seal").is_empty(), "offered while the customs house is open")
+	_at(22.5)
+	var houses := jobs.customs()
+	var front := houses._front(TarrowCustoms.PLACE)
+	var outside := front * Vector3(0, 0.3, -4.0)
+	world.load_around(outside)
+	game.player.place(Transform3D(front.basis, outside))
+	await physics_frames(60)
+	await physics_frames(120)  # it swings shut in its own time
+	check(game.town.doors.is_locked(TarrowCustoms.PLACE), "the front door stands open at night")
+	var offer := _offer(&"seal")
+	check(not offer.is_empty(), "nobody offers it at night")
+	var before := game.profile.money
+	(offer.start as Callable).call()
+	await physics_frames(180)
+	var mission := game.director.mission
+	check(not game.town.doors.is_locked(TarrowCustoms.PLACE), "the front door was not left open")
+	check(not houses.is_open(), "the store is open already")
+	check(game.director.guards.size() == 2, "%d guards" % game.director.guards.size())
+	# Both walk their rounds without sticking anywhere.
+	var legs := {}
+	for i in 90:
+		await physics_frames(60)
+		for man: Sentry in game.director.guards:
+			legs.get_or_add(man, {})[man._stop] = true
+	for man: Sentry in legs:
+		check(legs[man].size() == man.rounds.size(), "a guard reached %d of %d corners" % [legs[man].size(), man.rounds.size()])
+		check(man.watch == Sentry.Watch.ROUNDS, "he has noticed her through the wall")
+	for man: Sentry in game.director.guards:  # how to get past them is for her to find out
+		man.watched = func(_where: Vector3) -> bool: return false
+	for turn in 2:
+		game.player.place(Transform3D(front.basis, mission.current().at + Vector3.UP * 0.1))
+		Input.action_press("interact")
+		await physics_frames(int(mission.current().seconds * 120.0) + 40)
+		Input.action_release("interact")
+		check(mission.index == turn + 1, "step %d after the %s" % [mission.index, ["lock", "strong-box"][turn]])
+	check(houses.is_open(), "the store is still shut")
+	var box := Tarrow.quay(PortJobs.SEALED[0], PortJobs.SEALED[1], PortJobs.SEALED[2]).origin
+	world.load_around(box)
+	game.player.place(Transform3D(Basis.IDENTITY, box + Vector3(0, 0.4, 14.0)))
+	await physics_frames(90)
+	check(mission.index == 3, "step %d well away" % mission.index)
+	var sealed := jobs._container
+	check(is_instance_valid(sealed) and sealed.global_position.distance_to(box) < 2.0, "no container with a seal")
+	check(port_load_is_free(sealed), "it stands in something")
+	var carrier: Lifter
+	for stand in jobs.port.fleet.stands:
+		if stand.what == &"straddle_carrier":
+			carrier = stand.here
+	check(carrier != null, "no carrier on the pier")
+	sealed.carrier = carrier
+	await physics_frames(10)
+	check(mission.index == 4, "step %d with it on the hoist" % mission.index)
+	sealed.carrier = null
+	sealed.global_transform = PortJobs._stand(PortJobs.FETCHED)
+	await physics_frames(10)
+	check(port_load_is_free(sealed), "no room for it where the barge comes")
+	check(game.director.mission == null and game.profile.money - before >= 1080, "paid %d marks" % (game.profile.money - before))
+	await physics_frames(20)
+	check(not houses.is_open() and not game.town.doors.forced.has(TarrowCustoms.PLACE), "the customs house was left open")
+
+
+func port_load_is_free(load_: PortLoad) -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = load_.size - Vector3.ONE * 0.2
+	query.shape = shape
+	query.transform = load_.global_transform * Transform3D(Basis.IDENTITY, Vector3.UP * (load_.size.y * 0.5 + 0.05))
+	query.collision_mask = 0b1111
+	query.exclude = [load_.get_rid()]
+	return load_.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
 func _sail(boat: Car, to: Vector3) -> void:
 	_world.load_around(to)
 	boat.global_position = Vector3(to.x, boat.global_position.y, to.z)

@@ -136,6 +136,22 @@ static func _way_to(lifter: Lifter, thing: String) -> String:
 
 # --- What stands there ---------------------------------------------------------------------------------------------
 
+## Whatever somebody else put there is cleared away with the rest, once she is far off.
+func take_over(one: Node3D) -> void:
+	_astray.append(one)
+
+
+## A job needs the straddle carrier: if the one of the pier was taken away or wrecked, another stands in its place.
+func need_a_carrier() -> void:
+	for stand in stands:
+		if stand.what != &"straddle_carrier":
+			continue
+		var near := _astray.any(func(one: Variant) -> bool:
+			return is_instance_valid(one) and one is Lifter and one.carries() == &"box" and not one.wrecked and one.global_position.distance_to(stand.at.origin) < LEFT)
+		if not near:
+			stand.emptied = false
+
+
 func tend() -> void:
 	if not port.game.player.is_inside_tree():  # the world is being taken down
 		return

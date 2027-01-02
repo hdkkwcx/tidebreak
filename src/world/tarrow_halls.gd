@@ -9,7 +9,6 @@ const KINDS: Array[StringName] = [&"port_terminal", &"port_forecourt", &"port_cu
 static func plan(map: SkelmarMap, site: WorldMap.Site) -> void:
 	match site.kind:
 		&"port_terminal": TarrowTerminal.outline(map, site)
-		&"port_forecourt": TarrowForecourt.outline(map, site)
 		&"port_control": TarrowControl.outline(map, site)
 		&"port_customs": TarrowCustoms.outline(map, site)
 		&"port_bar": TarrowBar.outline(map, site)

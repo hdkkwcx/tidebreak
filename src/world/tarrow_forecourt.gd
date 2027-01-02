@@ -16,11 +16,13 @@ const LAWN := Vector2(11.6, 21.4)
 const WARM_FLAGS := Color(1.32, 1.28, 1.2)
 
 
-static func outline(map: WorldMap, site: WorldMap.Site) -> void:
-	for i in 7:  # cabs wait along the east side, nose to tail, where the way to the doors is shortest
-		map.parking.append(site.front * Transform3D(Basis(Vector3.UP, PI), Vector3(HALF - 2.2, 0.1, 128.0 + i * 6.4)))
+## Cabs wait along the east side, nose to tail, where the way to the doors is shortest. They join the atlas after the island: parking places in its plan
+## would shift the numbers of all others.
+static func open_rank(atlas: Atlas, site: WorldMap.Site) -> void:
+	for i in 7:
+		atlas.parking.append(site.front * Transform3D(Basis(Vector3.UP, PI), Vector3(HALF - 2.2, 0.1, 128.0 + i * 6.4)))
 		if i in [1, 2, 4, 5]:
-			map.parking_mix[map.parking.size() - 1] = &"taxi"
+			atlas.parking_mix[atlas.parking.size() - 1] = &"taxi"
 
 
 func draw() -> void:

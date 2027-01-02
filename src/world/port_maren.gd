@@ -279,6 +279,8 @@ func _welcome(island: SkelmarCity) -> void:
 				lift.prepare = load_around
 				add_child(lift)
 				game.counters.others[&"port_lift"] = lift
+			elif site.kind == &"port_forecourt":
+				TarrowForecourt.open_rank(atlas, site)
 		trams = TramService.new(game, day, map.trams, atlas.regions[-1])
 		add_child(trams)
 		for r in Tarrow.closed_roads(map):

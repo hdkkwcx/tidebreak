@@ -7,10 +7,10 @@ const TERMINAL := TarrowTerminal.HALL
 const CAFE := TarrowTerminal.CAFE
 ## What is painted on the ships.
 const SHIPS := {
-	&"liner": "Lady of Skelmar",
+	&"liner": "Vesperine",
 	&"container_ship": "Tarrow Meridian",
-	&"tanker": "Osprey Endeavour",
-	&"grain_ship": "Barley Moon",
+	&"tanker": "Ostra Keld",
+	&"grain_ship": "Long Furrow",
 }
 const QUAYS := {&"liners": "Pier 3 west", &"containers": "Containers", &"tankers": "Oil jetty", &"grain": "Pier 2 west"}
 const ROWS := 7

@@ -139,9 +139,21 @@ In Skelmar's south-west corner, as vast as the user asked for. The approved plan
 3. **Cranes and quay vehicles, built:** five cranes of over 70 m that load by the ships' timetable (`TarrowCranes`); Ines works number 3 from its cab (`CraneCab`: W and S run the trolley, Space and C the hoist).
    The straddle carrier "Dunmarrow Longshanks" and the forklift "Quillan Limpet" stand ready on two piers with containers and pallets to lift (`Lifter`, `TarrowFleet`, `vehicle_designs_9.py`). They belong to the port and fit into no garage.
    "Heavy Hands" is a paid shift on crane 3: four containers, paid by how gently they land. **Weak points:** the cost on the graphics card is not measured; from afar the carrier's hoist hangs at ground height; nobody has judged the feel, the sounds or a gamepad.
-4. **Under way,** each on a branch of its own: ships by timetable and a tug (`port-ships`), terminal, control tower, customs house, bar and fish hall (`port-halls`).
-5. **To do there, built:** smuggling by boat ("Nothing to Declare"), a race through the docks ("Graveyard Shift"), crane shifts.
-6. **Still to come:** tug jobs, the theft past customs; sounds for the user to judge; frame times against `main`; then a new Mac app.
+4. **Ships, built** (`TarrowTimes`, `TarrowCourses`, `TarrowShips`): the container ship Tarrow Meridian (200 m), the liner Vesperine, the tanker Ostra Keld and the grain ship Long Furrow come, lie and sail by the clock,
+   each with two tugs, wake and horn; the way in takes six minutes. One can walk the liner's promenade and climb the container ship's ladder.
+   **A tug to take** lies at the fish quay (`HarbourTug`, 23 km/h): R makes its line fast to the lighter (`TowBarge`) and casts it off. The line parts if she tears at it.
+5. **Houses, built** (`TarrowTerminal`, `TarrowControl`, `TarrowCustoms`, `TarrowBar`, `TarrowFish`, `PortHouses`): terminal with dome, cafe and a board that follows the timetable, control tower with a lift and a telescope, House of Customs, The Eighth Bell, fish hall with its auction at dawn.
+6. **To do there, built** (`PortJobs`, offered on the phone while she is on Skelmar):
+   - "Nothing to Declare": crates from a dark buoy, by boat, and up The Cut past the wardens.
+   - "Heavy Hands": four containers on crane 3, while the container ship is in.
+   - "Donated Goods", 20:00 to 4:00: papers from the strong-box in the customs store past two guards, then the sealed container with the straddle carrier to the dark end of the pier, in five minutes.
+   - "Dead Weight": tow a lighter of 260 t from off the entrance to the floating dock. A plain helmsman took 157 s for the tow.
+   - The race "Graveyard Shift".
+7. **Waiting for the user's ear:** five pairs of sounds on the listening page (horn, crane motor, container, locks, gong), generators on the branch `port-sounds`. Until then the port borrows other sounds.
+8. **Measured** against `main` before the port (1ed7efe), graphics card, nobody about, in turn: outside the port 0.05 ms more by day on average, 0.13 at most; by night 0.03 to 0.26 ms. In the middle of the port 1 to 2.5 ms more than the bare ground before,
+   but 13 to 17 ms in all, less than the capital (21 to 23). Ordinary rides into it: worst frame 29 ms. At 108 km/h: 27.5 and 31 ms, the capital 32 to 47. By night a Mac that warms up adds 1 ms to everything: measure such things in turn.
+   `bench.tscn --rush` now names its slow frames. Those of 150 to 250 ms are Ines, run over, waking up in hospital behind the curtain.
+9. **Still to come:** a new Mac app. **Weak points:** no ropes on the ready tug; she is not carried along when she walks on a moving tug; the fish hall is bare between the stalls and its price board has no numbers; the cookhouse board does not follow her standing.
 
 ### The bus of Port Maren (built 28 Dec 2026)
 Line 7, **Harbour Ring**: 2.4 km through 18 junctions with 12 stops, laid by the turns a 10 m bus can take (`BusLine`). No house, lamp or parked car moved: `plan_print` gives the same fingerprint.
@@ -534,7 +546,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 - **For the user to decide:** which step next. Decided on 25 Dec 2026: Ines may take ambulance and fire engine, and the police come; the new ones are in the world only, not in missions.
 
 ### Next work list
-1. Tarrowmouth, steps 4 and 6 (above).
+1. Tarrowmouth, step 9 (above).
 2. Whatever the user reports from playing and listening: the list below.
 
 ### Waiting for the user

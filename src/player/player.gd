@@ -662,6 +662,8 @@ func nearest_car() -> Car:
 			distance = maxf(distance - 1.0, absf(candidate.global_position.y - global_position.y) - 2.0)
 		elif candidate is Trawler:  # taken at the wheel and nowhere else
 			distance = 0.0 if (candidate as Trawler).at_wheel(global_position) else INF
+		elif candidate is HarbourTug:  # from the quay, from the water or from her deck
+			distance = (candidate as HarbourTug).reach_from(global_position)
 		elif candidate.spec.get_in != Vector3.ZERO:
 			distance = candidate.to_global(candidate.spec.get_in).distance_to(global_position)
 		elif candidate is not Boat and candidate.body_size.z > 6.0:  # the cab of a lorry is far from its middle

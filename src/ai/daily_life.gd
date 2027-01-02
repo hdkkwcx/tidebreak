@@ -73,7 +73,7 @@ class Spot:
 	var from := 0.0
 	var until := 24.0  # may be less than from: over midnight
 	var share := 1.0  # how likely it is taken at any one time
-	var days := 0  # 0 every day, 1 working days, 2 weekends, 3 market days
+	var days := 0  # 0 every day, 1 working days, 2 weekends, 3 market days, LINER
 	var dry := true  # out in the open, so nobody is there in the rain
 	var ticket := 0  # tells spots apart
 	var way := PackedVector3Array()  # for those who walk instead of staying: their path, at this pace. goes: see Pedestrian
@@ -109,12 +109,16 @@ static func is_weekend(on: int) -> bool:
 	return on % 7 >= 5
 
 
+const LINER := 4  # for `days`: whenever the liner calls at Tarrowmouth
+
+
 ## Market is held on Wednesdays and Saturdays.
 static func is_on(days: int, on: int) -> bool:
 	match days:
 		1: return not is_weekend(on)
 		2: return is_weekend(on)
 		3: return on % 7 in [2, 5]
+		LINER: return on % 7 in TarrowTimes.SHIPS[&"liner"].days
 	return true
 
 

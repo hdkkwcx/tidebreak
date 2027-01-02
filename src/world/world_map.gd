@@ -82,6 +82,7 @@ const KINDS := {
 	&"lane": [1, 3.0, 2.0, false, 8.3],
 	&"coast": [1, 3.7, 0.0, false, 22.2],
 	&"haul": [1, 4.0, 2.0, false, 13.9],
+	&"dock_road": [1, 5.0, 2.0, false, 13.9],  # for what carries containers
 	&"great": [2, 3.5, 2.2, false, 22.2],  # the great bridge and the roads that lead to it
 	&"farm": [1, 3.3, 0.0, false, 19.4],
 }

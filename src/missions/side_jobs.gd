@@ -32,6 +32,7 @@ const LOADS_BACK: Array[Array] = [
 
 var game: Game
 var offers: Array[Dictionary] = []
+var port: PortJobs  # work at Tarrowmouth, once that island is there
 var current: Mission  # the job in hand, from taking it until it is paid or given up
 var rng := RandomNumberGenerator.new()
 
@@ -60,8 +61,11 @@ func refresh() -> void:
 	_withdraw()
 	if game.graph == null or game.graph.roads.size() < 4:
 		return
-	for kind in KINDS:
-		var mission := build(kind)
+	var kinds := KINDS.duplicate()
+	if port and game.player.global_position.x > PortMaren.FAR_SIDE:
+		kinds.append_array(PortJobs.KINDS)
+	for kind in kinds:
+		var mission := port.build(kind, rng) if kind in PortJobs.KINDS else build(kind)
 		if mission:
 			_waiting.append(mission)
 			offers.append({"id": kind, "title": mission.title, "summary": mission.get_meta(&"summary"), "pay": mission.reward, "start": _begin.bind(mission)})

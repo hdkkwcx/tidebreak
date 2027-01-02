@@ -52,6 +52,10 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `SkelmarSites.TABLE` lists the special plots, `builder_of(kind)` the class that builds one: `plan(map, site, lots)` reserves ground and fills in the site, on a thread;
   `rooms(map, site)` gives the rooms to enter; `draw(kit)` builds it with a `SiteKit` (`CivicKit`, `MerceryKit` for more). In `plan()` fill `site.bare` (plots without grass:
   middle, direction, half size), `site.trees`, `site.mouths` (holes in the ground) and `site.far` (its outline from afar).
+- Tarrowmouth: `Tarrow` holds its geometry in the island's metres (`SkelmarMap.at()` and `local()` convert): `quay(name, along, back)` is a place on a quay with -Z over the water, `SPOTS` the junctions, `LEVEL` the ground.
+  `TarrowSites.TABLE` lists its plots, placed by hand after the houses. `TarrowYards` draws by chunk with a `Pen` that serves near and far alike. `TarrowPort` (`PortMaren.port`) is always there: cranes, ships, far lights.
+  `TarrowTimes.state(ship, day, hour)` says where a ship is, by the clock alone. New roads go after `port_road`, and `_grade_roads` runs for the old ones first, or the houses change.
+  `PortJobs` holds the paid work there; `SideJobs` offers, runs and saves it like any other (`game.jobs.port`).
 - `DailyLife` spots say who stands, sits or walks where and when. A walker has `way` (points), `pace`, `rest` and `goes`: `lap` for rounds, `once` to walk off, else there and
   back. `CourtSites.beat()` makes one. `Shopkeepers.DRESS` and `HOURS` hold the staff. A new hospital or police station goes into `Game.HOSPITALS` or `STATIONS`.
 - `Tower.TABLE` holds the office towers, `Lot.design` the row. `Lift` hooks into `game.counters.others`, which takes anything with `is_near(at)`, `prompt()` and `use()`.

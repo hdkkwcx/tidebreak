@@ -89,6 +89,7 @@ const TITLES := {
 	&"race_seven_bridges": ["Seven Bridges", &"flag", "Race"],
 	&"race_low_water": ["Low Water", &"flag", "Race"],
 	&"race_night_timetable": ["The Night Timetable", &"flag", "Race"],
+	&"race_graveyard_shift": ["Graveyard Shift", &"flag", "Race"],
 	&"race_both_shores": ["Both Shores", &"flag", "Race"],
 	&"race_cold_side": ["The Cold Side", &"flag", "Race"],
 	&"race_open_day": ["Open Day", &"flag", "Race"],

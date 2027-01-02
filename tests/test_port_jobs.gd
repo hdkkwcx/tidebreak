@@ -112,6 +112,7 @@ func test_papers_and_a_container() -> void:
 	for man: Sentry in legs:
 		check(legs[man].size() == man.rounds.size(), "a guard reached %d of %d corners" % [legs[man].size(), man.rounds.size()])
 		check(man.watch == Sentry.Watch.ROUNDS, "he has noticed her through the wall")
+		check(absf((front.affine_inverse() * man.global_position).y - TarrowCustoms.F) < 0.1, "a guard walks %.2f m above the street" % (front.affine_inverse() * man.global_position).y)
 	for man: Sentry in game.director.guards:  # how to get past them is for her to find out
 		man.watched = func(_where: Vector3) -> bool: return false
 	for turn in 2:
@@ -119,6 +120,7 @@ func test_papers_and_a_container() -> void:
 		Input.action_press("interact")
 		await physics_frames(int(mission.current().seconds * 120.0) + 40)
 		Input.action_release("interact")
+		check(absf((front.affine_inverse() * game.player.global_position).y - TarrowCustoms.F) < 0.1, "she stands %.2f m above the street" % (front.affine_inverse() * game.player.global_position).y)
 		check(mission.index == turn + 1, "step %d after the %s" % [mission.index, ["lock", "strong-box"][turn]])
 	check(houses.is_open(), "the store is still shut")
 	var box := Tarrow.quay(PortJobs.SEALED[0], PortJobs.SEALED[1], PortJobs.SEALED[2]).origin

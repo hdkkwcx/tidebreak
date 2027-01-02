@@ -29,6 +29,10 @@ const OVER_THERE := {
 	&"fire_station": ["Watch officer", "Mind the yellow lines. When that bell goes, nobody brakes for visitors."],
 	&"tarrow_terminal": ["Ticket clerk", "Tarrowmouth Terminal. One way, or both?"],
 	&"tarrow_cafe": ["Wilma Thorne", "The Slack Water. Sit by the window. The sea costs nothing."],
+	&"tarrow_control": ["Harbour guard", "Port Control. Take the lift, touch nothing that blinks."],
+	&"tarrow_customs": ["Inspector Gudrun Hale", "House of Customs. Anything to declare? Think before you answer."],
+	&"tarrow_bar": ["Selwyn Crake", "The Eighth Bell. Your watch is over. Sit."],
+	&"tarrow_fish": ["Alba Finch", "Hot from the pan. If you want it cold, it is lying over there."],
 }
 ## Those in rooms to spend an evening in. Townsfolk knows them better.
 const EVENINGS := {
@@ -49,7 +53,7 @@ const EVENINGS := {
 	&"basalt": ["Isaura Quent", "Good evening. Somebody has spoken for you. Try not to embarrass them."],
 }
 ## How those behind a counter dress, unless they are shopkeepers.
-const DRESS := {&"garage": &"dockworker", &"landfall_garage": &"dockworker", &"skelmar_hospital": &"nurse", &"law_courts": &"lawyer", &"library": &"office", &"ferry_terminal": &"dockworker", &"fire_station": &"firefighter", &"tarrow_terminal": &"office"}
+const DRESS := {&"garage": &"dockworker", &"landfall_garage": &"dockworker", &"skelmar_hospital": &"nurse", &"law_courts": &"lawyer", &"library": &"office", &"ferry_terminal": &"dockworker", &"fire_station": &"firefighter", &"tarrow_terminal": &"office", &"tarrow_control": &"office", &"tarrow_customs": &"office"}
 
 ## Hours a place is served, from and to. The others never close.
 const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &"library": Vector2(9.0, 20.0), &"bank": Vector2(9.0, 16.5), &"market_hall": Vector2(6.0, 14.5), &"ferry_terminal": Vector2(6.0, 21.0),
@@ -57,7 +61,7 @@ const HOURS := {&"bar": Vector2(17.0, 5.0), &"law_courts": Vector2(8.0, 18.0), &
 	&"vesper": Vector2(9.0, 19.0), &"penrose": Vector2(10.0, 21.5),
 	&"dovecote": Vector2(9.0, 18.0), &"laundry": Vector2(7.0, 22.0), &"car_dealer": Vector2(9.0, 19.0),
 	&"cinema": Vector2(13.0, 0.5), &"vinyl": Vector2(11.0, 20.0), &"books": Vector2(10.0, 19.0), &"basalt": Vector2(21.0, 4.0),
-	&"tarrow_cafe": Vector2(6.0, 22.5)}
+	&"tarrow_cafe": Vector2(6.0, 22.5), &"tarrow_customs": Vector2(7.0, 19.0), &"tarrow_bar": Vector2(15.0, 4.0), &"tarrow_fish": Vector2(4.5, 15.0)}
 const FACES := {&"boatyard": &"teodor", &"hospital": &"imre", &"lighthouse": &"agda", &"bar": &"halina", &"noodles": &"suvi", &"arcade": &"pim", &"barber": &"cass",
 	&"vesper": &"vesper", &"penrose": &"penrose", &"police_station": &"tamm", &"dovecote": &"ansel", &"laundry": &"wenna",
 	&"cab_office": &"rafe", &"fire_house": &"coyle", &"car_dealer": &"lotte", &"cinema": &"nadia", &"vinyl": &"joss", &"books": &"maud", &"basalt": &"isaura", &"bank": &"lowe", &"market_hall": &"bettine"}

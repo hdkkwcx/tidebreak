@@ -61,7 +61,7 @@ func _floor_and_frame() -> void:
 	var z0 := HALL.position.y
 	var z1 := HALL.end.y
 	kit.paving(-48.0, 0.0, 48.0, 46.0, Color(0.95, 0.94, 0.92), 14, 0.06)
-	kit.block(Vector3(x0 - 0.5, -0.3, z0 - 1.0), Vector3(x1 + 0.5, F, z1 + 0.6), Color(0.62, 0.62, 0.60), 0, &"stone")
+	kit.block(Vector3(x0 - 0.5, -0.3, z0 - 1.0), Vector3(x1 + 0.5, F, z1 + 0.6), Color(0.34, 0.36, 0.37), 0, &"stone")
 	for i in 9:  # gutters
 		kit.box(Vector3(x0, F, z0 + 2.0 + i * 3.9), Vector3(x1, F + 0.004, z0 + 2.12 + i * 3.9), Color(0.2, 0.22, 0.22))
 	var wide := HALL.size.x / SPANS
@@ -84,6 +84,10 @@ func _floor_and_frame() -> void:
 					var a := lerpf(z1 + 0.6, z0 - 1.0, m / 5.0)
 					var b := lerpf(z1 + 0.6, z0 - 1.0, (m + 1) / 5.0)
 					lantern(Vector3(p.x, p.y, a), Vector3(q.x, q.y, a), Vector3(q.x, q.y, b), Vector3(p.x, p.y, b), 0.9)
+			if k >= 4 and k < 12:  # seen from below the panes only darken the sky a little
+				_pane(Vector3(q.x, q.y - 0.02, z1 + 0.6), Vector3(q.x, q.y - 0.02, z0 - 1.0), Vector3(p.x - q.x, p.y - q.y, 0))
+			if k > 4 and k < 12:  # bars between the panes
+				_rod(Vector3(p.x, p.y, z0 - 1.0), Vector3(p.x, p.y, z1 + 0.6), 0.035, GREEN_IRON, 3)
 			for m in 6:  # ribs, and the edge of the roof
 				var z := lerpf(z0 - 1.0, z1 + 0.6, m / 5.0)
 				_rod(Vector3(p.x, p.y - 0.1, z), Vector3(q.x, q.y - 0.1, z), 0.13 if m in [0, 5] else 0.08, GREEN_IRON, 4)
@@ -141,8 +145,8 @@ func _back() -> void:
 		var x := 44.0 * side
 		for run: Array in [[5.3, 13.5], [14.0, 22.2], [22.8, 31.0], [31.5, 40.0]]:
 			kit.block(Vector3(x - 0.2, 0, run[0]), Vector3(x + 0.2, 1.3, run[1]), brick, 4, &"stone")
-			var a := Vector3(x, 1.3, run[1] if side < 0.0 else run[0])
-			var b := Vector3(x, 1.3, run[0] if side < 0.0 else run[1])
+			var a := Vector3(x, 1.3, run[0] if side < 0.0 else run[1])
+			var b := Vector3(x, 1.3, run[1] if side < 0.0 else run[0])
 			panes(a, b, 4.6, 6, 3, 1.1)
 
 
@@ -301,7 +305,7 @@ func _cookhouse() -> void:
 		var wide := 2.1 if k % 2 == 0 else 0.55
 		var deep := 0.55 if k % 2 == 0 else 2.1
 		_four(turn * Vector3(wide, 0, -deep), turn * Vector3(-wide, 0, -deep), turn * Vector3(-0.3, 0.8, -0.3), turn * Vector3(0.3, 0.8, -0.3), Color(0.72, 0.40, 0.24))
-	_rod(hood + Vector3.UP * 0.75, hood + Vector3.UP * 4.6, 0.26, Color(0.72, 0.40, 0.24), 10)
+	_rod(hood + Vector3.UP * 0.75, hood + Vector3.UP * 9.6, 0.26, Color(0.72, 0.40, 0.24), 10)
 	_box(at + Vector3(1.4, 1.1, 2.9), at + Vector3(4.8, 2.5, 3.38), Color(0.08, 0.095, 0.095))
 	kit.words("Fried skerry cod     18\nCrab on toast     24\nFish soup, big     16\nTea in a mug     4\n\nEyes shut, hands washed.", at + Vector3(3.1, 1.82, 2.88), 0.15, CREAM, 0.2)
 	for x: float in [-4.0, -2.6, 2.6, 4.0]:

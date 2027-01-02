@@ -59,10 +59,15 @@ func _outside() -> void:
 	kit.light(Vector3(-4.6, 5.55, 4.86), Vector3(-3.4, 6.5, 4.9), Color(1.0, 0.62, 0.30), 0.1, 2.2)
 	civic.gable(-5.0, -3.0, 4.9, 8.4, 6.7, 0.8, 0.2)
 	# The sign: a brass bell on an iron arm, and the name in lamps over the door.
-	kit.words("THE EIGHTH BELL", Vector3(0, 3.75, 3.28), 0.62, Color(1.0, 0.72, 0.36), 3.0, 0.0, &"title")
-	_rod(Vector3(1.9, 4.1, 3.4), Vector3(1.9, 4.1, 1.7), 0.05, IRONWORK, 6)
-	_rod(Vector3(1.9, 3.3, 3.4), Vector3(1.9, 4.05, 2.2), 0.03, IRONWORK, 5)
-	_bell(Vector3(1.9, 3.95, 1.9), 0.34)
+	kit.box(Vector3(-2.75, 3.0, 2.42), Vector3(2.75, 3.95, 2.54), Color(0.08, 0.20, 0.20))
+	for y: float in [3.0, 3.95]:
+		_rod(Vector3(-2.8, y, 2.44), Vector3(2.8, y, 2.44), 0.05, GOLD, 5)
+	for x: float in [-2.4, 2.4]:
+		_rod(Vector3(x, 3.9, 2.5), Vector3(x, 4.3, 3.0), 0.03, IRONWORK, 4)
+	kit.words("THE EIGHTH BELL", Vector3(0, 3.48, 2.4), 0.5, Color(1.0, 0.72, 0.36), 2.4, 0.0, &"title")
+	_rod(Vector3(4.4, 3.9, 3.4), Vector3(4.4, 3.9, 1.5), 0.05, IRONWORK, 6)
+	_rod(Vector3(4.4, 3.35, 3.4), Vector3(4.4, 3.86, 2.1), 0.03, IRONWORK, 5)
+	_bell(Vector3(4.4, 3.72, 1.75), 0.44)
 	for x: float in [-9.0, -6.1, 6.1, 9.0]:
 		civic.wall_lantern(Vector3(x, 2.5, 3.4), Vector3.FORWARD)
 	_parts.lamps.append(kit.site.front * Transform3D(Basis.IDENTITY, Vector3(0, 3.6 - 6.1, 3.6)))

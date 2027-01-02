@@ -20,9 +20,23 @@ const FLOODS_SEEN := 700.0
 ## Dishes at the counters here: [words, price, mends, what it does for her, said afterwards].
 const MEALS := {
 	CAFE: ["Smoked fish soup", 22, 45.0, &"warm", "Smoke, cream and dill. Outside the window something very large blows its horn."],
+	TarrowFish.PLACE: ["Fried skerry cod", 18, 40.0, &"warm", "Hot, salt, gone. Two men at the next table are still arguing about its price at five this morning."],
 }
 
+const DRINK := 12
+const WATCHING := 2.6  # seconds the telescope rests on each ship
+const ANSWERS := ["Nothing. 'Nothing,' writes the inspector, in a column of its own.", "One seagull, which followed you in. There is a form for it. There is a form for everything.",
+	"She looks at your hands for a while. 'Diesel,' she says. 'No duty on that.'", "'Honest people come in here sweating,' she says. 'You are not sweating.'"]
+
+## The barred door between the hall and the store of the customs house, shut and locked. See open(); marked places: TarrowCustoms.spots().
+var store_door: SwingDoor
+## Who may use the lock: a job puts its own words and its own hand here. Words as for any fixture, [action, text].
+var at_the_store_door := Callable()
+var use_the_store_door := Callable()
+
+var _answer := 0
 var _board: Array[Label3D] = []
+var _watch: Array[Label3D] = []  # the two boards of the watch room
 var _hands: Array[Node3D] = []
 var _floods: Array[SpotLight3D] = []
 var _water: PortWater
@@ -45,10 +59,176 @@ func fit_later(rooms: Dictionary) -> void:
 	town.fixtures.add(TERMINAL, clerk.origin, rooms[TERMINAL].clerk.origin, town._served.bind(TERMINAL, "Ask about the liner"), _ask, 1.2)
 	_use(front, CAFE, Vector3(41.0, TarrowTerminal.F, 61.2), Vector3(41.0, TarrowTerminal.F, 58.4), _meal_words.bind(CAFE), _eat.bind(CAFE), 1.3)
 	_use(front, CAFE, TarrowTerminal.HER_SEAT + Vector3(0.1, 0, -0.75), TarrowTerminal.HER_SEAT, town._always.bind("Sit down by the window"), _sit_down.bind(front, CAFE, TarrowTerminal.HER_SEAT, 90.0), 1.0)
+	_fit_control()
+	_fit_customs(rooms)
+	_fit_bar(rooms)
+	_fit_fish()
+
+
+func _fit_control() -> void:
+	var front := _front(TarrowControl.PLACE)
+	for side: float in [-1.0, 1.0]:
+		var words := _letters(56, 0.0031)
+		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		words.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		words.transform = front * Transform3D(Basis(Vector3.UP, PI * 0.5 * side), Vector3(side * 2.375, TarrowControl.TOP + 2.44, 13.05 + side * 1.2))
+		words.visibility_range_end = 30.0
+		_watch.append(words)
+		_use(front, TarrowControl.CROWN, Vector3(side * 2.9, TarrowControl.TOP, 13.0), Vector3(side * 2.3, TarrowControl.TOP, 13.0), town._always.bind("Read the ships' board"), _read_board, 1.5)
+	# The gallery lies outside the room, so this one belongs to no place.
+	_use(front, &"", TarrowControl.TELESCOPE + Vector3(0, 0, -0.75), TarrowControl.TELESCOPE, town._always.bind("Look through the telescope"), look_out, 1.1)
+	for turn in 4:
+		var way := Vector3(0.7, 0, 0.7).rotated(Vector3.UP, PI * 0.5 * turn)
+		_flood(front, TarrowControl.AXIS + way * 13.0 + Vector3.UP * 0.4, TarrowControl.AXIS + Vector3.UP * 34.0, 62.0, 22.0, 26.0, Color(1.0, 0.76, 0.50))
+
+
+func _fit_customs(rooms: Dictionary) -> void:
+	var place := TarrowCustoms.PLACE
+	var front := _front(place)
+	_hang_doors(place, rooms[place].door, 3.2, 3.6, Color(0.10, 0.22, 0.20))
+	_use(front, place, Vector3(-1.5, TarrowCustoms.F, TarrowCustoms.COUNTER_Z - 0.95), Vector3(-1.5, TarrowCustoms.F, TarrowCustoms.COUNTER_Z), town._served.bind(place, "Declare something"), _declare, 1.2)
+	var wide := TarrowCustoms.GATE_WIDE
+	var tall := TarrowCustoms.GATE_TALL
+	var bars := SwingDoor.mesh_of(func(batch: MeshBatch) -> void:
+		var iron := Color(0.09, 0.10, 0.11)
+		for i in 9:
+			var x := 0.05 + i * (wide - 0.1) / 8.0
+			batch.box(Transform3D.IDENTITY, Vector3(x - 0.016, 0.03, -0.016), Vector3(x + 0.016, tall - 0.02, 0.016), iron)
+		for y: float in [0.03, 0.9, 1.7, tall - 0.1]:
+			batch.box(Transform3D.IDENTITY, Vector3(0.02, y, -0.03), Vector3(wide - 0.02, y + 0.08, 0.03), iron)
+		batch.box(Transform3D.IDENTITY, Vector3(wide - 0.34, 0.98, -0.07), Vector3(wide - 0.06, 1.3, 0.07), Color(0.62, 0.45, 0.20)), 0.8)
+	store_door = SwingDoor.hang(front * Transform3D(Basis.IDENTITY, TarrowCustoms.GATE - Vector3(wide * 0.5, 0, 0)), bars, Vector3(0.0, 0.0, -0.06), Vector3(wide, tall, 0.06))
+	store_door.angle = -store_door.angle  # into the store, where there is room for it
+	add_child(store_door)
+	_use(front, place, TarrowCustoms.GATE + Vector3(0, 0, -1.0), TarrowCustoms.GATE, _store_words, _store_used, 1.2)
+
+
+func _fit_bar(rooms: Dictionary) -> void:
+	var place := TarrowBar.PLACE
+	var front := _front(place)
+	_hang_doors(place, rooms[place].door, 1.7, 2.35, Color(0.09, 0.24, 0.24))
+	_use(front, place, Vector3(-1.0, TarrowBar.F, TarrowBar.BAR_Z - 0.85), Vector3(-1.0, TarrowBar.F, TarrowBar.BAR_Z), _drink_words, _drink, 1.1)
+	_use(front, place, TarrowBar.HER_STOOL + Vector3(0.3, -0.33, -0.6), TarrowBar.HER_STOOL, town._always.bind("Sit at the bar"), _sit_down.bind(front, place, TarrowBar.HER_STOOL, 180.0), 0.8)
+
+
+func _fit_fish() -> void:
+	var place := TarrowFish.PLACE
+	var at := TarrowFish.KITCHEN
+	# Work lamps in the roof: over the auction, the boxes, the stalls and the cookhouse.
+	for spot: Vector2 in [Vector2(-16, 21), Vector2(-33, 14), Vector2(-20, 11), Vector2(-33, 30), Vector2(0, 17), Vector2(15, 14), Vector2(16, 30), Vector2(33, 24)]:
+		_flood(_front(place), Vector3(spot.x, 6.6, spot.y), Vector3(spot.x, 0.0, spot.y + 0.5), 15.0, 62.0, 7.0, Color(1.0, 0.86, 0.66))
+	_use(_front(place), place, at + Vector3(0, 0, -0.95), at, _meal_words.bind(place), _eat.bind(place), 1.4)
+
+
+func _hang_doors(place: StringName, door: Transform3D, wide: float, high: float, paint: Color) -> void:
+	town.doors.hang(place, door, wide, high, paint, Shopkeepers.HOURS[place])
+	Interiors.light_up(town.doors)
+	town.fixtures.add(&"", door * Vector3(0, 0, -0.9), door * Vector3(0, 0, 1.0), town.burglary.door_words.bind(place), func() -> void: pass, 1.7)
 
 
 func is_busy() -> bool:
 	return _busy
+
+
+# --- The customs house --------------------------------------------------------------------------------------------
+
+func _declare() -> void:
+	Events.message.emit(ANSWERS[_answer % ANSWERS.size()], 5.0)
+	_answer += 1
+
+
+## The barred door of the store.
+func is_open() -> bool:
+	return store_door != null and store_door.wanted > 0.5
+
+
+func open(wide := true) -> void:
+	store_door.wanted = 1.0 if wide else 0.0
+
+
+func _store_words() -> Array:
+	if at_the_store_door.is_valid():
+		return at_the_store_door.call()
+	return [] if is_open() or town.is_busy() else [&"", "The store of seized goods. Locked"]
+
+
+func _store_used() -> void:
+	if use_the_store_door.is_valid():
+		use_the_store_door.call()
+
+
+# --- The bar ------------------------------------------------------------------------------------------------------
+
+func _drink_words() -> Array:
+	var place := TarrowBar.PLACE
+	if town.is_busy() or not town.is_open.call(place):
+		return []
+	var price := town.dearer(place, DRINK)
+	return [&"interact", "A drink for %d marks" % price] if game.profile.money >= price else [&"", "A drink is %d marks" % price]
+
+
+func _drink() -> void:
+	if _busy or not game.profile.spend(town.dearer(TarrowBar.PLACE, DRINK)):
+		return
+	AudioDirector.play_ui(&"ui_spend")
+	game.player.act(&"Consume", 2.0)
+	game.player.health.heal(15.0)
+	town.book.feel(&"tipsy", 2.5)
+	town._feel()
+	Events.message.emit("Selwyn Crake: Dark, flat and cold, like the water out there. To the ones on watch.", 4.0)
+
+
+# --- The telescope ------------------------------------------------------------------------------------------------
+
+## What is worth a look from the gallery, in the world: ships at their quays, or else the mouth of the harbour and the liner quay.
+func sights() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for ship: StringName in TarrowTimes.SHIPS:
+		if TarrowTimes.is_berthed(ship, game.profile.day, game.profile.hour):
+			var entry: Dictionary = TarrowTimes.SHIPS[ship]
+			var wall: Array = Tarrow.QUAYS[entry.quay]
+			var at := SkelmarMap.at((wall[0] as Vector2).move_toward(wall[1], entry.along))
+			out.append(Vector3(at.x, 14.0, at.y))
+	for more: Vector2 in [Vector2(-1000, 2040), Vector2(-780, 1480)]:
+		if out.size() < 2:
+			var at := SkelmarMap.at(more)
+			out.append(Vector3(at.x, 10.0, at.y))
+	return out
+
+
+## Her eye goes from sight to sight; then the picture is hers again. It stops at once if somebody hurts her.
+func look_out() -> void:
+	var before := get_viewport().get_camera_3d()
+	if _busy or before == null:
+		return
+	_busy = true
+	var player := game.player
+	player.occupied = true
+	var life: float = player.health.current
+	var from := _front(TarrowControl.PLACE) * (TarrowControl.TELESCOPE + Vector3(0, 1.45, 1.4))
+	var eye := Camera3D.new()
+	eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	eye.fov = 15.0
+	eye.near = 0.3
+	eye.far = before.far
+	add_child(eye)
+	var views: Array[Quaternion] = []
+	for at in sights():
+		views.append(Basis.looking_at(at - from, Vector3.UP).get_rotation_quaternion())
+	eye.global_transform = Transform3D(Basis(views[0]), from)
+	eye.make_current()
+	var gone := 0.0
+	while gone < WATCHING * views.size() and player.health.current >= life and is_instance_valid(before):
+		var i := mini(int(gone / WATCHING), views.size() - 1)
+		var on := smoothstep(0.7, 1.0, gone / WATCHING - i) if i + 1 < views.size() else 0.0
+		eye.global_transform = Transform3D(Basis(views[i].slerp(views[mini(i + 1, views.size() - 1)], on)), from)
+		gone += 0.0 if get_tree().paused else get_physics_process_delta_time()
+		await get_tree().physics_frame
+	if is_instance_valid(before):
+		before.make_current()
+	eye.queue_free()
+	player.occupied = false
+	_busy = false
 
 
 static func _front(site: StringName) -> Transform3D:
@@ -137,20 +317,26 @@ static func _remark(row: Array) -> String:
 func _hang_board(front: Transform3D) -> void:
 	var at := front * Transform3D(Basis(Vector3.UP, PI), TarrowTerminal.BOARD)
 	for column: Array in [[3.2, HORIZONTAL_ALIGNMENT_LEFT], [2.25, HORIZONTAL_ALIGNMENT_LEFT], [-0.15, HORIZONTAL_ALIGNMENT_LEFT], [-1.75, HORIZONTAL_ALIGNMENT_LEFT]]:
-		var words := Label3D.new()
-		words.font = UiStyle.strong()
-		words.font_size = 64
-		words.pixel_size = 0.0031
-		words.outline_size = 0
-		words.line_spacing = 0.0
-		words.modulate = LETTERS
-		words.shaded = false
+		var words := _letters(64, 0.0031)
 		words.horizontal_alignment = column[1]
 		words.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		words.transform = at * Transform3D(Basis.IDENTITY, Vector3(-column[0], 1.38, 0.03))
 		words.visibility_range_end = 70.0
-		add_child(words)
 		_board.append(words)
+
+
+func _letters(size: int, pixel: float) -> Label3D:
+	var words := Label3D.new()
+	words.font = UiStyle.strong()
+	words.font_size = size
+	words.pixel_size = pixel
+	words.outline_size = 0
+	words.line_spacing = 0.0
+	words.modulate = LETTERS
+	words.shaded = false
+	words.double_sided = false
+	add_child(words)
+	return words
 
 
 func _write_board() -> void:
@@ -164,6 +350,12 @@ func _write_board() -> void:
 		texts[3] += "\n" + _remark(row)
 	for i in 4:
 		_board[i].text = texts[i]
+	for k in 2:  # one side of the lift says what comes, the other what goes
+		var way: StringName = [&"in", &"out"][k]
+		var text := "INWARD" if k == 0 else "OUTWARD"
+		for row: Array in rows.filter(func(one: Array) -> bool: return one[2] == way).slice(0, 5):
+			text += "\n%s  %s" % [clock_words(row[3]), SHIPS[row[1]]]
+		_watch[k].text = text
 
 
 func _liner_words() -> String:

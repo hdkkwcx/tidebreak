@@ -105,10 +105,10 @@ func _foot() -> void:
 	hoop(AXIS, LOBBY - 0.6, LOBBY + 0.9, 4.6, 5.0, 32, TRIM)
 	band(AXIS, LOBBY + 0.8, 5.0, 4.25, 6.6, 32, COPPER, SHEET)
 	_rim(Vector2(LOBBY + 0.9, 5.0), 0.1, GOLD)
-	var front := _side(4, LOBBY)
 	kit.box(Vector3(-2.3, 3.05, AXIS.z - LOBBY - 1.5), Vector3(2.3, 3.25, AXIS.z - LOBBY + 0.1), COPPER_DARK)
 	kit.light(Vector3(-2.0, 3.0, AXIS.z - LOBBY - 1.3), Vector3(2.0, 3.05, AXIS.z - LOBBY - 1.2), LIGHT, 0.6, 3.0)
-	kit.words("PORT CONTROL", front * Vector3(0, 3.75, 0.04), 0.46, GOLD, 1.4, 0.0, &"title")
+	kit.box(Vector3(-3.0, 3.25, AXIS.z - LOBBY - 1.42), Vector3(3.0, 4.15, AXIS.z - LOBBY - 1.34), Color(0.10, 0.25, 0.24))
+	kit.words("PORT CONTROL", Vector3(0, 3.7, AXIS.z - LOBBY - 1.45), 0.5, GOLD, 1.5, 0.0, &"title")
 	for side: float in [-1.0, 1.0]:
 		standard(Vector3(side * 6.0, 0.06, 1.8), 4.0)
 		civic.flag(Vector3(side * 11.5, 0.06, 2.0), 11.0, [Color(0.13, 0.36, 0.33), Color(0.93, 0.90, 0.80), Color(0.13, 0.36, 0.33)])
@@ -215,7 +215,7 @@ func _lobby() -> void:
 	ring(AXIS, 0.0, LOBBY + 0.3, FLOOR + 0.012, 32, Color(0.52, 0.48, 0.41), 1)
 	ring(AXIS, 5.4, 5.6, FLOOR + 0.02, 48, GOLD)
 	ring(AXIS, 7.2, 7.7, FLOOR + 0.018, 48, DARK_STONE, 1)
-	ring(AXIS, 2.0, LOBBY + 0.3, FLOOR + LOBBY_TALL - 0.1, 32, Color(0.70, 0.60, 0.45), 11, true)
+	ring(AXIS, 1.3, LOBBY + 0.3, FLOOR + LOBBY_TALL - 0.1, 32, Color(0.70, 0.60, 0.45), 11, true)
 	for i in SIDES:
 		var a := TAU * (i + 0.5) / SIDES
 		_rod(polar(AXIS, a, 2.4, FLOOR + LOBBY_TALL - 0.2), polar(AXIS, a, LOBBY - 0.2, FLOOR + LOBBY_TALL - 0.2), 0.11, WOOD_DARK, 4)
@@ -289,7 +289,7 @@ func _lift_cab(up: float) -> void:
 func _watch_room() -> void:
 	ring(AXIS, 0.0, GLASS + 0.2, TOP + 0.012, 32, Color(0.10, 0.21, 0.21))
 	ring(AXIS, 5.0, 5.12, TOP + 0.02, 48, GOLD)
-	ring(AXIS, 2.0, GLASS + 0.3, TOP + TALL - 0.02, 32, Color(0.22, 0.24, 0.24), 11, true)
+	ring(AXIS, 1.3, GLASS + 0.3, TOP + TALL - 0.02, 32, Color(0.22, 0.24, 0.24), 11, true)
 	_core(TOP, TOP + TALL, Color(0.20, 0.24, 0.24))
 	for i in SIDES:
 		var a := TAU * (i + 0.5) / SIDES
@@ -382,5 +382,4 @@ func _people() -> void:
 		kit.spot(chair.origin, rad_to_deg(TAU * i / SIDES) - 90.0, [&"Sitting_Idle", &"Sitting_Talking"][i % 2], &"office", Vector2(0, 24), 0.85 if i % 3 else 0.6, 0, false)
 	kit.spot(Vector3(1.8, TOP, 18.4), 65.0, &"Idle_FoldArms", &"office", Vector2(0, 24), 0.9, 0, false)
 	kit.spot(Vector3(3.3, TOP, 22.9), 180.0, &"Idle_Rail", &"office", Vector2(7, 22), 0.6)
-	kit.spot(Vector3(5.6, FLOOR, 8.6), 45.0, &"Stand", &"office", Vector2(0, 24), 1.0, 0, false)
 	kit.spot(Vector3(4.9, FLOOR, 17.6), -40.0, &"Sitting_Idle", &"dockworker", Vector2(7, 20), 0.5, 0, false)

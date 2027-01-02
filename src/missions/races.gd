@@ -291,9 +291,9 @@ func curtain(shade: float) -> void:
 func _line_up() -> void:
 	var race := course(running)
 	game.prepare_ground.call(line.start.origin)
+	_to_pass = line.passes(game.graph)
 	if not RACES.has(running):
 		_close_roads()
-	_to_pass = line.passes(game.graph)
 	for junction in _to_pass:
 		game.graph.raced[junction] = line.roads
 	for node in get_tree().get_nodes_in_group("vehicles"):  # the road is swept first
@@ -426,13 +426,18 @@ func _close_roads() -> void:
 	roads_taken.emit()
 	game.population._surveyed_at = Vector3.INF
 	for car: Car in game.population.cars.duplicate():
-		if is_instance_valid(car) and car.driver == null and is_on(car.global_position, 9.0):
+		if is_instance_valid(car) and car.driver == null and (is_on(car.global_position, 9.0) or _drives_in(car)):
 			game.population.cars.erase(car)
 			car.queue_free()
 	for person: Pedestrian in game.population.people.duplicate():
 		if is_on(person.global_position, 3.2):
 			game.population.people.erase(person)
 			person.queue_free()
+
+
+## Whether a car is about to come over the course: too far on to wait at the side road's line, it would be there when the horn sounds.
+func _drives_in(car: Car) -> bool:
+	return car.get_children().any(func(one: Node) -> bool: return one is TrafficDriver and (one as TrafficDriver).goes_over(_to_pass))
 
 
 ## Whether a place lies within some metres of the course.

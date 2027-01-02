@@ -217,59 +217,79 @@ func test_it_leaves_the_junction_to_a_car_in_front() -> void:
 
 
 ## Trams stop further back than cars do. One that had come a little past its own place still held the junction, and the van at the line in
-## front of it waited for the tram for ever.
+## front of it waited for the tram for ever. The light is green all the time: that is when it would take the junction, at once.
 func test_it_leaves_the_junction_when_a_little_too_far() -> void:
 	var world := await _start(6, 11.0)
 	await _empty_streets()
 	var tram := _send(6, [-12.0, -16.0, -20.0, -25.0])
 	check(tram != null, "no tram could be sent")
 	if tram:
+		var usual := world.trams.signals
+		world.trams.signals = AlwaysGreen.new()
+		world.trams.held = true  # no other one of the timetable comes up on the same rails
 		var line := tram.line
 		var gate := line.gates[tram._gate]
 		for short: float in [4.0, 1.5]:  # metres from its nose to the junction: a van at the line, and a scooter a little over it
 			check(gate.enter - short > gate.halt, "it is not past its own place to stop")
+			var car := _waiting(line.track.pose(gate.enter - short + 1.6 + 2.2), world.trams.first_road + gate.road)
+			await physics_frames(3)
 			tram.start(line, gate.enter - short - Tram.NOSE)
 			tram.speed = 0.0
-			var car := _waiting(line.track.pose(gate.enter - short + 1.6 + 2.2), world.trams.first_road + gate.road)
+			await physics_frames(60)
 			var stood := 0
 			var kept := 0
-			for i in 45 * 10:  # long enough for the light to turn green
+			var else_by := ""
+			for i in 60:
 				await physics_frames(12)
 				if tram.speed == 0.0 and tram.blocked_by == car:
 					stood += 1
 					kept += int(tram._granted or tram._pass._booked >= 0)
-			check(stood > 400, "it did not stand behind the car")
+				else:
+					else_by = "at %.1f m/s, %.1f m clear, held up by %s, the car %.1f m from its nose" % [tram.speed, tram.clear, tram.blocked_by, car.global_position.distance_to(tram.global_position) - Tram.NOSE]
+			check(stood == 60, "%.1f m before it, it stood behind the car for only %.1f of 6 s: %s" % [short, stood * 0.1, else_by])
 			check(kept == 0, "%.1f m before it, it kept the junction for %.1f s of the %.1f s it stood there" % [short, kept * 0.1, stood * 0.1])
 			car.queue_free()
 			var from := tram.along
-			await physics_frames(120 * 60)
-			check(fposmod(tram.along - from, line.track.length) > 15.0, "it does not go on when the car has gone")
+			var gone := 0.0
+			for i in 60 * 10:
+				await physics_frames(12)
+				gone = fposmod(tram.along - from, line.track.length)
+				if gone > 15.0 and gone < 400.0:
+					break
+			check(gone > 15.0 and gone < 400.0, "%.1f m before it, it does not go on when the car has gone" % short)
+		world.trams.signals = usual
 	await _end()
+
+
+class AlwaysGreen extends TrafficSignals:
+	func may_go(_junction: int, _heading: Vector3, _road := -1) -> bool:
+		return true
 
 
 ## A car with a driver who waits at the end of a road and has not been let go.
 func _waiting(at: Transform3D, road: int) -> Car:
 	var car := Car.new()
 	car.handbrake = true
-	car.transform = at.translated(Vector3.UP * 0.4)
+	car.transform = at.translated(Vector3.UP * 0.1)
 	_world.add_child(car)
 	var driver := TrafficDriver.new()
 	driver.graph = _world.game.graph
 	car.add_child(driver)
 	driver.start(road, true, 0, 20.0)
 	driver.set_physics_process(false)
-	car.linear_velocity = Vector3.ZERO
+	car.freeze = true  # stands there whatever happens, also on a slope
 	car.reset_physics_interpolation()
 	return car
 
 
 ## Held up with its nose inside the junction, it must keep it, or cars would be let into its side.
 func test_it_keeps_the_junction_it_stands_in() -> void:
-	await _start(6, 11.0)
+	var world := await _start(6, 11.0)
 	await _empty_streets()
 	var tram := _send(6, [-12.0, -16.0, -20.0, -25.0])
 	check(tram != null, "no tram could be sent")
 	if tram:
+		world.trams.held = true  # as above
 		var line := tram.line
 		var gate := line.gates[tram._gate]
 		tram.start(line, gate.enter - Tram.NOSE + 1.0)

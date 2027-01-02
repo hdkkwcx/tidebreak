@@ -155,6 +155,8 @@ static func _all(pen: Pen) -> void:
 	_ship_in_dock(pen)
 	_jetty(pen)
 	_light(pen)
+	if pen.parts:
+		_people(pen)
 
 
 static func chance(a: int, b: int, c: int) -> float:
@@ -174,6 +176,45 @@ static func _ground(pen: Pen) -> void:
 				var slab := Rect2(ix * 16.0, iz * 16.0, 16.0, 16.0).intersection(part)
 				if slab.has_area():
 					pen.box(Vector3(slab.position.x + 0.02, -0.4, slab.position.y + 0.02), Vector3(slab.end.x - 0.02, 0.05, slab.end.y - 0.02), area[1] * (0.93 + 0.12 * chance(ix, iz, 5)), area[2], 4)
+
+
+# --- People --------------------------------------------------------------------------------------------------------
+
+## The three shifts: most by day, fewer in the evening, a handful through the night. They go on in the rain.
+const SHIFTS: Array[Array] = [[Vector2(6.0, 14.0), 0.85], [Vector2(14.0, 22.0), 0.7], [Vector2(22.0, 6.0), 0.4]]
+## [x, z, degrees turned from looking north, what they do]
+const POSTS: Array[Array] = [[-1455.0, 1420.0, 90.0, &"Idle_TalkingPhone"], [-1456.0, 1560.0, -90.0, &"Idle_FoldArms"], [-1470.0, 1660.0, 60.0, &"Idle_Talking"], [-1471.3, 1659.4, -120.0, &"Idle_Talking"],
+	[-1462.0, 1760.0, -90.0, &"Stand"], [-1500.0, 1880.0, 180.0, &"Idle_FoldArms"], [-1435.0, 1202.0, 0.0, &"Idle_TalkingPhone"], [-1355.0, 1204.0, 30.0, &"Idle_Talking"], [-1354.2, 1202.7, -150.0, &"Idle_Talking"],
+	[-1285.0, 1275.0, 180.0, &"Stand"], [-1164.0, 1446.0, 90.0, &"Idle_FoldArms"], [-1102.0, 1520.0, -90.0, &"Idle_Talking"], [-1100.8, 1520.3, 90.0, &"Idle_Talking"], [-1164.0, 1600.0, 90.0, &"Fixing_Kneeling"],
+	[-1102.0, 1680.0, -90.0, &"Stand"], [-1066.0, 1538.0, -90.0, &"Idle_TalkingPhone"], [-1068.0, 1620.0, -90.0, &"Idle_FoldArms"], [-1066.0, 1700.0, -90.0, &"Fixing_Kneeling"], [-1565.0, 2049.0, 180.0, &"Fixing_Kneeling"],
+	[-1552.0, 2046.0, 180.0, &"Idle_FoldArms"], [-1755.0, 1138.0, 0.0, &"Idle_Talking"], [-1754.0, 1136.8, 180.0, &"Idle_Talking"], [-1636.0, 1010.0, 90.0, &"Fixing_Kneeling"], [-1390.0, 1020.0, 0.0, &"Idle_TalkingPhone"],
+	[-1196.0, 1400.0, 90.0, &"Stand"], [-1194.0, 1520.0, 90.0, &"Idle_TalkingPhone"]]
+## Rounds on foot, in the island's metres.
+const ROUNDS: Array[PackedVector2Array] = [[Vector2(-1452, 1400), Vector2(-1452, 1500), Vector2(-1464, 1500), Vector2(-1464, 1400)], [Vector2(-1452, 1620), Vector2(-1452, 1720), Vector2(-1464, 1720), Vector2(-1464, 1620)],
+	[Vector2(-1066, 1480), Vector2(-1066, 1580)], [Vector2(-1066, 1620), Vector2(-1066, 1730)], [Vector2(-1192, 1440), Vector2(-1192, 1560)], [Vector2(-1420, 1332), Vector2(-1300, 1332)],
+	[Vector2(-1640, 1040), Vector2(-1640, 950)], [Vector2(-1420, 1274), Vector2(-1230, 1274)], [Vector2(-1760, 2046), Vector2(-1600, 2046)]]
+
+
+static func _people(pen: Pen) -> void:
+	for i in POSTS.size():
+		var post := POSTS[i]
+		if pen.has(post[0], post[1]):
+			for shift in SHIFTS:
+				pen.parts.spots.append(DailyLife.spot(_foot(Vector2(post[0], post[1]), post[2]), post[3], &"dockworker", shift[0], shift[1], 0, false))
+	for way in ROUNDS:
+		if not pen.has(way[0].x, way[0].y):
+			continue
+		for shift in SHIFTS:
+			var spot := DailyLife.spot(_foot(way[0], 0.0), &"Stand", &"dockworker", shift[0], shift[1], 0, false)
+			for p in way:
+				spot.way.append(_foot(p, 0.0).origin)
+			spot.rest = 0.5
+			pen.parts.spots.append(spot)
+
+
+static func _foot(p: Vector2, degrees: float) -> Transform3D:
+	var at := SkelmarMap.at(p)
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(degrees)), Vector3(at.x, Tarrow.LEVEL + 0.1, at.y))
 
 
 # --- Containers ----------------------------------------------------------------------------------------------------

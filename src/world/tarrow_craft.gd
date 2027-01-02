@@ -1,6 +1,6 @@
 class_name TarrowCraft
 extends Node3D
-## The small boats of Tarrowmouth: the tug Bracken, which anybody can take, with its place at the fish quay, and the fishing boats and launches
+## The small boats of Tarrowmouth: a tug, which anybody can take, with its place at the fish quay, and the fishing boats and launches
 ## that lie along &"fish" and &"first_head" and do nothing but nod on the swell.
 
 const TUG_ALONG := 158.0  # metres along the fish quay to the middle of the tug

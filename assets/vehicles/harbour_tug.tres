@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("1")
 id = &"harbour_tug"
-display_name = "Harbour tug Bracken"
+display_name = "Harbour tug"
 price = 0
 traffic_weight = 0.0
 health = 12000.0

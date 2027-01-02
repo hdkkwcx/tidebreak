@@ -26,7 +26,7 @@ WHEEL_W = 1.95
 SILL_T, HEAD_T = 7.98, 9.02
 FUNNEL = (1.95, 0.55)  # x, z
 HOOK = (0.0, 5.30, 3.35)
-TUG_NAME = "BRACKEN"
+TUG_NAME = "TARROW"  # the company's, as there are several of them
 
 
 def fore_t(z):
@@ -315,7 +315,7 @@ def tug_hulls(b):
     return out
 
 
-HARBOUR_TUG = dict(id="harbour_tug", name="Bracken", make=Tug, hulls=tug_hulls, length=24.0, beam=4.35, chine=3.7, high=4.95, spring=2.45, rake=2.4, draft=TUG_WATER,
+HARBOUR_TUG = dict(id="harbour_tug", name="Harbour tug", make=Tug, hulls=tug_hulls, length=24.0, beam=4.35, chine=3.7, high=4.95, spring=2.45, rake=2.4, draft=TUG_WATER,
                    sole=HELM, wheel=(-4.0, 8.04), column=-20, draw=draw_tug)
 
 # ================================================================= The lighter: a flat iron box with a deck full of other people's things

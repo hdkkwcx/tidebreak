@@ -41,6 +41,8 @@ var vessels: Dictionary[StringName, Vessel] = {}
 var gangways: TarrowGangways
 
 var _tugs: Array[VehicleModel] = []
+var _washes: Array[MeshInstance3D] = []
+var _tug_was: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
 var _hawsers: Array[MeshInstance3D] = []
 var _jobs: Dictionary[StringName, int] = {}
 var _ready_parts: Dictionary[StringName, Array] = {}  # ship -> [full, light], put there by a worker
@@ -171,6 +173,8 @@ func _move(one: Vessel, day: int, hour: float) -> void:
 		at = at * Transform3D(Basis(Vector3.BACK, sin(Sea.clock * 0.42 + beat) * 0.011 * loose) * Basis(Vector3.RIGHT, sin(Sea.clock * 0.31 + beat * 2.0) * 0.0035 * loose),
 			Vector3(0, sin(Sea.clock * 0.36 + beat * 3.0) * 0.30 * loose, 0))
 	one.node.global_transform = at
+	if one.wave and one.wave.visible:
+		one.wave.global_transform = flat(at)
 	one.node.visible = one.big != null
 	one.gone = on[3]
 	if one.state != before:
@@ -194,6 +198,7 @@ func _drop(one: Vessel) -> void:
 	one.was = Vector3.INF
 	if one.wake:
 		one.wake.visible = false
+		one.wave.visible = false
 	if one.body and one.body.is_inside_tree():
 		one.node.remove_child(one.body)
 
@@ -209,7 +214,7 @@ func _tend(one: Vessel, day: int, hour: float) -> void:
 		one.faded = one.gone
 		var fading := looks()[&"fading"] if one.gone > 0.0 else null
 		if fading:
-			fading = one.node.get_meta(&"fading", null)
+			fading = one.node.get_meta(&"fading") if one.node.has_meta(&"fading") else null
 			if fading == null:
 				fading = looks()[&"fading"].duplicate()
 				one.node.set_meta(&"fading", fading)
@@ -249,6 +254,11 @@ func _tell(one: Vessel) -> void:
 		if is_aboard(one.id, port.game.player.global_position):
 			Events.message.emit("Steward: All visitors ashore, please! We sail in a few minutes.", 5.0)
 			AudioDirector.play_at(&"ferry_horn", one.node.global_transform * Vector3(0, 34, 20), 2.0, 0.62)
+
+
+## The same place at the height of the sea and level, which is how the shader of the foam wants it.
+static func flat(at: Transform3D) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, at.basis.get_euler().y), Vector3(at.origin.x, 0, at.origin.z))
 
 
 # --- Aboard ---------------------------------------------------------------------------------------------------------
@@ -373,7 +383,7 @@ func _plan_steps(one: Vessel, full: ShipParts, light: ShipParts) -> void:
 		one.lines.visible = one.state == &"berthed"
 		one.node.add_child(one.lines)
 		one.wave = TarrowWake.bow_wave(full.hull)
-		one.node.add_child(one.wave)
+		add_child(one.wave)
 		one.wake = TarrowWake.new()
 		add_child(one.wake))
 	_steps.append(func() -> void:
@@ -463,6 +473,9 @@ func _build_tugs() -> void:
 		tug.put(&"paint", spec.paints[i % spec.paints.size()])
 		add_child(tug)
 		_tugs.append(tug)
+		var wash := TarrowWake.wash()
+		add_child(wash)
+		_washes.append(wash)
 		var rope := MeshInstance3D.new()
 		rope.mesh = Boat._rope_mesh()
 		rope.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -508,6 +521,10 @@ func _move_tugs(day: int, hour: float) -> void:
 			var stern := Sea.height(p.x - along.x * 8.0, p.z - along.z * 8.0)
 			at.basis = at.basis * Basis(Vector3.RIGHT, atan2(bow - stern, 16.0)) * Basis(Vector3.BACK, sin(Sea.clock * 1.1 + i * 2.0) * 0.012)
 			at.origin.y = (bow + stern) * 0.5 - CarSpec.named(TUG).draft
+			if _wait == LOOK_EVERY:  # foam behind it while it runs, pulls or pushes
+				_washes[i].visible = on[2] or Vector2(p.x - _tug_was[i].x, p.z - _tug_was[i].z).length() > 1.5 * LOOK_EVERY
+				_tug_was[i] = p
+			_washes[i].global_transform = flat(at)
 			tug.global_transform = at
 			_hawsers[i].visible = on[2]
 			if on[2]:

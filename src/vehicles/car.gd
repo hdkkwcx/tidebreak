@@ -23,6 +23,7 @@ const LEAN_FREE := deg_to_rad(3.5)  ## A `steady` vehicle leans this far before 
 const LEAN_PULL := 12.0  ## Turning back, in radians per second squared for each radian beyond that.
 const LEAN_DAMP := 4.0  ## Share of its rolling and pitching taken away each second meanwhile.
 const BASE_SHARE := 0.61  ## Wheelbase that the computer's drivers reckon with, as a share of the length.
+const LOCK_FADE := 0.055  ## How much less the front wheels turn for each metre per second, see `lock()`.
 const ROLLING := 0.013  ## Rolling resistance, as a share of the load.
 const DEFAULT_SPEC := preload("res://assets/vehicles/saloon.tres")
 
@@ -336,7 +337,7 @@ func _stay_upright(state: PhysicsDirectBodyState3D, hits: Array[Dictionary], dt:
 
 ## How far the front wheels turn at this speed, in radians. A slide begun on the handbrake may be met with more.
 func lock() -> float:
-	var usual := max_steer / (1.0 + absf(speed) * 0.055)
+	var usual := max_steer / (1.0 + absf(speed) * LOCK_FADE)
 	return minf(usual + absf(slide) * loose, max_steer) if steer * slide > 0.0 else usual
 
 
@@ -347,7 +348,7 @@ func _wheel_wanted() -> float:
 
 ## The key press, -1 to 1, with which a driver of the computer's gets this angle of the front wheels, reckoned for a wheelbase of `BASE_SHARE`.
 func steer_for(angle: float) -> float:
-	return clampf(angle * (1.0 + maxf(speed, 0.0) * 0.055) / max_steer, -1.0, 1.0)
+	return clampf(angle * (1.0 + maxf(speed, 0.0) * LOCK_FADE) / max_steer, -1.0, 1.0)
 
 
 func wheelbase() -> float:

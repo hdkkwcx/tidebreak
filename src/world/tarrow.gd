@@ -7,17 +7,19 @@ extends RefCounted
 const LEVEL := 4.0  # of all its ground, metres above the sea
 const BED := -13.0  # of the basins
 const ROCKS := 0.85  # how steeply the outer sides run down
+const FACE := 2.4  # from the edge of the ground out to the face of a quay wall
 const BANK := 45.0  # metres over which the land behind comes down to it
 
 const WEST := Rect2(-1840, 820, 600, 520)  # customs, tank farm, the yard behind the container quay
 const MIDDLE := Rect2(-1240, 1100, 340, 240)
+const COVE := Rect2(-1240, 1020, 120, 80)  # a small bay that the sea had left behind them
 const EAST := Rect2(-900, 1120, 212, 220)
 const PIER_ONE := Rect2(-1840, 1340, 400, 560)  # containers
 const PIER_TWO := Rect2(-1200, 1340, 140, 440)  # sheds and silos
 const PIER_THREE := Rect2(-860, 1340, 160, 360)  # passengers
 const MOLE_WEST := Rect2(-1840, 1900, 24, 164)
 const MOLE_SOUTH := Rect2(-1840, 2040, 680, 24)
-const PADS: Array[Rect2] = [WEST, MIDDLE, EAST, PIER_ONE, PIER_TWO, PIER_THREE, MOLE_WEST, MOLE_SOUTH]
+const PADS: Array[Rect2] = [WEST, MIDDLE, COVE, EAST, PIER_ONE, PIER_TWO, PIER_THREE, MOLE_WEST, MOLE_SOUTH]
 const DREDGED: Array[Rect2] = [Rect2(-1440, 1340, 580, 700), Rect2(-1816, 1900, 376, 140)]
 const SHELTER := Rect2(-1816, 1340, 956, 700)  # the swell hardly gets in here. Repeated in sea_waves.gdshaderinc
 
@@ -118,8 +120,9 @@ static func closed_roads(map: WorldMap) -> Array[int]:
 	return out
 
 
-## Footpaths along its streets. Called once every house of the island stands.
-static func settle(map: SkelmarMap) -> void:
+## Its plots, and footpaths along its streets. Called once every house of the island stands.
+static func settle(map: SkelmarMap, lots: SkelmarLots) -> void:
+	TarrowSites.plan(map, lots)
 	for r in range(map.port_road, map.graph.roads.size()):
 		var facts := map.info[r]
 		var road := map.graph.roads[r]

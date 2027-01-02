@@ -16,6 +16,7 @@ static var without_base := false  ## The same for the third.
 var city := City.new()
 var skelmar: SkelmarCity  # null until it is ready
 var sollen: SollenCity  # the third island, null until it is ready
+var port: TarrowPort  # the docks of Tarrowmouth, with the second island
 var way_out: SollenWay  # the road there, with the second island
 var trawler: TrawlerService
 var trams: TramService  # with the second island
@@ -298,6 +299,12 @@ func _welcome(island: SkelmarCity) -> void:
 		skelmar = island)
 	_arriving.append(func() -> void: game.town.welcome(map.interiors))
 	_arriving.append(func() -> void: add_child(Causeways.create(island, game)))
+	_arriving.append(func() -> void:
+		port = TarrowPort.of(island, game)
+		port.hour = func() -> float: return day.hour
+		port.day = func() -> int: return game.profile.day
+		port.is_loaded = is_loaded
+		add_child(port))
 	_arriving.append(func() -> void:
 		way_out = SollenWay.of(island)
 		add_child(way_out)

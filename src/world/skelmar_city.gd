@@ -135,6 +135,7 @@ func _build_more(chunk: Chunk, parts: CityParts, _solid: MeshBatch) -> void:
 	for prop: StringName in parts.props:
 		parts.props[prop] = _off_stops(parts.props[prop], 0)  # pots and boards of the shops behind a stop
 	CanalQuay.draw(parts, map, chunk)
+	TarrowQuays.draw(parts, map as SkelmarMap, chunk)
 	TramWay.draw(parts, map, chunk)
 	Fields.draw(parts, map, chunk)
 	Saltmarsh.draw(parts, map as SkelmarMap, chunk)

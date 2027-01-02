@@ -35,7 +35,7 @@ func build() -> void:
 	_map.footpaths.append_array(CanalQuay.walks())
 	MastSites.plan(_map, self)  # last, so that no house stands elsewhere because of them
 	(_map as SkelmarMap).swap_ends()
-	Tarrow.settle(_map as SkelmarMap)
+	Tarrow.settle(_map as SkelmarMap, self)
 	_map = null
 
 

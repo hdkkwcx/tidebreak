@@ -23,13 +23,15 @@ const RESERVOIR_LEVEL := 75.0
 ## Hollin Road High School and its road lie on a shelf: a hill here would put the campus metres above or below its own gate.
 const SCHOOL := Rect2(755, -175, 245, 245)
 const SCHOOL_LEVEL := 10.6
-const DISTRICTS_HERE: Array[StringName] = [&"landfall", &"cut", &"mercery", &"court", &"southside", &"hollin", &"acre", &"saltmarsh", &"glassback"]
+const DISTRICTS_HERE: Array[StringName] = [&"landfall", &"tarrow", &"cut", &"mercery", &"court", &"southside", &"hollin", &"acre", &"saltmarsh", &"glassback"]
 
 var gardens: Dictionary[int, float] = {}  # number of a house -> depth of the garden behind it
 var pylons: Array[Transform3D] = []
 var tunnels: Array[int] = []  # roads
 var trams: TramLines
 var masts: Array[MastSites.Mast] = []
+var port_road := 0  # the first of the roads of Tarrowmouth
+var trims_before: Dictionary[int, Array] = {}  # road -> where it ended before the port's roads joined it
 
 
 static func at(p: Vector2) -> Vector2:
@@ -56,6 +58,24 @@ static func plan(with_seed: int) -> SkelmarMap:
 	SollenWay.join_west(map)
 	Crossing.join_east(map)
 	return map
+
+
+## First everything as it was before the port, then the port's roads down from it.
+func shape() -> void:
+	_measure_junctions()
+	swap_ends()
+	_grade_roads(0, port_road)
+	swap_ends()
+	_grade_roads(port_road)
+	_shape_ground()
+
+
+## Gives the roads beside the port the ends they had before its own roads joined them, or, the next time, the real ones back.
+func swap_ends() -> void:
+	for r in trims_before:
+		var now := info[r].trims.duplicate()
+		info[r].trims.assign(trims_before[r])
+		trims_before[r] = now
 
 
 ## Metres from the middle of the canal.
@@ -87,10 +107,16 @@ func _outer(p: Vector2) -> float:
 ## Metres inland from the sea (x) and from the canal (y).
 func coast_distance(p: Vector2) -> Vector2:
 	var here := p - MIDDLE
-	return Vector2(_outer(here), canal_distance(here) - CANAL_HALF)
+	var inland := _outer(here)
+	return Vector2(maxf(inland, -Tarrow.off(here)) if Tarrow.is_near(here) else inland, canal_distance(here) - CANAL_HALF)
 
 
 func natural_height(x: float, z: float) -> float:
+	return Tarrow.ground(local(x, z), _own_height(x, z))
+
+
+## The island without its port.
+func _own_height(x: float, z: float) -> float:
 	var p := local(x, z)
 	var inland := _outer(p)
 	var canal := canal_distance(p) - CANAL_HALF
@@ -175,6 +201,8 @@ func district_at(position: Vector3) -> StringName:
 
 
 static func district_of(p: Vector2) -> StringName:
+	if Tarrow.holds(p):
+		return &"tarrow"
 	if p.y > 790.0 and p.x > -500.0 and p.x < 1080.0:
 		return &"saltmarsh"
 	if p.y < -830.0 or (p.y < -620.0 and (p.x < -150.0 or p.x > 640.0)):
@@ -202,6 +230,8 @@ func cover(x: float, z: float, h: float) -> Color:
 					return campus
 	var clear := road_clearance(x, z)
 	var p := local(x, z)
+	if h > 0.2 and Tarrow.holds(p):
+		return Tarrow.cover(p, h)
 	var paved := 0.0
 	var ash := 0.0
 	var lush := 0.6

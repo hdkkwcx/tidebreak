@@ -82,6 +82,7 @@ const KINDS := {
 	&"lane": [1, 3.0, 2.0, false, 8.3],
 	&"coast": [1, 3.7, 0.0, false, 22.2],
 	&"haul": [1, 4.0, 2.0, false, 13.9],
+	&"dock_road": [1, 5.0, 2.0, false, 13.9],  # for what carries containers
 	&"great": [2, 3.5, 2.2, false, 22.2],  # the great bridge and the roads that lead to it
 	&"farm": [1, 3.3, 0.0, false, 19.4],
 }
@@ -108,6 +109,7 @@ var buses: BusLine  # Port Maren's, see BusLine
 var fixed: Dictionary[int, float] = {}  # junction -> height, for those that raised roads hold up or carry down
 
 var _lot_plan: LotPlan
+var _graded: Dictionary[int, bool] = {}  # junctions whose height is settled: what is graded later has to meet them
 var _ground := PackedFloat32Array()
 var _edge := PackedFloat32Array()  # metres from the outer edge of the nearest road corridor, 99 when far
 var _coast_noise := FastNoiseLite.new()
@@ -457,14 +459,15 @@ func lowest_road(_x: float, _z: float) -> float:
 	return QUAY_HEIGHT
 
 
-func _grade_roads() -> void:
+func _grade_roads(first := 0, until := -1) -> void:
+	until = graph.roads.size() if until < 0 else until
 	var level := PackedFloat32Array()
 	for j in graph.junctions.size():
 		var at := graph.junctions[j]
-		level.append(fixed.get(j, maxf(natural_height(at.x, at.z), lowest_road(at.x, at.z))))
+		level.append(at.y if _graded.has(j) else fixed.get(j, maxf(natural_height(at.x, at.z), lowest_road(at.x, at.z))))
 	var lines: Array[PackedFloat32Array] = []
 	var rises: Array[PackedFloat32Array] = []
-	for r in graph.roads.size():
+	for r in range(first, until):
 		var points := graph.roads[r].points
 		var line := PackedFloat32Array()
 		var rise := PackedFloat32Array([0.0])
@@ -482,12 +485,12 @@ func _grade_roads() -> void:
 	var moved := true
 	while moved:
 		moved = false
-		for r in graph.roads.size():
+		for r in range(first, until):
 			var road := graph.roads[r]
 			if road.raised:
 				continue
-			var line := lines[r]
-			var rise := rises[r]
+			var line := lines[r - first]
+			var rise := rises[r - first]
 			var last := line.size() - 1
 			line[0] = minf(line[0], level[road.a])
 			line[last] = minf(line[last], level[road.b])
@@ -499,33 +502,36 @@ func _grade_roads() -> void:
 				moved = true
 				level[road.a] = minf(level[road.a], line[0])
 				level[road.b] = minf(level[road.b], line[last])
-			lines[r] = line
+			lines[r - first] = line
 	for j in graph.junctions.size():
 		var at := graph.junctions[j]
 		at.y = level[j]
 		graph.junctions[j] = at
-	for r in graph.roads.size():
+	for r in range(first, until):
 		var road := graph.roads[r]
 		var last := road.points.size() - 1
 		if road.raised:
 			_grade_deck(r)
 			continue
-		var line := lines[r]
+		var line := lines[r - first]
 		line[0] = graph.junctions[road.a].y
 		line[last] = graph.junctions[road.b].y
 		# Ease the vertical curves; the level part inside each junction stays put.
 		var spacing := road.length / last
-		var first := clampi(ceili(info[r].trims[0] / spacing) + 1, 1, last)
+		var start := clampi(ceili(info[r].trims[0] / spacing) + 1, 1, last)
 		var final := clampi(last - ceili(info[r].trims[1] / spacing) - 1, 0, last - 1)
 		for pass_index in 10:
 			var before := line.duplicate()
-			for i in range(first, final + 1):
+			for i in range(start, final + 1):
 				line[i] = before[i] * 0.5 + (before[i - 1] + before[i + 1]) * 0.25
 		road.length = 0.0
 		for i in last + 1:
 			road.points[i].y = line[i]
 			if i > 0:
 				road.length += road.points[i].distance_to(road.points[i - 1])
+	for r in range(first, until):
+		_graded[graph.roads[r].a] = true
+		_graded[graph.roads[r].b] = true
 
 
 ## A raised road leaves its junctions level, and climbs or dives to its own height whatever the land does.

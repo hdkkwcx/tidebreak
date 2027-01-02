@@ -7,7 +7,7 @@ const DRIVE := 1.25  # minutes from one place to the next, in traffic
 const TWICE := 2.0
 const AWAKE := 32.0  # minutes a day, sixteen hours
 const METRES := {&"quay_dash": 1798, &"exchange_blocks": 1888, &"high_road": 1190, &"ashworks_ring": 1632, &"long_way": 4883, &"skerries": 2607, &"old_runway": 3447, &"seven_bridges": 2270,
-	&"low_water": 3712, &"night_timetable": 3735, &"both_shores": 5629, &"cold_side": 3519}
+	&"low_water": 3712, &"night_timetable": 3735, &"graveyard_shift": 1934, &"both_shores": 5629, &"cold_side": 3519}
 
 var _marks := {}
 var _minutes := {}

@@ -7,13 +7,16 @@ const PAD_SPEED := Vector2(3.2, 2.2)
 const CLEARANCE := 0.22
 const TILT := 0.07  ## Share of a motorcycle's lean that the view takes up.
 const OVER_LOAD := -0.25  ## How steeply it looks down with a trailer behind, to see the road over its roof.
+const LONG := 5.5  ## Metres from which a vehicle needs the view further back.
+const STEEP := 0.25  ## Looking down by more than this, the view may come out from under a low ceiling,
+const FLAT := 0.18  ## as far as to this, which is clear of beams and lamps.
 const CABIN := AABB(Vector3(-1.02, 0.55, -5.25), Vector3(2.04, 2.05, 10.5))  # room for the camera in a tram
 
 static var look_scale := 1.0
 static var look_invert := false
 
 var target: Node3D
-var car: Car
+var car: Car: set = _set_car
 var limp: CharacterRagdoll  # her body while she tumbles: the view goes along with it
 var cabin: Node3D  # the tram or bus she rides in: the view moves and turns with it and stays between its walls
 var cabin_room := CABIN
@@ -33,6 +36,8 @@ var _tilt := 0.0  # with a motorcycle, a little
 var _cabin_was := Transform3D.IDENTITY
 var _cabin_now := Transform3D.IDENTITY
 var _in_cabin := false
+var _stand_off := false  # she has just got into something long
+var _ducked := 0.0  # how much flatter than her own look the view is
 var _probe := SphereShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
 
@@ -48,6 +53,12 @@ func _ready() -> void:
 	_query.collision_mask = 1
 	if target:
 		_focus = target.global_position + Vector3.UP * 1.5
+
+
+## Nearly as far off as it will be, or it starts out inside a lorry's box.
+func _set_car(next: Car) -> void:
+	_stand_off = next != null and next != car and next is not Boat and next is not Aircraft and next.whole_length() > LONG
+	car = next
 
 
 ## Follows the cabin before anything else, so that nothing trails behind it.
@@ -117,8 +128,10 @@ func _process(delta: float) -> void:
 		focus = xf.origin + Vector3.UP * 1.45
 		wanted_distance = 6.4 + clampf(car.speed * 0.03, 0.0, 1.6)
 		if car is not Boat:  # over and behind a lorry's load box, not up against it
-			wanted_distance += maxf(car.whole_length() - 5.5, 0.0) * (1.3 if car.whole_length() == car.body_size.z else 1.5)
-			focus.y += maxf(car.body_size.y - 2.3, 0.0) * 2.0
+			wanted_distance += maxf(car.whole_length() - LONG, 0.0) * (1.3 if car.whole_length() == car.body_size.z else 1.5)
+			focus.y += maxf(car.body_size.y - 2.3, 0.0) * (2.0 if car.body_size.y < 8.0 else 0.62)
+			if car.body_size.y > 8.0:  # taller than wide: back, until one sees what stands between its legs
+				wanted_distance += 9.0
 		if car is Bike:  # small, so nearer, and lower
 			focus = xf.origin + Vector3.UP * 1.3
 			wanted_distance = 4.3 + clampf(car.speed * 0.035, 0.0, 1.9)
@@ -165,13 +178,37 @@ func _process(delta: float) -> void:
 	_focus = focus if car else _focus.lerp(focus, 1.0 - exp(-22.0 * delta))
 	if _focus.distance_to(focus) > 4.0:
 		_focus = focus
-	var look := Basis.from_euler(Vector3(pitch, yaw, 0.0))
+	# On deck the ship is in the way too. Elsewhere a car may come between: that is over in a moment.
+	_query.collision_mask = 0b101 if car == null and target is Player and (target as Player).on_deck else 1
+	if _stand_off:
+		_stand_off = false
+		_distance = wanted_distance
+		_ducked = _flatter(wanted_distance)
+	_ducked = lerpf(_ducked, _flatter(wanted_distance) if car else 0.0, 1.0 - exp(-6.0 * delta))
+	var look := Basis.from_euler(Vector3(pitch + _ducked, yaw, 0.0))
 	var pivot := _focus + look.x * shoulder * _clear_fraction(_focus, look.x * shoulder)
 	var clear := wanted_distance * _clear_fraction(pivot, look.z * wanted_distance)
 	# Pull in at once when blocked, ease back out when clear.
 	_distance = clear if clear < _distance else lerpf(_distance, clear, 1.0 - exp(-5.0 * delta))
 	global_transform = Transform3D(look, pivot + look.z * _distance)
 	camera.fov = lerpf(camera.fov, wanted_fov, 1.0 - exp(-7.0 * delta))
+
+
+## How much flatter to look at a long vehicle from above, where a ceiling would press the view down on its roof.
+func _flatter(reach: float) -> float:
+	if pitch > -STEEP or car is Boat or car is Aircraft or car.whole_length() <= LONG:
+		return 0.0
+	var best := 0.0
+	var most := 0.0
+	for share: float in [0.0, 0.35, 0.7, 1.0]:
+		var by := (-FLAT - pitch) * share
+		var clear := _clear_fraction(_focus, Basis.from_euler(Vector3(pitch + by, yaw, 0.0)).z * reach)
+		if clear > 0.95:
+			return by
+		if clear > most + 0.05:
+			most = clear
+			best = by
+	return best
 
 
 func _clear_fraction(from: Vector3, motion: Vector3) -> float:

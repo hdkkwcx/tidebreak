@@ -105,7 +105,7 @@ func _list(focus := &"") -> void:
 		if first == null or entry.id == focus:
 			first = row
 	if garage and _group == &"":
-		if garage.car and not CarShop.is_lent(garage.car):
+		if garage.car and not CarShop.is_anothers(garage.car):
 			if not CarSpec.ON_CALL.has(garage.car.spec.id):
 				var done := Tuning.words(Tuning.of(garage.car))
 				_door(&"tuning", "Engine, brakes and lamps", "As the works made it." if done == "" else done.left(1).to_upper() + done.substr(1) + ".")

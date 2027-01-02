@@ -15,6 +15,7 @@ const FINE_TO := 32.0  # beyond that the simple shape will do
 const CHEAPER := 0.95  # for a friend
 
 var trial: TryOut
+var reclaim: Reclaim  # of the last one that did not come back
 var screen := DealerScreen.new()
 
 var _shown: Array[Node3D] = [null, null, null, null, null, null]
@@ -285,18 +286,51 @@ func _owe(cost: int) -> void:
 		_page().owes = owes() + cost - now
 
 
-## The time is up and it is not there. Lotte rings the constables, and nobody has to have seen anything.
+## The time is up and it is not there. Lotte rings the constables, and nobody has to have seen anything. Ines cannot keep it, see Reclaim.
 func _taken(done: TryOut) -> void:
 	var car := done.car
 	car.remove_meta(&"on_duty")
 	game.population.cars.append(car)
 	_mark("sold", done.offer)
-	_page().owes = owes() + int(CarSpec.named(done.offer.type).price * TryOut.WRECKED)
+	var fine := int(CarSpec.named(done.offer.type).price * TryOut.WRECKED)
+	_page().owes = owes() + fine
 	town.book.grow(WHO, -8)
 	town.sway_here(-1)
 	game.heat.report(&"car_theft", car.global_position, 3.0)
+	reclaim = Reclaim.new()
+	reclaim.game = game
+	reclaim.offer = done.offer
+	reclaim.car = car
+	reclaim.kerb = done.kerb
+	reclaim.sound = done.sound
+	reclaim.fine = fine
+	reclaim.over.connect(_on_reclaimed.bind(reclaim))
+	add_child(reclaim)
 	_refresh()
-	Events.message.emit("Lotte has rung the constables. A %s of hers has not come back." % CarSpec.named(done.offer.type).noun(), 4.5)
+	var noun := CarSpec.named(done.offer.type).noun()
+	Events.message.emit("Lotte has rung the constables. A %s of hers has not come back." % noun, 4.5)
+	game.hud.note("Copperline Motors", "The %s is still Lotte's: no garage will take it. You owe %s marks. Bring it back to her kerb and you owe only for the knocks." % [noun, UiStyle.grouped(owes())])
+
+
+func _on_reclaimed(how: StringName, done: Reclaim) -> void:
+	if how == &"gone":
+		if is_instance_valid(done.car):
+			done.car.remove_meta(Reclaim.WANTED)
+		return
+	var noun := done.noun()
+	var cost := TryOut.knocks(done.car, done.sound)
+	game.population.cars.erase(done.car)
+	_away(done.car)
+	if how == &"back":
+		var off := mini(done.fine, owes())  # unless she has paid it meanwhile
+		_page().owes = owes() - off
+		_owe(cost)
+		if owes() == 0:
+			_page().erase("owes")
+		_say_owed("Lotte: Late. But it is here, and I have told the constables so.", cost)
+	else:
+		game.hud.note("Copperline Motors", "They have fetched the %s from where you left it.%s" % [noun, " You still owe %s marks for it." % UiStyle.grouped(owes()) if owes() > 0 else ""])
+	town._save()
 
 
 func settle() -> String:

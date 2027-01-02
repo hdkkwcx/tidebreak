@@ -8,6 +8,8 @@ const DECK := 3.20  # above the keel
 const FLOOR := 4.20  # of the wheelhouse
 const RAIL := Vector2(2.9, 9.5)  # half her width and length
 const REACH_OF_WHEEL := 1.7
+const FOAMS_AT := 4.2  # metres per second, her pace on the way out
+const FOAM_LASTS := 16.0  # seconds
 const BLOCKS: Array[Vector3] = [Vector3(-1.70, 7.05, 8.35), Vector3(1.70, 7.05, 8.35)]  # where the warps leave the gallows
 
 ## Set by the service while the crew has the wheel.
@@ -81,6 +83,15 @@ func _keep_course(state: PhysicsDirectBodyState3D) -> void:
 	var turn := (-state.transform.basis.z).signed_angle_to(-goal.basis.z, Vector3.UP)
 	var inertia := mass * (body_size.z ** 2 + body_size.x ** 2) / 12.0
 	state.apply_torque(Vector3.UP * (clampf(turn, -0.5, 0.5) * 0.7 + (swing - state.angular_velocity.y) * 1.8 + swing * spec.helm * wet) * inertia)
+
+
+## So heavy a hull pushes up white water long before it is fast.
+func _foams_at() -> float:
+	return FOAMS_AT
+
+
+func _foam_lasts() -> float:
+	return FOAM_LASTS
 
 
 ## Newtons of drag at a speed, as a share of what her engine has.

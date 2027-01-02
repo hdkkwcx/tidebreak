@@ -3,7 +3,9 @@
 Read this first when resuming. Tidebreak is an original open-world action game: its own two islands (Port Maren and
 Skelmar), lead (Ines Varga), story, look and music.
 
-## Where things stand, 27 Dec 2026
+## Where things stand, 1 Jan 2027
+- **Under way: a plan in two parts** (approved by the user on 1 Jan 2027). Part A, repairs: the junctions at (-500, 715) and (4250, -38), the rivals of "Low Water", tests that fail now and then, looks, behaviour, sounds (on a page for the user first).
+  Part B, the port of Tarrowmouth on Skelmar: see "Tarrowmouth, the port" below. No story chapter for it, nothing for Windows, no new release.
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
 - **First public release, v0.1.0** (28 Dec 2026, asked for by the user; a pre-release on GitHub): `Tidebreak-Mac.zip` and `Tidebreak-Windows.zip`, both from `main` at 7e0d078, whose tests had passed. Copies: `build/Tidebreak-Mac-28-dec-2.zip` and `build/Tidebreak-Windows-28-dec-2.zip`.
   On Windows the whole game is inside `Tidebreak.exe`, without a `.pck` beside it: `embed_pck`, the size check in `package.sh` and the line in the read-me were changed for this build only, kept in `build/Tidebreak-v0.1.0-windows.patch` (not in Git). The Mac zip was packed by hand with a read-me of its own and the licences.
@@ -128,6 +130,18 @@ The plan and what the user decided are in `docs/SOLLEN.md`: seven stages, built 
 - **Loading at the planes' speed** (`fly_probe`, on a busy Mac): ground below in every run, up to 425 km/h, median 17 to 19 ms. Once a single frame of 130 ms over Port Maren.
 - **Weak points:** an 8 m building stands 20 m past the strip's east end. Beyond the last island the wind turns a plane round, and over all of Skelmar while the story keeps the bridge shut.
 - To look at: `--show=fly:whinchat:80`, `fly:dipper:60:armed+launch`, `hangar:dipper:wasp:armed`. Tests: `test_aircraft_paint`, `test_hangar`, `test_plane`, `test_cargo_flight`, `test_armed_helicopter`.
+
+### Tarrowmouth, the port (begun 1 Jan 2027)
+In Skelmar's south-west corner, as vast as the user asked for. The approved plan called it "Ostrand Docks", but Ostrand is a real port in Sweden; a web search for "Tarrowmouth" found no such place.
+1. **Ground, built:** three piers, basins 13 m deep, quay walls with rungs, two moles, lighthouse, calmer water behind them (0.67 km²), its own district, people and traffic (`Tarrow`, `TarrowQuays`). Nothing else of Skelmar moved: `test_tarrow` holds houses and old roads to sums taken before.
+2. **Working ground, built:** containers, tank farm, sheds, silos, the floating dock with a ship in it, far lights, dockers in three shifts (`TarrowYards`, `TarrowLights`).
+   It is a floating dock since the sea is drawn wherever the ground lies below 0: one dug into the land would be full of water.
+3. **Cranes and quay vehicles, built:** five cranes of over 70 m that load by the ships' timetable (`TarrowCranes`); Ines works number 3 from its cab (`CraneCab`: W and S run the trolley, Space and C the hoist).
+   The straddle carrier "Dunmarrow Longshanks" and the forklift "Quillan Limpet" stand ready on two piers with containers and pallets to lift (`Lifter`, `TarrowFleet`, `vehicle_designs_9.py`). They belong to the port and fit into no garage.
+   "Heavy Hands" is a paid shift on crane 3: four containers, paid by how gently they land. **Weak points:** the cost on the graphics card is not measured; from afar the carrier's hoist hangs at ground height; nobody has judged the feel, the sounds or a gamepad.
+4. **Under way,** each on a branch of its own: ships by timetable and a tug (`port-ships`), terminal, control tower, customs house, bar and fish hall (`port-halls`).
+5. **To do there, built:** smuggling by boat ("Nothing to Declare"), a race through the docks ("Graveyard Shift"), crane shifts.
+6. **Still to come:** tug jobs, the theft past customs; sounds for the user to judge; frame times against `main`; then a new Mac app.
 
 ### The bus of Port Maren (built 28 Dec 2026)
 Line 7, **Harbour Ring**: 2.4 km through 18 junctions with 12 stops, laid by the turns a 10 m bus can take (`BusLine`). No house, lamp or parked car moved: `plan_print` gives the same fingerprint.
@@ -520,9 +534,8 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 - **For the user to decide:** which step next. Decided on 25 Dec 2026: Ines may take ambulance and fire engine, and the police come; the new ones are in the world only, not in missions.
 
 ### Next work list
-1. Whatever the user reports from playing chapter two, the races and the masts, and from listening to the radio.
-2. More kinds of vehicles: the plan is above. Step 1 is done; it waits for the user's word on what comes next.
-3. Places worth walking into: all phases of `docs/PLACES.md` are built. Next is what the user says after playing them.
+1. Tarrowmouth, steps 4 and 6 (above).
+2. Whatever the user reports from playing and listening: the list below.
 
 ### Waiting for the user
 - **Ride the bus** from any stop on the waterfront, best at 8 or 17 o'clock: whether they come often enough, whether the ride is smooth, and how doors and engine sound.

@@ -10,6 +10,14 @@ var graph: RoadGraph
 var time := 0.0
 
 
+## Seconds for which a junction stays green that way, or 0.
+func green_left(junction: int, heading: Vector3) -> float:
+	if not graph.signalled.get(junction, false):
+		return INF
+	var start := GREEN + CLEAR if absf(heading.x) > absf(heading.z) else 0.0
+	return maxf(start + GREEN - fposmod(time + junction * 5.3, CYCLE), 0.0) if may_go(junction, heading) else 0.0
+
+
 func may_go(junction: int, heading: Vector3, _road := -1) -> bool:
 	if not graph.signalled.get(junction, false):
 		return true

@@ -1,14 +1,20 @@
 class_name BoatWake
 extends MeshInstance3D
 ## The foam trail of a boat: a ribbon along its path that widens as it ages. The shader lays it on the waves.
+## It also follows the picture of a boat that is too far off to be real; then `pace` says how fast that goes.
 
-const LIFE := 7.0
+const LIFE := 7.0  # seconds
 const STEP := 1.1  # metres between two ribs
 const MOST := 110
+const JUMP := 30.0  # further than any boat goes between two frames
 
 static var _look: ShaderMaterial
 
-var boat: Boat
+var ship: Node3D  ## A Boat, or the picture of one.
+var hull := Vector3.ONE  ## Its size.
+var full := 8.0  ## Metres per second at which it foams most.
+var lasts := LIFE
+var pace := 0.0
 
 var _ribs: Array[Dictionary] = []  # at, side, born, strong
 var _ribbon := ImmediateMesh.new()
@@ -34,12 +40,15 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	while not _ribs.is_empty() and (_clock - _ribs[0].born > LIFE or _ribs.size() > MOST):
+	while not _ribs.is_empty() and (_clock - _ribs[0].born > lasts or _ribs.size() > MOST):
 		_ribs.pop_front()
-	var xf := boat.get_global_transform_interpolated()
-	var stern := xf * Vector3(0, 0, boat.spec.body_size.z * 0.46)
-	var strong := smoothstep(1.2, 8.0, absf(boat.speed)) * boat.wet if boat.afloat() else 0.0
+	var boat := ship as Boat
+	var xf := ship.get_global_transform_interpolated()
+	var stern := xf * Vector3(0, 0, hull.z * 0.46)
+	var strong := smoothstep(full * 0.15, full, absf(boat.speed if boat else pace)) * (boat.wet if boat else 1.0) if boat == null or boat.afloat() else 0.0
 	stern.y = 0.0
+	if not _ribs.is_empty() and _ribs.back().at.distance_to(stern) > JUMP:  # set down somewhere else
+		_ribs.clear()
 	if (strong > 0.02 or not _ribs.is_empty() and _ribs.back().strong > 0.0) and (_ribs.is_empty() or _ribs.back().at.distance_to(stern) > STEP):
 		var side := xf.basis.x
 		side.y = 0.0
@@ -47,16 +56,16 @@ func _process(delta: float) -> void:
 	_ribbon.clear_surfaces()
 	if _ribs.size() < 3:
 		return
-	var half := boat.spec.body_size.x * 0.5
+	var half := hull.x * 0.5
 	_ribbon.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for i in _ribs.size() + 1:
 		# The newest end follows the boat between two ribs.
 		var rib: Dictionary = _ribs[i] if i < _ribs.size() else {"at": stern, "side": _ribs.back().side, "born": _clock, "strong": strong}
 		var age: float = _clock - rib.born
-		var wide: float = half * 0.9 + age * (0.5 + 0.9 * rib.strong)
+		var wide: float = half * 0.9 + age * LIFE / lasts * (0.5 + 0.9 * rib.strong)
 		for way: float in [-1.0, 1.0]:
 			_ribbon.surface_set_normal(Vector3.UP)
 			_ribbon.surface_set_color(Color(rib.strong, 0, 0))
-			_ribbon.surface_set_uv(Vector2(way * 0.5 + 0.5, age / LIFE))
+			_ribbon.surface_set_uv(Vector2(way * 0.5 + 0.5, age / lasts))
 			_ribbon.surface_add_vertex(rib.at + rib.side * way * wide)
 	_ribbon.surface_end()

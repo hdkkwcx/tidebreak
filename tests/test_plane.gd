@@ -124,6 +124,20 @@ func test_without_engine_it_glides_down_and_lands() -> void:
 	_clear(plane)
 
 
+func test_its_tyres_cry_out_once() -> void:
+	var squealing := func() -> bool: return AudioDirector._playing.any(func(voice: AudioDirector.Voice) -> bool: return voice.id == &"tyre_squeal" and voice.player.playing)
+	var plane := _plane(Vector3(0, 6, 0), 38.0)
+	plane.power = 0.3
+	plane.add_child(RotorSound.new())
+	await physics_frames(20)
+	check(not squealing.call(), "they squeal in the air")
+	check(await _until(func() -> bool: return plane.grounded_wheels > 0, 30.0), "it never comes down")
+	check(await _until(squealing, 0.5), "its tyres make no sound on landing")
+	await physics_frames(TICKS * 2)
+	check(not squealing.call(), "they go on squealing after the landing")
+	_clear(plane)
+
+
 func test_it_warns_then_stalls_and_can_be_caught() -> void:
 	var plane := _plane(Vector3(0, 250, 0), 34.0)
 	plane.rise = 1.0

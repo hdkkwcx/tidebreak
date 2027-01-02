@@ -226,25 +226,41 @@ func test_it_leaves_the_junction_when_a_little_too_far() -> void:
 	if tram:
 		var line := tram.line
 		var gate := line.gates[tram._gate]
-		var past := 2.0
-		check(gate.enter - gate.halt > past + 3.0, "cars and trams stop at the same place")
-		var car := _block(line.track.pose(gate.halt + past + 1.6 + 2.2))
-		tram.start(line, gate.halt - Tram.NOSE + past)
-		tram.speed = 0.0
-		var stood := 0
-		var kept := 0
-		for i in 45 * 10:  # long enough for the light to turn green
-			await physics_frames(12)
-			if tram.speed == 0.0 and tram.blocked_by == car:
-				stood += 1
-				kept += int(tram._granted or tram._pass._booked >= 0)
-		check(stood > 400, "it did not stand behind the car")
-		check(kept == 0, "it kept the junction for %.1f s of the %.1f s it stood there" % [kept * 0.1, stood * 0.1])
-		car.queue_free()
-		var from := tram.along
-		await physics_frames(120 * 60)
-		check(fposmod(tram.along - from, line.track.length) > 15.0, "it does not go on when the car has gone")
+		for short: float in [4.0, 1.5]:  # metres from its nose to the junction: a van at the line, and a scooter a little over it
+			check(gate.enter - short > gate.halt, "it is not past its own place to stop")
+			tram.start(line, gate.enter - short - Tram.NOSE)
+			tram.speed = 0.0
+			var car := _waiting(line.track.pose(gate.enter - short + 1.6 + 2.2), world.trams.first_road + gate.road)
+			var stood := 0
+			var kept := 0
+			for i in 45 * 10:  # long enough for the light to turn green
+				await physics_frames(12)
+				if tram.speed == 0.0 and tram.blocked_by == car:
+					stood += 1
+					kept += int(tram._granted or tram._pass._booked >= 0)
+			check(stood > 400, "it did not stand behind the car")
+			check(kept == 0, "%.1f m before it, it kept the junction for %.1f s of the %.1f s it stood there" % [short, kept * 0.1, stood * 0.1])
+			car.queue_free()
+			var from := tram.along
+			await physics_frames(120 * 60)
+			check(fposmod(tram.along - from, line.track.length) > 15.0, "it does not go on when the car has gone")
 	await _end()
+
+
+## A car with a driver who waits at the end of a road and has not been let go.
+func _waiting(at: Transform3D, road: int) -> Car:
+	var car := Car.new()
+	car.handbrake = true
+	car.transform = at.translated(Vector3.UP * 0.4)
+	_world.add_child(car)
+	var driver := TrafficDriver.new()
+	driver.graph = _world.game.graph
+	car.add_child(driver)
+	driver.start(road, true, 0, 20.0)
+	driver.set_physics_process(false)
+	car.linear_velocity = Vector3.ZERO
+	car.reset_physics_interpolation()
+	return car
 
 
 ## Held up with its nose inside the junction, it must keep it, or cars would be let into its side.

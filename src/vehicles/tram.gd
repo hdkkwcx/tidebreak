@@ -455,10 +455,8 @@ func _ask_way() -> void:
 	var stopping := speed * speed / (2.0 * PULL) + 9.0
 	if not inside and to_line > stopping:
 		return
-	var to_junction := to_line if not inside else fposmod(gate.enter - 1.0 - along - NOSE, length)  # where line_way() begins
-	if to_junction < length - 60.0 and blocked_by != null and clear < to_junction:
-		# Somebody waits at the line before it. They could never go while the junction was kept for a tram behind them, also if it
-		# has come a little past its own place to stop, which is further back than theirs. Inside the junction it keeps it.
+	if not inside and blocked_by != null and clear < to_line or _waits_before(gate):
+		# Somebody waits at the line before it. They could never go while the junction was kept for a tram behind them.
 		_pass.leave()
 		_granted = false
 		return
@@ -476,6 +474,18 @@ func _ask_way() -> void:
 			return
 		_pass.book(service.graph, service.first_junction + gate.junction, line_way(gate))
 	_granted = _pass.is_first() or inside and speed > 2.0
+
+
+## Whether what holds it up is a car still on the road to this junction, without the right to cross. Cars stop further on than trams, so
+## this may be so when its nose is past its own place to stop; but never with its nose past the end of that road.
+func _waits_before(gate: TramLines.Gate) -> bool:
+	if not is_instance_valid(blocked_by) or blocked_by is not Car:
+		return false
+	for child in blocked_by.get_children():
+		var driver := child as TrafficDriver
+		if driver and driver.road_id == service.first_road + gate.road and driver._booked < 0:
+			return true
+	return false
 
 
 ## The way over a junction as the cars there compare it with their own: both flanks, as wide as the tram.

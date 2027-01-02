@@ -11,13 +11,16 @@ var is_loaded := func(_at: Vector3) -> bool: return true
 
 var cranes: TarrowCranes
 var ships: TarrowShips
+var lights: TarrowLights
+var city: SkelmarCity
 
 
-static func of(city: SkelmarCity, for_game: Game) -> TarrowPort:
+static func of(city_: SkelmarCity, for_game: Game) -> TarrowPort:
 	var port := TarrowPort.new()
 	port.game = for_game
-	port.map = city.map
-	port.materials = city.materials
+	port.city = city_
+	port.map = city_.map
+	port.materials = city_.materials
 	return port
 
 
@@ -28,6 +31,13 @@ func _ready() -> void:
 	cranes = TarrowCranes.new()
 	cranes.port = self
 	add_child(cranes)
+	lights = TarrowLights.new()
+	add_child(lights)
+
+
+func _process(_delta: float) -> void:
+	if not is_equal_approx(lights.night, city.night):
+		lights.night = city.night
 
 
 ## Metres from a place to the nearest ground of the port.

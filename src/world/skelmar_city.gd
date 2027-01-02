@@ -90,6 +90,7 @@ func _far_data(chunk: Chunk) -> ArrayMesh:
 	for site in map.sites:
 		if not site.far.is_empty() and map.chunk_of(site.middle()) == chunk.key:
 			far.merge(site.far, Transform3D(site.front.basis, site.front.origin - chunk.origin))
+	TarrowYards.draw_far(far, chunk.origin)
 	far.add_to(mesh, materials.skyline)
 	return mesh
 
@@ -136,6 +137,7 @@ func _build_more(chunk: Chunk, parts: CityParts, _solid: MeshBatch) -> void:
 		parts.props[prop] = _off_stops(parts.props[prop], 0)  # pots and boards of the shops behind a stop
 	CanalQuay.draw(parts, map, chunk)
 	TarrowQuays.draw(parts, map as SkelmarMap, chunk)
+	TarrowYards.draw_chunk(parts, chunk)
 	TramWay.draw(parts, map, chunk)
 	Fields.draw(parts, map, chunk)
 	Saltmarsh.draw(parts, map as SkelmarMap, chunk)

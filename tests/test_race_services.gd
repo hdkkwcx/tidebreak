@@ -272,3 +272,42 @@ func test_police_stay_who_want_her_or_are_not_in_the_way() -> void:
 	races.running = &""
 	races.line = null
 	await _close()
+
+
+## A list may still hold something that was deleted a moment before. The rest has to go all the same.
+func test_something_just_deleted_does_not_stop_the_clearing() -> void:
+	var game := await _ready_to_race("user://test_race_deleted.save")
+	var races := game.races
+	races.running = RACE
+	races.line = races.line_of(RACE)
+	races._ride = {"node": null}
+	var spot := func(along: float) -> Transform3D: return races.line.at(along).translated_local(Vector3(2, 0.3, 0))
+	var patrols: Array[Car] = [game.dispatch._place_car(spot.call(90.0)), game.dispatch._place_car(spot.call(100.0))]
+	var officers: Array[Constable] = [game.dispatch._place_constable(spot.call(108.0).origin), game.dispatch._place_constable(spot.call(110.0).origin)]
+	var cars: Array[Car] = []
+	var people: Array[Pedestrian] = []
+	for i in 2:
+		var car := Car.create(&"saloon")
+		car.transform = spot.call(120.0 + 10.0 * i)
+		game.population.add_child(car)
+		game.population.cars.append(car)
+		cars.append(car)
+		var person := Pedestrian.new()
+		person.model = game.population.make_look_of.call(&"civilian")
+		person.position = spot.call(140.0 + 4.0 * i).origin
+		game.population.add_child(person)
+		game.population.people.append(person)
+		people.append(person)
+	await physics_frames(2)
+	for list: Array in [patrols, officers, cars, people]:
+		(list[0] as Node).free()
+	races.clearing.emit(races._meets)
+	races._close_roads()
+	check(_is_gone(patrols[1]), "a patrol car stays")
+	check(_is_gone(cars[1]), "a car stays")
+	check(_is_gone(people[1]), "somebody on foot stays")
+	check(_is_gone(officers[1]), "a constable stays")
+	races._clear()
+	races.running = &""
+	races.line = null
+	await _close()

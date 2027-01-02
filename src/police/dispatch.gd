@@ -122,12 +122,12 @@ func stand_down() -> void:
 func make_way_for_race(meets: Callable) -> void:
 	if heat.level > 0:
 		return
-	for car: Car in cars.duplicate():
+	for car: Variant in cars.duplicate():  # one may have been deleted a moment before, which a loop with a type does not survive
 		if not is_instance_valid(car) or not meets.call(car):
 			continue
 		cars.erase(car)
 		car.queue_free()
-		for constable: Constable in constables.duplicate():
+		for constable: Variant in constables.duplicate():
 			if is_instance_valid(constable) and constable.came_in == car and constable.mood != Constable.Mood.DOWN:  # an ambulance sees to those
 				constables.erase(constable)
 				constable.queue_free()

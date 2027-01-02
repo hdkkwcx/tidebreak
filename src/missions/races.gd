@@ -430,16 +430,17 @@ func _close_roads() -> void:
 		_closed.append(road)
 	roads_taken.emit()
 	game.population._surveyed_at = Vector3.INF
-	for car: Car in game.population.cars.duplicate():
+	# Without a type: a loop with one stops with an error at something that was deleted a moment before.
+	for car: Variant in game.population.cars.duplicate():
 		if is_instance_valid(car) and car.driver == null and (is_on(car.global_position, 9.0) or _drives_in(car)):
 			game.population.cars.erase(car)
 			car.queue_free()
-	for person: Pedestrian in game.population.people.duplicate():
-		if is_on(person.global_position, 3.2):
+	for person: Variant in game.population.people.duplicate():
+		if is_instance_valid(person) and is_on(person.global_position, 3.2):
 			game.population.people.erase(person)
 			person.queue_free()
 	if game.heat.level == 0:  # after a chase they stand where they were
-		for constable: Constable in game.dispatch.constables.duplicate():
+		for constable: Variant in game.dispatch.constables.duplicate():
 			if is_instance_valid(constable) and is_on(constable.global_position, 3.2):
 				game.dispatch.constables.erase(constable)
 				constable.queue_free()

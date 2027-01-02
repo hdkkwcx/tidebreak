@@ -93,6 +93,8 @@ Skelmar), lead (Ines Varga), story, look and music.
   - A siren counts with its whole way, and between the points of it too: they lie far apart over a junction, and three ways across the Night Timetable went unnoticed at first.
   - The school bus needs nothing: every course stays at least 493 m from the school, and it starts at most 330 m from its stop. City buses drive in Port Maren only, where no course is closed.
   - *Police left over from a chase* (built by hand): they park and stand where they were until she does not see them, so two patrol cars, a crew and a constable on foot were on the course at the horn. They go too, each crew with its car (`Constable.came_in`), but only while nobody wants her (`Dispatch.make_way_for_race`).
+  - A loop with a type (`for car: Car in list`) stops with an error at an entry that was just deleted, `is_instance_valid` inside it comes too late, and the rest of the course stayed uncleared. Mended in `races.gd`, `dispatch.gd`, `rescue.gd`;
+    *not yet looked at:* the same kind of loop in `bus_service.gd:622`, `tram_service.gd:602` and `:642`, `trailer_yard.gd:134`, `tarrow_fleet.gd:195`, `hud.gd:270`, `population.gd:226`.
   - *Open, for the user:* a car of her own that she left standing on the course stays there (from the code, not built).
 - **Failed now and then, cause mended, failure not seen again:** `test_delivery_to_places_3` (once on GitHub on 26 Dec 2026, passed on the second try).
   The delivery did not stop short, as this note said: the car came, 7 m away as usual there, but **damaged** ("race_long_way: 7 m away, health 890"; part 1 on 28 Dec: 882). Driven again and again: others hit it at junction 53 by (-506, 718), in 4 of 60 trips, down to 91 % health.

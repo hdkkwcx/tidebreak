@@ -106,11 +106,9 @@ class Pen:
 				face(point.call(i, k), point.call(i + 1, k), point.call(i + 1, k + 1), point.call(i, k + 1), colour)
 
 
-static func plan(map: SkelmarMap, site: WorldMap.Site) -> void:
-	if site.kind != &"port_lorries":
-		return
-	for i in 7:
-		CourtSites.park_car(map, site, -44.0 + i * 7.0, 20.0, 0.0, &"docks" if i % 3 == 0 else &"lorry")
+## No parking places: they would shift the numbers of the island's others. The lorries here belong to TrailerYard.
+static func plan(_map: SkelmarMap, _site: WorldMap.Site) -> void:
+	pass
 
 
 static func rooms(_site: WorldMap.Site) -> Dictionary[StringName, Dictionary]:

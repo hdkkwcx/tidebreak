@@ -22,6 +22,7 @@ func test_nothing_else_of_skelmar_moved() -> void:
 		order += (at.x - at.z) * (i % 97)
 	check(absf(places - 11245678.72) < 2.0, "the houses add up to %.2f" % places)
 	check(absf(order - 536650247.56) < 60.0, "the houses in their order add up to %.2f" % order)
+	check(map.parking.size() == 3923, "%d parking places" % map.parking.size())
 	check(map.port_road == 210, "the port's roads begin at %d" % map.port_road)
 	var roads := 0.0
 	for r in map.port_road:

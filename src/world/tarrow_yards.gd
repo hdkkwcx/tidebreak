@@ -190,7 +190,7 @@ const POSTS: Array[Array] = [[-1455.0, 1420.0, 90.0, &"Idle_TalkingPhone"], [-14
 	[-1552.0, 2046.0, 180.0, &"Idle_FoldArms"], [-1755.0, 1138.0, 0.0, &"Idle_Talking"], [-1754.0, 1136.8, 180.0, &"Idle_Talking"], [-1636.0, 1010.0, 90.0, &"Fixing_Kneeling"], [-1390.0, 1020.0, 0.0, &"Idle_TalkingPhone"],
 	[-1196.0, 1400.0, 90.0, &"Stand"], [-1194.0, 1520.0, 90.0, &"Idle_TalkingPhone"]]
 ## Rounds on foot, in the island's metres.
-const ROUNDS: Array[PackedVector2Array] = [[Vector2(-1452, 1400), Vector2(-1452, 1500), Vector2(-1464, 1500), Vector2(-1464, 1400)], [Vector2(-1452, 1620), Vector2(-1452, 1720), Vector2(-1464, 1720), Vector2(-1464, 1620)],
+const ROUNDS: Array[Array] = [[Vector2(-1452, 1400), Vector2(-1452, 1500), Vector2(-1464, 1500), Vector2(-1464, 1400)], [Vector2(-1452, 1620), Vector2(-1452, 1720), Vector2(-1464, 1720), Vector2(-1464, 1620)],
 	[Vector2(-1066, 1480), Vector2(-1066, 1580)], [Vector2(-1066, 1620), Vector2(-1066, 1730)], [Vector2(-1192, 1440), Vector2(-1192, 1560)], [Vector2(-1420, 1332), Vector2(-1300, 1332)],
 	[Vector2(-1640, 1040), Vector2(-1640, 950)], [Vector2(-1420, 1274), Vector2(-1230, 1274)], [Vector2(-1760, 2046), Vector2(-1600, 2046)]]
 
@@ -206,7 +206,7 @@ static func _people(pen: Pen) -> void:
 			continue
 		for shift in SHIFTS:
 			var spot := DailyLife.spot(_foot(way[0], 0.0), &"Stand", &"dockworker", shift[0], shift[1], 0, false)
-			for p in way:
+			for p: Vector2 in way:
 				spot.way.append(_foot(p, 0.0).origin)
 			spot.rest = 0.5
 			pen.parts.spots.append(spot)

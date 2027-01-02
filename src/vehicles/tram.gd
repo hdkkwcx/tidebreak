@@ -455,8 +455,10 @@ func _ask_way() -> void:
 	var stopping := speed * speed / (2.0 * PULL) + 9.0
 	if not inside and to_line > stopping:
 		return
-	if not inside and blocked_by != null and clear < to_line:
-		# Somebody waits at the line before it. They could never go while the junction was kept for a tram behind them.
+	var to_junction := to_line if not inside else fposmod(gate.enter - 1.0 - along - NOSE, length)  # where line_way() begins
+	if to_junction < length - 60.0 and blocked_by != null and clear < to_junction:
+		# Somebody waits at the line before it. They could never go while the junction was kept for a tram behind them, also if it
+		# has come a little past its own place to stop, which is further back than theirs. Inside the junction it keeps it.
 		_pass.leave()
 		_granted = false
 		return

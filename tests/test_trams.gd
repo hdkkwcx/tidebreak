@@ -216,6 +216,85 @@ func test_it_leaves_the_junction_to_a_car_in_front() -> void:
 	await _end()
 
 
+## Trams stop further back than cars do. One that had come a little past its own place still held the junction, and the van at the line in
+## front of it waited for the tram for ever.
+func test_it_leaves_the_junction_when_a_little_too_far() -> void:
+	var world := await _start(6, 11.0)
+	await _empty_streets()
+	var tram := _send(6, [-12.0, -16.0, -20.0, -25.0])
+	check(tram != null, "no tram could be sent")
+	if tram:
+		var line := tram.line
+		var gate := line.gates[tram._gate]
+		var past := 2.0
+		check(gate.enter - gate.halt > past + 3.0, "cars and trams stop at the same place")
+		var car := _block(line.track.pose(gate.halt + past + 1.6 + 2.2))
+		tram.start(line, gate.halt - Tram.NOSE + past)
+		tram.speed = 0.0
+		var stood := 0
+		var kept := 0
+		for i in 45 * 10:  # long enough for the light to turn green
+			await physics_frames(12)
+			if tram.speed == 0.0 and tram.blocked_by == car:
+				stood += 1
+				kept += int(tram._granted or tram._pass._booked >= 0)
+		check(stood > 400, "it did not stand behind the car")
+		check(kept == 0, "it kept the junction for %.1f s of the %.1f s it stood there" % [kept * 0.1, stood * 0.1])
+		car.queue_free()
+		var from := tram.along
+		await physics_frames(120 * 60)
+		check(fposmod(tram.along - from, line.track.length) > 15.0, "it does not go on when the car has gone")
+	await _end()
+
+
+## Held up with its nose inside the junction, it must keep it, or cars would be let into its side.
+func test_it_keeps_the_junction_it_stands_in() -> void:
+	await _start(6, 11.0)
+	await _empty_streets()
+	var tram := _send(6, [-12.0, -16.0, -20.0, -25.0])
+	check(tram != null, "no tram could be sent")
+	if tram:
+		var line := tram.line
+		var gate := line.gates[tram._gate]
+		tram.start(line, gate.enter - Tram.NOSE + 1.0)
+		tram.speed = 0.0
+		var car := _block(line.track.pose(gate.enter + 1.0 + 1.6 + 2.2))
+		var stood := 0
+		var kept := 0
+		for i in 20 * 10:
+			await physics_frames(12)
+			if i >= 10 and tram.speed == 0.0 and tram.blocked_by == car:
+				stood += 1
+				kept += int(tram._pass._booked >= 0)
+		check(stood > 150 and kept == stood, "it held the junction for %.1f s of the %.1f s it stood in it" % [kept * 0.1, stood * 0.1])
+	await _end()
+
+
+## The refuse lorry was put on the street inside a tram, and neither could move.
+func test_no_round_begins_inside_a_tram() -> void:
+	var world := await _start(6, 11.0)
+	await _empty_streets()
+	var tram := _send(6, [70.0, 75.0, 60.0])
+	check(tram != null, "no tram could be sent")
+	if tram:
+		var line := tram.line
+		var ways: Array[Callable] = [world.game.rescue._is_hidden, world.game.delivery._is_hidden.bind(null)]
+		var tried := 0
+		for back in range(80, 400, 20):
+			var at := fposmod(line.halts[line.stops.find(_stop(6))] - back, line.track.length)
+			var place := line.track.place(at)
+			tram.start(line, fposmod(at + 200.0, line.track.length))
+			if not ways.all(func(way: Callable) -> bool: return way.call(place)):
+				continue
+			tried += 1
+			for off: float in [0.0, 16.0]:  # inside it, and close behind
+				tram.start(line, fposmod(at + off, line.track.length))
+				for way in ways:
+					check(not way.call(place), "a car may appear %.0f m from the middle of a tram (%s)" % [off, way.get_object().get_script().resource_path.get_file()])
+		check(tried >= 2, "only %d places could be tried" % tried)
+	await _end()
+
+
 ## In a bend the middle of the tram comes further in than its nose. Whatever stands there has to be seen in time.
 func test_it_brakes_for_what_its_side_would_touch() -> void:
 	var bend := _inside_bend(_plan().trams.lines[2])

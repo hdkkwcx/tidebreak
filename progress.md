@@ -140,7 +140,7 @@ In Skelmar's south-west corner, as vast as the user asked for. The approved plan
    It is a floating dock since the sea is drawn wherever the ground lies below 0: one dug into the land would be full of water.
 3. **Cranes and quay vehicles, built:** five cranes of over 70 m that load by the ships' timetable (`TarrowCranes`); Ines works number 3 from its cab (`CraneCab`: W and S run the trolley, Space and C the hoist).
    The straddle carrier "Dunmarrow Longshanks" and the forklift "Quillan Limpet" stand ready on two piers with containers and pallets to lift (`Lifter`, `TarrowFleet`, `vehicle_designs_9.py`). They belong to the port and fit into no garage.
-   "Heavy Hands" is a paid shift on crane 3: four containers, paid by how gently they land. **Weak points:** the cost on the graphics card is not measured; from afar the carrier's hoist hangs at ground height; nobody has judged the feel, the sounds or a gamepad.
+   "Heavy Hands" is a paid shift on crane 3: four containers, paid by how gently they land. **Weak points:** from afar the carrier's hoist hangs at ground height; nobody has judged the feel, the sounds or a gamepad.
 4. **Ships, built** (`TarrowTimes`, `TarrowCourses`, `TarrowShips`): the container ship Tarrow Meridian (200 m), the liner Vesperine, the tanker Ostra Keld and the grain ship Long Furrow come, lie and sail by the clock,
    each with two tugs, wake and horn; the way in takes six minutes. One can walk the liner's promenade and climb the container ship's ladder.
    **A tug to take** lies at the fish quay (`HarbourTug`, 23 km/h): R makes its line fast to the lighter (`TowBarge`) and casts it off. The line parts if she tears at it.

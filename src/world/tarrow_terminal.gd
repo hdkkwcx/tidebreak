@@ -871,16 +871,6 @@ func _luggage_desk() -> void:
 	_trolley(frame * Vector3(3.0, 0, -2.2), degrees - 35.0)
 
 
-func _case(at: Vector3, kind: int, degrees: float) -> void:
-	_turned(at, degrees, func() -> void:
-		var size: Vector3 = [Vector3(0.9, 0.52, 0.5), Vector3(0.66, 0.44, 0.26), Vector3(0.8, 0.36, 0.5), Vector3(0.5, 0.6, 0.42), Vector3(0.95, 0.62, 0.55)][kind]
-		var colour: Color = [Color(0.42, 0.25, 0.14), Color(0.16, 0.30, 0.30), Color(0.58, 0.42, 0.24), Color(0.46, 0.14, 0.12), Color(0.20, 0.21, 0.24)][kind]
-		_box(Vector3(-size.x * 0.5, 0, -size.z * 0.5), Vector3(size.x * 0.5, size.y, size.z * 0.5), colour)
-		for x: float in [-0.3, 0.3]:
-			_box(Vector3(size.x * x - 0.03, -0.0, -size.z * 0.5 - 0.008), Vector3(size.x * x + 0.03, size.y + 0.008, size.z * 0.5 + 0.008), colour.darkened(0.45))
-		_box(Vector3(-0.08, size.y * 0.55, -size.z * 0.5 - 0.02), Vector3(0.08, size.y * 0.72, -size.z * 0.5), GOLD))
-
-
 func _trolley(at: Vector3, degrees: float) -> void:
 	_turned(at, degrees, func() -> void:
 		_box(Vector3(-0.5, 0.2, -0.85), Vector3(0.5, 0.26, 0.85), GOLD.darkened(0.2))

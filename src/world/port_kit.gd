@@ -243,6 +243,14 @@ func _globe(at: Vector3, radius: float, day := 0.9, night := 3.0, colour := Colo
 		_parts.glow.uvs[i] = Vector2(day, night)
 
 
+## A ring of light round something, as thin or as tall as one likes.
+func halo(at: Vector3, radius: float, y0: float, y1: float, sides: int, colour := LIGHT, day := 0.5, night := 3.0) -> void:
+	var from := _parts.glow.points.size()
+	_parts.glow.column(Transform3D(_xf.basis, _xf * at), radius, radius, y0, y1, sides, colour, false)
+	for i in range(from, _parts.glow.points.size()):
+		_parts.glow.uvs[i] = Vector2(day, night)
+
+
 ## Somebody who goes to and fro along points of the plot, stopping here and there. wet: also in the rain, as indoors.
 func _walker(points: Array[Vector3], hours: Vector2, share: float, days := 0, role := &"civilian", wet := true) -> void:
 	kit.spot(points[0], 0.0, &"Stand", role, hours, share, days, not wet)
@@ -253,6 +261,30 @@ func _walker(points: Array[Vector3], hours: Vector2, share: float, days := 0, ro
 	one.goes = &"lap"
 	one.pace = 1.3
 	one.rest = 0.25
+
+
+# --- Things that lie about in a port ------------------------------------------------------------------------------
+
+## A trunk or a case, of five kinds.
+func _case(at: Vector3, kind: int, degrees: float) -> void:
+	_turned(at, degrees, func() -> void:
+		var size: Vector3 = [Vector3(0.9, 0.52, 0.5), Vector3(0.66, 0.44, 0.26), Vector3(0.8, 0.36, 0.5), Vector3(0.5, 0.6, 0.42), Vector3(0.95, 0.62, 0.55)][kind % 5]
+		var colour: Color = [Color(0.42, 0.25, 0.14), Color(0.16, 0.30, 0.30), Color(0.58, 0.42, 0.24), Color(0.46, 0.14, 0.12), Color(0.20, 0.21, 0.24)][kind % 5]
+		_box(Vector3(-size.x * 0.5, 0, -size.z * 0.5), Vector3(size.x * 0.5, size.y, size.z * 0.5), colour)
+		for x: float in [-0.3, 0.3]:
+			_box(Vector3(size.x * x - 0.03, -0.0, -size.z * 0.5 - 0.008), Vector3(size.x * x + 0.03, size.y + 0.008, size.z * 0.5 + 0.008), colour.darkened(0.45))
+		_box(Vector3(-0.08, size.y * 0.55, -size.z * 0.5 - 0.02), Vector3(0.08, size.y * 0.72, -size.z * 0.5), GOLD))
+
+
+## Shopkeeper's scales: a dial over a pan of steel.
+func _scales(at: Vector3, degrees: float) -> void:
+	_turned(at, degrees, func() -> void:
+		_box(Vector3(-0.17, 0, -0.14), Vector3(0.17, 0.1, 0.14), Color(0.12, 0.26, 0.25))
+		_box(Vector3(-0.04, 0.1, -0.03), Vector3(0.04, 0.3, 0.05), Color(0.12, 0.26, 0.25))
+		_drum_flat(Vector3(0, 0.44, -0.04), 0.16, CREAM)
+		_drum_flat(Vector3(0, 0.44, -0.02), 0.18, GOLD)
+		_rod(Vector3(0, 0.44, -0.07), Vector3(0.07, 0.54, -0.07), 0.008, RUST, 3)
+		_drum(Vector3(0, 0.1, -0.02), 0.06, 0.06, STEEL, 8, 0.2))
 
 
 # --- From afar ----------------------------------------------------------------------------------------------------

@@ -9,6 +9,7 @@ const HOME := 14.0  # metres in which it draws in again
 const KERB := 1.3  # how far right of its lane it can go
 const PATIENT := 15.0  # seconds it lets others by
 const STEP_ON := 1.0
+const ACROSS := 0.5  # radians off the lane: it does not merely stand at the kerb
 
 enum Part { BACK, LOOK, ROUND }
 
@@ -60,7 +61,10 @@ func _go_back(delta: float) -> void:
 	for other in rescue.in_the_way(_car):
 		for corner in _corners(other):
 			gap = minf(gap, -(frame * corner).z - _car.body_size.z * 0.5)
-	if rescue._is_askew(_car):  # its nose may be up against a house, which is not in its lane but lets it no further
+	var here := rescue._where(_car)
+	var lane := graph.lane_transform(here.road, here.from_a, 0, here.along)
+	var ahead := -(lane.basis.inverse() * _car.global_basis.z)
+	if absf(atan2(ahead.x, -ahead.z)) > ACROSS:  # its nose may be up against a house, which is not in its lane but lets it no further
 		gap = minf(gap, _to_wall())
 	_backed += maxf(-_car.speed, 0.0) * delta
 	if gap >= ROOM or _backed > ROOM + 4.0 or not _is_free_behind() or _clock > 12.0:
@@ -69,9 +73,6 @@ func _go_back(delta: float) -> void:
 			_draw_line()
 			_next(Part.LOOK)
 		return
-	var here := rescue._where(_car)
-	var lane := graph.lane_transform(here.road, here.from_a, 0, here.along)
-	var ahead := -(lane.basis.inverse() * _car.global_basis.z)
 	_car.steer = clampf(atan2(ahead.x, -ahead.z) * 2.0, -1.0, 1.0)  # brings the nose back in line
 	_car.handbrake = false
 	_car.throttle = 0.0

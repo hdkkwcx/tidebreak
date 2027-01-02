@@ -31,6 +31,11 @@ func _ready() -> void:
 	cranes = TarrowCranes.new()
 	cranes.port = self
 	add_child(cranes)
+	var jobs := PortJobs.new()
+	jobs.port = self
+	jobs.game = game
+	game.jobs.port = jobs
+	add_child(jobs)
 	lights = TarrowLights.new()
 	add_child(lights)
 

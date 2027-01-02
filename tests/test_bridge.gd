@@ -82,6 +82,8 @@ func test_police_close_it_and_a_fast_car_breaks_through() -> void:
 			break
 	check(car.global_position.x > 900.0, "the arm held her at %.0f" % car.global_position.x)
 	check(world.gates.broken.size() == 1, "%d arms broke" % world.gates.broken.size())
+	var loose := world.gates.get_children().filter(func(node: Node) -> bool: return node is RigidBody3D)
+	check(loose.size() == 1 and (loose[0] as RigidBody3D).collision_mask & (1 << 2) != 0, "the broken arm does not give way to cars: whoever drives into it stops dead")
 	world.game.heat.clear()
 	await physics_frames(400)
 	check(not world.gates.closed, "still closed once the search was over")

@@ -49,11 +49,21 @@ Skelmar), lead (Ines Varga), story, look and music.
 - **To do: rivals wedge themselves in "Low Water"** (`test_races_skelmar_drives`, "held up for 9 s"): in 2 of 68 races on `main` at 3ad65cc (9.3 and 11.0 s) and 1 of 64 with pull request 58, whose GitHub run passed on the second try. Two racers cut the same corner, by (4488, 996) or (3750, 991),
   and stand against each other or the roadside, or slip off the low road; backing out does not free them soon. No ordinary car was near.
 - **Known causes of second tries:** `test_refuse_traffic` (cars knotted in a junction, also on `main` before 28 Dec 2026, see above) and `test_races_skelmar` (cross traffic drove onto the course at one of 14 junctions: side roads wait since pull request 58).
-- **`test_pursuit` fails now and then** ("the driver did not run", 3 of 360 on `main` at 29ad09d, 8 of 360 with the lorry): the test turns a driver out of a car that still rolls at 37 km/h, and the next car in the lane beside it knocks them down.
-- **Tests that fail now and then** (causes not looked for): `test_fire_engine` (the engine does not arrive or drive off, 2 runs in 18; since the drivers were mended on 27 Dec 1 in 18, somebody 4.9 m from the fire), `test_field_forces` (the patrol got only 9 to 15 m;
+- **What has come off a car no longer stops anybody** (2 Jan 2027, the player notices it): a lost door, bumper or bonnet, the broken arm of the bridge and the broken boom at Sollen Field did not look out for vehicles, and the physics then takes a thing for immovable.
+  At 47 km/h a door stopped hatch, saloon, fire engine and road bike dead, a bumper threw a car 1 m into the air. Now cars keep 97 to 100 % of their speed, the road bike 91 to 94 %. The port's carrier and forklift roll over a door too, and the carrier sets a container down on one
+  (before, it stood on the door and said the ground was uneven). Whoever makes a loose body gives it `collision_mask` with vehicles in it. Tests: `test_loose_parts`, `test_port_vehicles`, `test_bridge`, `test_garrison`.
+- **`test_pursuit`, "the driver did not run":** a fault in the game, mended 2 Jan 2027. Ines can take a car that still rolls, and its driver always got out on the left, also right before a car coming up there. Now on the right if they would be hit sooner on the left and there is room (`Population.turn_out`).
+  The test as it was: 4 of 250 failed before, 0 of 1000 after.
+- **`test_fire_engine`, "it did not drive off":** mended 2 Jan 2027. The engine ran into a door the blast had thrown off, went round it into a house front and could not leave (15 of 240 arrivals ended across the street, 0 of 240 after). It also backs away from a wall now, the crew does not get out
+  into a gap with no way out, and the hose is held 6.2 m from the middle of a turned wreck.
+- **To do: `test_rounds` fails now and then** ("room is still kept behind it", 2 Jan 2027): at the first stop alone 1 of 60 on `main` at f101b0b, 8 of 135 with pull request 72. Traced once: 19 m after its stop the van goes slowly round a parked scooter 2 m beside its middle, and the test looks at 30 m,
+  in the middle of that. The room is given up 6.4 s later. Open: whether the van need go round it at all, and whether the two counts differ by more than chance.
+- **Tests that fail now and then:** `test_field_forces` (the patrol got only 9 to 15 m;
   mended 27 Dec: it set out towards a stop behind it and backed off the ground that was there; 6 of 6 since),
   `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6), `test_boats` (no launch came near) and
-  `test_delivery_to_places_3` (stopped 7 m short). The last two failed once each on GitHub on 26 Dec 2026 and passed on the second try.
+  `test_delivery_to_places_3`. The last two failed once each on GitHub on 26 Dec 2026 and passed on the second try.
+  The delivery did not stop short, as this note said: the car came, 7 m away as usual there, but **damaged** ("race_long_way: 7 m away, health 890"; part 1 on 28 Dec: 882). Driven again and again: others hit it at junction 53 by (-506, 718), in 4 of 60 trips, down to 91 % health.
+  With the sharp corners of pull request 69: 1 of 98, 96.5 %.
 - **The first start of a new Mac build** (27 Dec 2026, `Opening`, pull request 37): the cover stands at once, and behind it the shaders are made ready one by one with a line that fills. Measured with copies that had an app ID and a data folder of their own,
   three first starts each, on a Mac that never ran the game: first picture after 8 s (before: 104 to 108 s of empty window), longest standstill 15 s (before 97 to 101), ready after 131 s (before 126 to 130).
   **The wait itself is no shorter:** it is macOS compiling, on all cores. Later starts are as before: cover after 0.8 s, title after 2.9.

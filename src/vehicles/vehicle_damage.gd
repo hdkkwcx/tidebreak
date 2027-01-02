@@ -148,7 +148,7 @@ func throw_panel(id: StringName, kick: Vector3) -> void:
 	var body := RigidBody3D.new()
 	body.mass = 14.0
 	body.collision_layer = 1 << 3
-	body.collision_mask = 1
+	body.collision_mask = 0b101  # cars too, or it would count as immovable and stop them dead
 	var box := panel.get_aabb()
 	var shape := BoxShape3D.new()
 	shape.size = box.size.max(Vector3.ONE * 0.06)

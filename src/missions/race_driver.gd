@@ -9,6 +9,9 @@ const TOUGH := 2.0  # he takes this many times the usual knocks
 const GLIDE := 0.72  # share of his best pace he makes good where nobody is there to see it
 const GROUND_AHEAD := 22.0
 const STREET := 34.0  # metres per second at most between houses
+const TIGHT := 9.0  # metres of radius below which there is no room for two abreast
+const ONE_BY_ONE := Vector2(24.0, 6.0)  # metres before and after such a bend in which they drive one behind the other
+const APART := 7.5  # metres from one middle to the next there
 const OUT := 1.7  # metres the line runs to the right of the middle of the road
 
 var line: RaceLine
@@ -29,6 +32,9 @@ var in_view := func(_at: Vector3) -> bool: return false
 ## Whether there is ground under a place. Streets far from her are not there to drive on.
 var is_ready := func(_at: Vector3) -> bool: return true
 
+static var _racing: Array[RaceDriver] = []
+
+var _bends: Array[Vector2] = []  # tight ones, from and to in metres along the line
 var _best := 0.0
 var _gate := 0  # the next one, whose width tells how much road there is
 var _no_gain := 0.0
@@ -44,7 +50,33 @@ func _ready() -> void:
 	for i in line.points.size():
 		var way := line.points[mini(i + 1, line.points.size() - 1)] - line.points[maxi(i - 1, 0)]
 		_path.append(line.points[i] + way.cross(Vector3.UP).normalized() * lane)
+	if tidy:
+		_bends = _tight_bends()
+	_racing.append(self)
 	_hold()
+
+
+func _exit_tree() -> void:
+	_racing.erase(self)
+
+
+func _tight_bends() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for i in range(1, line.points.size() - 1):
+		var a := (line.points[i] - line.points[i - 1]) * Vector3(1, 0, 1)
+		var b := (line.points[i + 1] - line.points[i]) * Vector3(1, 0, 1)
+		if a.length() < 0.5 or b.length() < 0.5 or (a.length() + b.length()) * 0.5 / maxf(a.angle_to(b), 0.001) > TIGHT:
+			continue
+		if not out.is_empty() and line.along[i] - out[-1].y < 12.0:
+			out[-1].y = line.along[i]
+		else:
+			out.append(Vector2(line.along[i], line.along[i]))
+	return out
+
+
+## Whether he is in a tight bend, or so many metres before or after one.
+func _is_in_bend(before := 0.0, after := 0.0) -> bool:
+	return _bends.any(func(bend: Vector2) -> bool: return progress > bend.x - before and progress < bend.y + after)
 
 
 func _physics_process(delta: float) -> void:
@@ -100,13 +132,24 @@ func _glide(delta: float) -> bool:
 ## The speed that keeps him behind the car in front while nobody can pass.
 func _following() -> float:
 	if progress >= in_file:
-		return INF
+		return _behind_others() if _is_in_bend(ONE_BY_ONE.x, ONE_BY_ONE.y) else INF
 	var nose := _car.global_position + Vector3.UP * 0.7
 	var query := PhysicsRayQueryParameters3D.create(nose, line.at(minf(progress + 26.0, line.length)).origin + Vector3.UP * 0.9, 0b0100, [_car.get_rid()])
 	var hit := _car.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() or not hit.collider is Car:
 		return INF
 	return maxf(maxf((hit.collider as Car).speed, 0.0) + (nose.distance_to(hit.position) - 7.0) * 0.9, 2.0)
+
+
+## The same before a tight bend, where two abreast push each other off the road. Whoever is ahead goes first; one who stands there is passed.
+func _behind_others() -> float:
+	var most := INF
+	for other in _racing:
+		var ahead := other.progress - progress
+		if other == self or other.line != line or other.finished or ahead > 18.0 or ahead < 0.0 or ahead == 0.0 and other.get_index() > get_index() or other._car.speed < 1.0:
+			continue
+		most = minf(most, maxf(other._car.speed + (ahead - APART) * 0.9, 2.0))
+	return most
 
 
 ## A tidy driver overtakes on the road, not on the pavement or in the ditch.
@@ -116,6 +159,8 @@ func _way_round(speed: float) -> float:
 	var shift := super(speed)
 	if not tidy or shift == 0.0:
 		return shift
+	if speed > 2.0 and _is_in_bend(ONE_BY_ONE.x * 0.5):
+		return 0.0  # there he brakes instead
 	while _gate < line.gates.size() - 1 and line.gates[_gate].along < progress:
 		_gate += 1
 	var room: float = line.gates[_gate].half - 0.9 - _car.body_size.x * 0.5

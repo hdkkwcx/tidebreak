@@ -18,8 +18,8 @@ def _(r, i):
     for f, g in ((55.0, 1), (69.3, .75), (82.4, .5)):
         bend = f * (1 - 0.05 * np.exp(-t / 0.2) - 0.06 * np.clip((t - length) / 0.6, 0, 1))
         cycles = phase(bend * (1 + 0.04 * lp(noise(r, n / SR), 5)[:n]))
-        # The plate slaps its seat once a cycle: strong fourth to ninth partials.
-        out += g * sum(np.sin(TAU * k * cycles + 0.6 * k * k) * (k / (1 + (k / 6.0) ** 3)) for k in range(1, 34))
+        # The plate slaps its seat once a cycle: strongest from the second to the fifth partial.
+        out += g * sum(np.sin(TAU * k * cycles + 0.6 * k * k) * (k / (1 + (k / 2.6) ** 3)) for k in range(1, 34))
     out = out / np.std(out)
     breath = bp(noise(r, n / SR), 250, 1900, 1)[:n]
     out = drive((out + 0.22 * breath / np.std(breath)) * env * 0.5, 1.6)
@@ -50,8 +50,8 @@ def _(r, i):
     out = silence(3.2)
     for k, at in enumerate(np.cumsum([0.004, *r.uniform(0.018, 0.07, 3)])):
         add(out, clack(r, r.uniform(420, 620), 0.12, 0.05, 0.8), at, 0.7 - 0.1 * k)
-        add(out, modes(0.5, [41, 63, 88], [.30, .22, .14], [1, .7, .4], r, 0.002), at, 0.9 - 0.15 * k)
-    add(out, plate(r, 2.6, r.uniform(38, 46), 52, 1.9, 1.0, 0.45), 0.01, 0.55)
+        add(out, modes(0.5, [41, 63, 88], [.30, .22, .14], [1, .7, .4], r, 0.002), at, 0.5 - 0.08 * k)
+    add(out, plate(r, 2.6, r.uniform(62, 74), 52, 1.9, 1.0, 0.35), 0.01, 1.1)
     add(out, modes(2.0, [58, 74.5, 97, 121], [1.1, .9, .7, .5], [1, .8, .6, .4], r, 0.004), 0.012, 0.35)
     for at in 0.16 + np.sort(r.uniform(0, 0.5, 7)):
         add(out, clack(r, r.uniform(1300, 2300), 0.06, 0.025, 0.6), at, 0.16 * math.exp(-(at - 0.16) * 3))

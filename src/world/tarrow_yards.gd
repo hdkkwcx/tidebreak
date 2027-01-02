@@ -14,7 +14,7 @@ const BAYS := 12
 const COLOURS: Array[Color] = [Color(0.50, 0.17, 0.11), Color(0.12, 0.25, 0.42), Color(0.16, 0.36, 0.27), Color(0.74, 0.47, 0.13), Color(0.52, 0.53, 0.52),
 	Color(0.80, 0.79, 0.74), Color(0.10, 0.40, 0.44), Color(0.66, 0.28, 0.10), Color(0.33, 0.12, 0.17), Color(0.24, 0.27, 0.30)]
 const TARMAC := Color(0.62, 0.64, 0.66)
-const SLAB := Color(0.72, 0.72, 0.70)
+const SLAB := Color(0.40, 0.40, 0.385)
 const OCHRE := Color(0.83, 0.55, 0.14)
 const TEAL := Color(0.10, 0.34, 0.37)
 const CREAM := Color(0.86, 0.84, 0.77)

@@ -11,7 +11,7 @@ const DEEP := 9.0  # metres the wall goes down
 const APRONS := {&"containers": 50.0, &"fuel": 30.0, &"grain": 19.0, &"repairs": 19.0, &"fish": 26.0, &"first_head": 40.0, &"liners": 26.0, &"prospect": 34.0}
 const NARROW := 5.0
 const YELLOW := Color(0.84, 0.64, 0.14)
-const CONCRETE := Color(0.55, 0.55, 0.53)
+const CONCRETE := Color(0.37, 0.37, 0.355)
 const BASALT := Color(0.26, 0.26, 0.27)
 
 

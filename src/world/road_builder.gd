@@ -30,6 +30,7 @@ var strips: Array[Strip] = []
 var by_chunk: Dictionary[Vector2i, Array] = {}  # chunk -> [[strip, first segment, last segment + 1], ...]
 var junctions_by_chunk: Dictionary[Vector2i, PackedInt32Array] = {}
 var outlines: Array[PackedVector2Array] = []  # the tarmac of every junction
+var boxes: Array[Rect2] = []  # round each of them
 
 
 func _init(from: WorldMap) -> void:
@@ -54,6 +55,10 @@ func _init(from: WorldMap) -> void:
 		for p in _ring(j, Vector3.ZERO):
 			outline.append(Vector2(p.x, p.z))
 		outlines.append(outline)
+		var box := Rect2(outline[0] if not outline.is_empty() else Vector2.ZERO, Vector2.ZERO)
+		for p in outline:
+			box = box.expand(p)
+		boxes.append(box.grow(0.01))
 
 
 func _strip(r: int) -> Strip:
@@ -99,6 +104,20 @@ func _ring(j: int, origin: Vector3) -> PackedVector3Array:
 	return ring
 
 
+## Whether an outline goes round a point. `Geometry2D.is_point_in_polygon` is wrong now and then, in both directions: its ray to a place
+## outside may run through a corner, which then counts twice or not at all. Here every corner lies clearly above or below the point.
+static func holds(outline: PackedVector2Array, p: Vector2) -> bool:
+	var inside := false
+	if outline.is_empty():
+		return false
+	var a := outline[outline.size() - 1]
+	for b in outline:
+		if (b.y > p.y) != (a.y > p.y) and p.x < (a.x - b.x) * (p.y - b.y) / (a.y - b.y) + b.x:
+			inside = not inside
+		a = b
+	return inside
+
+
 ## True where cars drive. A negative margin forgives things that just touch the kerb.
 func is_tarmac(at: Vector3, margin := 0.0) -> bool:
 	var p := Vector2(at.x, at.z)
@@ -107,7 +126,7 @@ func is_tarmac(at: Vector3, margin := 0.0) -> bool:
 		for y in range(here.y - 1, here.y + 2):
 			var key := Vector2i(x, y)
 			for j in junctions_by_chunk.get(key, PackedInt32Array()):
-				if Geometry2D.is_point_in_polygon(p, outlines[j]):
+				if boxes[j].has_point(p) and holds(outlines[j], p):
 					return true
 			for piece: Array in by_chunk.get(key, []):
 				var strip: Strip = piece[0]

@@ -17,6 +17,7 @@ const TABLE: Array[Array] = [
 	[&"tarrow_bar", &"port_bar", Vector2(-1020, 1194), 0.0, 24.0, 18.0],
 	[&"tarrow_fish", &"port_fish", Vector2(-960, 1312), 180.0, 96.0, 46.0],
 	[&"tarrow_terminal", &"port_terminal", Vector2(-780, 1420), 0.0, 124.0, 132.0],
+	[&"tarrow_forecourt", &"port_forecourt", Vector2(-780, 1194), 0.0, 56.0, 194.0],
 ]
 
 

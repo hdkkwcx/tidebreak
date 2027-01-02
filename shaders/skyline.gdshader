@@ -1,7 +1,7 @@
 shader_type spatial;
 // Buildings beyond the detailed area. COLOR.rgb is the finished wall colour, UV counts bays and floors, UV2.x is the
 // share of each bay that is window (negative for roofs), UV2.y the use plus 2 where the ground floor is shops.
-// UV2.x of -2 is a lamp as bright as UV2.y by night, -3 one that blinks.
+// UV2.x of -2 is a lamp as bright as UV2.y by night, -3 one that blinks, -4 a great pane with such a light behind it (lantern.gdshader from afar).
 
 uniform float night = 0.0;
 
@@ -19,7 +19,13 @@ void fragment() {
 	ALBEDO = COLOR.rgb;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.3;
-	if (UV2.x < -1.5) {
+	if (UV2.x < -3.5) {
+		ALBEDO = vec3(0.20, 0.35, 0.33) * mix(1.0, 0.25, night);
+		METALLIC = 0.55;
+		ROUGHNESS = 0.12;
+		SPECULAR = 0.7;
+		EMISSION = COLOR.rgb * UV2.y * night;
+	} else if (UV2.x < -1.5) {
 		EMISSION = COLOR.rgb * UV2.y * mix(0.15, 1.0, night) * (UV2.x < -2.5 ? 0.12 + 0.88 * smoothstep(0.35, 0.5, abs(fract(TIME * 0.4) - 0.5)) : 1.0);
 	}
 	if (UV2.x > 0.0) {

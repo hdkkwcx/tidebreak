@@ -35,6 +35,7 @@ var skyline := ShaderMaterial.new()
 var sign := ShaderMaterial.new()
 var leaves := ShaderMaterial.new()
 var glow := ShaderMaterial.new()
+var lantern := ShaderMaterial.new()
 var water := ShaderMaterial.new()
 var furniture := ShaderMaterial.new()
 var rails := ShaderMaterial.new()  # tram rails
@@ -45,7 +46,7 @@ var _rooms: Array[Array] = []  # [middle, into the room, half its size]
 var night := 0.0:
 	set(value):
 		night = value
-		for material: ShaderMaterial in [road, glass, skyline, sign, glow, water]:
+		for material: ShaderMaterial in [road, glass, skyline, sign, glow, lantern, water]:
 			material.set_shader_parameter("night", value)
 		clear.albedo_color = Color(0.40, 0.49, 0.49, 0.09).lerp(Color(0.05, 0.07, 0.09, 0.09), value)
 
@@ -62,7 +63,7 @@ func _init() -> void:
 	stains.generate_mipmaps = true
 	stains.noise = noise
 	for pair: Array in [[building, "building"], [road, "road"], [terrain, "terrain"], [glass, "glass"], [skyline, "skyline"], [sign, "sign"],
-			[leaves, "leaves"], [furniture, "furniture"], [glow, "glow"], [water, "water"]]:
+			[leaves, "leaves"], [furniture, "furniture"], [glow, "glow"], [lantern, "lantern"], [water, "water"]]:
 		var material: ShaderMaterial = pair[0]
 		material.shader = load("res://shaders/%s.gdshader" % pair[1])
 	furniture.set_shader_parameter("noise_map", stains)

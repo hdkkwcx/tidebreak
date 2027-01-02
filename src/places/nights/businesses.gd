@@ -1,7 +1,7 @@
 class_name Businesses
 extends TownPart
-## Shops of Port Maren that can be hers. Trades says which, Trade has the rules, and this counts the hours in which Ines
-## is awake, opens the ledger in the talk with whoever serves there, and lets her in by night with a key of her own.
+## Shops of Port Maren that can be hers. Trades says which, Trade has the rules, and this counts the hours in which the shop
+## is open and Ines awake, opens the ledger in the talk with whoever serves there, and lets her in by night with a key of her own.
 
 const LEAP := 0.05  # hours in one look at the clock: more than that, and she has slept, waited or been locked up
 const WET: Array[StringName] = [&"rain", &"storm"]
@@ -129,10 +129,15 @@ func _physics_process(delta: float) -> void:
 		return
 	var owned := Trade.hers(game.profile)
 	for place in owned:
-		if not town.is_closed(place):
-			trade(place).work(hours, is_wet())
+		if not town.is_closed(place) and Shopkeepers.keeps_open(place, game.profile.hour):
+			trade(place).work(hours * share(place), is_wet())
 	if not owned.is_empty() and may_speak():
 		_remind(owned)
+
+
+## A day of trade is reckoned as sixteen hours, and comes in while the door is open: in fewer hours, but more in each.
+static func share(place: StringName) -> float:
+	return Trade.DAY / minf(Shopkeepers.hours_open(place), Trade.DAY)
 
 
 ## Never in the middle of something else.

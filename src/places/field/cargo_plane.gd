@@ -183,7 +183,7 @@ func _drive(delta: float) -> void:
 				goal = FLYING
 			elif not has_meta(&"down"):
 				set_meta(&"down", true)
-				AudioDirector.play_at(&"tyre_squeal", global_position, -4.0)
+				AudioDirector.play_moment(&"tyre_squeal", global_position, RotorSound.TOUCHES * 1.5, -4.0)
 				landed.emit()
 		Leg.TAXI_IN:
 			goal = minf(TAXI, sqrt(maxf(to_end, 0.0) * 1.2) + 0.4)

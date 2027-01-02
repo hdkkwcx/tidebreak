@@ -68,7 +68,7 @@ func test_what_makes_way_for_a_race() -> void:
 	var world := await _open(SAVE, NOON, Vector3(2865, 14, -39))
 	var game := world.game
 	var races := game.races
-	check(races.known().size() == 12, "%d races" % races.known().size())
+	check(races.known().size() == 13, "%d races" % races.known().size())
 	check(game.places.has(&"race_night_timetable"), "it is not on the map")
 	await _bring(&"night_timetable", &"tourer")
 	check(is_instance_valid(races._starter) and races._starter_at == &"night_timetable", "nobody waits at the start")

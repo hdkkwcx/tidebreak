@@ -425,6 +425,12 @@ func turn_out(car: Car, model: CharacterModel, calm := false) -> void:
 		person.flee(car.global_position)
 
 
+## Somebody who was shot at the wheel, out of the way of whoever wants it now.
+func lay_beside(car: Car, model: CharacterModel) -> void:
+	turn_out(car, model, true)
+	people[-1].health.take_damage(DamageInfo.make(INF, &"bullet", people[-1].global_position + Vector3.UP, Vector3.DOWN))
+
+
 ## Someone comes off a motorcycle. The bike stays where it lies, for a while.
 func _on_rider_thrown(bike: Bike, model: CharacterModel, way: Vector3, blow: DamageInfo) -> void:
 	bike.set_meta(LIES, signals.time)

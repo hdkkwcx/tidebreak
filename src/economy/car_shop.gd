@@ -33,7 +33,9 @@ func title() -> String:
 
 func items() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if is_instance_valid(car) and is_lent(car):
+	if is_instance_valid(car) and Reclaim.is_wanted(car):
+		out.append(_row(&"store", "Leave it here", "It has Copperline's number on it, and Lotte wants it back. Nobody here touches it.", 0, &"none", "Not yours"))
+	elif is_instance_valid(car) and is_lent(car):
 		out.append(_row(&"store", "Leave it here", "It is only lent to you. They want it back as it is.", 0, &"none", "Not yours"))
 	elif is_instance_valid(car) and not car.wrecked:
 		var hurt := damage_share()
@@ -73,6 +75,11 @@ static func title_of(garage: Array[Dictionary]) -> String:
 ## A car of a firm's, out for a shift or to be tried.
 static func is_lent(which: Car) -> bool:
 	return which.has_meta(&"on_duty")
+
+
+## One of somebody else's, lent or wanted back.
+static func is_anothers(which: Car) -> bool:
+	return is_lent(which) or Reclaim.is_wanted(which)
 
 
 ## 0 for a sound car, 1 for one about to burn. Dents alone count a little.

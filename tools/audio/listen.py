@@ -23,6 +23,7 @@ import engines
 import engines_recorded
 import music
 import trials  # noqa: F401  (registers the sounds that wait for a choice)
+import trials_port  # noqa: F401
 from catalogue import SOUNDS
 from dsp import SR, db, limit, loudness
 
@@ -37,6 +38,10 @@ SINGLE = [  # those of 25, 26 and 28 Dec 2026 are settled, like their engines
     ("Starting", "Off-roader, start", "engine_four_real_start", "engine_off_road_start", 2.4, 1.0, 1),
     ("Landing", "Light plane, wheels touch the runway", "tyre_squeal", "touchdown_light", 1.6, 1.3, 1),
     ("Landing", "Cargo plane, wheels touch the runway", "tyre_squeal", "touchdown_heavy", 1.6, 0.9, 1),
+    ("The port of Tarrowmouth", "A great ship blows her horn", "ferry_horn", "ship_horn", 8.5, 0.62, 1),
+    ("The port of Tarrowmouth", "A container is set down", "impact_prop_real", "container_down", 2.6, 0.55, 1),
+    ("The port of Tarrowmouth", "The crane locks on to a container", "door_metal", "twistlock", 1.8, 0.6, 1),
+    ("The port of Tarrowmouth", "Crane, a box comes down over people", "cable_car_bell", "crane_gong", 3.0, 1.5, 1),
 ]
 # Name, old and new horn, the pitch the game plays the old one at, and when it sounds: from, to in seconds.
 HORNS = [
@@ -48,6 +53,8 @@ FLIGHTS = [
     ("Light plane: idle, take-off, cruise, glide", (("propellers", 1.35, 0.8), ("engine_four_load_2", 1.15, 1.0)), (("propeller_light", 1.0, 0.8), ("plane_engine", 1.0, 1.0))),
     ("Cargo plane: idle, take-off, cruise, glide", (("propellers", 1.0, 1.0), ("turbine", 0.0, 1.0)), (("propellers", 1.0, 1.0), ("turboprop", 0.0, 1.0))),
 ]
+# Group, name, old loop, new loop, pitch over time for both: for machines that run up, work and stop.
+MACHINES = [("The port of Tarrowmouth", "The crane's motor: starts, hoists, stops", "tram_motor", "crane_motor", ([0, 1.2, 6, 7.5, 9], [.45, 1, 1, .5, .45]))]
 # Name, old and new character, and whether it has gears to go through.
 DRIVES = [("Box van", "diesel", "van_diesel", True), ("Off-roader", "four_real", "off_road", True)]
 
@@ -203,7 +210,7 @@ def main():
     rows = []
     # One process per character: its loops are made together.
     jobs = [[id for id in SOUNDS if id.startswith(f"engine_{name}_")] for _, _, name, _ in DRIVES]
-    jobs.append([id for id in [*(id for row in SINGLE for id in row[2:4]), *(id for row in HORNS for id in row[1:3]), *(part[0] for row in FLIGHTS for side in row[1:] for part in side)] if not (AUDIO / build.files_of(SOUNDS[id])[0]).exists() and not any(id in job for job in jobs)])
+    jobs.append([id for id in [*(id for row in SINGLE for id in row[2:4]), *(id for row in HORNS for id in row[1:3]), *(id for row in MACHINES for id in row[2:4]), *(part[0] for row in FLIGHTS for side in row[1:] for part in side)] if not (AUDIO / build.files_of(SOUNDS[id])[0]).exists() and not any(id in job for job in jobs)])
     with ProcessPoolExecutor(3) as pool:
         for lines in pool.map(prepare, jobs):
             print(*lines, sep="\n", flush=True)
@@ -215,6 +222,10 @@ def main():
         rows.append(("Horns", title, *(write(f"{new}_{side}", blow(id, pitch if side == "old" else 1.0, when)) for side, id in (("old", old), ("new", new)))))
     for group, title, old, new, gap, pitch, times in SINGLE:
         rows.append((group, title, *(write(f"{new}_{side}", in_turn(files_of(id), gap, pitch if side == "old" else 1.0, times)) for side, id in (("old", old), ("new", new)))))
+    for group, title, old, new, (at, pitch) in MACHINES:
+        t = np.arange(int(at[-1] * SR)) / SR
+        ease = np.minimum(1, np.minimum(t / .3, (at[-1] - t) / .6))
+        rows.append((group, title, *(write(f"{new}_{side}", limit(x * ease * db(-19 - loudness(x)), -1.5)) for side, x in (("old", round_and_round(old, np.interp(t, at, pitch))), ("new", round_and_round(new, np.interp(t, at, pitch)))))))
     for title, old, new, gap, shots in GUNS:
         for where, suffix in (("close by", ""), ("across the harbour", "_far")):
             pair = [write(f"{new}{suffix}_{side}", salvo(bank[id + suffix]["files"], gap, shots)) for side, id in (("old", old), ("new", new))]

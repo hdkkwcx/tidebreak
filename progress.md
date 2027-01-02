@@ -59,6 +59,8 @@ Skelmar), lead (Ines Varga), story, look and music.
   - *Counted,* 16 runs of 300 s each by (4250, -38), 8:00, in turn: a tram stood behind something for 20 s or more 27 times before and 3 times after, in 13 and 3 runs. None of the 3 is this wait. Longest wait of anybody 132 s and 82 s; the usual longest one hardly changes (48 and 43 s in the middle run).
   - Tests, in `test_trams`: `test_it_leaves_the_junction_when_a_little_too_far`, `test_it_keeps_the_junction_it_stands_in`, `test_no_round_begins_inside_a_tram`.
 - **Known causes of second tries:** `test_refuse_traffic` (cars knotted in a junction, also on `main` before 28 Dec 2026, see above) and `test_races_skelmar` (cross traffic drove onto the course at one of 14 junctions: side roads wait since pull request 58).
+- **Mended, `test_businesses`** ("noodles: a first shift pays 405", seen once on GitHub, 2 Jan 2027): `work_a_shift` allows 400 marks, a limit made for plain pay, but there the noodle bar is Ines's own (pay x1.2) and Suvi a close friend (tips x1.3). Orders are drawn at random, and a rich draw goes over it:
+  15 of 4000 shifts, about 1 in 270 (worked out with a copy of the rules, not played; highest 424, at plain pay 338). Nothing is wrong with the pay. The limit is 480 there since 2 Jan 2027, decided by the user, and 400 everywhere else.
 - **What has come off a car no longer stops anybody** (2 Jan 2027, the player notices it): a lost door, bumper or bonnet, the broken arm of the bridge and the broken boom at Sollen Field did not look out for vehicles, and the physics then takes a thing for immovable.
   At 47 km/h a door stopped hatch, saloon, fire engine and road bike dead, a bumper threw a car 1 m into the air. Now cars keep 97 to 100 % of their speed, the road bike 91 to 94 %. The port's carrier and forklift roll over a door too, and the carrier sets a container down on one
   (before, it stood on the door and said the ground was uneven). Whoever makes a loose body gives it `collision_mask` with vehicles in it. Tests: `test_loose_parts`, `test_port_vehicles`, `test_bridge`, `test_garrison`.
@@ -68,9 +70,9 @@ Skelmar), lead (Ines Varga), story, look and music.
   into a gap with no way out, and the hose is held 6.2 m from the middle of a turned wreck.
 - **A van went round a scooter that was not in its way** (`test_rounds`, "room is still kept behind it"; mended 2 Jan 2027): `Rescue.in_the_way` looked straight ahead where the lane bends, and took everything for an obstacle whose middle was within 2.6 m, however narrow. It measures along the lane now, with real widths.
   It also missed what stood in the lane behind a bend. Counted at the first stop, 160 times each: 4 on `main` before pull request 72, 4 with it, 0 after the repair. It holds for every vehicle that leaves a stop: fire engine, ambulance, school bus, vans, refuse lorry.
-- **Tests that fail now and then:** `test_field_forces` (the patrol got only 9 to 15 m;
-  mended 27 Dec: it set out towards a stop behind it and backed off the ground that was there; 6 of 6 since),
-  `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6) and `test_delivery_to_places_3` (once on GitHub on 26 Dec 2026, passed on the second try).
+- **Counted and off the list** (2 Jan 2027, `main` at d10c50b, whole files in fresh processes, two at a time): `test_field_forces` ("the patrol has gone 9 m", mended 27 Dec) 0 of 64, the patrol drives 38 to 45 m where the test asks for 15;
+  `test_races_skelmar` ("a car is left on the course", 1 run in 6 before side roads waited, pull request 58) 0 of 64.
+- **Failed now and then, cause mended, failure not seen again:** `test_delivery_to_places_3` (once on GitHub on 26 Dec 2026, passed on the second try).
   The delivery did not stop short, as this note said: the car came, 7 m away as usual there, but **damaged** ("race_long_way: 7 m away, health 890"; part 1 on 28 Dec: 882). Driven again and again: others hit it at junction 53 by (-506, 718), in 4 of 60 trips, down to 91 % health.
   With the sharp corners of pull request 69: 1 of 98, 96.5 %.
 - **`test_boats`, "no launch came near":** mended 2 Jan 2027 (pull request 70). The launches had arrested her and gone home before the test looked.
@@ -223,8 +225,9 @@ The bus line was merged although `test_rounds` had passed only on GitHub's secon
 Jams at six places of the bus line, six runs of nine minutes each: 8 before (1, 2, 0, 5, 0, 0) and 8 after (2, 5, 0, 0, 0, 1). The runs differ so much that three are too few to compare by.
 Both runs with 5 had them at one junction, the one by (-40, 320): cars from its side roads stand face to face in the middle. It did that before the buses too; the cause is not looked for.
 
-**To do: `test_fire_house` fails now and then** ("137 marks a minute at the first grade", then 141; the test allows 75 to 135): on `main` at 14:20 UTC on 28 Dec 2026 (GitHub run 52313928619) and with pull request 55, both times passed on the second try.
-On the Mac the three shifts gave 90, 109 and 103. The cause is not looked for: either some calls are quicker than the pay reckons with, or the limit is too narrow for the calls that can come.
+**Known cause of a second try, `test_fire_house`** ("137 marks a minute at the first grade", then 141; the test allows 75 to 135; `main` on 28 Dec 2026, GitHub run 52313928619, and pull request 55).
+A fire is paid by its distance from the fire house, but the second drive begins at the first fire, so a second fire close to the first pays well for a short drive. 72 whole shifts on 2 Jan 2027: 90 to 136 marks a minute, 103 in the middle, one over 135.
+**The pay stays as it is** (decided by the user, 2 Jan 2027, against paying the metres really driven), and so does the limit: the test can still fail about once in 70 shifts.
 
 **`test_bus_people` failed now and then** ("hurt 5"): mended on 28 Dec 2026, see "Traffic gets free again".
 

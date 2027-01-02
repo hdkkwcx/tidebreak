@@ -50,7 +50,7 @@ func _use(fixture: Fixtures.Fixture) -> void:
 
 
 ## A stand-in who never forgets an order works a whole shift, standing where a player would.
-func work_a_shift(place: StringName) -> void:
+func work_a_shift(place: StringName, most := 400) -> void:
 	var world := await _open()
 	var game := world.game
 	await _enter(place)
@@ -87,7 +87,7 @@ func work_a_shift(place: StringName) -> void:
 	check(round_.served >= 5, "%s: only %d served, %d lost" % [place, round_.served, round_.lost])
 	check(game.town.shift == null and not game.town.is_busy(), "%s: the shift never ends" % place)
 	check(game.profile.money == before + round_.earned, "%s: paid %d for %d" % [place, game.profile.money - before, round_.earned])
-	check(round_.earned >= 60 and round_.earned <= 400, "%s: a first shift pays %d" % [place, round_.earned])
+	check(round_.earned >= 60 and round_.earned <= most, "%s: a first shift pays %d" % [place, round_.earned])
 	check(game.town.book.count(StringName("shifts_" + place)) == worked + 1, "%s: the shift is forgotten" % place)
 
 

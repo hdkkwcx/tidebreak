@@ -59,6 +59,7 @@ Skelmar), lead (Ines Varga), story, look and music.
     The winner's time is the same by night, and about 2 s longer in the other two (191 s and 222 s).
   - **Left, not explained:** in the night timetable Silke got no further than 738 m, twice in one run on GitHub (run 53296802887, at (3604, -33), "held up for 22 s"). Never seen on the Mac. Perhaps her car was wrecked: that was so in the two longest stands counted here, elsewhere on the course.
     If it returns, the message of the race tests now says how much health the car has, whether it is wrecked or on its side, and what it touches.
+  - **Left:** rivals do not count a player among those they ease off for, so they can still push Ines.
   - *Still on GitHub's machine* after that (run 53310617932, second try): 2 of 20 pairs stood at the second hairpin, 5.1 s at (3743, 2, 985), undamaged and touching nothing. The place itself was the cause, see the next point.
 - **Rivals ease off with the wheel at its stop** (2 Jan 2027, `RaceDriver._steer_to`, `_open_up`). Just past both hairpins of "Low Water" a low wall begins at the edge of the road, at (3745, 987) and (4485, 998). The faster a car goes, the less its wheels turn: a rival who came round with the wheel at its stop kept his speed,
   was carried wide, ran his nose into the end of the wall and had to back out for seconds. Very likely Dorn's 14 s at (3743, 2, 984) too. Now he slows until the car turns tightly enough, and takes the tightest bends about a tenth wider than the line, on the tarmac. Races of Skelmar only.

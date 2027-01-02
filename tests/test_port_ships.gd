@@ -272,6 +272,9 @@ func test_ships_cost_little() -> void:
 	for i in 600:
 		ships._process(1.0 / 60.0)
 	var each := (Time.get_ticks_usec() - began) / 600000.0
-	print("ships: %.3f ms a frame" % each)
+	began = Time.get_ticks_usec()
+	for i in 600:
+		ships.craft._process(1.0 / 60.0)
+	print("ships: %.3f ms a frame, the small boats %.3f" % [each, (Time.get_ticks_usec() - began) / 600000.0])
 	check(each < 0.5, "they take %.2f ms of every frame" % each)
 	_close()

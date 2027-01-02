@@ -268,8 +268,10 @@ def draw_tug(b):
             streak(marks, h, at, MAIN - random.uniform(0.3, 0.75), MAIN + 0.05, random.uniform(0.02, 0.05), RUST)
     body.both(marks)
     for reverse in (False, True):
+        flat_ = text_outline(TUG_NAME, 0.34)  # on the side of the house: the hull has no room between its fenders
         words = Part()
-        hull_words(words, h, TUG_NAME, -5.6 if not reverse else -7.9, 4.75, 0.42, CREAM, reverse)
+        p = np.stack([np.full(flat_.shape[:-1], HOUSE_W + 0.012), 6.02 + flat_[..., 1], -1.9 + (flat_[..., 0] if reverse else -flat_[..., 0])], -1)
+        words.add(p, np.broadcast_to((1.0, 0.0, 0.0), p.shape), TEAL)
         body.merge(words, mirror=reverse)
         flat_ = text_outline(TUG_NAME, 0.26)  # and on a board at the wheelhouse
         side = -1 if reverse else 1

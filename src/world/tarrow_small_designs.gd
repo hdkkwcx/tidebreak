@@ -117,7 +117,8 @@ static func _cutter(livery: int) -> ShipParts:
 	var drum := Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0, deck + 0.85, s.hull.length * 0.33))
 	s.big.column(drum, 0.50, 0.50, -1.05, 1.05, 12, ShipParts.paint(net, K.SOOT))
 	for x: float in [-1.12, 1.12]:
-		s.big.column(Transform3D(drum.basis, drum.origin + Vector3(x, 0, 0)), 0.72, 0.72, -0.04, 0.04, 14, house)
+		for way: float in [-1.0, 1.0]:  # a column is closed at one end only
+			s.big.column(Transform3D(Basis(Vector3.BACK, PI * 0.5 * way), drum.origin + Vector3(x, 0, 0)), 0.72, 0.72, -0.04, 0.04, 14, house)
 		s.big.box(one, Vector3(x * 1.1 - 0.06, deck, drum.origin.z - 0.25), Vector3(x * 1.1 + 0.06, deck + 1.0, drum.origin.z + 0.25), steel)
 	s.boxes.append([Transform3D(Basis.IDENTITY, drum.origin), Vector3(2.5, 1.7, 1.3)])
 	var orange := ShipParts.paint(Color(0.65, 0.26, 0.06))

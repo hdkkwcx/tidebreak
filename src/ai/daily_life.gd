@@ -7,6 +7,7 @@ const HOURS: Array[float] = [0.0, 3.0, 5.0, 7.0, 8.5, 10.5, 12.75, 15.0, 17.25, 
 ## Shares of the most people and cars there can be, at those hours of a working day.
 const PEOPLE := {
 	&"sollen": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],  # nobody strolls on the air base; its garrison is another matter
+	&"tarrow": [0.30, 0.22, 0.55, 0.70, 0.75, 0.70, 0.75, 0.70, 0.75, 0.55, 0.42, 0.30],
 	&"landfall": [0.28, 0.16, 0.25, 0.45, 0.45, 0.40, 0.55, 0.42, 0.50, 0.50, 0.42, 0.28],
 	&"cut": [0.70, 0.18, 0.12, 0.30, 0.45, 0.50, 0.70, 0.55, 0.80, 1.00, 1.00, 0.70],
 	&"mercery": [0.10, 0.03, 0.08, 0.55, 1.00, 0.65, 1.00, 0.65, 1.00, 0.50, 0.22, 0.10],
@@ -20,6 +21,7 @@ const PEOPLE := {
 }
 const CARS := {
 	&"sollen": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+	&"tarrow": [0.35, 0.30, 0.60, 0.80, 0.80, 0.75, 0.70, 0.75, 0.80, 0.55, 0.45, 0.35],
 	&"landfall": [0.40, 0.30, 0.50, 0.85, 0.90, 0.80, 0.80, 0.85, 0.95, 0.65, 0.50, 0.40],
 	&"cut": [0.40, 0.15, 0.20, 0.55, 0.75, 0.65, 0.65, 0.65, 0.85, 0.75, 0.60, 0.40],
 	&"mercery": [0.25, 0.12, 0.25, 0.85, 1.00, 0.75, 0.80, 0.80, 1.00, 0.60, 0.40, 0.25],
@@ -33,6 +35,7 @@ const CARS := {
 }
 ## What people are, by part of the day: [until this hour, {role: weight}]. The last entry also covers the hours after midnight.
 const ROLES := {
+	&"tarrow": [[24.0, {&"dockworker": 5.0, &"civilian": 2.0, &"office": 0.6}]],
 	&"landfall": [[9.0, {&"dockworker": 3.0, &"civilian": 1.0}], [17.0, {&"dockworker": 2.0, &"civilian": 2.0, &"shopkeeper": 1.0}], [24.0, {&"dockworker": 2.0, &"civilian": 2.0, &"gang": 0.6}]],
 	&"cut": [[17.0, {&"civilian": 3.0, &"shopkeeper": 2.0, &"dockworker": 1.0, &"office": 1.0}], [24.0, {&"civilian": 4.0, &"office": 1.5, &"gang": 0.4}]],
 	&"mercery": [[19.0, {&"office": 5.0, &"civilian": 1.2, &"shopkeeper": 0.5}], [24.0, {&"civilian": 3.0, &"office": 1.0}]],
@@ -44,7 +47,7 @@ const ROLES := {
 	&"glassback": [[24.0, {&"civilian": 2.0, &"dockworker": 2.0}]],
 	&"sound": [[24.0, {&"civilian": 1.0}]],
 }
-const MIX := {&"landfall": &"docks", &"cut": &"city", &"mercery": &"city", &"court": &"city", &"southside": &"city", &"hollin": &"city", &"acre": &"farm",
+const MIX := {&"tarrow": &"docks", &"landfall": &"docks", &"cut": &"city", &"mercery": &"city", &"court": &"city", &"southside": &"city", &"hollin": &"city", &"acre": &"farm",
 	&"saltmarsh": &"farm", &"glassback": &"farm", &"sound": &"docks"}
 ## At the weekend offices are shut, and the bars, shops and parks do better.
 const WEEKEND := {&"mercery": 0.3, &"landfall": 0.7, &"cut": 1.3, &"court": 1.05, &"hollin": 1.25}

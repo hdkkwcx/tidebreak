@@ -14,6 +14,7 @@ const LOOSE := 6  ## No more stands are filled with so many trailers about.
 ## Per kind of site: [what, x along the street, metres in from it, degrees turned from facing the street]
 const READY: Dictionary[StringName, Array] = {
 	&"containers": [[&"trailer", 15.0, 48.3, 0.0], [&"trailer", 19.0, 48.3, 0.0], [&"trailer", 31.0, 48.3, 0.0], [&"tractor", 33.4, 15.5, 90.0], [&"tractor", 33.4, 20.0, 90.0]],
+	&"port_lorries": [[&"pair", -30.0, 40.0, 0.0], [&"pair", 20.0, 40.0, 0.0], [&"tractor", -12.0, 20.0, 0.0], [&"tractor", -6.0, 20.0, 0.0], [&"trailer", 30.0, 40.0, 0.0]],
 	&"lorry_park": [[&"pair", 8.5, 45.3, 0.0], [&"trailer", -16.5, 50.3, 0.0]],
 }
 

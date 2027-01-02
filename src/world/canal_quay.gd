@@ -24,6 +24,8 @@ static func edge(z: float, side: float, out := 0.0) -> Transform3D:
 static func has_rungs(at: Vector3) -> bool:
 	if at.x < PortMaren.FAR_SIDE:
 		return false
+	if TarrowQuays.is_climbable(at):
+		return true
 	var p := SkelmarMap.local(at.x, at.z)
 	return p.y > FROM and p.y < UNTIL and absf(p.x - SkelmarMap.canal_x(p.y)) < FACE + 3.0
 

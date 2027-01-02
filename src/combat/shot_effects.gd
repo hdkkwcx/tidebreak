@@ -154,7 +154,7 @@ func surface_of(trace: Dictionary) -> StringName:
 	if trace.get("wet", false):
 		return &"water"
 	var struck: Object = trace.collider
-	if struck is CharacterBody3D:
+	if struck is CharacterBody3D or trace.get("person", false) and struck is Bike:
 		return &"body"
 	if struck is RigidBody3D:
 		return struck.get_meta(&"struck", &"metal")

@@ -103,10 +103,15 @@ static func builder_of(kind: StringName) -> GDScript:
 static func rooms(map: WorldMap) -> Dictionary[StringName, Dictionary]:
 	var out: Dictionary[StringName, Dictionary] = {}
 	for site in map.sites:
-		if builder_of(site.kind) != LandfallSites:
+		if TarrowSites.is_one(site.kind):
+			out.merge(TarrowSites.rooms(site))
+		elif builder_of(site.kind) != LandfallSites:
 			out.merge(builder_of(site.kind).rooms(map, site))
 	return out
 
 
 static func draw(kit: SiteKit) -> void:
+	if TarrowSites.is_one(kit.site.kind):
+		TarrowSites.draw(kit)
+		return
 	builder_of(kit.site.kind).draw(kit)

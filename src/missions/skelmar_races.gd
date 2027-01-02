@@ -1,6 +1,6 @@
 class_name SkelmarRaces
 extends RefCounted
-## The six races of Skelmar, for Races. Brack starts them: thirty years an inspector on the trams, and still particular about time.
+## The seven races of Skelmar, for Races. Brack starts them: thirty years an inspector on the trams, and still particular about time.
 
 ## Besides what Races.RACES knows. route: junctions are written "S.name" on Skelmar, plain ones lie in Port Maren; a Vector3 is a place
 ## off the roads, with y = 0 for the ground's own height. half: metres from the middle to the marks where there is no road.
@@ -30,6 +30,11 @@ const RACES: Dictionary[StringName, Dictionary] = {
 		"starter": &"brack",
 		"hello": "The trams wait for you tonight. Thirty years, and they never waited for me.",
 		"about": "Landfall to the towers, round the foot of Court Hill and home. After nine at night, while the trams are held."},
+	&"graveyard_shift": {"title": "Graveyard Shift", "fee": 500, "prizes": [3600, 1500, 600], "skill": 0.98, "laps": 3, "hours": Vector2(20.0, 6.0), "closed": "The yard is at work. Come back between 20:00 and 6:00", "rivals": [&"coupe", &"tourer", &"sports", &"coupe"],
+		"route": ["S.TA", "S.TG", "S.TH", "S.TB", "S.TA"],
+		"starter": &"brack",
+		"hello": "The gates are shut and the foreman is asleep. Neither will last.",
+		"about": "Three laps round the container yard of Tarrowmouth, sea on one side and steel on the other. After eight at night."},
 	&"both_shores": {"title": "Both Shores", "fee": 600, "prizes": [4200, 1800, 700], "skill": 1.0, "laps": 1, "rivals": [&"tourer", &"sports", &"coupe", &"tourer", &"saloon"],
 		"route": ["S.T1", "S.T0", "E4", "E5", "5:62", "5:42", "M1", "E3", "E4", "S.T0", "S.T1", "S.T2", "S.L2", "S.L1", "S.T1"],
 		"starter": &"brack",

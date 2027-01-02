@@ -425,6 +425,19 @@ func _shed(way: Vector3, lost: float, struck: bool, by: Node3D) -> void:
 		rider.free()
 
 
+## A shot has met the rider whom the computer had in the saddle.
+func shoot_off(info: DamageInfo) -> void:
+	var rider := Occupant.remove(self)
+	if rider == null:
+		return
+	if not fallen:
+		_fall()
+	engine_on = false  # or it would get up again by itself
+	Events.rider_thrown.emit(self, rider, linear_velocity, info)
+	if rider.get_parent() == null:
+		rider.free()
+
+
 ## She goes on the way she was going. Also when she lets go herself, from too fast to step off.
 func throw_rider() -> void:
 	if driver == null:

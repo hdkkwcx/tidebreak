@@ -3,6 +3,7 @@
 
     PLAYERS=recorded python listen.py music      renders the radio pieces with recorded instruments first (half a minute)
     python listen.py                             renders the pairs listed below
+    LISTEN=/some/folder python listen.py         puts the page there instead
 
 To compare new sounds, register them in a module that only this file imports, and list the pairs.
 Old sounds come from assets/audio. New ones that the game does not have yet are rendered to captures/listen/sounds.
@@ -21,18 +22,34 @@ import build
 import engines
 import engines_recorded
 import music
+import trials  # noqa: F401  (registers the sounds that wait for a choice)
 from catalogue import SOUNDS
 from dsp import SR, db, limit, loudness
 
 AUDIO = Path(__file__).resolve().parents[2] / "assets" / "audio"
-OUT = Path(__file__).resolve().parents[2] / "captures" / "listen"
+OUT = Path(os.environ.get("LISTEN", Path(__file__).resolve().parents[2] / "captures" / "listen"))
 SOUNDS_OUT = OUT / "sounds"
 # Shots as the game fires them: name, old sound, new sound, seconds between shots, shots.
 GUNS = []  # settled on 24 Dec 2026; add the next pairs here
 # Group, name, old sound, new sound, seconds from one to the next, the pitch the game plays the old one at, times over. Every variation is heard once.
-SINGLE = []  # settled on 25, 26 and 28 Dec 2026, like the engines below
+SINGLE = [  # those of 25, 26 and 28 Dec 2026 are settled, like their engines
+    ("Starting", "Box van, start", "engine_diesel_real_start", "engine_van_diesel_start", 2.4, 1.0, 1),
+    ("Starting", "Off-roader, start", "engine_four_real_start", "engine_off_road_start", 2.4, 1.0, 1),
+    ("Landing", "Light plane, wheels touch the runway", "tyre_squeal", "touchdown_light", 1.6, 1.3, 1),
+    ("Landing", "Cargo plane, wheels touch the runway", "tyre_squeal", "touchdown_heavy", 1.6, 0.9, 1),
+]
+# Name, old and new horn, the pitch the game plays the old one at, and when it sounds: from, to in seconds.
+HORNS = [
+    ("Bus", "horn_truck", "horn_bus", 1.0, [(0.1, 0.5), (0.8, 2.2)]),
+    ("Light plane, too slow: the warning", "horn_small", "stall_horn", 1.7, [(0.2, 2.6)]),
+]
+# Name, then old and new: blades and engine, each as (loop, pitch at full speed, loudness). Pitch 0 is a turbine, whose pitch moves less.
+FLIGHTS = [
+    ("Light plane: idle, take-off, cruise, glide", (("propellers", 1.35, 0.8), ("engine_four_load_2", 1.15, 1.0)), (("propeller_light", 1.0, 0.8), ("plane_engine", 1.0, 1.0))),
+    ("Cargo plane: idle, take-off, cruise, glide", (("propellers", 1.0, 1.0), ("turbine", 0.0, 1.0)), (("propellers", 1.0, 1.0), ("turboprop", 0.0, 1.0))),
+]
 # Name, old and new character, and whether it has gears to go through.
-DRIVES = []
+DRIVES = [("Box van", "diesel", "van_diesel", True), ("Off-roader", "four_real", "off_road", True)]
 
 
 def salvo(files, gap, shots):
@@ -120,6 +137,46 @@ def drive(id, gears=True):
     return limit(out, -1.5)
 
 
+def round_and_round(id, pitch):
+    """A loop at a pitch that may change from sample to sample."""
+    x, _ = sf.read(files_of(id)[0])
+    if files_of(id)[0].suffix == ".wav":
+        x = x[build.GUARD:-build.GUARD]
+    at = np.cumsum(pitch) % len(x)
+    i, f = at.astype(int), at % 1
+    return x[i % len(x)] * (1 - f) + x[(i + 1) % len(x)] * f
+
+
+def volume_of(id):
+    from catalogue import CATEGORIES
+    return db({**CATEGORIES[SOUNDS[id].category], **SOUNDS[id].options}["volume"])
+
+
+def blow(id, pitch, when):
+    """A horn, pressed and let go."""
+    out = np.zeros(int((when[-1][1] + .4) * SR))
+    t = np.arange(len(out)) / SR
+    open_ = sum(np.clip((t - a) / .012, 0, 1) * np.clip((b - t) / .05, 0, 1) for a, b in when)
+    return round_and_round(id, np.full(len(out), pitch)) * open_ * .8
+
+
+def flight(parts):
+    """Engine lever and speed over 17 s, mixed the way RotorSound does it for wings."""
+    t = np.arange(int(17 * SR)) / SR
+    lever = np.interp(t, [0, 2, 4, 8, 10, 12.5, 14, 17], [0, 0, 1, 1, .7, .7, 0, 0])
+    speed = np.interp(t, [0, 3, 8, 12.5, 17], [0, 0, .75, .95, .6])
+    turns = .4 + .6 * lever + .06 * speed
+    out = np.zeros(len(t))
+    for k, (id, pitch, most) in enumerate(parts):
+        loud = (.25 + (most - .25) * lever) if k == 0 else (.45 + .55 * lever)
+        out += round_and_round(id, turns * pitch if pitch else .45 + .55 * turns) * loud * volume_of(id)
+    out *= db(-18 - loudness(out))
+    fades = int(.3 * SR)
+    out[:fades] *= np.linspace(0, 1, fades)
+    out[-fades:] *= np.linspace(1, 0, fades)
+    return limit(out, -1.5)
+
+
 def write(name, x):
     wav = OUT / (name + ".wav")
     sf.write(wav, np.clip(x, -1, 1), SR)
@@ -146,12 +203,16 @@ def main():
     rows = []
     # One process per character: its loops are made together.
     jobs = [[id for id in SOUNDS if id.startswith(f"engine_{name}_")] for _, _, name, _ in DRIVES]
-    jobs.append([id for _, _, *pair, _, _, _ in SINGLE for id in pair if not (AUDIO / build.files_of(SOUNDS[id])[0]).exists() and not any(id in job for job in jobs)])
+    jobs.append([id for id in [*(id for row in SINGLE for id in row[2:4]), *(id for row in HORNS for id in row[1:3]), *(part[0] for row in FLIGHTS for side in row[1:] for part in side)] if not (AUDIO / build.files_of(SOUNDS[id])[0]).exists() and not any(id in job for job in jobs)])
     with ProcessPoolExecutor(3) as pool:
         for lines in pool.map(prepare, jobs):
             print(*lines, sep="\n", flush=True)
     for title, old, new, gears in DRIVES:
         rows.append(("Engines: idle, full throttle, coast, idle", title, *(write(f"drive_{new}_{id}", drive(id, gears)) for id in (old, new))))
+    for title, old, new in FLIGHTS:
+        rows.append(("In the air", title, *(write(f"flight_{new[1][0]}_{side}", flight(parts)) for side, parts in (("old", old), ("new", new)))))
+    for title, old, new, pitch, when in HORNS:
+        rows.append(("Horns", title, *(write(f"{new}_{side}", blow(id, pitch if side == "old" else 1.0, when)) for side, id in (("old", old), ("new", new)))))
     for group, title, old, new, gap, pitch, times in SINGLE:
         rows.append((group, title, *(write(f"{new}_{side}", in_turn(files_of(id), gap, pitch if side == "old" else 1.0, times)) for side, id in (("old", old), ("new", new)))))
     for title, old, new, gap, shots in GUNS:

@@ -47,6 +47,15 @@ func _spot() -> Vector3:
 	return body.position_now() if body else target.global_position
 
 
+func is_undone() -> bool:
+	return super() and not bed_taken()
+
+
+## Whether the patient is on the bed, or being lifted on to it.
+func bed_taken() -> bool:
+	return is_instance_valid(bed) and bed.is_ancestor_of(target)
+
+
 func _begin_work() -> void:
 	bed = car.model.extras.get(&"Bed")
 	_bed_home = bed.transform

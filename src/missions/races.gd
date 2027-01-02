@@ -5,6 +5,9 @@ extends Node
 ##
 ## A race runs as a mission with one step, so the phone, the retry and the notes work as for any other job.
 
+## The streets are being cleared behind the curtain. `meets`: Callable(car) -> bool, whether a vehicle would be in the way. Whoever
+## has vehicles out that Population does not know takes those back, each in its own way.
+signal clearing(meets: Callable)
 signal roads_taken  ## a race on Skelmar has taken its roads, or given them back; see `holds`
 
 const REACH := 13.0  # from the start line, for her car
@@ -15,6 +18,7 @@ const AWAY := 14.0  # seconds she may be out of her car
 const HALVED := 0.5  # share of the prize once she has won
 const COUNT := 3.6  # seconds from the grid to the start
 const NARROW := 60.0  # metres of a narrow start before anyone can overtake
+const SWEPT := 75.0  # metres round the start line in which nothing stays
 const TAIL := 12.0  # metres past a junction at which a racer is out of its way
 const PLACES := ["1st", "2nd", "3rd", "4th", "5th", "6th"]
 const NAMES: Array[String] = ["Dorn", "Silke", "Yannick", "Pelle", "Roza"]
@@ -292,12 +296,13 @@ func _line_up() -> void:
 	var race := course(running)
 	game.prepare_ground.call(line.start.origin)
 	_to_pass = line.passes(game.graph)
+	clearing.emit(_meets)
 	if not RACES.has(running):
 		_close_roads()
 	for junction in _to_pass:
 		game.graph.raced[junction] = line.roads
 	for node in get_tree().get_nodes_in_group("vehicles"):  # the road is swept first
-		if node != game.player.car and node != _ride.node and (node as Node3D).global_position.distance_to(line.start.origin) < 75.0 and not game.moorings.claim(node) and CarDelivery.bay_of(node).is_empty():
+		if node != game.player.car and node != _ride.node and (node as Node3D).global_position.distance_to(line.start.origin) < SWEPT and not game.moorings.claim(node) and CarDelivery.bay_of(node).is_empty():
 			node.queue_free()
 	_max_cars = game.population.max_cars
 	game.population.max_cars = mini(_max_cars, 9)
@@ -436,8 +441,17 @@ func _close_roads() -> void:
 
 
 ## Whether a car is about to come over the course: too far on to wait at the side road's line, it would be there when the horn sounds.
+## One with a siren waits nowhere, so its whole way counts.
 func _drives_in(car: Car) -> bool:
-	return car.get_children().any(func(one: Node) -> bool: return one is TrafficDriver and (one as TrafficDriver).goes_over(_to_pass))
+	return car.get_children().any(func(one: Node) -> bool:
+		return one is TrafficDriver and (one as TrafficDriver).goes_over(_to_pass) or one is ServiceDriver and (one as ServiceDriver).comes_by(is_on.bind(9.0)))
+
+
+## Whether a vehicle that nobody of hers drives would be in the way, on the grid or on a course that is closed for the race.
+func _meets(car: Car) -> bool:
+	if car == game.player.car or car.driver != null or car == _ride.node:
+		return false
+	return car.global_position.distance_to(line.start.origin) < SWEPT or not RACES.has(running) and (is_on(car.global_position, 9.0) or _drives_in(car))
 
 
 ## Whether a place lies within some metres of the course.

@@ -31,8 +31,23 @@ var _wait := 0.0
 
 func _ready() -> void:
 	Events.character_died.connect(_on_down)
+	game.races.clearing.connect(_make_way_for_race)
 	Events.car_on_fire.connect(_on_fire)
 	Events.shot_fired.connect(func(muzzle: Vector3, _traces: Array[Dictionary], _weapon: StringName) -> void: _heat_up(muzzle))
+
+
+## A race takes the streets. A siren waits at no line, so a call that would meet the course is taken back; whoever lies there is
+## rung for again once the race is over.
+func _make_way_for_race(meets: Callable) -> void:
+	for call: CallOut in calls.values():
+		if call.stage == CallOut.Stage.OVER or not is_instance_valid(call.car) or not meets.call(call.car):
+			continue
+		var who := call.target
+		var again := call.is_undone()
+		call.call_off()
+		if again:
+			who.set_meta(Population.AWAITED, true)  # or they would be gone once she is far off
+			_waiting[call.kind()].append([who, 0.0])
 
 
 func _on_down(victim: Node3D, _attacker: Node3D) -> void:
@@ -72,8 +87,11 @@ func _physics_process(delta: float) -> void:
 	for kind: StringName in _waiting:
 		var list: Array = _waiting[kind]
 		for i in range(list.size() - 1, -1, -1):
-			list[i][1] += 0.5
+			if game.races.running == &"":  # nobody is sent for during a race, so nobody gives up either
+				list[i][1] += 0.5
 			if not is_instance_valid(list[i][0]) or list[i][1] > PATIENCE:
+				if is_instance_valid(list[i][0]):
+					(list[i][0] as Node).remove_meta(Population.AWAITED)
 				list.remove_at(i)
 		_pause[kind] = _pause.get(kind, 0.0) - 0.5
 		if calls.has(kind) or _pause[kind] > 0.0 or list.is_empty() or game.director.mission != null or game.races.running != &"":

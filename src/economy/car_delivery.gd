@@ -48,6 +48,7 @@ var _wait := 0.0
 
 func _ready() -> void:
 	game.player.entered_car.connect(_on_entered)
+	game.races.clearing.connect(_make_way_for_race)
 
 
 ## True while a car is being driven to her.
@@ -67,7 +68,7 @@ func waits_behind(other: Car) -> bool:
 func refusal(price := PRICE) -> String:
 	if game.heat.level > 0:
 		return "Nobody will drive to you while the police want you."
-	if game.player.health.dead:
+	if game.player.health.dead or game.races.running != &"":
 		return "Not now."
 	if game.player.car:
 		return "You are on a bike already." if game.player.car is Bike else "You are in a car already."
@@ -287,7 +288,7 @@ func _held_up(car: Car) -> void:
 			else:
 				_refund("The road is blocked. Your %s is on the chart" % car.spec.noun(), sender(car))
 		return
-	var way := _find_way(WAY_AGAIN, car, _valet.road_id) if _tries < MOST_TRIES else {}
+	var way := _find_way(WAY_AGAIN, car, _valet.road_id) if _tries < MOST_TRIES and game.races.running == &"" else {}  # it might begin on the course
 	if way.is_empty():
 		_valet = null
 		var from := sender(car)
@@ -348,6 +349,20 @@ func _put_back(car: Car) -> void:
 		coming = null
 	car.get_parent().remove_child(car)
 	car.queue_free()
+
+
+## A race takes the streets: a car on its way to her would be on the course when the horn sounds. Back into its bay with it, and she
+## has her money again.
+func _make_way_for_race(meets: Callable) -> void:
+	if not is_busy():
+		return
+	var car := _valet.get_parent() as Car
+	if car.wrecked or not meets.call(car):
+		return
+	_valet = null
+	var from := sender(car)
+	_put_back(car)
+	_refund("The road is closed for a race. The %s is back in its bay" % car.spec.noun(), from)
 
 
 ## A wreck is gone for good, unless it happened before the car ever reached her, or it has papers.

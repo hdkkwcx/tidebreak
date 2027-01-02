@@ -41,6 +41,9 @@ var _served_on := -1
 
 
 func _ready() -> void:
+	game.races.clearing.connect(func(meets: Callable) -> void:
+		if is_instance_valid(call) and is_instance_valid(call.car) and meets.call(call.car):
+			call.make_way("a race", true))
 	_pause = game.population.rng.randf_range(FIRST.x, FIRST.y)
 
 

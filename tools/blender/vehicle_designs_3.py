@@ -587,6 +587,18 @@ def draw_drover(v):
     # The board over the windscreen, lit like the taxi's sign but always on when it runs.
     board = v.w("Body")
     box(board, (0, 2.775, -3.62), (1.30, 0.19, 0.12), GLOSS, 0.03, 1 if v.far else 2, euler(x=-10))
+    # It stands on a foot cut to the bow of the roof, which falls away under it to the front and the sides.
+    roof = v.shell.p.reshape(-1, 3)
+    roof = roof[(roof[:, 1] > 2.5) & (np.abs(roof[:, 2] + 3.60) < 0.3)]
+
+    def roof_at(x, z):
+        away = np.hypot(np.abs(roof[:, 0]) - abs(x), roof[:, 2] - z) + 1e-4
+        near = np.argsort(away)[:4]
+        return np.average(roof[near, 1], weights=1 / away[near])
+    x = np.linspace(-0.60, 0.60, 9)
+    for z0, z1 in ((-3.635, -3.605), (-3.605, -3.575)):
+        low = np.array([min(roof_at(a, z0), roof_at(a, z1)) for a in x]) - 0.006
+        prism(board, np.concatenate([np.stack([x, low], 1), [[0.60, 2.70], [-0.60, 2.70]]]), "z", z0, z1, GLOSS)
     if not v.far:
         flat = text_outline("HOLLIN ROAD", 0.105).reshape(-1, 2) * [1.1, 1]
         p = np.stack([-flat[:, 0], flat[:, 1], np.full(len(flat), -0.0635)], 1) @ euler(x=-10).T + [0, 2.775, -3.62]

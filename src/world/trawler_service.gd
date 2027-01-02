@@ -41,6 +41,7 @@ var hers := false  ## in Ines's hands, or nobody's: no longer going by the clock
 var crew: Array[Deckhand] = []  # skipper, deckhand
 
 var _picture := VehicleModel.new()
+var _wake: BoatWake  # of the picture
 var _plank: AnimatableBody3D
 var _plank_out := 1.0
 var _gulls: Gulls
@@ -73,6 +74,13 @@ func _ready() -> void:
 	for part in _picture.get_children():
 		if part is GeometryInstance3D and part.name != &"Far" and part.name != &"Lid":
 			(part as Node3D).visible = false  # never close enough to be looked at
+	if DisplayServer.get_name() != "headless":
+		_wake = BoatWake.new()
+		_wake.ship = _picture
+		_wake.hull = spec.body_size
+		_wake.full = Trawler.FOAMS_AT
+		_wake.lasts = Trawler.FOAM_LASTS
+		add_child(_wake)
 	_look.shape = _box
 	_look.collision_mask = 0b110
 	_gulls = Gulls.flock(9)
@@ -128,6 +136,8 @@ func _physics_process(delta: float) -> void:
 		_wait_for_another()
 	else:
 		_keep_time(delta)
+	if _wake:
+		_wake.pace = speed if _picture.visible else 0.0
 	if is_instance_valid(trawler):
 		_tend(delta)
 	else:

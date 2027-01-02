@@ -146,3 +146,4 @@ func test_a_stand_in_drives_a_round() -> void:
 	check(results.size() == 3 and results[1] == 1, "not finished: %s" % words)
 	if results.size() == 3:
 		check(results[0] / minutes > 60.0 and results[0] / minutes < 135.0, "%.0f marks a minute" % (results[0] / minutes))
+		check(results[2] >= 75, "only %d %% of the load is whole, lost at %s" % [results[2], lost])

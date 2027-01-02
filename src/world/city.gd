@@ -955,6 +955,7 @@ func _build_near(chunk: Chunk) -> void:
 	parts.signs.add_to(mesh, materials.sign)
 	parts.clear.add_to(mesh, materials.clear)
 	parts.glow.add_to(mesh, materials.glow)
+	parts.lantern.add_to(mesh, materials.lantern)
 	parts.rails.add_to(mesh, materials.rails)
 	chunk.mesh = mesh
 	for prop: StringName in chunk.trees:

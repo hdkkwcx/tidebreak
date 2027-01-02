@@ -131,7 +131,7 @@ func test_ines_works_number_three() -> void:
 	await physics_frames(120)
 	check(game.counters.offered() == &"crane" and game.counters.prompt(&"crane")[0] == &"", "she is let on a crane with no ship there")
 	check(not cab.begin(game) and not cab.is_working(), "it begins without a ship")
-	_at(7.0)
+	_at(TarrowTimes.SHIPS[TarrowCranes.SHIP].calls[0][0] + 1.0)
 	await physics_frames(60)
 	game.player.place(Transform3D(Basis.IDENTITY, cab.foot() + Vector3(0, 0.3, 0.6)))  # it has gone to its bay
 	await physics_frames(60)

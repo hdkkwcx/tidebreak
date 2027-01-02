@@ -91,7 +91,7 @@ func _ready() -> void:
 	game.population.make_car_of = func(mix: StringName) -> Car: return Car.create(BikeSpec.or_car(_rng, mix))
 	var life := game.population.life
 	life.district_at = atlas.district_at
-	life.spots_near = func(at: Vector3, reach: float) -> Array: return city_at(at).spots_near(at, reach)  # Port Maren has them at the bus stops
+	life.spots_near = func(at: Vector3, reach: float) -> Array: return city_at(at).spots_near(at, reach) + (port.ships.spots_near(at, reach) if port else [])  # Port Maren has them at the bus stops
 	life.is_deserted = game.town.is_deserted
 	life.doors_near = func(at: Vector3, reach: float) -> Array: return skelmar.doors_near(at, reach) if skelmar else []
 
@@ -274,6 +274,13 @@ func _welcome(island: SkelmarCity) -> void:
 				lift.prepare = load_around
 				add_child(lift)
 				game.counters.others[&"lift"] = lift
+			elif site.id == TarrowControl.PLACE:
+				var lift := Lift.between(site, game, TarrowControl.LIFT)
+				lift.prepare = load_around
+				add_child(lift)
+				game.counters.others[&"port_lift"] = lift
+			elif site.kind == &"port_forecourt":
+				TarrowForecourt.open_rank(atlas, site)
 		trams = TramService.new(game, day, map.trams, atlas.regions[-1])
 		add_child(trams)
 		for r in Tarrow.closed_roads(map):

@@ -42,6 +42,11 @@ func _draw_all() -> void:
 	_steps.append(_lump.bind(BoxMesh.new(), FireHose.water))
 	_steps.append(_lump.bind(BoxMesh.new(), Blaze.embers))
 	_steps.append(_lump.bind(PlaneMesh.new(), Helicopter.disc_look.bind(4)))
+	_steps.append(_lump.bind(BoxMesh.new(), PortKit.pane_look))
+	_steps.append(_lump.bind(BoxMesh.new(), PortWater.jet_look))
+	_steps.append(_lump.bind(PlaneMesh.new(), PortWater.basin_look))
+	for look: StringName in TarrowShips.looks():
+		_steps.append(_lump.bind(BoxMesh.new(), func() -> Material: return TarrowShips.looks()[look]))
 	_steps.append(func() -> void: add_child(Gulls.flock(2)))
 	for shader: Shader in [Interiors.ROOM_PAINT, Interiors.ROOM_FAR]:  # the second takes over by night, across the street
 		_steps.append(_room.bind(shader))

@@ -53,8 +53,8 @@ Skelmar), lead (Ines Varga), story, look and music.
   - *Counted,* whole races with a stand-in at Ines's wheel, eight kinds of car at seven paces: somebody stood for 2 s or more in 32 of 32 races before and in 10 of 64 after; longest 7.8 s both times. Lap times are the same. Test: `test_races_skelmar_bends`.
   - **Left:** knocked over or onto the bank, mostly by Ines's car, a rival lies there until he is set back on the road after 6 s, and that only where she cannot see it.
 - **Known causes of second tries:** `test_refuse_traffic` (cars knotted in a junction, also on `main` before 28 Dec 2026, see above) and `test_races_skelmar` (cross traffic drove onto the course at one of 14 junctions: side roads wait since pull request 58).
-- **Known cause of a second try, `test_businesses`** ("noodles: a first shift pays 405", seen once on GitHub, 2 Jan 2027): `work_a_shift` allows 400 marks, a limit made for plain pay, but there the noodle bar is Ines's own (pay x1.2) and Suvi a close friend (tips x1.3). Orders are drawn at random, and a rich draw goes over it:
-  15 of 4000 shifts, about 1 in 270 (worked out with a copy of the rules, not played; highest 424, at plain pay 338). Nothing is wrong with the pay. The limit stays until the user has decided whether it may follow the pay (400 x `pay_rate`).
+- **Mended, `test_businesses`** ("noodles: a first shift pays 405", seen once on GitHub, 2 Jan 2027): `work_a_shift` allows 400 marks, a limit made for plain pay, but there the noodle bar is Ines's own (pay x1.2) and Suvi a close friend (tips x1.3). Orders are drawn at random, and a rich draw goes over it:
+  15 of 4000 shifts, about 1 in 270 (worked out with a copy of the rules, not played; highest 424, at plain pay 338). Nothing is wrong with the pay. The limit is 480 there since 2 Jan 2027, decided by the user, and 400 everywhere else.
 - **What has come off a car no longer stops anybody** (2 Jan 2027, the player notices it): a lost door, bumper or bonnet, the broken arm of the bridge and the broken boom at Sollen Field did not look out for vehicles, and the physics then takes a thing for immovable.
   At 47 km/h a door stopped hatch, saloon, fire engine and road bike dead, a bumper threw a car 1 m into the air. Now cars keep 97 to 100 % of their speed, the road bike 91 to 94 %. The port's carrier and forklift roll over a door too, and the carrier sets a container down on one
   (before, it stood on the door and said the ground was uneven). Whoever makes a loose body gives it `collision_mask` with vehicles in it. Tests: `test_loose_parts`, `test_port_vehicles`, `test_bridge`, `test_garrison`.
@@ -219,8 +219,9 @@ The bus line was merged although `test_rounds` had passed only on GitHub's secon
 Jams at six places of the bus line, six runs of nine minutes each: 8 before (1, 2, 0, 5, 0, 0) and 8 after (2, 5, 0, 0, 0, 1). The runs differ so much that three are too few to compare by.
 Both runs with 5 had them at one junction, the one by (-40, 320): cars from its side roads stand face to face in the middle. It did that before the buses too; the cause is not looked for.
 
-**To do: `test_fire_house` fails now and then** ("137 marks a minute at the first grade", then 141; the test allows 75 to 135): on `main` at 14:20 UTC on 28 Dec 2026 (GitHub run 52313928619) and with pull request 55, both times passed on the second try.
-On the Mac the three shifts gave 90, 109 and 103. The cause is not looked for: either some calls are quicker than the pay reckons with, or the limit is too narrow for the calls that can come.
+**Known cause of a second try, `test_fire_house`** ("137 marks a minute at the first grade", then 141; the test allows 75 to 135; `main` on 28 Dec 2026, GitHub run 52313928619, and pull request 55).
+A fire is paid by its distance from the fire house, but the second drive begins at the first fire, so a second fire close to the first pays well for a short drive. 72 whole shifts on 2 Jan 2027: 90 to 136 marks a minute, 103 in the middle, one over 135.
+**The pay stays as it is** (decided by the user, 2 Jan 2027, against paying the metres really driven), and so does the limit: the test can still fail about once in 70 shifts.
 
 **`test_bus_people` failed now and then** ("hurt 5"): mended on 28 Dec 2026, see "Traffic gets free again".
 

@@ -404,5 +404,5 @@ func test_work_in_a_house_of_her_own() -> void:
 	for one: Shift in [plain, own, best]:
 		one.free()
 	book.add(&"shifts_noodles", -20)
-	await work_a_shift(&"noodles")
+	await work_a_shift(&"noodles", 480)  # her own house pays 1.2 times as much
 	check(trade.going_on().any(func(one: Dictionary) -> bool: return one.words == "You lent a hand"), "nobody noticed that she helped")

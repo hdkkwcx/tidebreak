@@ -24,9 +24,13 @@ var _wait := 0.0
 
 
 func _ready() -> void:
+	if port.game:
+		port.game.player.exited_car.connect(func(car: Car) -> void:
+			if car is HarbourTug:
+				tie_up(car as HarbourTug))
 	for entry in MOORED:
 		var made := TarrowSmallDesigns.build(entry[2], entry[3])
-		var at := berth(entry[0], entry[1], made.hull.half, made.hull.draft, entry[4])
+		var at := berth(entry[0], entry[1], made.hull.half, 0.0, entry[4])
 		var node := MeshInstance3D.new()
 		node.mesh = TarrowShips._mesh(made.big, TarrowShips.looks()[&"near"])
 		node.visibility_range_end = SHOWN
@@ -122,6 +126,25 @@ func _tend_tug() -> void:
 		tug.transform = at
 		port.game.add_child(tug)
 		tug.moor()
+
+
+## Puts a lighter into the water, held by ropes until something pulls it away. y does not matter: it floats.
+func put_lighter(at: Transform3D) -> TowBarge:
+	var barge := TowBarge.create()
+	barge.transform = Transform3D(Basis(Vector3.UP, at.basis.get_euler().y), Vector3(at.origin.x, Sea.height(at.origin.x, at.origin.z) - TowBarge.DRAFT, at.origin.z))
+	port.game.add_child(barge)
+	barge.moor()
+	return barge
+
+
+## Takes it away again, and the hawser off it.
+func take_lighter(barge: TowBarge) -> void:
+	if not is_instance_valid(barge):
+		return
+	for node in get_tree().get_nodes_in_group("tugs"):
+		if (node as HarbourTug).towed == barge:
+			(node as HarbourTug).unhook()
+	barge.queue_free()
 
 
 ## Lets a tug lie still when she leaves it beside a quay of this port. Called when she gets out.

@@ -11,7 +11,7 @@ const SOLID := 520.0
 const LOOK_EVERY := 0.1  # seconds between two looks at wakes, bodies and who is aboard
 const ASHORE := 0.15  # hours before she sails that visitors are told to go
 const TUG := &"harbour_tug"
-const HOOK := Vector3(0, 4.3, 3.0)  # on a tug, above its keel
+const TUG_SOLID := 220.0
 
 var port: TarrowPort
 
@@ -39,11 +39,13 @@ class Vessel:
 
 var vessels: Dictionary[StringName, Vessel] = {}
 var gangways: TarrowGangways
+var craft: TarrowCraft  ## the small boats, and the tug for anybody to take
 
 var _tugs: Array[VehicleModel] = []
 var _washes: Array[MeshInstance3D] = []
 var _tug_was: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]
-var _hawsers: Array[MeshInstance3D] = []
+var _hawsers: Array[TowLine] = []
+var _tug_bodies: Array[AnimatableBody3D] = []
 var _jobs: Dictionary[StringName, int] = {}
 var _ready_parts: Dictionary[StringName, Array] = {}  # ship -> [full, light], put there by a worker
 var _lock := Mutex.new()
@@ -84,12 +86,18 @@ func _ready() -> void:
 	gangways = TarrowGangways.new()
 	gangways.ships = self
 	add_child(gangways)
+	craft = TarrowCraft.new()
+	craft.port = port
+	add_child(craft)
 
 
 func _exit_tree() -> void:
 	for id in _jobs:
 		WorkerThreadPool.wait_for_task_completion(_jobs[id])
 	_jobs.clear()
+	for body: Node in _tug_bodies + vessels.values().map(func(one: Vessel) -> Node: return one.body):
+		if body and not body.is_inside_tree():
+			body.queue_free()
 
 
 # --- Where they are -------------------------------------------------------------------------------------------------
@@ -476,11 +484,18 @@ func _build_tugs() -> void:
 		var wash := TarrowWake.wash()
 		add_child(wash)
 		_washes.append(wash)
-		var rope := MeshInstance3D.new()
-		rope.mesh = Boat._rope_mesh()
-		rope.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		rope.visibility_range_end = 700.0
-		rope.visible = false
+		var body := AnimatableBody3D.new()
+		body.sync_to_physics = false
+		body.collision_layer = 1
+		body.collision_mask = 0
+		body.set_meta(&"underfoot", &"metal")
+		for points in tug.hulls:
+			var shape := ConvexPolygonShape3D.new()
+			shape.points = points
+			City._shape(body, shape, Transform3D.IDENTITY)
+		_tug_bodies.append(body)
+		var rope := TowLine.new()
+		rope.thick = 0.07
 		add_child(rope)
 		_hawsers.append(rope)
 
@@ -524,15 +539,21 @@ func _move_tugs(day: int, hour: float) -> void:
 			if _wait == LOOK_EVERY:  # foam behind it while it runs, pulls or pushes
 				_washes[i].visible = on[2] or Vector2(p.x - _tug_was[i].x, p.z - _tug_was[i].z).length() > 1.5 * LOOK_EVERY
 				_tug_was[i] = p
+				var close := port.game != null and port.game.player.global_position.distance_to(p) < TUG_SOLID
+				if close != _tug_bodies[i].is_inside_tree():
+					if close:
+						tug.add_child(_tug_bodies[i])
+					else:
+						tug.remove_child(_tug_bodies[i])
 			_washes[i].global_transform = flat(at)
 			tug.global_transform = at
-			_hawsers[i].visible = on[2]
-			if on[2]:
+			_hawsers[i].visible = false
+			if on[2] and vessels[work[0]].node.visible:
 				var hull := parts(work[0]).hull
 				var ship: Node3D = vessels[work[0]].node
-				var from := at * HOOK
+				var from := at * HarbourTug.HOOK
 				var to := ship.global_transform * Vector3(0, hull.top + 1.0, hull.stem(hull.top) + 1.0 if k == 0 else hull.stern(hull.top) - 0.5)
-				_hawsers[i].global_transform = Transform3D(Basis.looking_at(to - from, Vector3.UP).scaled_local(Vector3(5, 5, from.distance_to(to))), from)
+				_hawsers[i].draw(from, to, from.distance_to(to) + 0.35)
 
 
 # --- Looks ----------------------------------------------------------------------------------------------------------

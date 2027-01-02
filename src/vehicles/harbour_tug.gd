@@ -40,6 +40,9 @@ func hook(node: Node3D) -> bool:
 	if (global_transform * HOOK).distance_to(_held_at(node)) > LINE + THROW:
 		return false
 	towed = node
+	if towed.has_method(&"cast_off"):
+		towed.call(&"cast_off")
+	cast_off()
 	sleeping = false
 	towed.sleeping = false
 	return true
@@ -61,8 +64,7 @@ func _held_at(node: Node3D, xf := Transform3D.IDENTITY) -> Vector3:
 	return at * (node.call(&"tow_point", at.affine_inverse() * (global_transform * HOOK)) as Vector3) if node.has_method(&"tow_point") else at.origin
 
 
-func _physics_process(delta: float) -> void:
-	super(delta)
+func _physics_process(_delta: float) -> void:
 	if towed == null:
 		return
 	if not is_towing() or wrecked:

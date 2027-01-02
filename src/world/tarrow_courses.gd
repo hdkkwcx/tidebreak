@@ -154,7 +154,7 @@ static func world(place: Vector2, turn: float) -> Transform3D:
 
 ## Where a tug of the pair, 0 at the bow and 1 at the stern, lies when nobody needs it.
 static func tug_home(number: int) -> Array:
-	return [HOME + Vector2(([1, 0, 3, 2][number] - 1.5) * 31.0, 0.0), deg_to_rad(90.0)]  # who comes back first lies further in
+	return [Vector2([-1158.0, -1184.0, -1072.0, -1098.0][number], HOME.y), deg_to_rad(90.0)]  # who comes back first lies further in; the gap is for PortJobs.skiff_berth()
 
 
 ## Parts of the manoeuvre at which a tug [casts off from home, is with its ship, lets go, sets out for home, is there]. Below 0 and above 1 the ship lies
@@ -214,6 +214,8 @@ static func tug_at(ship: StringName, doing: StringName, t: float, aft: bool) -> 
 	var coming: bool = t < hours[1]
 	var u: float = inverse_lerp(hours[0], hours[1], t) if coming else inverse_lerp(hours[4], hours[3], t)
 	var over: Vector2 = FORMS[ship].via
+	if ship == &"grain_ship" and aft and not coming and doing == &"arriving":
+		over = Vector2(-1250, 1960)  # wide of the corner of the pier
 	if coming and doing == &"arriving":
 		over = Vector2(-850, 1770) if ship == &"liner" and aft else Vector2(-1120, 1880) if aft else Vector2(-1180, 1880) if ship != &"liner" else Vector2(-1060, 1870)
 	if coming:  # it makes for where the ship will be, and only falls in with her at the end

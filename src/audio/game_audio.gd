@@ -13,6 +13,7 @@ const ENGINES := {
 	&"tern": &"four", &"warden": &"six", &"dunlin": &"outboard", &"trawler": &"slow_diesel",
 	&"scooter": &"single", &"road_bike": &"twin",
 	&"box_van": &"diesel", &"trail_car": &"four_real", &"refuse_lorry": &"truck_real", &"delivery_cart": &"single", &"city_bus": &"truck_real", &"tractor": &"truck_real",
+	&"straddle_carrier": &"truck_real", &"forklift": &"diesel",
 }
 ## Starts that differ from the one named after the engine.
 const STARTS := {&"saloon": &"engine_quiet_real_start", &"pickup": &"engine_diesel_real_start", &"van": &"engine_diesel_real_start", &"taxi": &"engine_diesel_real_start",

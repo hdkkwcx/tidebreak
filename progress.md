@@ -53,6 +53,8 @@ Skelmar), lead (Ines Varga), story, look and music.
   - *Counted,* whole races with a stand-in at Ines's wheel, eight kinds of car at seven paces: somebody stood for 2 s or more in 32 of 32 races before and in 10 of 64 after; longest 7.8 s both times. Lap times are the same. Test: `test_races_skelmar_bends`.
   - **Left:** knocked over or onto the bank, mostly by Ines's car, a rival lies there until he is set back on the road after 6 s, and that only where she cannot see it.
 - **Known causes of second tries:** `test_refuse_traffic` (cars knotted in a junction, also on `main` before 28 Dec 2026, see above) and `test_races_skelmar` (cross traffic drove onto the course at one of 14 junctions: side roads wait since pull request 58).
+- **Known cause of a second try, `test_businesses`** ("noodles: a first shift pays 405", seen once on GitHub, 2 Jan 2027): `work_a_shift` allows 400 marks, a limit made for plain pay, but there the noodle bar is Ines's own (pay x1.2) and Suvi a close friend (tips x1.3). Orders are drawn at random, and a rich draw goes over it:
+  15 of 4000 shifts, about 1 in 270 (worked out with a copy of the rules, not played; highest 424, at plain pay 338). Nothing is wrong with the pay. The limit stays until the user has decided whether it may follow the pay (400 x `pay_rate`).
 - **What has come off a car no longer stops anybody** (2 Jan 2027, the player notices it): a lost door, bumper or bonnet, the broken arm of the bridge and the broken boom at Sollen Field did not look out for vehicles, and the physics then takes a thing for immovable.
   At 47 km/h a door stopped hatch, saloon, fire engine and road bike dead, a bumper threw a car 1 m into the air. Now cars keep 97 to 100 % of their speed, the road bike 91 to 94 %. The port's carrier and forklift roll over a door too, and the carrier sets a container down on one
   (before, it stood on the door and said the ground was uneven). Whoever makes a loose body gives it `collision_mask` with vehicles in it. Tests: `test_loose_parts`, `test_port_vehicles`, `test_bridge`, `test_garrison`.
@@ -62,9 +64,9 @@ Skelmar), lead (Ines Varga), story, look and music.
   into a gap with no way out, and the hose is held 6.2 m from the middle of a turned wreck.
 - **A van went round a scooter that was not in its way** (`test_rounds`, "room is still kept behind it"; mended 2 Jan 2027): `Rescue.in_the_way` looked straight ahead where the lane bends, and took everything for an obstacle whose middle was within 2.6 m, however narrow. It measures along the lane now, with real widths.
   It also missed what stood in the lane behind a bend. Counted at the first stop, 160 times each: 4 on `main` before pull request 72, 4 with it, 0 after the repair. It holds for every vehicle that leaves a stop: fire engine, ambulance, school bus, vans, refuse lorry.
-- **Tests that fail now and then:** `test_field_forces` (the patrol got only 9 to 15 m;
-  mended 27 Dec: it set out towards a stop behind it and backed off the ground that was there; 6 of 6 since),
-  `test_races_skelmar` (a car left on the course; also on `main` before the armour, 1 run in 6) and `test_delivery_to_places_3` (once on GitHub on 26 Dec 2026, passed on the second try).
+- **Counted and off the list** (2 Jan 2027, `main` at d10c50b, whole files in fresh processes, two at a time): `test_field_forces` ("the patrol has gone 9 m", mended 27 Dec) 0 of 64, the patrol drives 38 to 45 m where the test asks for 15;
+  `test_races_skelmar` ("a car is left on the course", 1 run in 6 before side roads waited, pull request 58) 0 of 64.
+- **Failed now and then, cause mended, failure not seen again:** `test_delivery_to_places_3` (once on GitHub on 26 Dec 2026, passed on the second try).
   The delivery did not stop short, as this note said: the car came, 7 m away as usual there, but **damaged** ("race_long_way: 7 m away, health 890"; part 1 on 28 Dec: 882). Driven again and again: others hit it at junction 53 by (-506, 718), in 4 of 60 trips, down to 91 % health.
   With the sharp corners of pull request 69: 1 of 98, 96.5 %.
 - **`test_boats`, "no launch came near":** mended 2 Jan 2027 (pull request 70). The launches had arrested her and gone home before the test looked.

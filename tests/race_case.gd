@@ -95,6 +95,7 @@ func _drive(id: StringName, kind: StringName, skill := 0.92) -> void:
 	var drivers := races._drivers.duplicate()
 	var times: Dictionary[String, float] = {}
 	var behind: Dictionary[String, float] = {}
+	var states: Dictionary[String, String] = {}
 	var idle: Dictionary[Node, float] = {}
 	var longest := 0.0
 	var where := ""
@@ -114,10 +115,11 @@ func _drive(id: StringName, kind: StringName, skill := 0.92) -> void:
 			idle[who] = idle.get(who, 0.0) + 0.1 if absf((who as Car).speed) < 1.0 and not (who as Car).freeze else 0.0
 			if idle[who] > longest:
 				longest = idle[who]
-				where = "%s at %s" % [(who as Car).get_meta(&"rival", "Ines"), (who as Car).global_position.round()]
+				where = "%s %s" % [(who as Car).get_meta(&"rival", "Ines"), _state(who)]
 		for i in drivers.size():
 			if is_instance_valid(drivers[i]) and races.running == id and not times.has(Races.NAMES[i]):
 				behind[Races.NAMES[i]] = drivers[i].progress
+				states[Races.NAMES[i]] = _state(drivers[i].get_parent())
 	await physics_frames(5)
 	var note: Dictionary = _world.game.profile.races.get(id, {})
 	check(not note.is_empty(), "%s: she never finishes" % id)
@@ -128,9 +130,27 @@ func _drive(id: StringName, kind: StringName, skill := 0.92) -> void:
 	for name: String in behind:
 		if not times.has(name):
 			words.append("%s %.0f m behind" % [name, length - behind[name]])
-			check(length - behind[name] < length * 0.3, "%s: %s is only at %.0f of %.0f m" % [id, name, behind[name], length])
+			check(length - behind[name] < length * 0.3, "%s: %s is only at %.0f of %.0f m, %s" % [id, name, behind[name], length, states[name]])
 	check(missed < 3, "%s: she missed the marks %d times" % [id, missed])
 	print("RACE %s, %.0f m, place %d: %s%s" % [id, length, note.get("place", 0), ", ".join(words), ", went back for marks %d times" % missed if missed else ""])
+
+
+## Where a car is, how much of it is left and what it touches, to tell from a log why it stands.
+func _state(car: Car) -> String:
+	var box := BoxShape3D.new()
+	box.size = car.body_size + Vector3(0.4, -0.4, 0.4)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = box
+	query.collision_mask = 0b1111
+	query.exclude = [car.get_rid()]
+	query.transform = car.global_transform.orthonormalized().translated_local(Vector3.UP)
+	var touches: Array[String] = []
+	for hit in car.get_world_3d().direct_space_state.intersect_shape(query, 6):
+		var what := hit.collider as Node3D
+		var name := String((what as Car).get_meta(&"rival", (what as Car).spec.id)) if what is Car else "%s of %s" % [what.get_class(), what.get_parent().name]
+		if name not in touches:
+			touches.append(name)
+	return "at %s, health %.0f%s%s, touches %s" % [car.global_position.round(), car.health, ", wrecked" if car.wrecked else "", ", on its side" if car.global_basis.y.y < 0.5 else "", touches]
 
 
 ## Knocked wide, she can pass outside a pair of marks. A player sees that and turns round; the stand-in only knows the road ahead.

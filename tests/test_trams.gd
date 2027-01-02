@@ -1,6 +1,8 @@
 extends TramCase
 ## The trams of Skelmar: their lines, their hours, what they stop for, and a ride from one stop to the next.
 
+static var _plans: Dictionary[StringName, PackedVector2Array] = {}  # of the tram and of each kind of vehicle, as seen from above
+
 
 func _init() -> void:
 	save = "user://trams_test.save"
@@ -641,6 +643,57 @@ func test_trams_set_out_and_come_home() -> void:
 	await _end()
 
 
+## Whether a tram and a car touch, seen from above and by the shapes they collide with: a scooter is narrow, a lorry wide and long.
+func _touch(tram: Tram, car: Car) -> bool:
+	if not _plans.has(&"tram"):
+		_plans[&"tram"] = _seen_from_above(tram.model.hulls)
+	if not _plans.has(car.spec.id):
+		var hulls: Array[PackedVector3Array] = []
+		for child in car.get_children():
+			if child is CollisionShape3D and child.shape is ConvexPolygonShape3D:
+				hulls.append(child.transform * (child.shape as ConvexPolygonShape3D).points)
+		_plans[car.spec.id] = _seen_from_above(hulls)
+	return not Geometry2D.intersect_polygons(_laid(_plans[&"tram"], tram.global_transform), _laid(_plans[car.spec.id], car.global_transform)).is_empty()
+
+
+func _seen_from_above(hulls: Array[PackedVector3Array]) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for hull in hulls:
+		for p in hull:
+			points.append(Vector2(p.x, p.z))
+	return Geometry2D.convex_hull(points)
+
+
+func _laid(plan: PackedVector2Array, at: Transform3D) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for p in plan:
+		var q := at * Vector3(p.x, 0, p.y)
+		out.append(Vector2(q.x, q.z))
+	return out
+
+
+## The measure of the test below: a scooter may pass where a lorry would scrape along.
+func test_each_vehicle_is_as_wide_as_it_is() -> void:
+	var tram := Tram.new()
+	add_child(tram)
+	for row: Array in [[&"scooter", 1.7, 1.4], [&"saloon", 2.25, 2.0], [&"lorry", 2.5, 2.25], [&"city_bus", 2.6, 2.3]]:
+		var car := Car.create(row[0])
+		car.freeze = true
+		add_child(car)
+		car.global_position = Vector3(row[1], 0, 3)
+		check(not _touch(tram, car), "a %s %.2f m beside the tram's middle is said to touch it" % [row[0], row[1]])
+		car.global_position = Vector3(row[2], 0, 3)
+		check(_touch(tram, car), "a %s %.2f m beside the tram's middle is said not to touch it" % [row[0], row[2]])
+		var ends := 7.0 + car.body_size.z * 0.5
+		car.global_position = Vector3(0, 0, ends + 0.2)
+		check(not _touch(tram, car), "a %s behind the tram is said to touch it" % row[0])
+		car.global_position = Vector3(0, 0, ends - 0.3)
+		check(_touch(tram, car), "a %s with its nose in the tram is not seen" % row[0])
+		car.queue_free()
+	tram.queue_free()
+	await get_tree().process_frame
+
+
 func test_trams_and_cars_never_share_a_place() -> void:
 	var world := await _start(6, 8.0)
 	var trams := world.trams
@@ -653,12 +706,12 @@ func test_trams_and_cars_never_share_a_place() -> void:
 			moved[tram] = maxf(moved.get(tram, 0.0), tram.speed)
 			var body := _outline(tram.global_transform, 1.12, TramLines.NOSE - 0.15)
 			for car in world.game.population.cars:
-				if not is_instance_valid(car) or car.global_position.distance_to(tram.global_position) > 12.0 or absf(car.global_position.y - tram.global_position.y) > 3.0:
+				if not is_instance_valid(car) or car.global_position.distance_to(tram.global_position) > 14.0 or absf(car.global_position.y - tram.global_position.y) > 3.0:
 					continue
-				met += 1
-				var shell := _outline(car.global_transform, 0.84, 2.0)
-				if not Geometry2D.intersect_polygons(body, shell).is_empty():
-					touched[[tram, car]] = "%s at %s, tram %.1f m/s, car %.1f m/s" % [tram.line.number, tram.global_position, tram.speed, car.linear_velocity.length()]
+				if car.global_position.distance_to(tram.global_position) < 12.0:
+					met += 1
+				if _touch(tram, car):
+					touched[[tram, car]] = "%s at %s, tram %.1f m/s, %s %.1f m/s" % [tram.line.number, tram.global_position, tram.speed, car.spec.id, car.linear_velocity.length()]
 			for other in trams.real:
 				if other != tram and other.global_position.distance_to(tram.global_position) < 15.0:
 					check(Geometry2D.intersect_polygons(body, _outline(other.global_transform, 1.12, TramLines.NOSE - 0.15)).is_empty(), "two trams in one place at %s" % tram.global_position)

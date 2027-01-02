@@ -322,6 +322,7 @@ func test_she_works_one_and_it_comes_back() -> void:
 	await physics_frames(120)
 	check(not is_instance_valid(lifter) and not is_instance_valid(box), "it stands about for ever")
 	await _go(Tarrow.quay(&"containers", 360.0, 28.0).origin + Vector3.UP * 0.3)
+	check(CarShop.is_lent(stand.here), "the garage would keep it")
 	check(stand.here is Lifter and stand.here.global_position.distance_to(stand.at.origin) < 0.12, "none is back in its place")
 	check(fleet.stands.filter(func(one: TarrowFleet.Stand) -> bool: return one.what == &"box" and one.here == null).is_empty(), "the containers are not back")
 	_close()

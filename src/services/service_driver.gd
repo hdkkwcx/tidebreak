@@ -59,6 +59,25 @@ func _lay_on(leg: Dictionary, from: float, to: float, lane: int) -> void:
 		_path.append(graph.lane_transform(leg.road, leg.from_a, mini(lane, road.lanes - 1), lerpf(a, b, float(i) / steps)).origin)
 
 
+## Whether what is left of its way meets a place. `there`: Callable(at) -> bool.
+func comes_by(there: Callable) -> bool:
+	return _meets(_path, there)
+
+
+## Looks between the points as well: over a junction they lie far apart.
+func _meets(points: PackedVector3Array, there: Callable) -> bool:
+	if points.is_empty():
+		return false
+	var from := _car.global_position if _car else points[0]
+	for to in points:
+		var steps := maxi(ceili(from.distance_to(to) / 3.0), 1)
+		for i in steps:
+			if there.call(from.lerp(to, float(i + 1) / steps)):
+				return true
+		from = to
+	return false
+
+
 func _ready() -> void:
 	_car = get_parent() as Car
 	_car.engine_on = true

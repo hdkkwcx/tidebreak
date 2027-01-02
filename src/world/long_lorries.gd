@@ -38,6 +38,7 @@ func _init(on: Game, map: WorldMap, before := "S.") -> void:
 	for at in back:
 		graph.setbacks[at] = maxf(back[at], graph.setbacks.get(at, 0.0))
 	_rng.randomize()
+	game.races.clearing.connect(_make_way_for_race)
 
 
 static func most(at: float) -> int:
@@ -82,6 +83,12 @@ func remove(pair: Pair) -> void:
 		pair.trailer.queue_free()
 	if is_instance_valid(pair.tractor):
 		pair.tractor.queue_free()
+
+
+func _make_way_for_race(meets: Callable) -> void:
+	for pair: Pair in pairs.duplicate():
+		if is_instance_valid(pair.tractor) and is_instance_valid(pair.trailer) and pair.tractor.driver == null and (meets.call(pair.tractor) or meets.call(pair.trailer)):
+			remove(pair)
 
 
 ## Somebody has taken it, or it is wrecked: from now on two vehicles like any others.

@@ -268,7 +268,7 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `game.races` (`src/missions/races.gd`): `RACES` holds the courses; `offered()`, `refusal(id)`, `enter(id)`, `prize(id, place)`. `RaceDriver` and `BoatRacer` drive the
   rivals, and carry them along the course where no streets are loaded. Best places and times are in `profile.races`. `curtain(1.0)` darkens the screen, `curtain(0.0)` clears it.
 - `SkelmarRaces.RACES` holds Skelmar's six, laid once that island is there. Ask `Races.course(id)` and `known()` instead of `RACES`, and `closed_now(id)` for hours, tide and
-  shut roads. While one is on, `holds(road)` keeps traffic, trams, tolls and the causeway gates off its course (`roads_taken` tells them). Junctions of Skelmar are written "S.name".
+  shut roads. While one is on, `holds(road)` keeps traffic, trams, tolls and the causeway gates off its course (`roads_taken` tells them). Before that `clearing(meets)` goes out behind the curtain: whoever has vehicles out that Population does not know takes back those for which `meets` is true. Junctions of Skelmar are written "S.name".
 - `Car.town = VehicleModel.TOWN`, set before the car is added, gives a patrol car the lettering of the Skelmar Constabulary.
 - `game.letters` (`src/missions/letters.gd`): the texts and spots are in `LettersText.ALL`, found ones in `profile.letters`, gifts given in `profile.letter_gifts`.
 

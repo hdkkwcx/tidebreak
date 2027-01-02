@@ -30,6 +30,10 @@ func _init() -> void:
 	pace = 4.5
 
 
+func comes_by(there: Callable) -> bool:
+	return _meets(_line.slice(_at), there)
+
+
 func _ready() -> void:
 	super()
 	_car.handbrake = false

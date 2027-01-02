@@ -463,6 +463,18 @@ func _vanish() -> void:
 	queue_free()
 
 
+## Taken back unseen, with the crew and whatever they have out.
+func call_off() -> void:
+	_forget_target()
+	TrafficDriver.kept_clear.erase(car)
+	_end()
+
+
+## Whether whoever it is for still needs somebody.
+func is_undone() -> bool:
+	return stage != Stage.LEAVING and not _is_over()
+
+
 func _forget_target() -> void:
 	if is_instance_valid(target):
 		target.remove_meta(Population.AWAITED)

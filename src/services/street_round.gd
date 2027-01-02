@@ -139,10 +139,10 @@ func _leave_car() -> void:
 
 
 ## A race is about to use the street, or a car for Ines cannot get past: gone at once if nobody looks, or else as soon as may be.
-func make_way(why := "a race") -> void:
+func make_way(why := "a race", unseen := false) -> void:
 	if stage == Stage.OVER:
 		return
-	if not game.population._in_view(car.global_position):
+	if unseen or not game.population._in_view(car.global_position):
 		_vanish()
 	elif stage == Stage.DRIVING:
 		trouble = why

@@ -36,9 +36,9 @@ func test_rivals_get_round_the_hairpins_without_standing() -> void:
 			if pairs.size() == PAIRS and pairs.all(func(pair: Dictionary) -> bool: return pair.cars.is_empty()):
 				break
 		for pair in pairs:
-			print("     %s at %.0f: stood %.1f s" % [pair.what, from, pair.longest])
+			print("     %s at %.0f: stood %.1f s" % [pair.what, from, pair.most])
 			check(pair.cars.is_empty(), "%s at %.0f never get round" % [pair.what, from])
-			check(pair.longest < 1.0, "%s at %.0f: one stands for %.1f s, %s" % [pair.what, from, pair.longest, pair.where])
+			check(pair.most < 1.0, "%s at %.0f: one stands for %.1f s in all, %s" % [pair.what, from, pair.most, pair.where])
 			for driver: RaceDriver in pair.cars:
 				driver.get_parent().queue_free()
 		await physics_frames(3)
@@ -54,10 +54,10 @@ func _pair(line: RaceLine, from: float, number: int, rng: RandomNumberGenerator)
 	var pace := rng.randf_range(14.0, 21.0)
 	var cars: Array[RaceDriver] = [_send(line, first, from, rng.randf_range(0.3, 1.2), pace, rng.randf_range(0.9, 1.0)),
 		_send(line, second, from - gap, rng.randf_range(-3.0, -2.2), pace, rng.randf_range(0.9, 1.0))]
-	return {"what": "%s and %s, %.0f m apart" % [first, second, gap], "cars": cars, "stood": {}, "longest": 0.0, "where": ""}
+	return {"what": "%s and %s, %.0f m apart" % [first, second, gap], "cars": cars, "stood": {}, "most": 0.0, "where": ""}
 
 
-## Notes who stands, and takes away who is round the bend.
+## Adds up how long each one stands, and takes away who is round the bend.
 func _watch(pair: Dictionary, from: float) -> void:
 	for driver: RaceDriver in pair.cars.duplicate():
 		var car := driver._car
@@ -65,9 +65,10 @@ func _watch(pair: Dictionary, from: float) -> void:
 			pair.cars.erase(driver)
 			car.queue_free()
 			continue
-		pair.stood[car] = pair.stood.get(car, 0.0) + 0.1 if absf(car.speed) < 1.0 else 0.0
-		if pair.stood[car] > pair.longest:
-			pair.longest = pair.stood[car]
+		if absf(car.speed) < 1.0:
+			pair.stood[car] = pair.stood.get(car, 0.0) + 0.1
+		if pair.stood.get(car, 0.0) > pair.most:
+			pair.most = pair.stood[car]
 			pair.where = _state(car)
 
 

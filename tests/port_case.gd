@@ -40,7 +40,7 @@ func _walk(site: WorldMap.Site, points: Array, frames := 2400) -> String:
 		var left := _here(site) - to
 		if Vector2(left.x, left.z).length() > 1.0:
 			return "stuck at %s on the way to %s" % [_here(site), to]
-		if absf(left.y) > 0.5:
+		if absf(left.y) > 0.3:
 			return "at %s, and not at the height of %s" % [_here(site), to]
 	return ""
 

@@ -117,6 +117,13 @@ func _stop(at: Transform3D, low: Vector3, high: Vector3, made_of := &"stone") ->
 	_parts.boxes.append([_xf * at * Transform3D(Basis.IDENTITY, (low + high) * 0.5), high - low, made_of])
 
 
+## Solid ground in the shape of a disc of 16 sides, for floors that SiteKit.column would leave without an edge.
+func slab(at: Vector3, radius: float, y0: float, y1: float) -> void:
+	var half := radius * tan(PI / 16.0)
+	for i in 8:
+		_stop(on_ring(at, TAU * i / 16.0, 0.0), Vector3(-half, y0, -radius), Vector3(half, y1, radius))
+
+
 ## A small dome of copper under a ball and a spike of brass.
 func cupola(at: Vector3, radius: float, tall: float, sides := 20, spike := 2.4) -> void:
 	hoop(at, radius * 0.8, radius * 1.12, -0.25, 0.0, sides, TRIM)

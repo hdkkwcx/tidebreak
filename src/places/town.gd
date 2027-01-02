@@ -45,7 +45,7 @@ const STORY_ROOMS: Array[StringName] = [&"law_courts", &"library", &"grand_hotel
 ## What each newer place does, by class. A part is reached with part(CabOffice).
 var parts: Array[TownPart] = [CabOffice.new(), FireHouse.new(), CarDealer.new(), ParcelDesk.new(),
 	Cinema.new(), RecordShop.new(), BookShop.new(), BasaltRoom.new(), Businesses.new(), Evenings.new(),
-	Bank.new(), BankJob.new(), Courts.new(), MarketHall.new(), Library.new(), Guests.new(), Brigade.new(),
+	Bank.new(), BankJob.new(), Courts.new(), MarketHall.new(), Library.new(), Guests.new(), Brigade.new(), PortHouses.new(),
 	SideStories.new(), Happenings.new(), Closeness.new()]
 var book: TownBook:
 	get: return TownBook.of(game.profile)

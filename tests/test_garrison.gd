@@ -88,6 +88,8 @@ func test_a_uniform_and_a_lorry_pass_but_a_theft_does_not() -> void:
 			car.linear_velocity = Vector3(16, 0, 0)
 			await physics_frames(90)
 			check(gate.broken and garrison.state == Garrison.State.ALARM, "she drives through and nobody minds: broken %s, state %d, car at %s" % [gate.broken, garrison.state, car.global_position - gate.global_position])
+			var loose := gate.get_children().filter(func(node: Node) -> bool: return node is RigidBody3D)
+			check(loose.size() == 1 and (loose[0] as RigidBody3D).collision_mask & (1 << 2) != 0, "the broken boom does not give way to cars: whoever drives into it stops dead")
 		game.player.leave_car()
 		car.queue_free()
 		await physics_frames(5)

@@ -201,6 +201,61 @@ func test_the_forklift() -> void:
 	check(high.global_basis.y.y > 0.9999, "it leans")
 
 
+## A door that another car has lost, lying at a place.
+func _door(at: Vector3) -> RigidBody3D:
+	var wreck := Car.create(&"hatch")
+	wreck.position = Vector3(40, 0.1, 40)
+	_plate.add_child(wreck)
+	await physics_frames(2)
+	wreck.damage.throw_panel(&"DoorL", Vector3.ZERO)
+	var door := _plate.get_child(-1) as RigidBody3D
+	wreck.free()
+	door.global_transform = Transform3D(Basis.IDENTITY, _plate.to_global(at))
+	door.linear_velocity = Vector3.ZERO
+	door.angular_velocity = Vector3.ZERO
+	return door
+
+
+## What lies about in the yard is pushed away or driven over, and nobody refuses to set a container down for it.
+func test_a_lost_door_is_no_trouble() -> void:
+	for type in TYPES:
+		for laden: bool in [false, true]:
+			var lifter := await _lifter(type)
+			if laden:
+				_load(&"box" if type == &"straddle_carrier" else &"pallet", 0 if type == &"straddle_carrier" else &"cartons", lifter.gear_.hold)
+				await physics_frames(2)
+				check(lifter.act(), "%s: takes nothing: %s" % [type, lifter.refusal()])
+				await _work(lifter)
+			var side := lifter.body_size.x * 0.5 - 0.3  # before a wheel
+			var door: RigidBody3D = await _door(Vector3(side, 0.4, -lifter.body_size.z * 0.5 - 5.0))
+			await physics_frames(120)
+			lifter.engine_on = true
+			lifter.handbrake = false
+			lifter.linear_velocity = Vector3(0, 0, -4.0)
+			var least := 4.0
+			var up := 1.0
+			for i in 360:
+				lifter.throttle = 0.5 if lifter.speed < 4.0 else 0.0
+				await physics_frames(1)
+				least = minf(least, lifter.speed)
+				up = minf(up, lifter.global_basis.y.y)
+			print("     %s%s over a door: %.1f m/s at least, leaned %.1f degrees" % [type, " with its load" if laden else "", least, rad_to_deg(acos(minf(up, 1.0)))])
+			check(least > 3.0 and up > 0.995, "%s, laden %s: a lost door takes it down to %.1f m/s" % [type, laden, least])
+			check(door.collision_layer == 1 << 3, "the door is on another layer now")
+	var lifter := await _lifter(&"straddle_carrier")
+	var one := _load(&"box", 0, Vector3.ZERO)
+	await physics_frames(2)
+	lifter.act()
+	await _work(lifter)
+	await _door(Vector3(0, 0.3, 1.0))
+	await physics_frames(120)
+	check(lifter.refusal() == "", "a door below the container, and it says %s" % lifter.refusal())
+	lifter.act()
+	await _work(lifter)
+	await physics_frames(60)
+	check(lifter.burden == null and _local(one).distance_to(Vector3.ZERO) < 0.05 and lifter.global_basis.y.y > 0.999, "the container stands at %v" % _local(one))
+
+
 ## What is on the fork runs into walls, and not the mast behind it.
 func test_a_load_is_solid() -> void:
 	var lifter := await _lifter(&"forklift")

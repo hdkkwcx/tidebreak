@@ -15,6 +15,7 @@ const NEAR_ENOUGH := 38.0  # a jammed vehicle this close is left standing and th
 const GONE_OFF := 270.0  # metres she can be from the spot before nobody sees the rest of it
 const HELD_UP := 5.0  # seconds someone stands in front of something before they look for another way
 const LONGEST := 120.0  # seconds of work before the crew packs up
+const CHOOSY := 4.0  # seconds they look for a side to get out on that leads somewhere, before they take any
 const MATE := "Mate"
 
 var rescue: Rescue
@@ -295,7 +296,9 @@ func _step_out() -> bool:
 	var side := 1.0 if first else -1.0  # the one beside the driver gets out on the pavement
 	for to: float in [side, -side]:
 		var at := _beside(to)
-		if not _has_room(at):
+		if crew.any(func(who: CrewMember) -> bool: return who.global_position.distance_to(at) < 0.6):
+			at += car.global_basis.z * 0.9  # both on one side: not into each other
+		if not _has_room(at) or _clock < CHOOSY and not _leads_on(at):
 			continue
 		var model := (car.get_node_or_null(MATE) as CharacterModel) if first else Occupant.remove(car)
 		if first:
@@ -316,6 +319,14 @@ func _step_out() -> bool:
 		_swing_door(car, to)
 		return true
 	return false
+
+
+## Whether one gets from there to the back of the vehicle, where the work begins. Between it and a parked car there may be room to stand and
+## no way out.
+func _leads_on(at: Vector3) -> bool:
+	var ground := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.0, at + Vector3.DOWN * 0.9, 1))
+	var way := FootWay.between(get_world_3d().direct_space_state, ground.position, car.to_global(Vector3(0.0, 0.05, car.body_size.z * 0.5 + 1.2)), 0.34, 1.0)
+	return not way.advance(400) or not way.points.is_empty()
 
 
 ## Ground to stand on, nothing solid there, and no car about to come by.

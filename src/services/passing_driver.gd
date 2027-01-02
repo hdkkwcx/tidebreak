@@ -9,6 +9,7 @@ const HOME := 14.0  # metres in which it draws in again
 const KERB := 1.3  # how far right of its lane it can go
 const PATIENT := 15.0  # seconds it lets others by
 const STEP_ON := 1.0
+const ACROSS := 0.5  # radians off the lane: it does not merely stand at the kerb
 
 enum Part { BACK, LOOK, ROUND }
 
@@ -60,6 +61,11 @@ func _go_back(delta: float) -> void:
 	for other in rescue.in_the_way(_car):
 		for corner in _corners(other):
 			gap = minf(gap, -(frame * corner).z - _car.body_size.z * 0.5)
+	var here := rescue._where(_car)
+	var lane := graph.lane_transform(here.road, here.from_a, 0, here.along)
+	var ahead := -(lane.basis.inverse() * _car.global_basis.z)
+	if absf(atan2(ahead.x, -ahead.z)) > ACROSS:  # its nose may be up against a house, which is not in its lane but lets it no further
+		gap = minf(gap, _to_wall())
 	_backed += maxf(-_car.speed, 0.0) * delta
 	if gap >= ROOM or _backed > ROOM + 4.0 or not _is_free_behind() or _clock > 12.0:
 		_hold()
@@ -67,13 +73,23 @@ func _go_back(delta: float) -> void:
 			_draw_line()
 			_next(Part.LOOK)
 		return
-	var here := rescue._where(_car)
-	var lane := graph.lane_transform(here.road, here.from_a, 0, here.along)
-	var ahead := -(lane.basis.inverse() * _car.global_basis.z)
 	_car.steer = clampf(atan2(ahead.x, -ahead.z) * 2.0, -1.0, 1.0)  # brings the nose back in line
 	_car.handbrake = false
 	_car.throttle = 0.0
 	_car.brake = 0.5 if _car.speed > -1.8 else 0.0
+
+
+## Metres from its nose to the next wall, INF if there is none near.
+func _to_wall() -> float:
+	var basis := _car.global_basis.orthonormalized()
+	var nose := _car.global_position - basis.z * _car.body_size.z * 0.5 + Vector3.UP * 1.2
+	var out := INF
+	for side: float in [-0.4, 0.4]:
+		var from := nose + basis.x * side * _car.body_size.x + basis.z * 0.5
+		var hit := _car.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - basis.z * (ROOM + 0.5), 1))
+		if not hit.is_empty() and hit.normal.y < 0.6:  # a slope is not a wall
+			out = minf(out, from.distance_to(hit.position) - 0.5)
+	return out
 
 
 static func _corners(other: Car) -> Array[Vector3]:

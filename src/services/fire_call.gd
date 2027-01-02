@@ -3,6 +3,7 @@ extends CallOut
 ## A fire engine comes to a burning wreck: one of the crew works the pump at the back, the other runs out a hose and puts the fire out.
 
 const AWAY := 6.6  # metres between the nozzle and the fire
+const FROM_WRECK := 6.2  # and between them and its middle, which the blast may have turned towards them
 const SECONDS := 9.0  # of water until it is out
 const OUTLET := HoseLine.OUTLET
 
@@ -87,7 +88,10 @@ func _places_to_stand() -> Array:
 	var places := []
 	var space := get_world_3d().direct_space_state
 	for turn: float in [0.35, -0.35, 0.8, -0.8, 1.3, -1.3, 1.9, -1.9]:
-		var at := fire + out.rotated(Vector3.UP, turn) * AWAY
+		var ahead := out.rotated(Vector3.UP, turn)
+		var at := fire + ahead * AWAY
+		while Vector2(at.x - target.global_position.x, at.z - target.global_position.z).length() < FROM_WRECK:
+			at += ahead * 0.2
 		at.y = target.global_position.y
 		if space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.3, fire, 0b101, [(target as Car).get_rid()])).is_empty():
 			places.append(at)

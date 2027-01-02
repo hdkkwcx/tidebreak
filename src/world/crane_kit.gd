@@ -325,13 +325,13 @@ static func trolley() -> Part:
 	# The cab hangs out to one side of the load, glazed down to the driver's feet.
 	var c := CAB
 	box(main, Vector3(c.x - 1.15, c.y - 0.12, c.z + 0.25), Vector3(c.x + 1.15, c.y, c.z + 1.3), iron)  # before the seat the floor is glass
-	box(main, Vector3(c.x - 1.15, c.y - 0.1, c.z - 1.55), Vector3(c.x + 1.15, c.y, c.z - 1.4), cream)
+	box(main, Vector3(c.x - 1.15, c.y - 0.1, c.z - 1.55), Vector3(c.x + 1.15, c.y - 0.04, c.z - 1.5), iron)
 	box(main, Vector3(c.x - 1.15, c.y + 2.3, c.z - 1.6), Vector3(c.x + 1.15, c.y + 2.65, c.z + 1.3), cream)
 	box(main, Vector3(c.x - 1.15, c.y, c.z + 0.6), Vector3(c.x + 1.15, c.y + 2.3, c.z + 1.3), cream)
 	for x: float in [-1.1, 1.1]:
 		for z: float in [-1.45, 0.55]:
-			box(main, Vector3(c.x + x - 0.06, c.y, c.z + z - 0.06), Vector3(c.x + x + 0.06, c.y + 2.3, c.z + z + 0.06), cream)
-		box(main, Vector3(c.x + x - 0.05, c.y, c.z - 1.45), Vector3(c.x + x + 0.05, c.y + 0.25, c.z + 0.6), cream)
+			box(main, Vector3(c.x + x - 0.045, c.y, c.z + z - 0.045), Vector3(c.x + x + 0.045, c.y + 2.3, c.z + z + 0.045), iron)
+		box(main, Vector3(c.x + x - 0.04, c.y, c.z - 1.45), Vector3(c.x + x + 0.04, c.y + 0.12, c.z + 0.6), iron)
 	for x: float in [-0.9, 0.9]:
 		box(main, Vector3(c.x + x - 0.1, c.y + 2.6, c.z - 0.1), Vector3(c.x + x + 0.1, 48.9, c.z + 0.1), iron)
 	lamp(part.glow, Vector3(c.x, c.y + 2.26, c.z - 0.4), Vector3(0.5, 0.03, 0.5), WARM, 0.15, 2.2)

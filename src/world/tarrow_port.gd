@@ -9,6 +9,7 @@ var hour := func() -> float: return 12.0
 var day := func() -> int: return 0
 var is_loaded := func(_at: Vector3) -> bool: return true
 
+var fleet: TarrowFleet
 var cranes: TarrowCranes
 var ships: TarrowShips
 
@@ -22,6 +23,9 @@ static func of(city: SkelmarCity, for_game: Game) -> TarrowPort:
 
 
 func _ready() -> void:
+	fleet = TarrowFleet.of(self)
+	game.fleet = fleet
+	add_child(fleet)
 	ships = TarrowShips.new()
 	ships.port = self
 	add_child(ships)

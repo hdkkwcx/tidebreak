@@ -191,6 +191,23 @@ func play_at(id: StringName, position: Vector3, volume_db := 0.0, pitch := 1.0) 
 	return _start(id, position, volume_db, pitch)
 
 
+## A short piece of a loop, for something that happens once: play_at() would leave the loop going for good.
+func play_moment(id: StringName, position: Vector3, seconds: float, volume_db := 0.0, pitch := 1.0) -> void:
+	var player := play_at(id, position, volume_db, pitch)
+	if player == null:
+		return
+	var voice: Voice = _playing[-1]
+	var level := player.volume_db
+	var fade := create_tween()
+	fade.tween_interval(seconds * 0.6)
+	fade.tween_method(func(share: float) -> void:
+		if _playing.has(voice):  # else another sound has this player by now
+			player.volume_db = level + linear_to_db(maxf(share, 0.001)), 1.0, 0.0, seconds * 0.4)
+	fade.tween_callback(func() -> void:
+		if _playing.has(voice):
+			player.stop())
+
+
 ## A footstep on `surface`: tarmac, stone, metal, wood, sand, grass or water. `effort` is 0 for a creep, 1 for a sprint.
 func play_step(surface: StringName, position: Vector3, effort := 0.5, running := false, wet := false) -> AudioStreamPlayer3D:
 	return play_at(step_id(surface, running, wet), position, lerpf(-12.0, 5.0, effort), lerpf(0.94, 1.08, effort))

@@ -9,6 +9,7 @@ var glass := MeshBatch.new()
 var signs := MeshBatch.new()
 var clear := MeshBatch.new()  # panes that really are see-through
 var glow := MeshBatch.new()
+var lantern := MeshBatch.new()  # great panes that let the sun in and glow by night, see lantern.gdshader
 var rails := MeshBatch.new()  # of the trams, see TramWay
 var lining: MeshBatch  # walls, floor and furniture of the room being drawn
 var boxes: Array[Array] = []  # [transform, size]

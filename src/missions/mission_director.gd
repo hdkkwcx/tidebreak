@@ -143,7 +143,7 @@ func _note_car() -> Dictionary:
 		return {}
 	if _ride.driver != null and _ride.driver != game.player:
 		return {}
-	if CarShop.is_lent(_ride):  # back with its firm by the time she comes back to this
+	if CarShop.is_anothers(_ride):  # back with its firm by the time she comes back to this
 		return {}
 	var note := CarShop.describe(_ride)
 	note.at = Transform3D(Basis(Vector3.UP, _ride.global_rotation.y), _ride.global_position)
@@ -303,8 +303,8 @@ func _hand_over(weapon: StringName) -> void:
 func _post_sentries(step: Dictionary) -> void:
 	_clear_guards()
 	seen = false
-	var hall: Transform3D = game.places[step.place] * Transform3D(Basis.IDENTITY, Vector3(0, 0, FerryHall.START))
-	var bounds := AABB(Vector3(-FerryHall.WIDE * 0.5, -1.0, -0.5), Vector3(FerryHall.WIDE, FerryHall.TALL, FerryHall.DEEP + 1.0))
+	var hall: Transform3D = step.hall if step.has("hall") else game.places[step.place] * Transform3D(Basis.IDENTITY, Vector3(0, 0, FerryHall.START))
+	var bounds: AABB = step.get("bounds", AABB(Vector3(-FerryHall.WIDE * 0.5, -1.0, -0.5), Vector3(FerryHall.WIDE, FerryHall.TALL, FerryHall.DEEP + 1.0)))
 	if step.has("room"):  # measured from the front of its plot
 		hall = game.places[step.place] * Transform3D(Basis.IDENTITY, Vector3(0, step.floor, 0))
 		bounds = OldCitySites.COURT_ROOMS
@@ -315,7 +315,7 @@ func _post_sentries(step: Dictionary) -> void:
 			man.rounds.append(hall * Vector3(spot.x, 0.0, spot.y))
 		man.watched = func(at: Vector3) -> bool: return bounds.has_point(hall.affine_inverse() * at)
 		man.alarmed.connect(_on_alarm)
-		_arm(man, step.get("armed", &"pistol"))
+		_arm(man, step.get("armed", &"pistol"), step.get("look", &"gang"))
 		man.position = man.rounds[0] + Vector3.UP * 0.1
 		man._stop = 1
 		game.add_child(man)
@@ -337,11 +337,11 @@ func _on_alarm() -> void:
 			(man as Sentry).raise_alarm()
 
 
-func _arm(guard: Guard, armed: StringName) -> void:
+func _arm(guard: Guard, armed: StringName, look := &"gang") -> void:
 	guard.suspect = game.player
 	guard.weapon = Weapon.make(armed)
 	guard.rng.seed = _rng.randi()
-	guard.model = CharacterModel.create(CharacterModel.random_look(_rng, &"gang"))
+	guard.model = CharacterModel.create(CharacterModel.random_look(_rng, look))
 
 
 ## Someone drives off on an errand, and she is to follow him there without being noticed.

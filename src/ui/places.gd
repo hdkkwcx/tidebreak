@@ -5,14 +5,14 @@ extends RefCounted
 const DISTRICTS := {
 	&"harbour": "Harbour", &"terraces": "The Terraces", &"exchange": "The Exchange", &"ashworks": "Ashworks", &"northshore": "Northshore",
 	&"sound": "Skelmar Sound", &"landfall": "Landfall", &"cut": "The Cut", &"mercery": "The Mercery", &"court": "Court Hill", &"southside": "Southside",
-	&"hollin": "Hollin Green", &"acre": "Long Acre", &"saltmarsh": "Saltmarsh", &"glassback": "The Glassback", &"sollen": "Sollen Field",
+	&"hollin": "Hollin Green", &"acre": "Long Acre", &"saltmarsh": "Saltmarsh", &"glassback": "The Glassback", &"sollen": "Sollen Field", &"tarrow": "Tarrowmouth",
 }
 ## Middle of each district's lettering on the map, in x and z.
 const LETTERING := {
 	&"harbour": Vector2(330, 700), &"terraces": Vector2(-70, 70), &"exchange": Vector2(440, 330), &"ashworks": Vector2(-640, 250), &"northshore": Vector2(80, -640),
 	&"landfall": Vector2(2780, 160), &"cut": Vector2(3310, 260), &"mercery": Vector2(3770, 20), &"court": Vector2(4250, -500), &"southside": Vector2(4080, 440),
 	&"hollin": Vector2(5030, 280), &"acre": Vector2(5250, -520), &"saltmarsh": Vector2(4250, 870), &"glassback": Vector2(4150, -1230),
-	&"sollen": Vector2(6560, 420),
+	&"sollen": Vector2(6560, 420), &"tarrow": Vector2(2420, 1030),
 }
 ## Titles match the signs over the doors.
 ## id: [title, mark, kind for the legend]
@@ -85,10 +85,18 @@ const TITLES := {
 	&"airstrip": ["Old airstrip", &"dot", "Airstrip"],
 	&"acre_fuel": ["Osprey Fuels, Long Acre", &"dot", "Filling station"],
 	&"hollin_lorry_rest": ["South lorry rest", &"dot", "Lorry park"],
+	&"tarrow_terminal": ["Tarrowmouth Terminal", &"ferry", "Passenger terminal"],
+	&"tarrow_gates": ["Liner quay", &"dot", "Liner quay"],
+	&"tarrow_cafe": ["The Slack Water", &"bowl", "Cafe"],
+	&"tarrow_control": ["Port Control", &"dot", "Control tower"],
+	&"tarrow_customs": ["House of Customs", &"dot", "Customs house"],
+	&"tarrow_bar": ["The Eighth Bell", &"glass", "Bar"],
+	&"tarrow_fish": ["Tarrow Fish Hall", &"bowl", "Fish hall"],
 	&"race_old_runway": ["The Old Runway", &"flag", "Race"],
 	&"race_seven_bridges": ["Seven Bridges", &"flag", "Race"],
 	&"race_low_water": ["Low Water", &"flag", "Race"],
 	&"race_night_timetable": ["The Night Timetable", &"flag", "Race"],
+	&"race_graveyard_shift": ["Graveyard Shift", &"flag", "Race"],
 	&"race_both_shores": ["Both Shores", &"flag", "Race"],
 	&"race_cold_side": ["The Cold Side", &"flag", "Race"],
 	&"race_open_day": ["Open Day", &"flag", "Race"],

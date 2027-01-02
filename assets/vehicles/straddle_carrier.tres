@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="CarSpec" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/vehicles/car_spec.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/straddle_carrier.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"straddle_carrier"
+display_name = "Dunmarrow Longshanks"
+model = ExtResource("2")
+price = 96000
+traffic_weight = 0.0
+health = 3200.0
+paints = Array[Color]([Color(0.1, 0.3, 0.33, 0.1), Color(0.62, 0.34, 0.05, 0.05), Color(0.46, 0.1, 0.06, 0.1)])
+grime = 0.35
+body_size = Vector3(5, 11.95, 10)
+wheel_positions = Array[Vector3]([Vector3(-2.15, 0.72, -3.72), Vector3(2.15, 0.72, -3.72), Vector3(-2.15, 0.72, 3.72), Vector3(2.15, 0.72, 3.72)])
+wheel_radius = 0.72
+wheel_width = 0.42
+seat = Vector3(-1.5, 9.44, -4.12)
+recline = 10.0
+steering = Vector3(-1.5, 9.71, -4.45)
+column = -40.0
+pedals = Vector2(9.14, -4.8)
+get_in = Vector3(-2.9, 0.3, 1.7)
+headlamp = Vector3(2.12, 2.04, -4.68)
+beacons = true
+beacon_z = 4.6
+beacon_light = Color(1, 0.55, 0.12, 1)
+lifts = &"box"
+axles = Vector2(1, -1)
+more_axles = Array[float]([0.309, 0.691])
+mass = 22000.0
+centre_of_mass = Vector3(0, 2.1, 0.1)
+steady = 1.0
+drag_area = 9.0
+engine_power = 210000.0
+max_drive_force = 42000.0
+gear_ratios = Array[float]([3.2, 1.9, 1.2])
+final_drive = 18.457
+idle_rpm = 600.0
+redline_rpm = 2400.0
+front_drive_share = 0.5
+ride_frequency = 1.9
+damping = 0.5
+travel = 0.3
+anti_roll = 420000.0
+grip = 0.8
+rear_grip = 1.0
+rear_hold = 1.1
+brake_force = 84000.0
+max_steer = 0.46

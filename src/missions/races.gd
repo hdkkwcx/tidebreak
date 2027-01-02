@@ -1,7 +1,7 @@
 class_name Races
 extends Node
 ## Five street races and one on the water. Quill waits at each start line; she takes the fee, and the best three are paid.
-## Skelmar has six of its own (see SkelmarRaces), which open once that island is there.
+## Skelmar has seven of its own (see SkelmarRaces), which open once that island is there.
 ##
 ## A race runs as a mission with one step, so the phone, the retry and the notes work as for any other job.
 

@@ -6,7 +6,7 @@ const TICKS := 120
 const HASTE := 20  ## Runs the same 1/120 s steps this many times faster than real time.
 const SLOW: Array[StringName] = [&"lorry", &"farm_truck", &"fire_engine", &"school_bus", &"rocket_truck", &"troop_lorry", &"armoured_car", &"box_van", &"refuse_lorry", &"city_bus", &"tractor"]  # these never reach 140 km/h
 const HEAVY: Array[StringName] = [&"lorry", &"fire_engine", &"school_bus", &"rocket_truck", &"troop_lorry", &"armoured_car", &"refuse_lorry", &"city_bus", &"tractor"]  # their tails come round less
-const CRAWLERS: Array[StringName] = [&"delivery_cart"]  # these never reach 60 km/h
+const CRAWLERS: Array[StringName] = [&"delivery_cart", &"straddle_carrier", &"forklift"]  # these never reach 60 km/h
 const REAR_DRIVE: Array[StringName] = [&"saloon", &"coupe", &"sports", &"farm_truck", &"tourer"]
 ## Seconds to 100 km/h and top speed in km/h, before the cars were taught to hold the road (25 Dec 2026). The last line: as built the day after.
 const PACE := {
@@ -17,7 +17,7 @@ const PACE := {
 	&"supercar": [1.91, 361.8], &"rocket_truck": [12.06, 150.6],
 	&"field_car": [11.25, 152.1], &"troop_lorry": [24.41, 136.0], &"armoured_car": [27.19, 138.7],
 	&"box_van": [17.41, 139.5], &"trail_car": [7.27, 169.1], &"refuse_lorry": [26.48, 135.8], &"delivery_cart": [0.0, 50.1],
-	&"city_bus": [24.22, 138.6], &"tractor": [15.6, 117.0],
+	&"city_bus": [24.22, 138.6], &"tractor": [15.6, 117.0], &"straddle_carrier": [0.0, 30.3], &"forklift": [0.0, 25.2],
 }
 ## Metres from 100 km/h to a stop, dry and soaked, at the same time. The rocket truck: as rebuilt on 27 Dec 2026, with more grip.
 const STOPS := {

@@ -702,7 +702,8 @@ if __name__ == "__main__":
     from vehicle_designs_6 import WORK_DESIGNS
     from vehicle_designs_7 import BUS_DESIGNS
     from vehicle_designs_8 import LONG_DESIGNS
+    from vehicle_designs_9 import PORT_DESIGNS
     wanted = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    for design in DESIGNS + MORE_DESIGNS + SERVICE_DESIGNS + SPECIAL_DESIGNS + FIELD_DESIGNS + WORK_DESIGNS + BUS_DESIGNS + LONG_DESIGNS:
+    for design in DESIGNS + MORE_DESIGNS + SERVICE_DESIGNS + SPECIAL_DESIGNS + FIELD_DESIGNS + WORK_DESIGNS + BUS_DESIGNS + LONG_DESIGNS + PORT_DESIGNS:
         if not wanted or design["id"] in wanted:
             build(design)

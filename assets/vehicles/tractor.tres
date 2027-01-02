@@ -23,6 +23,7 @@ steering = Vector3(-0.6, 1.73, -1.86)
 column = -40.0
 pedals = Vector2(1.16, -2.26)
 headlamp = Vector3(0.88, 0.76, -2.91)
+cab_lamp = Vector3(-0.45, 2.45, -2.15)
 beacons = false
 mass = 7400.0
 centre_of_mass = Vector3(0, 0.86, -0.45)

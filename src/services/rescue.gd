@@ -14,6 +14,7 @@ const PAUSE := 20.0  # seconds between two calls of a kind
 const HOT := Vector2(70.0, 9.0)  # metres round a shot, and seconds after it, in which the crew stays back
 const ACROSS := 2.4  # someone lying closer to the middle of a lane than this blocks it
 const CLEARED := 45.0
+const LANE_STEP := 2.0  # metres between the points at which the lane ahead is looked at
 const PASSING := 40.0  # metres in which a vehicle that leaves gets round what stands before it
 
 var game: Game
@@ -221,27 +222,78 @@ func _is_askew(car: Car) -> bool:
 
 ## Cars that stand in its lane ahead and will not move by themselves, and those with drivers that are caught between it and them.
 func in_the_way(car: Car) -> Array[Car]:
-	var here := _where(car)
-	var lane := game.graph.lane_transform(here.road, here.from_a, game.graph.roads[here.road].lanes - 1, here.along).affine_inverse()
+	var lane := _lane_ahead(car)
 	var out: Array[Car] = []
-	var caught: Array[Car] = []
+	var caught := {}  # and how far along the lane
 	var last := 0.0
 	for node in get_tree().get_nodes_in_group("vehicles"):
 		var other := node as Car
-		var local := lane * other.global_position
-		if other == car or absf(local.x) > 2.6 or absf(local.y) > 2.5 or local.z > 0.0 or local.z < -PASSING * 0.8:
+		if other == car or other.global_position.distance_to(car.global_position) > PASSING:
+			continue
+		var at := _along(lane, other.global_position)
+		if absf(at.x) > 2.6 or absf(at.y) > 2.5 or at.z < 0.0 or at.z > PASSING * 0.8 or not _is_narrow(lane, car, other):
 			continue
 		var towed := other is Trailer and (other as Trailer).is_coupled()
 		var head: Car = (other as Trailer).tractor if towed else other
 		if not head.engine_on and head.driver == null:
 			out.append(other)
-			last = minf(last, local.z)
+			last = maxf(last, at.z)
 		elif absf(other.speed) < 0.5:
-			caught.append(other)
-	for other in caught:
-		if (lane * other.global_position).z > last:
+			caught[other] = at.z
+	for other: Car in caught:
+		if caught[other] < last:
 			out.append(other)
 	return out
+
+
+## Whether a vehicle that keeps to the lane would pass another one with less room between them than it would like.
+func _is_narrow(lane: PackedVector3Array, car: Car, other: Car) -> bool:
+	var left := INF
+	var right := -INF
+	for corner in PassingDriver._corners(other):
+		var x := _along(lane, corner).x
+		left = minf(left, x)
+		right = maxf(right, x)
+	var half := car.body_size.x * 0.5 + PassingDriver.BESIDE
+	return left < half and right > -half
+
+
+## Points along the lane from a vehicle on, round the bends and over the next junction. A scooter at the kerb behind a bend is not in the
+## way, though it stands straight ahead.
+func _lane_ahead(car: Car) -> PackedVector3Array:
+	var here := _where(car)
+	var road := game.graph.roads[here.road]
+	var end := maxf(road.length - TrafficDriver.INSET, here.along)
+	var next := _next_road(here)
+	var exit := game.graph.lane_transform(here.road, here.from_a, road.lanes - 1, end)
+	var entry := exit
+	var over := 0.0  # metres from one road to the other
+	if not next.is_empty():
+		entry = game.graph.lane_transform(next.road, next.from_a, game.graph.roads[next.road].lanes - 1, TrafficDriver.INSET)
+		over = maxf(exit.origin.distance_to(entry.origin), 0.01)
+	var out := PackedVector3Array()
+	for i in ceili(PASSING * 0.8 / LANE_STEP) + 2:
+		var on: float = here.along + i * LANE_STEP
+		if on <= end:
+			out.append(game.graph.lane_transform(here.road, here.from_a, road.lanes - 1, on).origin)
+		elif next.is_empty():
+			out.append(exit.origin - exit.basis.z * (on - end))
+		elif on - end < over:
+			out.append(exit.origin.lerp(entry.origin, (on - end) / over))
+		else:
+			out.append(game.graph.lane_transform(next.road, next.from_a, game.graph.roads[next.road].lanes - 1, TrafficDriver.INSET + on - end - over).origin)
+	return out
+
+
+## Where a place is, seen from the lane: metres to the right of it, above it and along it.
+static func _along(lane: PackedVector3Array, at: Vector3) -> Vector3:
+	var best := 0
+	for i in lane.size():
+		if lane[i].distance_squared_to(at) < lane[best].distance_squared_to(at):
+			best = i
+	var ahead := (lane[mini(best + 1, lane.size() - 1)] - lane[maxi(best - 1, 0)]).slide(Vector3.UP).normalized()
+	var gap := at - lane[best]
+	return Vector3(gap.dot(ahead.cross(Vector3.UP)), gap.y, best * LANE_STEP + gap.dot(ahead))
 
 
 func _join(car: Car) -> void:

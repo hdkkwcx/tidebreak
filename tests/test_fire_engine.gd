@@ -264,3 +264,28 @@ func test_nobody_stands_close_to_a_turned_wreck() -> void:
 	call.free()
 	engine.free()
 	await _end()
+
+
+## What stands beside the lane with room to spare is passed like anything else: on a straight, and behind a bend where it stands straight ahead.
+func test_what_is_beside_the_lane_is_not_in_the_way() -> void:
+	var game := await _start()
+	var road := RoadGraph.Road.new()
+	road.a = 0
+	road.b = 1
+	road.points = PackedVector3Array([Vector3(400, 0, 300), Vector3(400, 0, 200), Vector3(385, 0, 185), Vector3(330, 0, 185)])
+	var id := game.graph.add_road(road)
+	var van := Car.create(&"box_van")
+	_world.add_child(van)
+	var parked := Car.create(&"scooter")
+	_world.add_child(parked)
+	await physics_frames(3)
+	var half := van.body_size.x * 0.5
+	# Metres along the road the van stands at, and the scooter further on, to the right of the lane. Turned across or not. Whether it is in the way.
+	for case: Array in [[20.0, 20.0, half + 1.6, 90.0, false], [20.0, 20.0, half + 0.4, 90.0, true], [20.0, 20.0, 2.3, 0.0, false], [20.0, 20.0, 0.0, 0.0, true],
+			[88.0, 22.0, 2.5, 0.0, false], [88.0, 22.0, 0.0, 0.0, true], [20.0, -12.0, 0.0, 0.0, false]]:
+		van.global_transform = game.graph.lane_transform(id, true, 0, case[0]).translated(Vector3.UP * 0.1)
+		parked.global_transform = game.graph.lane_transform(id, true, 0, case[0] + case[1]).translated_local(Vector3(case[2], 0.1, 0)).rotated_local(Vector3.UP, deg_to_rad(case[3]))
+		check(game.rescue.in_the_way(van).has(parked) == case[4], "%.0f m on, %.1f m aside, turned %.0f degrees: in the way %s" % [case[1], case[2], case[3], not case[4]])
+	van.free()
+	parked.free()
+	await _end()

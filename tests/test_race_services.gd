@@ -1,7 +1,7 @@
 extends RaceCase
 ## What works in the streets makes room for a race on Skelmar: ambulance, fire engine, vans and long lorries are gone by the horn.
 ## Whoever waits for an ambulance gets one afterwards, a car that was being brought to Ines is back in its bay, and what is out of
-## the way stays.
+## the way stays. Police left over from a chase go as well, but never while they want her.
 
 const RACE := &"night_timetable"
 const SIDE := 141  # a side road that turns into the course at the junction below, 110 m behind the grid
@@ -224,4 +224,51 @@ func test_whoever_only_crosses_the_course_is_noticed() -> void:
 					car.free()
 	races.line = null
 	check(found > 15, "only %d ways across, so this shows little" % found)
+	await _close()
+
+
+## After a chase the police park and stand where they were, until she does not see them.
+func test_police_left_over_from_a_chase_are_gone_by_the_horn() -> void:
+	var game := await _ready_to_race("user://test_race_police.save")
+	var dispatch := game.dispatch
+	var line := game.races.line_of(RACE)
+	var beside := func(along: float, side: float) -> Transform3D:
+		var at := line.at(along)
+		return at.translated_local(Vector3(side, 0.3, 0))
+	# One whose crew got out, one without a crew, and somebody who ran after her into the road.
+	var patrol := dispatch._place_car(beside.call(100.0, 2.0))
+	dispatch._on_unload(patrol)
+	var crew := dispatch.constables.duplicate()
+	var empty := dispatch._place_car(beside.call(116.0, -2.0))
+	var runner := dispatch._place_constable((beside.call(108.0, 0.0) as Transform3D).origin)
+	await physics_frames(5)
+	check(crew.size() == 2, "%d got out" % crew.size())
+	check(game.population._in_view(patrol.global_position) and game.population._in_view(empty.global_position), "she does not see them, so this shows nothing")
+	var kept: Array = [patrol, empty, runner, crew[0], crew[1]]
+	await _until_the_horn(game)
+	check(_is_gone(kept[0]) and _is_gone(kept[1]), "a patrol car is still about: %s %s" % [not _is_gone(kept[0]), not _is_gone(kept[1])])
+	check(_is_gone(kept[3]) and _is_gone(kept[4]), "its crew was left behind")
+	check(_is_gone(kept[2]), "a constable stands on the course")
+	await _close()
+
+
+func test_police_stay_who_want_her_or_are_not_in_the_way() -> void:
+	var game := await _ready_to_race("user://test_race_wanted.save")
+	var races := game.races
+	races.running = RACE
+	races.line = races.line_of(RACE)
+	races._ride = {"node": null}
+	var patrol := game.dispatch._place_car(races.line.at(100.0).translated_local(Vector3(2, 0.3, 0)))
+	game.dispatch._on_unload(patrol)
+	var off := game.dispatch._place_car(game.graph.lane_transform(SIDE, true, 0, game.graph.roads[SIDE].length * 0.5).translated(Vector3.UP * 0.3))
+	game.dispatch._on_unload(off)
+	game.heat.level = 1
+	races.clearing.emit(races._meets)
+	check(not _is_gone(patrol) and game.dispatch.constables.size() == 4, "they gave up a chase for a race")
+	game.heat.level = 0
+	races.clearing.emit(races._meets)
+	check(_is_gone(patrol), "the car on the course stays although nobody wants her")
+	check(not _is_gone(off) and game.dispatch.constables.size() == 2 and game.dispatch.constables.all(func(one: Constable) -> bool: return one.came_in == off), "police who were not in the way were taken away")
+	races.running = &""
+	races.line = null
 	await _close()

@@ -92,7 +92,8 @@ Skelmar), lead (Ines Varga), story, look and music.
   the car being brought to Ines, and in her view a van at work and a long lorry. Now `Races.clearing` has each owner take its own back. Whoever waited for the ambulance is rung for again after the race. Her own car goes back into its bay and she gets the money for the delivery back.
   - A siren counts with its whole way, and between the points of it too: they lie far apart over a junction, and three ways across the Night Timetable went unnoticed at first.
   - The school bus needs nothing: every course stays at least 493 m from the school, and it starts at most 330 m from its stop. City buses drive in Port Maren only, where no course is closed.
-  - *From the code only, not built:* a patrol car left over from a chase that stands on the course in her view stays there, and so does a car of her own that she left standing on it.
+  - *Police left over from a chase* (built by hand): they park and stand where they were until she does not see them, so two patrol cars, a crew and a constable on foot were on the course at the horn. They go too, each crew with its car (`Constable.came_in`), but only while nobody wants her (`Dispatch.make_way_for_race`).
+  - *Open, for the user:* a car of her own that she left standing on the course stays there (from the code, not built).
 - **Failed now and then, cause mended, failure not seen again:** `test_delivery_to_places_3` (once on GitHub on 26 Dec 2026, passed on the second try).
   The delivery did not stop short, as this note said: the car came, 7 m away as usual there, but **damaged** ("race_long_way: 7 m away, health 890"; part 1 on 28 Dec: 882). Driven again and again: others hit it at junction 53 by (-506, 718), in 4 of 60 trips, down to 91 % health.
   With the sharp corners of pull request 69: 1 of 98, 96.5 %.

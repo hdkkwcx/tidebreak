@@ -438,6 +438,11 @@ func _close_roads() -> void:
 		if is_on(person.global_position, 3.2):
 			game.population.people.erase(person)
 			person.queue_free()
+	if game.heat.level == 0:  # after a chase they stand where they were
+		for constable: Constable in game.dispatch.constables.duplicate():
+			if is_instance_valid(constable) and is_on(constable.global_position, 3.2):
+				game.dispatch.constables.erase(constable)
+				constable.queue_free()
 
 
 ## Whether a car is about to come over the course: too far on to wait at the side road's line, it would be there when the horn sounds.

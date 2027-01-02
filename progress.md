@@ -6,7 +6,7 @@ Skelmar), lead (Ines Varga), story, look and music.
 ## Where things stand, 2 Jan 2027
 - **Under way: a plan in two parts** (approved by the user on 1 Jan 2027). Part A, repairs: the junctions at (-500, 715) and (4250, -38), the rivals of "Low Water", tests that fail now and then, looks, behaviour, sounds (on a page for the user first).
   Part B, the port of Tarrowmouth on Skelmar: on `main` since 2 Jan 2027 (pull requests 63, 65, 67 and 68), except for its sounds; see "Tarrowmouth, the port" below. No story chapter for it, nothing for Windows, no new release.
-  Of Part A, looks (64), behaviour (66), the junction at (-500, 715) (69) `test_boats` (70) and "Low Water" (73) are merged, and the trams by (4250, -38) with the pull request that brings this line.
+  Of Part A, looks (64), behaviour (66), the junction at (-500, 715) (69), `test_boats` (70) and "Low Water" (73) are merged, and the trams by (4250, -38) with the pull request that brings this line.
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
 - **First public release, v0.1.0** (28 Dec 2026, asked for by the user; a pre-release on GitHub): `Tidebreak-Mac.zip` and `Tidebreak-Windows.zip`, both from `main` at 7e0d078, whose tests had passed. Copies: `build/Tidebreak-Mac-28-dec-2.zip` and `build/Tidebreak-Windows-28-dec-2.zip`.
   On Windows the whole game is inside `Tidebreak.exe`, without a `.pck` beside it: `embed_pck`, the size check in `package.sh` and the line in the read-me were changed for this build only, kept in `build/Tidebreak-v0.1.0-windows.patch` (not in Git). The Mac zip was packed by hand with a read-me of its own and the licences.

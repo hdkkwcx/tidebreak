@@ -11,10 +11,10 @@ const QUICK := 60  # ms; shaders that take less were ready before, and more are 
 ## Every shader for things in the world. Skin has to stay first: the light under it switches Godot to another way of drawing, for which
 ## everything prepared before would be compiled again, a minute in one piece.
 const SHADERS: Array[String] = ["src/player/shaders/skin.gdshader",
-	"shaders/beam.gdshader", "shaders/boat_wake.gdshader", "shaders/building.gdshader", "shaders/far_light.gdshader", "shaders/furniture.gdshader",
-	"shaders/glass.gdshader", "shaders/glow.gdshader", "shaders/gulls.gdshader", "shaders/hull_lid.gdshader", "shaders/leaves.gdshader", "shaders/meadow.gdshader",
+	"shaders/basin.gdshader", "shaders/beam.gdshader", "shaders/boat_wake.gdshader", "shaders/building.gdshader", "shaders/far_light.gdshader", "shaders/fountain.gdshader", "shaders/furniture.gdshader",
+	"shaders/glass.gdshader", "shaders/glow.gdshader", "shaders/gulls.gdshader", "shaders/hull_lid.gdshader", "shaders/lantern.gdshader", "shaders/leaves.gdshader", "shaders/meadow.gdshader",
 	"shaders/rain_drop.gdshader", "shaders/rain_veil.gdshader", "shaders/road.gdshader", "shaders/rocket_flame.gdshader", "shaders/room.gdshader",
-	"shaders/room_far.gdshader", "shaders/rotor_disc.gdshader", "shaders/sign.gdshader", "shaders/skyline.gdshader", "shaders/steam.gdshader",
+	"shaders/room_far.gdshader", "shaders/rotor_disc.gdshader", "shaders/ship.gdshader", "shaders/ship_fading.gdshader", "shaders/ship_rail.gdshader", "shaders/sign.gdshader", "shaders/skyline.gdshader", "shaders/steam.gdshader",
 	"shaders/terrain.gdshader", "shaders/tram_rail.gdshader", "shaders/water.gdshader", "src/combat/weapon.gdshader",
 	"src/player/shaders/cloth.gdshader", "src/player/shaders/far.gdshader", "src/player/shaders/hair.gdshader", "src/vehicles/skid_marks.gdshader",
 	"src/vehicles/vehicle.gdshader", "src/vehicles/vehicle_glass.gdshader"

@@ -150,7 +150,10 @@ In Skelmar's south-west corner, as vast as the user asked for. The approved plan
    - "Dead Weight": tow a lighter of 260 t from off the entrance to the floating dock. A plain helmsman took 157 s for the tow.
    - The race "Graveyard Shift".
 7. **Waiting for the user's ear:** five pairs of sounds on the listening page (horn, crane motor, container, locks, gong), generators on the branch `port-sounds`. Until then the port borrows other sounds.
-8. **Still to come:** frame times against `main` before the port, then a new Mac app.
+8. **Measured** against `main` before the port (1ed7efe), graphics card, nobody about, in turn: outside the port 0.05 ms more by day on average, 0.13 at most; by night 0.03 to 0.26 ms. In the middle of the port 1 to 2.5 ms more than the bare ground before,
+   but 13 to 17 ms in all, less than the capital (21 to 23). Ordinary rides into it: worst frame 29 ms. At 108 km/h: 27.5 and 31 ms, the capital 32 to 47. By night a Mac that warms up adds 1 ms to everything: measure such things in turn.
+   `bench.tscn --rush` now names its slow frames. Those of 150 to 250 ms are Ines, run over, waking up in hospital behind the curtain.
+9. **Still to come:** a new Mac app. **Weak points:** no ropes on the ready tug; she is not carried along when she walks on a moving tug; the fish hall is bare between the stalls and its price board has no numbers; the cookhouse board does not follow her standing.
 
 ### The bus of Port Maren (built 28 Dec 2026)
 Line 7, **Harbour Ring**: 2.4 km through 18 junctions with 12 stops, laid by the turns a 10 m bus can take (`BusLine`). No house, lamp or parked car moved: `plan_print` gives the same fingerprint.
@@ -543,7 +546,7 @@ Everything else (doors, dents, lamps, traffic, garage, police) takes it from the
 - **For the user to decide:** which step next. Decided on 25 Dec 2026: Ines may take ambulance and fire engine, and the police come; the new ones are in the world only, not in missions.
 
 ### Next work list
-1. Tarrowmouth, step 8 (above).
+1. Tarrowmouth, step 9 (above).
 2. Whatever the user reports from playing and listening: the list below.
 
 ### Waiting for the user

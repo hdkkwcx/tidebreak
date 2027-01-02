@@ -99,14 +99,18 @@ func _rush(world: PortMaren, pace: float, seconds: float) -> void:
 	var used := {}
 	var ahead: Array[float] = []
 	var bare := 0
+	var slow := PackedStringArray()
 	var times: Array[float] = []
 	var travelled := 0.0
 	var began := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - began < seconds * 1000.0:
 		var start := Time.get_ticks_usec()
 		await get_tree().process_frame
-		var delta := minf((Time.get_ticks_usec() - start) / 1000000.0, 0.1)
-		times.append(delta * 1000.0)
+		var took := (Time.get_ticks_usec() - start) / 1000.0
+		var delta := minf(took / 1000.0, 0.1)
+		times.append(took)
+		if took > 30.0:
+			slow.append("%.0f ms at %.1f s, %s, scripts %.0f physics %.0f" % [took, (Time.get_ticks_msec() - began) / 1000.0, game.player.global_position.round(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0])
 		along += pace * delta
 		travelled += pace * delta
 		if along >= graph.roads[road].length:
@@ -141,6 +145,7 @@ func _rush(world: PortMaren, pace: float, seconds: float) -> void:
 	times.sort()
 	print("RUSH %.0f km/h, %.0f m, %d frames: bare ground under her in %d; ready ahead at worst %.0f m, 1%% %.0f m, 5%% %.0f m; frames median %.1f p99 %.1f worst %.1f ms" % [pace * 3.6, travelled, times.size(), bare,
 		ahead[0], ahead[ahead.size() / 100], ahead[ahead.size() / 20], times[times.size() / 2], times[times.size() * 99 / 100], times[-1]])
+	print("RUSH slow: ", "; ".join(slow.slice(0, 12)))
 	get_tree().quit()
 
 

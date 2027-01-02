@@ -417,12 +417,48 @@ func turn_out(car: Car, model: CharacterModel, calm := false) -> void:
 	person.rng.seed = rng.randi()
 	person.model = model
 	model.transform = Transform3D.IDENTITY
-	var side := car.global_transform * Vector3((car.body_size.x * 0.5 + 1.5) * (1.0 if calm else -1.0), 0.3, 1.2)
+	var side := _beside(car, 1.0 if calm else -1.0)
+	if not calm:  # a car may be taken as it rolls, with others coming up beside it
+		var other := _beside(car, 1.0)
+		if _struck_after(car, other) > _struck_after(car, side) and _has_room(other):
+			side = other
 	person.position = side
 	add_child(person)
 	take_in(person)
 	if not calm:
 		person.flee(car.global_position)
+
+
+func _beside(car: Car, to: float) -> Vector3:
+	return car.global_transform * Vector3((car.body_size.x * 0.5 + 1.5) * to, 0.3, 1.2)
+
+
+## Seconds until somebody who runs from a car, beginning at a place beside it, would be hit by another one. INF if that is not soon.
+func _struck_after(from: Car, at: Vector3) -> float:
+	var run := (at - from.global_position).slide(Vector3.UP).normalized() * 5.4
+	var out := INF
+	for node in get_tree().get_nodes_in_group("vehicles"):
+		var other := node as Car
+		if other == from or other.linear_velocity.length() < 3.0 or other.global_position.distance_to(at) > 60.0:
+			continue
+		var inverse := other.global_transform.affine_inverse()
+		for i in 17:  # two seconds of it
+			var local := inverse * (at + (run - other.linear_velocity) * i * 0.125)
+			if absf(local.x) < other.body_size.x * 0.5 + 0.9 and absf(local.z) < other.body_size.z * 0.5 + 0.9 + other.linear_velocity.length() * 0.06 and absf(local.y) < 2.5:
+				out = minf(out, i * 0.125)
+				break
+	return out
+
+
+func _has_room(at: Vector3) -> bool:
+	var room := CapsuleShape3D.new()
+	room.radius = 0.3
+	room.height = 1.3
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = room
+	query.collision_mask = 0b1101
+	query.transform.origin = at + Vector3.UP * 0.75
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
 ## Somebody who was shot at the wheel, out of the way of whoever wants it now.

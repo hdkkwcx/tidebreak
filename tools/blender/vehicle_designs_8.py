@@ -5,7 +5,7 @@ The trailer has no shell: `make` hands its parts to build_vehicles.py. src/vehic
 """
 from vehicle_designs_7 import *  # noqa: F403
 
-SKY = Look("c9cec9", 0.0, 0.5)
+SKY = Look("949a94", 0.0, 0.6)  # paler, the sides glow in the sun of noon
 ROOF = Look("7d8583", 0.0, 0.75)  # she looks at it all the time she drives, so it must not glare
 GREASE = Look("1c1a17", 0.35, 0.38)
 REFLECT_W, REFLECT_R = Look("e8e6dc", 0.0, 0.3), Look("a81c1c", 0.0, 0.3)

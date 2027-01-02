@@ -3,9 +3,10 @@ extends RefCounted
 ## The rules of owning one business, without its room, so that a stand-in can play them. TownBook keeps the page:
 ## {bought, till, open: hours of trade since she last emptied the till, stock: days of it, staff, today: [day, hours],
 ## next: hours until something is to be decided, ask: which, waits: hours it has waited, asked: how many, on: what lasts}.
-## Trade goes on only in hours Ines is up and about, sixteen a day at most, and for three such days without a visit.
+## Trade goes on only while the shop is open and Ines up and about. Businesses stretches the opening hours to the sixteen that make a day here;
+## the till holds three such days without a visit.
 
-const DAY := 16.0  # waking hours that make a day of trade
+const DAY := 16.0  # hours that make a day of trade
 const MOST := 3.0  # days until the till is full, and everybody waits for her
 const TURNOVER := 0.058  # of the price, on an ordinary day
 const GOODS := 0.018  # what an ordinary day uses up
@@ -244,7 +245,7 @@ func clean(wet := false) -> int:
 	return roundi(what.price * (pace(wet) * (TURNOVER - goods) - (what.staff[staff()].wage if staff() != &"" else 0.0)))
 
 
-## So many hours go by in which she is awake.
+## So many hours of trade go by.
 func work(hours: float, wet := false) -> void:
 	if not is_hers():
 		return

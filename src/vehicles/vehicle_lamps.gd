@@ -11,6 +11,7 @@ var broken_front := false
 var broken_rear := false
 var tint := PLAIN: set = _set_tint  ## Colour of the headlamps.
 
+var _cab: OmniLight3D
 var _beams: Array[SpotLight3D] = []
 var _beacon_lights: Array[OmniLight3D] = []
 var _shown: Array[Vector4] = [Vector4.INF, Vector4.INF, Vector4.INF]
@@ -56,12 +57,30 @@ func _process(delta: float) -> void:
 	_show(1, &"lamps_b", Vector4(1.0 if reversing and not broken_rear else 0.0, left, right, 1.0 if not car.wrecked and car.spec.id == &"taxi" else 0.0))
 	_flash()
 	_aim(head > 0.0)
+	_light_cab(on and night)
 
 
 func _show(slot: int, parameter: StringName, value: Vector4) -> void:
 	if _shown[slot] != value:
 		_shown[slot] = value
 		car.model.put(parameter, value)
+
+
+## The glow of dials and a reading lamp, so that somebody can be seen at the wheel.
+func _light_cab(on: bool) -> void:
+	if _cab == null:
+		if not on or car.spec.cab_lamp == Vector3.ZERO:
+			return
+		_cab = OmniLight3D.new()
+		_cab.light_color = Color(1.0, 0.80, 0.56)
+		_cab.light_energy = 1.3
+		_cab.omni_range = 1.7
+		_cab.position = car.spec.cab_lamp
+		_cab.distance_fade_enabled = true
+		_cab.distance_fade_begin = 50.0
+		_cab.distance_fade_length = 20.0
+		add_child(_cab)
+	_cab.visible = on
 
 
 ## Double pulses that swap sides.

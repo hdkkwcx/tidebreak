@@ -40,7 +40,10 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var wake := BoatWake.new()
-	wake.boat = self
+	wake.ship = self
+	wake.hull = spec.body_size
+	wake.full = _foams_at()
+	wake.lasts = _foam_lasts()
 	add_child(wake)
 	for side: float in [-1.0, 1.0]:
 		var spray := VehicleFx.spray(260, 0.2, false, side)
@@ -51,6 +54,16 @@ func _ready() -> void:
 	_splash = VehicleFx.spray(110, spec.body_size.x * 0.5, true)
 	_splash.position = Vector3(0, spec.draft, -spec.body_size.z * 0.25)
 	add_child(_splash)
+
+
+## Metres per second at which her wake is at its whitest.
+func _foams_at() -> float:
+	return 8.0
+
+
+## Seconds until it is gone.
+func _foam_lasts() -> float:
+	return BoatWake.LIFE
 
 
 func _mount_wheels() -> void:

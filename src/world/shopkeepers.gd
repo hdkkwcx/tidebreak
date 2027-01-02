@@ -156,6 +156,18 @@ func is_shut(place: StringName) -> bool:
 	return HOURS.has(place) and _is_shut(place)
 
 
+## By the clock alone, whatever else may be the matter there.
+static func keeps_open(place: StringName, hour: float) -> bool:
+	var hours: Vector2 = HOURS.get(place, Vector2(0.0, 24.0))
+	return hour >= hours.x and hour <= hours.y if hours.x < hours.y else hour >= hours.x or hour <= hours.y
+
+
+## Hours a day for which it is open.
+static func hours_open(place: StringName) -> float:
+	var hours: Vector2 = HOURS.get(place, Vector2(0.0, 24.0))
+	return hours.y - hours.x if hours.x < hours.y else hours.y + 24.0 - hours.x
+
+
 ## All those indoors, for what they might see.
 func everyone() -> Array:
 	var out: Array = keepers.values()
@@ -211,7 +223,4 @@ func _is_shut(place: StringName) -> bool:
 		return true
 	if is_closed.call(place):
 		return true
-	var hours: Vector2 = HOURS.get(place, Vector2.ZERO)
-	if hours.x < hours.y:
-		return game.profile.hour < hours.x or game.profile.hour > hours.y
-	return HOURS.has(place) and game.profile.hour > hours.y and game.profile.hour < hours.x
+	return not keeps_open(place, game.profile.hour)

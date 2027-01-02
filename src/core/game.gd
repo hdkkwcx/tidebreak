@@ -163,14 +163,21 @@ func _on_shot(traces: Array[Dictionary]) -> void:
 		if trace.collider is Constable:
 			Events.crime_committed.emit(&"assaulting_constable", trace.to, 5.0)
 			return
-		if trace.collider is Pedestrian:
+		if trace.get("person", false) and _on_patrol(trace.collider):
+			Events.crime_committed.emit(&"assaulting_constable", trace.to, 5.0)
+			return
+		if trace.collider is Pedestrian or trace.get("person", false):
 			Events.crime_committed.emit(&"assault", trace.to, 2.0)
 			return
 
 
 func _on_death(victim: Node3D, attacker: Node3D) -> void:
 	if attacker == player and victim != player and not victim is Guard:
-		Events.crime_committed.emit(&"killing", victim.global_position, 12.0 if victim is Constable else 6.0)
+		Events.crime_committed.emit(&"killing", victim.global_position, 12.0 if victim is Constable or _on_patrol(victim.get_parent()) else 6.0)
+
+
+static func _on_patrol(where: Node) -> bool:
+	return where is Car and (where as Car).spec.id == &"patrol"
 
 
 func _on_entered(car: Car) -> void:
@@ -178,7 +185,10 @@ func _on_entered(car: Car) -> void:
 		return
 	if delivery.claim(car) or moorings.claim(car) or helipads.claim(car):
 		return
-	var driven := car.engine_on
+	var fallen := Occupant.lift_out(car)
+	if fallen:
+		population.lay_beside(car, fallen)
+	var driven := car.engine_on or fallen != null
 	var turned_out := Occupant.remove(car)
 	if turned_out:
 		population.turn_out(car, turned_out)

@@ -5,6 +5,7 @@ extends Node3D
 ## GameAudio hangs one on every aircraft. The beat carries much further than the whine, so it is heard before it is seen.
 
 const OFF := -60.0
+const TOUCHES := 0.5  # seconds for which the tyres cry out as they meet the runway
 const PISTONS := &"engine_four_load_2"
 
 var craft: Aircraft
@@ -52,7 +53,7 @@ func _wings(plane: Aeroplane, delta: float) -> void:
 		_whine = AudioDirector.play_on(other, craft, OFF)
 	var down := plane.grounded_wheels > 0
 	if down and not _on_ground and plane.speed > 12.0:
-		AudioDirector.play_at(&"tyre_squeal", plane.global_position, -6.0, 1.3 if small else 0.9)
+		AudioDirector.play_moment(&"tyre_squeal", plane.global_position, TOUCHES, -6.0, 1.3 if small else 0.9)
 	_on_ground = down
 	if not is_instance_valid(_beat) or not is_instance_valid(_whine):
 		return

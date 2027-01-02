@@ -219,9 +219,16 @@ func test_only_waking_hours_count() -> void:
 	await physics_frames(70)
 	check(trade.till() == 0 and trade.page().open < 0.01, "asleep she earns %d" % trade.till())
 	world.day.hours_per_second = 0.08
+	world.day.hour = 10.0
+	await physics_frames(1200)
+	check(trade.till() == 0 and trade.page().open < 0.01, "a cinema that is shut takes %d" % trade.till())
+	world.day.hour = 14.0
+	await physics_frames(70)
+	var from: float = trade.page().open
 	await physics_frames(1200)
 	var awake := trade.till()
-	check(awake > 0 and absf(trade.page().open - 0.8) < 0.1, "awake for 0.8 h, counted %.2f" % trade.page().open)
+	var counted: float = trade.page().open - from
+	check(awake > 0 and absf(counted - 0.8 * Businesses.share(&"cinema")) < 0.1, "awake for 0.8 h, counted %.2f" % counted)
 	game.town.jail.take_in()
 	await physics_frames(70)
 	awake = trade.till()
@@ -231,6 +238,17 @@ func test_only_waking_hours_count() -> void:
 	await game.town.jail.wait_it_out()
 	check(trade.till() == awake, "a night in the cell pays")
 	world.day.hours_per_second = 0.0
+
+
+## What she takes in a whole day is what the rules and the balance are made for, however long a shop is open.
+func test_a_whole_day_is_a_day_of_trade() -> void:
+	for place: StringName in Trades.ALL:
+		var hours := 0.0
+		for minute in 24 * 60:
+			if Shopkeepers.keeps_open(place, minute / 60.0):
+				hours += Businesses.share(place) / 60.0
+		check(absf(hours - Trade.DAY) < 0.1, "%s: %.2f hours of trade in a day" % [place, hours])
+	check(Shopkeepers.keeps_open(&"arcade", 0.5) and not Shopkeepers.keeps_open(&"arcade", 5.0) and not Shopkeepers.keeps_open(&"noodles", 23.9), "the hours over midnight are wrong")
 
 
 func test_the_offer_and_the_ledger() -> void:

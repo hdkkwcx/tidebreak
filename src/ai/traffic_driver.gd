@@ -377,6 +377,14 @@ func _waits_for_race(junction: int) -> bool:
 	return graph.raced.has(junction) and not graph.raced[junction].has(road_id)
 
 
+## Whether it is on its way over the junction ahead and will not wait there any more. Well before the middle it may have turned in so far
+## that it follows its turn even into a road that has been closed.
+func goes_over(junctions: Dictionary) -> bool:
+	var road := graph.roads[road_id]
+	var junction := road.b if from_a else road.a
+	return next_road >= 0 and junctions.has(junction) and (_booked == junction or _exit_distance() - distance <= _line_before(junction) - OVER_LINE)
+
+
 ## Books the way through a junction. Refused while someone is crossing it, or when there is no room to get out on the far side.
 func _may_cross(junction: int, to_exit: float, speed: float) -> bool:
 	if _booked != junction and _waits_for_race(junction) and to_exit > _line_before(junction) - OVER_LINE:  # further on it would stand in the way

@@ -216,3 +216,34 @@ func test_taking_a_car_turns_its_driver_out() -> void:
 	await physics_frames(TICKS)
 	check(Occupant.of(car) == null and population.people.size() == 1, "the driver did not get out")
 	check(population.people[0].mood == Pedestrian.Mood.FLEE, "the driver did not run")
+
+
+## A car can be taken as it rolls. Its driver gets out on the left, but not in front of somebody who comes up there.
+func test_the_driver_gets_out_where_nobody_comes() -> void:
+	_floor()
+	var population := Population.new()
+	population.focus = _runner(Vector3(0, 0, 60))
+	population.graph = RoadGraph.new()
+	population.max_cars = 0
+	population.max_people = 0
+	add_child(population)
+	for comes: bool in [false, true]:
+		var made: Array[Car] = []
+		for lane: float in [0.0, -3.4] if comes else [0.0]:
+			var car := Car.create(&"hatch")
+			car.position = Vector3(lane, 0.3, 0.0 if lane == 0.0 else 11.0)
+			add_child(car)
+			made.append(car)
+		await physics_frames(60)
+		for car in made:
+			car.linear_velocity = Vector3(0, 0, -10.0 if car == made[0] else -13.0)
+		await physics_frames(2)
+		population.turn_out(made[0], CharacterModel.create(CharacterModel.random_look(population.rng, &"civilian")))
+		var who := population.people[-1]
+		check((made[0].to_local(who.global_position).x > 0.0) == comes, "%s on the left: out on the wrong side" % ["a car comes up" if comes else "nobody"])
+		await physics_frames(TICKS * 2)
+		check(who.mood == Pedestrian.Mood.FLEE and who.health.current == who.health.maximum, "the driver was run over")
+		for car in made:
+			car.free()
+		population.people.erase(who)
+		who.free()

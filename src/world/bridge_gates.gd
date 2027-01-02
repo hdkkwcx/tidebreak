@@ -134,7 +134,7 @@ func _break_through() -> void:
 func _fly_off(i: int, car: Car) -> void:
 	var loose := RigidBody3D.new()
 	loose.collision_layer = 1 << 3
-	loose.collision_mask = 1
+	loose.collision_mask = 0b101  # cars too, or it would count as immovable and stop them dead
 	loose.mass = 18.0
 	var look := (_arms[i].get_child(0) as MeshInstance3D).duplicate() as MeshInstance3D
 	loose.add_child(look)

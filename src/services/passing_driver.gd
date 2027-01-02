@@ -60,6 +60,8 @@ func _go_back(delta: float) -> void:
 	for other in rescue.in_the_way(_car):
 		for corner in _corners(other):
 			gap = minf(gap, -(frame * corner).z - _car.body_size.z * 0.5)
+	if rescue._is_askew(_car):  # its nose may be up against a house, which is not in its lane but lets it no further
+		gap = minf(gap, _to_wall())
 	_backed += maxf(-_car.speed, 0.0) * delta
 	if gap >= ROOM or _backed > ROOM + 4.0 or not _is_free_behind() or _clock > 12.0:
 		_hold()
@@ -74,6 +76,19 @@ func _go_back(delta: float) -> void:
 	_car.handbrake = false
 	_car.throttle = 0.0
 	_car.brake = 0.5 if _car.speed > -1.8 else 0.0
+
+
+## Metres from its nose to the next wall, INF if there is none near.
+func _to_wall() -> float:
+	var basis := _car.global_basis.orthonormalized()
+	var nose := _car.global_position - basis.z * _car.body_size.z * 0.5 + Vector3.UP * 1.2
+	var out := INF
+	for side: float in [-0.4, 0.4]:
+		var from := nose + basis.x * side * _car.body_size.x + basis.z * 0.5
+		var hit := _car.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - basis.z * (ROOM + 0.5), 1))
+		if not hit.is_empty() and hit.normal.y < 0.6:  # a slope is not a wall
+			out = minf(out, from.distance_to(hit.position) - 0.5)
+	return out
 
 
 static func _corners(other: Car) -> Array[Vector3]:

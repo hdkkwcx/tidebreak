@@ -85,7 +85,7 @@ func _break(car: Car) -> void:
 	var piece := RigidBody3D.new()
 	piece.mass = 14.0
 	piece.collision_layer = 1 << 3
-	piece.collision_mask = 1
+	piece.collision_mask = 0b101  # cars too, or it would count as immovable and stop them dead
 	var shape := CollisionShape3D.new()
 	shape.shape = _shape.shape
 	piece.add_child(shape)

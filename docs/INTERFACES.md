@@ -81,6 +81,7 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
   tyres; `CarShop.describe` holds them, and what an old entry lacks means an untouched car. Tuning changes `engine_power`, `brake_force` and `bite` of the car, never its `spec`; what it adds to the engine fades in a bend.
 - Papers: a garage entry with `papers` and `paid` was bought at Copperline Motors (`CarDealer`, `CarStock`). It stays in `profile.garage` while the car is out, and after a wreck too, with `wreck` set, until
   `delivery.have_rebuilt(kept)`. Only such a car can be traded in, for `CarStock.worth(kept)`. A car with the `on_duty` meta is a firm's (`CarShop.is_lent`): no garage, race or checkpoint keeps it.
+- A car tried out and not brought back in time is followed by a `Reclaim` (child of `CarDealer`): no garage takes it (`CarShop.is_anothers`), it is fetched once Ines has left it, and back at the kerb it costs only its knocks. It is not saved; after loading the car is gone and the debt stays.
 - The dealer's page in the TownBook is `profile.town.dealer`: `sold` and `seen` by week, `owes`, and `trial` while a car is out to be tried.
 - `CarSpec.ON_CALL` names the vehicles only the phone brings. They have no weight in any traffic mix, no shop sells them and no garage keeps them. `game.delivery.call_out(type)` pays 600
   and sends one, returning why not, or ""; `hired(type)` is the one she has out. Its `bay` meta is an entry with `hired`, which is in no garage.
@@ -164,11 +165,13 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `flinch(way, strength, at)` reacts by where the blow landed: head, shoulder, chest or leg.
 - Whoever fires emits `Events.shot_fired(muzzle, traces, weapon_id)`. `ShotEffects` and `GameAudio` do the rest. A body tells bullets what it is made of
   with the meta `struck` (stone, metal, wood or dirt; or a Dictionary by shape index); without it, walls are stone and flat ground is asked of the city.
+- People whom the computer puts in vehicles have no body for a ray: `Ballistics` asks `Occupant.met(car, from, to)`. A rider is hit anywhere, a driver only through the car's own glass; `trace.person` says so, `trace.collider` stays the vehicle.
+  `Occupant.strike()` does the rest: a rider comes off, a driver bears `HOLDS` and then stays in the seat as `Fallen` while the car rolls out (`RollOut`). Spared are those a job hangs on (`ValetDriver`, services on a call, getaways, races on four wheels) and the school's bus.
 - Move the player with `player.place(transform)`, never by setting her position: a solid body moved in one tick flings what it touches.
 - Anything that can be hurt has `take_damage(info: DamageInfo) -> void`.
 
 ## Audio
-- `AudioDirector` (autoload): `play_at(id, position, volume_db)`, `play_step(surface, position, effort, running, wet)`, `play_on(id, parent)`, `stop_on(player)`,
+- `AudioDirector` (autoload): `play_at(id, position, volume_db)`, `play_moment(id, position, seconds)` for a short piece of a loop, `play_step(surface, position, effort, running, wet)`, `play_on(id, parent)`, `stop_on(player)`,
   `play_ui(id)`, `set_radio(station)`, `next_station()`, `stations()`, `now_playing()`, `set_score(on)`, signal `station_changed`.
   Sound ids are in `assets/audio/bank.json`. `GameAudio` (`src/audio/game_audio.gd`) connects play to sound.
 - What is underfoot comes from `PortMaren._surface()`. A platform that is not stone needs `set_meta(&"underfoot", &"wood")` on its body.
@@ -249,7 +252,7 @@ External assets must be CC0 and listed in `docs/CREDITS.md` with a link.
 - `Happenings.SPOTS` says where each kind can happen. `AskScreen.put_to_her(title, over, text, answers)` puts a question with answers on the screen. `town.unlit` is a room whose lamps are out.
 - `test_balance` holds one stand-in for each source of money. A new source needs one too.
 - Businesses (`src/places/nights/`): `Trades.ALL` holds prices, staff and decisions, `Trade.of(profile, place)` the rules (`work(hours)`, `collect()`, `order(days)`, `hire(who)`, `answer(i)`), kept in `book.business(place)`.
-  `town.part(Businesses)` counts waking hours: the clock moving by more than `LEAP` at one look is sleep or waiting and earns nothing, so skip time with `set_hour` or `pass_time` only.
+  `town.part(Businesses)` counts the hours in which the shop is open (`Shopkeepers.keeps_open`) and she is awake, stretched by `share(place)` so that a whole opening time is a day of trade: the clock moving by more than `LEAP` at one look is sleep or waiting and earns nothing, so skip time with `set_hour` or `pass_time` only.
   `is_hers(place)`, and `lend_a_hand(place)` after work she has done there herself. In her own shop the till and the locked door are no crime.
 - Evenings: `AfterHours.PLAN` says which friend sits where, on which day and from when to when (hours past 24 are the night of that day), `SEATS` the seats. A seat must be clear of `COMPANY` and of every seat of hers.
   `town.part(Evenings).people` are those out now, `visit(who, which)` brings a test or a capture there. `HostScreen.where` names a place other than their own.

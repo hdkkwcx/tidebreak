@@ -2,6 +2,9 @@ extends BusCase
 ## What the driver of a bus does about other cars, a siren and a closed street.
 
 
+const MOUTHS: Array[int] = [2, 9, 13]  # with lights, over the widest, and in the narrowest street; all eleven that go straight on were tried on 1 Jan 2027
+
+
 func _init() -> void:
 	save = "user://bus_streets_test.save"
 
@@ -46,6 +49,33 @@ func test_it_goes_round_a_parked_car() -> void:
 	var past := await _until(func() -> bool: return bus.driver.where() > stop.halt + 14.0, 60.0)
 	check(past < 60.0, "it does not get past the van in its stop")
 	await _end()
+
+
+## One left right at the mouth of a junction, where there is no room to get back into the lane before it.
+func test_it_goes_round_a_car_at_the_mouth_of_a_junction() -> void:
+	for leg: int in MOUTHS:
+		await _start(0, 11.0)
+		var gate := _line.gates[leg]
+		var edge := gate.enter + BusLine.NOSE
+		var spot := _line.pose(edge - 40.0).origin
+		_world.load_around(spot)
+		_world.game.player.place(Transform3D(Basis.IDENTITY, spot + _line.pose(edge - 40.0).basis.x * 6.0 + Vector3.UP * 0.3))
+		await physics_frames(5)
+		var car := await _park(&"saloon", edge - 3.0, 0.3)
+		var bus := await _put(edge - 48.0)
+		var from := bus.driver.where()
+		var least := INF
+		var took := 0
+		while took < 120 * 75 and fposmod(bus.driver.where() - from, _line.track.length) < 75.0:
+			await physics_frames(6)
+			took += 6
+			least = minf(least, _gap(bus.car, car))
+		print("     over %s after %.0f s, %.2f m between them" % [gate.name, took / 120.0, least])
+		check(took < 120 * 75, "%s: it is held up for good" % gate.name)
+		check(least > 0.2, "%s: it comes within %.2f m of the parked car" % [gate.name, least])
+		await physics_frames(240)
+		check(bus.driver._aside == 0.0 and bus in _service.real, "%s: it stays on the wrong side" % gate.name)
+		await _end()
 
 
 func test_it_waits_in_a_jam_and_makes_way_for_a_siren() -> void:

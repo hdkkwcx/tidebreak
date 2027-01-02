@@ -18,6 +18,7 @@ const DODGE_ROOM := 9.0  # metres it needs before a parked car to swing round it
 const DODGE_PACE := 3.2
 const BESIDE := 0.45  # left between its flank and what it passes
 const SIGHT := 45.0  # clear road it wants to see ahead while it is out of its lane
+const STRAIGHT := 0.3  # radians: over such a junction it may still be on its way back into its lane
 const SHORT := 16.0  # so close to its stop the doors may open if somebody has parked there
 const ASKS_AFTER := 10.0  # seconds it waits for a gap at a junction before the others leave it one
 const LONGEST := 25.0  # seconds it waits at most for somebody in a doorway
@@ -99,6 +100,7 @@ func _choose_next() -> void:
 
 func _advance_road() -> void:
 	distance = INSET + distance - _exit - _over
+	_dodge -= Vector4.ONE * (_exit + _over - INSET)
 	leg = (leg + 1) % line.legs.size()
 	_take_leg()
 	roads_driven += 1
@@ -359,6 +361,7 @@ func _way_over() -> PackedVector3Array:
 	var count := ceili(length / 2.2)
 	for i in count + 1:
 		var at := line.pose(line.gates[leg].enter - 1.0 + length * i / count)
+		at.origin += at.basis.x * _out_of_lane(_exit - 1.0 + length * i / count)
 		out.append(at * Vector3(-0.7, 0, 0))
 		out.append(at * Vector3(0.7, 0, 0))
 		out.append(at * Vector3(0.0, 0, -BusLine.NOSE + 1.0))
@@ -417,8 +420,9 @@ func _out_of_lane(along: float) -> float:
 
 func _dodging() -> void:
 	if _aside != 0.0:
-		if distance > _dodge.w or distance > _exit or blocked_for > 4.0 and distance < _dodge.y and _is_idle(blocked_by):
+		if distance > _dodge.w or distance > _exit and _dodge.w < _exit or blocked_for > 4.0 and distance < _dodge.y and _is_idle(blocked_by):
 			_aside = 0.0  # done, or it does not fit after all
+			_over_way = PackedVector3Array()
 		return
 	if _backing > 0.0:
 		return
@@ -436,13 +440,19 @@ func _swing_out(car: Car) -> void:
 	var from: float = at.along - at.half - BusLine.NOSE
 	var to: float = at.along + at.half + BusLine.NOSE + 1.0
 	var way := line.legs[leg]
-	if aside > -0.2 or way.lane + aside - BusLine.HALF_WIDE < -way.kerb + 0.15 or to + 9.0 > _exit - _line_before(0):
+	if aside > -0.2 or way.lane + aside - BusLine.HALF_WIDE < -way.kerb + 0.15:
 		return
+	var over := to + 9.0 > _exit - _line_before(0)  # it stands at the mouth of the junction: back into the lane on the far side
+	var after := line.legs[(leg + 1) % line.legs.size()]
+	if over and (absf(line.gates[leg].turn) > STRAIGHT or not graph.is_open(next_road) or to + 9.0 > _exit + _over + 20.0 \
+			or after.lane + aside - BusLine.HALF_WIDE < -after.kerb + 0.15):
+		return
+	var until := maxf(_exit + 10.0, to + SIGHT if over else 0.0)
 	for node in get_tree().get_nodes_in_group("vehicles"):
 		var other := node as Car
 		if other == car or other == _car or other.global_position.distance_to(_car.global_position) > 90.0:
 			continue
-		var there := _measure(other)
+		var there := _measure(other, until)
 		if there.is_empty():
 			continue
 		var comes := other.global_basis.z.dot(_car.global_basis.z) < 0.0
@@ -458,14 +468,27 @@ func _swing_out(car: Car) -> void:
 		return
 	_aside = aside
 	_dodge = Vector4(distance, maxf(from + 1.5, distance + 5.0), to, to + 9.0)
+	if over:
+		_over_way = PackedVector3Array()
+		if not _may_go_over():
+			_aside = 0.0
+			_over_way = PackedVector3Array()
+
+
+## Out of its lane it cannot wait at the line: it needs the junction for itself, and green for long enough to get there.
+func _may_go_over() -> bool:
+	var junction := line.gates[leg].junction
+	var to_line := _exit - _line_before(junction) - distance
+	return (signals == null or signals.green_left(junction, line.gate_heading(leg)) > 3.0 + maxf(to_line + 2.0, 0.0) / DODGE_PACE * 1.3) \
+			and _may_cross(junction, maxf(_exit - distance, 1.0), 0.0)
 
 
 ## Where a car is on this road: along it, half its length that way, and its flanks from the lane, to the right. Empty if it is elsewhere.
-func _measure(car: Car) -> Dictionary:
+func _measure(car: Car, until := _exit + 10.0) -> Dictionary:
 	var best := INF
 	var along := 0.0
 	var on := maxf(distance - 24.0, INSET - 14.0)
-	while on < minf(distance + 96.0, _exit + 10.0):
+	while on < minf(distance + 96.0, until):
 		var gap := _sample(on).origin.distance_squared_to(car.global_position)
 		if gap < best:
 			best = gap

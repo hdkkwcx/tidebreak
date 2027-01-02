@@ -36,7 +36,7 @@ func show_offer(place: StringName) -> void:
 	words(_trade.what.offer, 26, UiStyle.INK)
 	gap(8)
 	words("%s stays, and goes on serving. You see to the stock, choose who helps, and decide what nobody else wants to decide." % _first_name(), 23)
-	words("Run well, it leaves about %s marks a day, and it earns only while you are up and about. The till holds three days of that." % UiStyle.grouped(roundi(Trade.CLEAN * _trade.what.price)), 23)
+	words("Run well, it leaves about %s marks a day, and it earns only from %s to %s, while you are up and about. The till holds three days of that." % [UiStyle.grouped(roundi(Trade.CLEAN * _trade.what.price)), Doors.clock(Shopkeepers.HOURS[place].x), Doors.clock(Shopkeepers.HOURS[place].y)], 23)
 	words("Nobody buys it back. You have %s marks." % UiStyle.grouped(business.game.profile.money), 23, UiStyle.BUFF)
 	gap(14)
 	button("Not today", leave, 28).grab_focus()

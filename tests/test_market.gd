@@ -70,7 +70,7 @@ func _races() -> float:
 	for id: StringName in all:
 		var race := Races.course(id)
 		var metres: float = {&"quay_dash": 1798, &"exchange_blocks": 1888, &"high_road": 1190, &"ashworks_ring": 1632, &"long_way": 4883, &"skerries": 2607, &"old_runway": 3447, &"seven_bridges": 2270,
-			&"low_water": 3712, &"night_timetable": 3735, &"graveyard_shift": 1938, &"both_shores": 5629, &"cold_side": 3519}[id]
+			&"low_water": 3712, &"night_timetable": 3735, &"graveyard_shift": 1934, &"both_shores": 5629, &"cold_side": 3519}[id]
 		sum += (race.prizes[0] * 0.5 - race.fee) / (metres * race.laps / 24.0 / 60.0 + 1.2)
 	return sum / all.size()
 

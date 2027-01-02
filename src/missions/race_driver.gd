@@ -16,6 +16,9 @@ const SOONER := 1.2  # seconds on top of that, as they come faster to a wider be
 const APART := 7.5  # metres from one middle to the next there
 const TOUCHING := Vector2(0.25, 0.8)  # metres between two cars, side by side and nose to tail, at which the one behind eases off
 const EASES := 4.0  # metres per second by which he then goes slower than the other
+const SWING := Vector2(1.6, 1.0)  # metres to the left and right of the line within which he opens up a tight bend: all of it on the tarmac
+const SWINGS_FROM := 25.0  # metres before and after the bend over which he does so
+const CREEP := 3.5  # metres per second he keeps at least with the wheel at its stop
 const OUT := 1.7  # metres the line runs to the right of the middle of the road
 
 var line: RaceLine
@@ -56,6 +59,7 @@ func _ready() -> void:
 		_path.append(line.points[i] + way.cross(Vector3.UP).normalized() * lane)
 	if tidy:
 		_bends = _tight_bends()
+		_open_up()
 	_racing.append(self)
 	_hold()
 
@@ -71,15 +75,47 @@ func _tight_bends() -> Array[Vector2]:
 	for i in range(1, line.points.size() - 1):
 		while gate < line.gates.size() - 1 and line.gates[gate].along < line.along[i]:
 			gate += 1
-		var a := (line.points[i] - line.points[i - 1]) * Vector3(1, 0, 1)
-		var b := (line.points[i + 1] - line.points[i]) * Vector3(1, 0, 1)
-		if a.length() < 0.5 or b.length() < 0.5 or (a.length() + b.length()) * 0.5 / maxf(a.angle_to(b), 0.001) > (NARROW.x if line.gates[gate].half < NARROW.y else TIGHT):
+		if _radius(i) > (NARROW.x if line.gates[gate].half < NARROW.y else TIGHT):
 			continue
 		if not out.is_empty() and line.along[i] - out[-1].y < 12.0:
 			out[-1].y = line.along[i]
 		else:
 			out.append(Vector2(line.along[i], line.along[i]))
 	return out
+
+
+## Takes the tightest bends from the outside to the inside and out again. The line keeps to its lane, where it turns within 5 m: too tight
+## for a car, unless it creeps. The tarmac allows about half a metre more, which saves him half a second a hairpin.
+func _open_up() -> void:
+	var marks := line.along
+	var last := _path.size() - 1
+	var i := 2
+	while i < last - 1:
+		if _radius(i) > TIGHT:
+			i += 1
+			continue
+		var from := i
+		var to := i
+		while from > 2 and marks[i] - marks[from] < SWINGS_FROM:
+			from -= 1
+		var bend := i  # the last tight place; others close behind it are taken as one with it
+		while to < last - 2 and marks[to] - marks[bend] < SWINGS_FROM:
+			to += 1
+			if _radius(to) < TIGHT:
+				bend = to
+		for time in 60:  # bends the way as evenly as its edges allow
+			for k in range(from, to + 1):
+				var even := ((_path[k - 1] + _path[k + 1]) * 4.0 - _path[k - 2] - _path[k + 2]) / 6.0
+				var side := (line.points[k + 1] - line.points[k - 1]).cross(Vector3.UP).normalized()
+				_path[k] = line.points[k] + side * clampf((even - line.points[k]).dot(side), -SWING.x, SWING.y)
+		i = to + 1
+
+
+## The radius of the line at one of its points, in metres.
+func _radius(i: int) -> float:
+	var a := (line.points[i] - line.points[i - 1]) * Vector3(1, 0, 1)
+	var b := (line.points[i + 1] - line.points[i]) * Vector3(1, 0, 1)
+	return (a.length() + b.length()) * 0.5 / maxf(a.angle_to(b), 0.001) if a.length() > 0.5 and b.length() > 0.5 else INF
 
 
 ## Whether he is in a tight bend, or so many metres before or after one.
@@ -135,6 +171,17 @@ func _glide(delta: float) -> bool:
 	_car.global_transform = line.at(progress).translated(Vector3.UP * 0.4)
 	_car.reset_physics_interpolation()
 	return true
+
+
+## The faster a car goes, the less its wheels turn. With the wheel at its stop and the way on still further round, he was carried wide, into
+## the ends of the low walls past the hairpins. So he eases off until the car turns tightly enough.
+func _steer_to(target: Vector3, limit: float, delta: float) -> void:
+	if tidy:
+		var local := _car.global_transform.affine_inverse() * target
+		var reach := maxf(Vector2(local.x, local.z).length(), 3.0)
+		var wheel := absf(atan(2.0 * _car.body_size.z * 0.61 * sin(atan2(local.x, -local.z)) / reach))
+		limit = minf(limit, maxf((_car.max_steer / maxf(wheel, 0.01) - 1.0) / 0.05, CREEP))
+	super(target, limit, delta)
 
 
 ## The speed that keeps him behind the car in front while nobody can pass.

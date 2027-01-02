@@ -47,6 +47,40 @@ func test_rivals_get_round_the_hairpins_without_standing() -> void:
 	await _close()
 
 
+## Past the hairpins a low wall begins at the edge of the road. Who came round too wide ran his nose into its end and stood there for seconds.
+## So he takes them wider than the line does, on the tarmac, and slows down when the wheel is at its stop and the car does not turn enough.
+func test_he_takes_hairpins_as_a_car_can() -> void:
+	await _open("user://test_races_skelmar_bends.save", 10.4, Vector3(4480, 3, 1000))
+	var line := _world.game.races.line_of(&"low_water")
+	var driver := _send(line, &"pickup", 0.0, 0.0, 0.0, 1.0)
+	driver.set_physics_process(false)
+	var half: float = line.gates[0].half - 0.7  # from the middle of the road to its edge
+	for bend: float in [732.0, 1671.0]:
+		var tight := INF
+		var eased := INF
+		var out := 0.0
+		for i in range(line.along.bsearch(bend - 30.0), line.along.bsearch(bend + 30.0)):
+			tight = minf(tight, driver._radius(i))
+			var a := (driver._path[i] - driver._path[i - 1]) * Vector3(1, 0, 1)
+			var b := (driver._path[i + 1] - driver._path[i]) * Vector3(1, 0, 1)
+			eased = minf(eased, (a.length() + b.length()) * 0.5 / maxf(a.angle_to(b), 0.001))
+			out = maxf(out, absf((line.at(line.along[i]).affine_inverse() * driver._path[i]).x + RaceDriver.OUT))
+		print("     at %.0f: radius %.1f m, he drives %.1f m, %.1f m from the middle of the road" % [bend, tight, eased, out])
+		check(eased > tight + 0.25, "at %.0f he turns as tightly as the line, %.1f m" % [bend, eased])
+		check(out + driver._car.body_size.x * 0.5 < half + 0.1, "at %.0f he leaves the tarmac, %.1f m from the middle" % [bend, out])
+	var car := driver._car
+	for turned: float in [0.55, 0.1]:
+		car.linear_velocity = -car.global_basis.z * 10.0
+		await physics_frames(2)
+		driver._steer_to(car.global_transform * Vector3(sin(turned) * 6.0, 0, -cos(turned) * 6.0), 20.0, 1.0 / 120.0)
+		if turned > 0.5:
+			check(car.throttle == 0.0 and car.brake > 0.2, "the wheel is at its stop, and he keeps his speed")
+		else:
+			check(car.throttle > 0.2 and car.brake == 0.0, "he brakes for a slight turn")
+	car.queue_free()
+	await _close()
+
+
 func _pair(line: RaceLine, from: float, number: int, rng: RandomNumberGenerator) -> Dictionary:
 	var first := KINDS[number % KINDS.size()]
 	var second := KINDS[rng.randi() % KINDS.size()]

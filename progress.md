@@ -6,7 +6,7 @@ Skelmar), lead (Ines Varga), story, look and music.
 ## Where things stand, 2 Jan 2027
 - **Under way: a plan in two parts** (approved by the user on 1 Jan 2027). Part A, repairs: the junctions at (-500, 715) and (4250, -38), the rivals of "Low Water", tests that fail now and then, looks, behaviour, sounds (on a page for the user first).
   Part B, the port of Tarrowmouth on Skelmar: on `main` since 2 Jan 2027 (pull requests 63, 65, 67 and 68), except for its sounds; see "Tarrowmouth, the port" below. No story chapter for it, nothing for Windows, no new release.
-  Of Part A, looks (64), behaviour (66), the junction at (-500, 715) (69) and `test_boats` (70) are merged, and "Low Water" with the pull request that brings this line. The rest is open.
+  Of Part A, looks (64), behaviour (66), the junction at (-500, 715) (69) `test_boats` (70) and "Low Water" (73) are merged, and the trams by (4250, -38) with the pull request that brings this line.
 - **Skelmar is built:** all seven stages are on `main`. The Mac app in `build/` holds everything below that is marked done. 328 tests passed on that game code, without script or engine errors.
 - **First public release, v0.1.0** (28 Dec 2026, asked for by the user; a pre-release on GitHub): `Tidebreak-Mac.zip` and `Tidebreak-Windows.zip`, both from `main` at 7e0d078, whose tests had passed. Copies: `build/Tidebreak-Mac-28-dec-2.zip` and `build/Tidebreak-Windows-28-dec-2.zip`.
   On Windows the whole game is inside `Tidebreak.exe`, without a `.pck` beside it: `embed_pck`, the size check in `package.sh` and the line in the read-me were changed for this build only, kept in `build/Tidebreak-v0.1.0-windows.patch` (not in Git). The Mac zip was packed by hand with a read-me of its own and the licences.
@@ -52,6 +52,12 @@ Skelmar), lead (Ines Varga), story, look and music.
   and at a faster bend by (4128, 1008), where one always ended against the notice board. It holds on the races of Skelmar, for bends of less than 9 m radius, and of less than 40 m where the road is under 10 m wide. Whoever is ahead goes first.
   - *Counted,* whole races with a stand-in at Ines's wheel, eight kinds of car at seven paces: somebody stood for 2 s or more in 32 of 32 races before and in 10 of 64 after; longest 7.8 s both times. Lap times are the same. Test: `test_races_skelmar_bends`.
   - **Left:** knocked over or onto the bank, mostly by Ines's car, a rival lies there until he is set back on the road after 6 s, and that only where she cannot see it.
+- **Trams and cars no longer wait for each other at the lines of Skelmar** (2 Jan 2027), seen first as a van and a tram by (4227, -24). Two causes:
+  - *The junction kept for nothing:* trams stop further back than cars. One that had come a little past its own place booked the junction, while the car at the line in front of it waited for the junction to be free. Now the tram gives it up when whoever holds it up is still on the tram's own road and has not booked
+    (`Tram._waits_before`). Once its nose is in the junction it keeps it.
+  - *A lorry inside a tram:* vehicles of rounds, rescue, the school bus and the garage looked for cars only before they were put on the street, not for trams. Ordinary traffic did look.
+  - *Counted,* 16 runs of 300 s each by (4250, -38), 8:00, in turn: a tram stood behind something for 20 s or more 27 times before and 3 times after, in 13 and 3 runs. None of the 3 is this wait. Longest wait of anybody 132 s and 82 s; the usual longest one hardly changes (48 and 43 s in the middle run).
+  - Tests, in `test_trams`: `test_it_leaves_the_junction_when_a_little_too_far`, `test_it_keeps_the_junction_it_stands_in`, `test_no_round_begins_inside_a_tram`.
 - **Known causes of second tries:** `test_refuse_traffic` (cars knotted in a junction, also on `main` before 28 Dec 2026, see above) and `test_races_skelmar` (cross traffic drove onto the course at one of 14 junctions: side roads wait since pull request 58).
 - **What has come off a car no longer stops anybody** (2 Jan 2027, the player notices it): a lost door, bumper or bonnet, the broken arm of the bridge and the broken boom at Sollen Field did not look out for vehicles, and the physics then takes a thing for immovable.
   At 47 km/h a door stopped hatch, saloon, fire engine and road bike dead, a bumper threw a car 1 m into the air. Now cars keep 97 to 100 % of their speed, the road bike 91 to 94 %. The port's carrier and forklift roll over a door too, and the carrier sets a container down on one
@@ -533,7 +539,7 @@ story: none sets out during a job or a race. All four are drawn in `tools/blende
   a tram is 2.40 m wide but looked out for things only 2.24 m wide, and pushed a waiting car aside by up to 20 cm. It now looks 5 cm further than its sides. And `TramLines._hold_back` left out the tram's own road,
   so that cars in the lane beside it waited where it turns across them. Five stop lines on Skelmar moved back by 2.5 to 5 m for it; `test_a_turning_tram_clears_the_cars_that_wait` looks at those lanes too.
   In rush hour, runs of 300 s: 4 contacts in 5 runs of `main`, none in 10 with this.
-- **Weak point, older than this branch:** a lorry that comes to rest over its line at the junction near (4250, -38) can hold up traffic and trams there for more than two minutes (3 of 10 runs, on `main` as well). It has not booked the junction,
+- **Weak point, older than this branch; most of it mended on 2 Jan 2027, see "Trams and cars no longer wait for each other":** a lorry that comes to rest over its line at the junction near (4250, -38) could hold up traffic and trams there for more than two minutes (3 of 10 runs, on `main` as well). It has not booked the junction,
   so `_held` stays at 0 and nobody recycles it.
 - **Measured and tested** in a headless Linux session with Godot 4.8 and Blender 5.3.1 as on the Mac: 348 tests, none failed, without script or engine
   errors. Before the work there were 328, and `test_city_streams_and_frees` failed there; it failed in three whole runs of four and passed in the last, so it hangs on how busy that machine is.

@@ -134,10 +134,19 @@ func test_launches_come_by_sea_and_lose_a_boat_that_gets_away() -> void:
 	game.player.enter_car(boat)
 	await physics_frames(20)
 	game.heat.raise_to(3, boat.global_position)
-	await physics_frames(TICKS * 16)
-	check(game.dispatch.launches.size() == Dispatch.LAUNCHES[3], "%d launches" % game.dispatch.launches.size())
+	# Watched all along: she lies still, so a launch that appears close by can have arrested her before the time is up, and then all go home.
+	var seen := {"most": 0, "nearest": INF, "arrested": false}
+	game.dispatch.arrested.connect(func() -> void: seen.arrested = true)
+	for i in 16 * 10:
+		await physics_frames(TICKS / 10)
+		if seen.arrested:
+			break
+		seen.most = maxi(seen.most, game.dispatch.launches.size())
+		for launch in game.dispatch.launches:
+			seen.nearest = minf(seen.nearest, launch.global_position.distance_to(boat.global_position))
+	check(seen.most == Dispatch.LAUNCHES[3], "%d launches" % seen.most)
 	check(game.dispatch.cars.is_empty() and game.dispatch.constables.is_empty(), "sent people by road")
-	check(game.dispatch.launches.any(func(launch: Car) -> bool: return launch.global_position.distance_to(boat.global_position) < 60.0), "nobody came near")
+	check(seen.nearest < 60.0, "nobody came nearer than %.0f m" % seen.nearest)
 	for launch in game.dispatch.launches:
 		check(Sea.depth(launch.global_position.x, launch.global_position.z) > 1.5, "a launch is ashore at %s" % launch.global_position)
 	game.heat.clear()

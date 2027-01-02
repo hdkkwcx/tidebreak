@@ -146,6 +146,53 @@ func test_papers_and_a_container() -> void:
 	check(not houses.is_open() and not game.town.doors.forced.has(TarrowCustoms.PLACE), "the customs house was left open")
 
 
+## The lighter off the entrance, taken in tow with the key and brought to the dock.
+func test_a_lighter_for_the_dock() -> void:
+	var world := await _open(4.0)
+	var game := world.game
+	var craft := world.port.ships.craft
+	var quay := Tarrow.quay(&"fish", TarrowCraft.TUG_ALONG, 3.0).origin
+	world.load_around(quay)
+	game.player.place(Transform3D(Basis.IDENTITY, quay + Vector3.UP * 0.3))
+	for i in 30:
+		await physics_frames(10)
+		if is_instance_valid(craft.tug):
+			break
+	var offer := _offer(&"tow")
+	check(not offer.is_empty(), "nobody offers it")
+	var before := game.profile.money
+	(offer.start as Callable).call()
+	await physics_frames(10)
+	var mission := game.director.mission
+	game.player.enter_car(craft.tug)
+	await physics_frames(20)
+	check(mission.index == 1, "step %d aboard the tug" % mission.index)
+	var barge := game.jobs.port._barge
+	check(is_instance_valid(barge), "no lighter")
+	check(Sea.depth(barge.global_position.x, barge.global_position.z) > 4.0, "the lighter lies aground")
+	var brought := PortJobs._at(PortJobs.BROUGHT)
+	check(Sea.depth(brought.x, brought.z) > 6.0, "too shallow at the dock")
+	var tug := craft.tug
+	check(game.fleet.words().is_empty(), "a line is offered across the harbour")
+	var ahead := -barge.global_basis.z * Vector3(1, 0, 1)
+	_sail(tug, barge.global_position + ahead.normalized() * 48.0)
+	tug.global_basis = Basis.looking_at(ahead)
+	await physics_frames(10)
+	check(game.fleet.words().has([&"reload", "Make the line fast"]), "the prompt says %s" % [game.fleet.words()])
+	game.fleet._tow()
+	await physics_frames(10)
+	check(tug.is_towing() and mission.index == 2, "step %d with the line fast" % mission.index)
+	for one: RigidBody3D in [barge, tug]:
+		one.global_position = Vector3(brought.x + (0.0 if one == barge else 40.0), one.global_position.y, brought.z)
+		one.linear_velocity = Vector3(0, 0, 4)
+	await physics_frames(20)
+	check(game.director.mission != null, "it counts while the lighter still runs")
+	barge.linear_velocity = Vector3.ZERO
+	await physics_frames(30)
+	check(game.director.mission == null and game.profile.money - before >= 620, "paid %d marks" % (game.profile.money - before))
+	check(not tug.is_towing() and barge.moored, "nobody took the lighter over")
+
+
 func port_load_is_free(load_: PortLoad) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new()
 	var shape := BoxShape3D.new()

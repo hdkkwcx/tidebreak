@@ -72,7 +72,34 @@ func hers() -> Lifter:
 	return port.game.player.car as Lifter
 
 
+## What her tug could take in tow, or null.
+func _lighter() -> TowBarge:
+	var tug := port.game.player.car as HarbourTug
+	if tug == null:
+		return null
+	for barge: TowBarge in get_tree().get_nodes_in_group("barges"):
+		if (tug.global_transform * HarbourTug.HOOK).distance_to(tug._held_at(barge)) < HarbourTug.LINE + HarbourTug.THROW:
+			return barge
+	return null
+
+
+## Makes the line fast, or lets it go.
+func _tow() -> void:
+	var tug := port.game.player.car as HarbourTug
+	if tug.is_towing():
+		tug.unhook()
+	else:
+		var barge := _lighter()
+		if barge == null or not tug.hook(barge):
+			return
+	AudioDirector.play_at(&"door_metal", tug.global_transform * HarbourTug.HOOK, -4.0, 1.2)
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if port.game.player.car is HarbourTug and event.is_action_pressed("reload") and port.game.interface.enabled and Screen.showing.is_empty():
+		_tow()
+		get_viewport().set_input_as_handled()
+		return
 	var lifter := hers()
 	if lifter and event.is_action_pressed("reload") and port.game.interface.enabled and Screen.showing.is_empty():
 		if lifter.act():
@@ -95,6 +122,12 @@ func _physics_process(delta: float) -> void:
 func words() -> Array[Array]:
 	var lifter := hers()
 	var out: Array[Array] = []
+	var tug := port.game.player.car as HarbourTug
+	if tug and not tug.wrecked:
+		if tug.is_towing():
+			out.append([&"reload", "Cast off the line"])
+		elif _lighter():
+			out.append([&"reload", "Make the line fast"])
 	if lifter == null or lifter.wrecked or lifter.step != &"":
 		return out
 	var box := lifter.carries() == &"box"
@@ -193,6 +226,8 @@ func _may_go(one: Node3D) -> bool:
 		return false
 	if one is PortLoad:
 		return one.carrier == null
+	if not one is Car:
+		return true
 	return one.driver == null and Occupant.of(one) == null and CarDelivery.bay_of(one).is_empty() and not port.game.jobs.holds(one)
 
 

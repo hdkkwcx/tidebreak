@@ -2,7 +2,7 @@ class_name PortJobs
 extends Node
 ## Paid work at Tarrowmouth. SideJobs offers it with the rest while Ines is on Skelmar, runs it and saves it; here is what each kind consists of and what it needs beside her.
 
-const KINDS: Array[StringName] = [&"smuggle", &"crane", &"seal"]
+const KINDS: Array[StringName] = [&"smuggle", &"crane", &"seal", &"tow"]
 const BUOY := Vector2(-2060, 1560)  # in the island's metres, outside the western mole
 const LANDING := Vector3(3340, 0, 540)  # below the first bridges of The Cut
 const BOXES := 4  # in a crane shift
@@ -16,6 +16,10 @@ const PATROL: Array[PackedVector2Array] = [  # from the front of the customs hou
 	[Vector2(8.0, 20.6), Vector2(8.0, 12.0), Vector2(-3.0, 10.8), Vector2(-3.0, 15.0), Vector2(8.0, 12.0)],
 	[Vector2(7.0, 35.0), Vector2(7.0, 26.6), Vector2(19.0, 27.4), Vector2(19.4, 35.6), Vector2(19.0, 27.4), Vector2(7.0, 26.6)],
 ]
+const ADRIFT := Vector2(-760, 1960)  # where the lighter waits, clear of the way the ships take
+const BROUGHT := Vector2(-955, 1470)  # and where it is wanted, between the floating dock and the liner's berth
+const BROUGHT_WITHIN := 20.0
+const BROUGHT_AT := 1.3  # metres per second: it takes its time about stopping, so she has to think of that early
 const ALONGSIDE := 12.0  # metres from the buoy
 const LOADING := 5.0  # seconds to fish the crates out
 const NOTICED := 0.65  # how often the wardens' launch has seen her
@@ -29,6 +33,7 @@ var _buoy: MeshInstance3D
 var _loading := 0.0
 var _care := 0.0  # the sum of how well each container was set down
 var _container: PortLoad  # the one with the seal
+var _barge: TowBarge  # the lighter to be towed
 var _step := -1
 
 
@@ -83,6 +88,17 @@ func build(kind: StringName, rng: RandomNumberGenerator) -> Mission:
 					"lines": [["A voice", "With these papers it was never here. Now see to it that it is not."]]},
 				{"goal": "Set it down at the dark end of the pier, where the barge comes", "kind": "flag", "flag": &"fetched", "at": Tarrow.quay(FETCHED[0], FETCHED[1], FETCHED[2]).origin, "radius": ROOM_FOR_ERROR, "sealed": true, "limit": 300.0},
 			]
+		&"tow":
+			mission.title = "Dead Weight"
+			mission.reward = 620 + 20 * rng.randi_range(0, 7)
+			mission.set_meta(&"summary", "A lighter full of boiler parts lies off the entrance, and the dock waits for it. It weighs three hundred tonnes, has no engine and no brakes.")
+			mission.steps = [
+				{"goal": "Take the tug at the fish quay", "kind": "flag", "flag": &"aboard", "at": TarrowCraft.tug_berth().origin, "radius": 12.0, "tug": true},
+				{"goal": "Make the line fast to the lighter off the entrance", "kind": "flag", "flag": &"fast", "at": _at(ADRIFT), "radius": 30.0, "tug": true, "lighter": true,
+					"lines": [["Dockmaster", "Stern to her, not too near, and pass the line across. Then gently. She does not know you yet."]]},
+				{"goal": "Bring it in to the floating dock, and to rest there", "kind": "flag", "flag": &"brought", "at": _at(BROUGHT), "radius": BROUGHT_WITHIN, "tug": true, "lighter": true,
+					"lines": [["Dockmaster", "Mind: when you stop, she does not. Ease off long before you think you should."]]},
+			]
 		_:
 			mission.free()
 			return null
@@ -122,6 +138,8 @@ func _physics_process(delta: float) -> void:
 		_buoy.global_position.y = Sea.height(_buoy.global_position.x, _buoy.global_position.z)
 	if step.has("loads"):
 		_load(mission, step, delta)
+	if step.has("tug"):
+		_mind_tow(mission, step)
 	if step.has("sealed"):
 		_mind_container(mission, step)
 	if step.has("crane") and not port.cranes.cab.is_working() and port.cranes.alongside().x < 0.0:
@@ -168,6 +186,21 @@ func _load(mission: Mission, step: Dictionary, delta: float) -> void:
 		mission.raise_flag(step.flag)
 
 
+func _mind_tow(mission: Mission, step: Dictionary) -> void:
+	var tug := game.player.car as HarbourTug
+	if step.flag == &"aboard":
+		if tug:
+			mission.raise_flag(&"aboard")
+		return
+	if not is_instance_valid(_barge):
+		_barge = port.ships.craft.put_lighter(Transform3D(Basis(Vector3.UP, deg_to_rad(40.0)), _at(ADRIFT)))
+	if step.flag == &"fast":
+		if tug and tug.towed == _barge:
+			mission.raise_flag(&"fast")
+	elif _flat(_barge.global_position - step.at) < BROUGHT_WITHIN and _barge.linear_velocity.length() < BROUGHT_AT:
+		mission.raise_flag(&"brought")
+
+
 ## For the time of the job the front door is not locked. The store is, until she has seen to it.
 func _let_in(front: bool, store: bool) -> void:
 	var houses := customs()
@@ -201,6 +234,15 @@ func _mind_container(mission: Mission, step: Dictionary) -> void:
 		mission.raise_flag(&"fetched")
 
 
+## Men of the dock take it over, and once she is well away it is gone.
+func _leave_lighter(barge: TowBarge) -> void:
+	for tug: HarbourTug in get_tree().get_nodes_in_group("tugs"):
+		if tug.towed == barge:
+			tug.unhook()
+	barge.moor()
+	port.fleet.take_over(barge)
+
+
 static func _flat(way: Vector3) -> float:
 	return Vector2(way.x, way.z).length()
 
@@ -230,6 +272,9 @@ func _let_go() -> void:
 		game.population.cars.append(_skiff)
 	_skiff = null
 	_let_in(false, false)
+	if is_instance_valid(_barge):
+		_leave_lighter(_barge)
+	_barge = null
 	if is_instance_valid(_container):
 		port.fleet.take_over(_container)
 	_container = null

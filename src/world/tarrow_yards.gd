@@ -444,6 +444,9 @@ static func _shed(pen: Pen, shed: Array) -> void:
 				pen.lamp(Vector3(x + side * 3.0, 5.0, z))
 
 
+const SPOUTS: Array[float] = [1539.25, 1578.25]  # over two holds of the Long Furrow as she lies there; clear of her jibs when she comes alongside
+
+
 static func _silos(pen: Pen) -> void:
 	for i in 9:
 		for k in 2:
@@ -473,18 +476,20 @@ static func _silos(pen: Pen) -> void:
 		if pen.parts:
 			pen.parts.words.append(["TARROWMOUTH GRAIN", pen.own * Transform3D(Basis(Vector3.UP, PI), Vector3(-1133.0, 60.6, 1208.7)), 2.5, TEAL, 0.5, &"strong"])
 	# Two spouts that fill the ships, and the belt that feeds them.
-	for i in 4:
+	for i in 12:
 		var z := 1345.0 + i * 20.0
 		if not pen.has(-1180.0, z):
 			continue
 		pen.box(Vector3(-1190.5, 24.0, z), Vector3(-1187.0, 27.0, z + 20.0), Color(0.56, 0.60, 0.60), 8, 63)
-		if i % 2 == 0:
+		if i % 2 == 0 or i == 11:
 			for x: float in [-1191.0, -1186.5]:
 				pen.block(Vector3(x - 0.35, 0, z + 1.0), Vector3(x + 0.35, 24.0, z + 1.7), TEAL, 11, &"metal")
-			pen.rod(Vector3(-1189.0, 25.5, z + 1.4), Vector3(-1214.0, 21.0, z + 1.4), 0.75, OCHRE, 8)
-			pen.rod(Vector3(-1214.0, 21.0, z + 1.4), Vector3(-1214.0, 15.5, z + 1.4), 0.6, SiteKit.DARK, 8)
-			pen.rod(Vector3(-1188.5, 36.0, z + 1.4), Vector3(-1212.0, 21.6, z + 1.4), 0.07, SiteKit.DARK, 3)
-			pen.box(Vector3(-1189.2, 27.0, z + 1.0), Vector3(-1188.4, 36.4, z + 1.8), TEAL)
+	for z: float in SPOUTS:
+		if pen.has(-1180.0, z):
+			pen.rod(Vector3(-1189.0, 25.5, z), Vector3(-1210.5, 21.0, z), 0.75, OCHRE, 8)
+			pen.rod(Vector3(-1210.5, 21.0, z), Vector3(-1210.5, 6.2, z), 0.6, SiteKit.DARK, 8)
+			pen.rod(Vector3(-1188.5, 36.0, z), Vector3(-1209.0, 21.6, z), 0.07, SiteKit.DARK, 3)
+			pen.box(Vector3(-1189.2, 27.0, z - 0.4), Vector3(-1188.4, 36.4, z + 0.4), TEAL)
 	if pen.has(-1165.0, 1348.0):
 		pen.rod(Vector3(-1138.0, 49.0, 1349.0), Vector3(-1188.0, 26.0, 1349.0), 1.5, Color(0.56, 0.60, 0.60), 8)
 
@@ -635,7 +640,7 @@ static func _jetty(pen: Pen) -> void:
 		pen.column(at, 0.45, 0.4, 10.0, OCHRE, 8)
 		pen.wall(at - Vector3(0.45, 0, 0.45), at + Vector3(0.45, 10.0, 0.45), &"metal")
 		pen.rod(at + Vector3(0, 9.8, 2.2), at + Vector3(0, 15.5, -5.5), 0.26, CREAM, 7)
-		pen.rod(at + Vector3(0, 15.5, -5.5), at + Vector3(0, 7.0, -7.6), 0.22, CREAM, 7)
+		pen.rod(at + Vector3(0, 15.5, -5.5), at + Vector3(0, 2.7, -7.9), 0.22, CREAM, 7)
 		pen.box(at + Vector3(-0.8, 8.2, 1.8), at + Vector3(0.8, 10.0, 3.4), SiteKit.DARK)
 
 

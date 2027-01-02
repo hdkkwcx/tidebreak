@@ -4,7 +4,7 @@ extends Node3D
 ## Every picture: godot --path . res://scenes/vehicle_showroom.tscn -- --batch=captures/vehicles [--car=saloon] [--views=front,side]
 ## Interactive: open the scene, left and right change vehicle.
 
-const IDS := ["hatch", "saloon", "coupe", "sports", "pickup", "van", "taxi", "patrol", "lorry", "farm_truck", "tourer", "ambulance", "fire_engine", "school_bus", "estate", "supercar", "rocket_truck", "field_car", "troop_lorry", "armoured_car", "box_van", "trail_car", "refuse_lorry", "delivery_cart", "city_bus", "tractor", "straddle_carrier", "forklift", "scooter", "road_bike", "dunlin", "trawler", "tram", "dipper", "bustard", "whinchat", "goosander"]
+const IDS := ["hatch", "saloon", "coupe", "sports", "pickup", "van", "taxi", "patrol", "lorry", "farm_truck", "tourer", "ambulance", "fire_engine", "school_bus", "estate", "supercar", "rocket_truck", "field_car", "troop_lorry", "armoured_car", "box_van", "trail_car", "refuse_lorry", "delivery_cart", "city_bus", "tractor", "straddle_carrier", "forklift", "scooter", "road_bike", "dunlin", "trawler", "harbour_tug", "tram", "dipper", "bustard", "whinchat", "goosander"]
 const VIEWS := {
 	"front": [Vector3(-3.3, 1.25, -4.6), Vector3(0, 0.66, -0.3), 28.0],
 	"side": [Vector3(-9.0, 1.15, 0.0), Vector3(0, 0.76, 0), 19.0],

@@ -720,3 +720,46 @@ func test_trams_and_cars_never_share_a_place() -> void:
 	for tram in moved:
 		check(moved[tram] > 0.5, "a tram never moved")
 	await _end()
+
+
+func _bystander(at: Vector3) -> Pedestrian:
+	var person := Pedestrian.new()
+	_world.game.population.add_child(person)
+	person.set_physics_process(false)
+	person.global_position = at
+	return person
+
+
+## The list of passers-by is tidied only now and then. Whoever was deleted in between must not keep the others from getting on or off.
+func test_somebody_deleted_does_not_hold_up_a_stop() -> void:
+	await _start(6, 11.0)
+	await _empty_streets()
+	var tram := _send(6, [60.0, 70.0, 50.0, 40.0, 30.0])
+	check(tram != null, "no tram could be sent")
+	if tram:
+		var town := _world.game.population
+		var stop := _stop(6)
+		var waits := _bystander(stop.at * Vector3(1.0, 0.0, -float(stop.berths[tram.line.number])))
+		for z in 30:  # from the line out to where the pavement is
+			if _world.trams.lines.near_stop(waits.global_position):
+				break
+			waits.global_position = stop.at * Vector3(1.0 + z * 0.2, 0.0, -float(stop.berths[tram.line.number]))
+		waits.pose = &"Stand"
+		var steps := _bystander(tram.by_door(0, 1.3))
+		var aboard := _bystander(tram.global_transform * Vector3(0, 0.9, 1.0))
+		var gone := _bystander(stop.at.origin)
+		town.people.assign([gone, waits, steps, aboard])
+		gone.free()
+		tram.stop_at = tram.line.stops.find(stop)
+		_world.trams._boarding.clear()
+		_world.trams.reached_stop(tram)
+		check(_world.trams._boarding.size() == 1, "%d get ready to board" % _world.trams._boarding.size())
+		_world.trams._boarding.clear()
+		tram.state = Tram.State.OPEN
+		tram.held_open = false
+		tram.set_meta(&"let_out", true)
+		_world.trams._board()
+		check(tram.held_open, "the doors would shut on somebody")
+		_world.trams.left_stop(tram)
+		check(not aboard in town.people and steps in town.people, "whoever is inside is no passenger")
+	await _end()

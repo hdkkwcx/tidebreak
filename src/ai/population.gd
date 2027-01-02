@@ -223,7 +223,7 @@ func witnesses(at: Vector3, reach: float) -> Array:
 	for officer in get_tree().get_nodes_in_group("police"):
 		if officer.has_method("can_see") and officer.can_see(at, reach * 1.5):
 			seen.append(officer)
-	for person: Pedestrian in people + indoors.call():
+	for person: Variant in people + indoors.call():
 		if is_instance_valid(person) and person.can_see(at, reach):
 			seen.append(person)
 	return seen

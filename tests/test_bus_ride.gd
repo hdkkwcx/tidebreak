@@ -126,3 +126,40 @@ func test_people_get_on_and_off() -> void:
 	for person in town.people:
 		check(not bus.cabin.holds(person.global_position), "somebody hangs in the bus as it drives")
 	await _end()
+
+
+func _bystander(at: Vector3) -> Pedestrian:
+	var person := Pedestrian.new()
+	_world.game.population.add_child(person)
+	person.set_physics_process(false)
+	person.global_position = at
+	return person
+
+
+## The list of passers-by is tidied only now and then. Whoever was deleted in between must not keep the others from getting on or off.
+func test_somebody_deleted_does_not_hold_up_a_stop() -> void:
+	await _start(0, 11.0)
+	var bus := await _send(0, 40.0)
+	await _until(func() -> bool: return bus.driver.stands(), 40.0)
+	await physics_frames(3)
+	var town := _world.game.population
+	var waits := _bystander(_line.stops[0].spot(-3.0, 0.8))
+	waits.pose = &"Stand"
+	var steps := _bystander(bus.cabin.by_door(0, 1.2))
+	steps._door = bus.cabin.by_door(0, 0.3)
+	var aboard := _bystander(bus.cabin.global_transform * Vector3(0, BusCabin.FLOOR + 0.1, 0))
+	var gone := _bystander(waits.global_position)
+	check(bus.cabin.holds(aboard.global_position) and bus.cabin.in_door(steps.global_position), "the test stands them in the wrong places")
+	town.people.assign([gone, waits, steps, aboard])
+	gone.free()
+	_service._boarding.clear()
+	_service._reached_stop(bus)
+	check(_service._boarding.size() == 1, "%d get ready to board" % _service._boarding.size())
+	_service._boarding.clear()
+	bus.let_out = true
+	bus.driver.doing = BusDriver.Doing.OPEN
+	_service._board()
+	check(bus.driver.held_open, "the doors would shut on somebody")
+	_service._left_stop(bus)
+	check(not aboard in town.people and steps in town.people, "whoever is inside is no passenger")
+	await _end()

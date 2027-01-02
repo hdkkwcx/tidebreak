@@ -80,7 +80,7 @@ func _process(delta: float) -> void:
 		var one := _craft[i]
 		var at: Transform3D = one.at
 		var away := eye.distance_to(at.origin)
-		if away > NODS:
+		if away > NODS or away > 90.0 and (Engine.get_process_frames() + i) % 3 != 0:  # from there nobody sees every frame of it
 			continue
 		var ahead := -at.basis.z * (one.size.x as float) * 0.36
 		var side := at.basis.x * (one.size.y as float) * 0.8
